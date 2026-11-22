@@ -102,7 +102,7 @@ class MagentoProductPush
     public function payload(object $prod, array $overrides = [], ?callable $priceFor = null, ?int $categoryId = null): array
     {
         $price = fn (float $base) => $priceFor ? round((float) $priceFor($base), 2) : round($base, 2);
-        $variations = $this->variations($prod, self::skuOf($prod), $price);
+        $variations = $this->variations($prod, $price);
         $listing = MagentoListing::query()->where('store_id', $this->store->id)->where('product_id', (int) $prod->product_id)->first();
         $parcel = MagentoListing::parcelFor($listing, $prod);
         $name = (string) ($overrides['name'] ?? $prod->name);
@@ -155,7 +155,7 @@ class MagentoProductPush
         return ['product' => $data, 'variations' => $variations, 'images' => $this->images((int) $prod->product_id)];
     }
 
-    private function variations(object $prod, string $sku, callable $price): array
+    private function variations(object $prod, callable $price): array
     {
         $langId = (int) config('catalog.default_language_id');
         $pid = (int) $prod->product_id;
@@ -185,7 +185,7 @@ class MagentoProductPush
                     $labels[(string) $v->variation_type_name] = (string) $v->value_name;
                 }
                 $out[] = [
-                    'sku' => (string) ($c->sku ?: ($sku . '-' . $c->id)),
+                    'sku' => trim((string) $c->sku),
                     'price' => $price(\App\Channels\Listings\VariationPrices::base($own, $pid, $c->sku, (float) $c->absolute_price > 0 ? (float) $c->absolute_price : (float) $prod->price)),
                     'quantity' => max(0, (int) $c->quantity),
                     'values' => $labels,
@@ -215,7 +215,7 @@ class MagentoProductPush
                 }
             }
             $out[] = [
-                'sku' => (string) ($ov->variant_sku ?: ($sku . '-' . $ov->product_variation_value_id)),
+                'sku' => trim((string) $ov->variant_sku),
                 'price' => $price(\App\Channels\Listings\VariationPrices::base($own, $pid, $ov->variant_sku, $variantPrice)),
                 'quantity' => max(0, (int) $ov->variant_qty),
                 'values' => [(string) $ov->variation_type_name => (string) $ov->variation_value_name],
@@ -412,6 +412,13 @@ class MagentoProductPush
 
     private static function variationRefusal(array $variations, string $parentSku): ?string
     {
+        foreach ($variations as $v) {
+            if ($v['sku'] === '') {
+                $labels = implode(' / ', array_filter(array_map(fn ($l) => trim((string) $l), $v['values']), fn ($l) => $l !== ''));
+
+                return ($labels !== '' ? 'Variation ' . $labels : 'A variation') . ' has no SKU. Give it one in the Master Catalog, then push again.';
+            }
+        }
         $types = self::typesOf($variations);
         $ask = ' Magento needs every variation to name a value for each type; give it one in the Master Catalog.';
         if ($types === []) {

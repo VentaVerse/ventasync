@@ -423,6 +423,37 @@ class MagentoVariationPushTest extends TestCase
         $this->assertSame([], $this->writes());
     }
 
+    public function test_a_combination_without_its_own_sku_is_refused_before_anything_is_sent(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->seedTee(['TEE-1-RED-S' => ['Color' => 'Red', 'Size' => 'S'], '' => ['Color' => 'Red', 'Size' => 'M']]);
+        $this->storeTakesNewTee();
+
+        $out = MagentoProductPush::for($store)->push($pid);
+
+        $this->assertFalse($out['ok']);
+        $this->assertSame('Variation Red / M has no SKU. Give it one in the Master Catalog, then push again.', $out['message']);
+        $this->assertSame([], $this->writes());
+        $this->assertSame([], array_values(array_filter($this->magentoCalls, fn ($c) => str_contains($c['path'], 'TEE-1-'))));
+        $this->assertSame([], MagentoListingLink::query()->where('product_id', $pid)->get()->all());
+    }
+
+    public function test_a_variation_of_one_type_without_its_own_sku_is_refused(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->seedProduct('Tee', 'TEE-1');
+        $this->pov($pid, 'Size', 'S', 'TEE-1-S');
+        $this->pov($pid, 'Size', 'M');
+        $this->storeTakesNewTee();
+
+        $this->pushRoute($store, $pid)->assertRedirect()->assertSessionHas('error');
+
+        $message = 'Variation M has no SKU. Give it one in the Master Catalog, then push again.';
+        $this->assertSame('Push failed: ' . $message, session('error'));
+        $this->assertSame($message, MagentoListing::query()->where('product_id', $pid)->value('last_push_error'));
+        $this->assertSame([], $this->writes());
+    }
+
     public function test_a_created_attribute_is_named_in_the_outcome(): void
     {
         $store = $this->magentoStore();
