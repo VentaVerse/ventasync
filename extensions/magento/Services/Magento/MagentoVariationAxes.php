@@ -13,6 +13,8 @@ class MagentoVariationAxes
 
     private ?int $groupId = null;
 
+    private array $found = [];
+
     public function __construct(private MagentoStore $store, private MagentoClient $client) {}
 
     public static function for(MagentoStore $store, MagentoClient $client): self
@@ -33,34 +35,68 @@ class MagentoVariationAxes
         return substr($code, 0, 60);
     }
 
-    public function resolve(array $axes): array
+    public function plan(array $types): array
     {
-        $out = ['axes' => [], 'created' => [], 'attribute_set_id' => 0, 'error' => null];
+        $out = ['attribute_ids' => [], 'error' => null];
+        $found = $this->findAll($types);
+        if (is_string($found)) {
+            $out['error'] = $found;
 
+            return $out;
+        }
+        foreach ($found as $type => $item) {
+            $out['attribute_ids'][$type] = $item['attribute'] !== null ? (int) $item['attribute']['attribute_id'] : null;
+        }
+
+        return $out;
+    }
+
+    private function findAll(array $types): array|string
+    {
         $plan = [];
         $seen = [];
-        foreach ($axes as $type => $labels) {
+        foreach ($types as $type) {
             $type = (string) $type;
             $code = self::code($type);
             if ($code === null) {
-                return $this->refuse($out, 'The variation type "' . $type . '" has no letters or digits to build a Magento attribute code from.');
+                return 'The variation type "' . $type . '" has no letters or digits to build a Magento attribute code from.';
             }
-            $found = $this->find($code, $type);
+            $found = $this->found[$type] ??= $this->find($code, $type);
             if (isset($found['error'])) {
-                return $this->refuse($out, $found['error']);
+                unset($this->found[$type]);
+
+                return $found['error'];
             }
             $attribute = $found['attribute'];
             if ($attribute !== null) {
                 if (! $this->usable($attribute)) {
-                    return $this->refuse($out, 'Magento already has an attribute "' . ($attribute['attribute_code'] ?? $code) . '" that is not a dropdown shared by every store view, so the ' . $type . ' variations cannot use it.');
+                    return 'Magento already has an attribute "' . ($attribute['attribute_code'] ?? $code) . '" that is not a dropdown shared by every store view, so the ' . $type . ' variations cannot use it.';
                 }
                 $code = (string) $attribute['attribute_code'];
             }
             if (isset($seen[$code])) {
-                return $this->refuse($out, 'The variation types "' . $seen[$code] . '" and "' . $type . '" both map to the Magento attribute "' . $code . '".');
+                return 'The variation types "' . $seen[$code] . '" and "' . $type . '" both map to the Magento attribute "' . $code . '".';
             }
             $seen[$code] = $type;
-            $plan[$type] = ['code' => $code, 'attribute' => $attribute, 'labels' => $this->labels((array) $labels), 'options' => null];
+            $plan[$type] = ['code' => $code, 'attribute' => $attribute];
+        }
+
+        return $plan;
+    }
+
+    public function resolve(array $axes): array
+    {
+        $out = ['axes' => [], 'created' => [], 'attribute_set_id' => 0, 'error' => null];
+
+        $found = $this->findAll(array_map('strval', array_keys($axes)));
+        $this->found = [];
+        if (is_string($found)) {
+            return $this->refuse($out, $found);
+        }
+        $plan = [];
+        foreach ($axes as $type => $labels) {
+            $type = (string) $type;
+            $plan[$type] = $found[$type] + ['labels' => $this->labels((array) $labels), 'options' => null];
         }
 
         $set = $this->attributeSet();

@@ -346,6 +346,26 @@ class MagentoVariationPushTest extends TestCase
         $this->assertSame([], $this->writes());
     }
 
+    public function test_a_renamed_type_refuses_before_any_attribute_is_made(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->seedTee(['TEE-1-RED-S' => ['Color' => 'Red', 'Fit' => 'S'], 'TEE-1-RED-M' => ['Color' => 'Red', 'Fit' => 'M']]);
+        $this->storeHoldsTee($store, $pid, ['TEE-1-RED-S' => 1, 'TEE-1-RED-M' => 1]);
+        $this->magentoAnswers['GET products/attributes/fit'] = [404, ['message' => 'The attribute with a "%1" attributeCode doesn\'t exist.', 'parameters' => ['fit']]];
+        $this->magentoAnswers['GET products/attributes'] = ['items' => [], 'total_count' => 0];
+        $this->magentoAnswers['POST products/attributes'] = fn (array $q, array $body) => ['attribute_id' => 160] + $body['attribute'];
+        $this->magentoAnswers['GET products/attribute-sets/groups/list'] = ['items' => [['attribute_group_id' => 7, 'attribute_group_name' => 'Product Details']]];
+        $this->magentoAnswers['POST products/attribute-sets/attributes'] = '99';
+        $this->magentoAnswers['GET products/attributes/fit/options'] = [];
+        $this->magentoAnswers['POST products/attributes/fit/options'] = 'id';
+
+        $out = MagentoProductPush::for($store)->push($pid);
+
+        $this->assertFalse($out['ok']);
+        $this->assertSame('On Gear Depot this product\'s variations are by Color and Size, but the Master Catalog now has Color and Fit. Magento cannot change them on a live product: delete it on Gear Depot, then push again.', $out['message']);
+        $this->assertSame([], $this->writes(), 'no attribute, set membership or value is made on the merchant\'s store');
+    }
+
     public function test_variations_of_two_types_that_are_not_combined_are_refused(): void
     {
         $store = $this->magentoStore();

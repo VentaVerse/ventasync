@@ -480,6 +480,17 @@ class MagentoProductPush
             if ($heldOptions !== [] && count($heldOptions) !== count($types)) {
                 return $fail($changed);
             }
+            if ($heldOptions !== []) {
+                $planned = $this->axes()->plan($types);
+                if ($planned['error'] !== null) {
+                    return $fail((string) $planned['error']);
+                }
+                foreach ($planned['attribute_ids'] as $id) {
+                    if ($id === null || ! isset($heldOptions[$id])) {
+                        return $fail($changed);
+                    }
+                }
+            }
         }
 
         $standalone = [];
