@@ -30,9 +30,9 @@ class MagentoStockPricePush
         $out = ['ok' => 0, 'failed' => 0, 'skipped' => 0, 'errors' => []];
         $hidden = \App\Channels\Listings\ListingVariations::hidden('magento', (int) $this->store->id, $productIds);
         $own = \App\Channels\Listings\VariationPrices::forProducts('magento', (int) $this->store->id, $productIds);
-        $parentUpdates = [];
-        $variationUpdates = [];
-        $owner = [];
+        $stockCalls = [];
+        $priceRows = [];
+        $pushed = [];
         foreach ($productIds as $pid) {
             $link = $parents->get($pid);
             $prod = $products->get($pid);
@@ -48,72 +48,84 @@ class MagentoStockPricePush
                 $out['skipped']++;
                 continue;
             }
-            $row = ['id' => (int) $link->magento_product_id];
+            $pushed[] = $pid;
             if ($kids->isEmpty()) {
+                $sku = trim((string) ($link->sku ?: $prod->sku));
+                if ($sku === '') {
+                    continue;
+                }
                 if ($stock) {
-                    $row['manage_stock'] = true;
-                    $row['stock_quantity'] = max(0, (int) $prod->quantity);
+                    $stockCalls[] = [$pid, $sku, (int) $prod->quantity];
                 }
                 if ($price) {
                     $hasVariations = ($povs->get($pid) ?? collect())->isNotEmpty() || ($combos->get($pid) ?? collect())->isNotEmpty();
-                    $row += $this->priceFields($rule(MagentoListing::startingPrice($listing, (float) $prod->price, $hasVariations)), $listing);
+                    $priceRows[] = [$pid, $sku, $rule(MagentoListing::startingPrice($listing, (float) $prod->price, $hasVariations))];
                 }
-            } elseif ($price) {
+                continue;
             }
-            $parentUpdates[] = $row;
-            $owner[(int) $link->magento_product_id] = $pid;
 
             foreach ($kids as $kid) {
-                $source = $this->variationSource($pid, (int) $kid->product_variation_value_id, (string) $kid->sku, $povs->get($pid) ?? collect(), $combos->get($pid) ?? collect(), (float) $prod->price, $own);
-                if ($source === null) {
+                $sku = trim((string) $kid->sku);
+                $source = $this->variationSource($pid, (int) $kid->product_variation_value_id, $sku, $povs->get($pid) ?? collect(), $combos->get($pid) ?? collect(), (float) $prod->price, $own);
+                if ($sku === '' || $source === null) {
                     continue;
                 }
-                $vrow = ['id' => (int) $kid->magento_variation_id];
                 if ($stock) {
-                    $vrow['manage_stock'] = true;
-                    $vrow['stock_quantity'] = max(0, $source['quantity']);
+                    $stockCalls[] = [$pid, $sku, $source['quantity']];
                 }
                 if ($price) {
-                    $vrow += $this->priceFields($rule($source['price']), $listing);
+                    $priceRows[] = [$pid, $sku, $rule($source['price'])];
                 }
-                $variationUpdates[(int) $link->magento_product_id][] = $vrow;
             }
         }
 
-        $failedParents = [];
-        foreach (array_chunk($parentUpdates, 100) as $chunk) {
-            $r = $this->client->post('wc/v3/products/batch', ['update' => $chunk]);
+        $failed = [];
+        foreach ($stockCalls as [$pid, $sku, $quantity]) {
+            $quantity = max(0, $quantity);
+            $r = $this->client->put('products/' . MagentoClient::sku($sku) . '/stockItems/' . MagentoClient::STOCK_ITEM_ID,
+                ['stockItem' => ['qty' => $quantity, 'is_in_stock' => $quantity > 0]], MagentoClient::ALL);
             if (! $r['ok']) {
-                $text = MagentoProductPush::failureText($r);
+                $failed[$pid] ??= MagentoAnswer::text($r);
+            }
+        }
+        foreach (array_chunk($priceRows, 100) as $chunk) {
+            $r = $this->client->post('products/base-prices', ['prices' => array_map(
+                fn (array $row) => ['price' => round($row[2], 2), 'store_id' => 0, 'sku' => $row[1]], $chunk)], MagentoClient::ALL);
+            if (! $r['ok']) {
+                $text = MagentoAnswer::text($r);
                 foreach ($chunk as $row) {
-                    $failedParents[$row['id']] = $text;
+                    $failed[$row[0]] ??= $text;
                 }
                 continue;
             }
-            foreach ((array) ($r['body']['update'] ?? []) as $made) {
-                if (! empty($made['error'])) {
-                    $failedParents[(int) $made['id']] = (string) ($made['error']['message'] ?? 'refused');
+            $inChunk = [];
+            foreach ($chunk as $row) {
+                $inChunk[mb_strtolower($row[1])] = $row[0];
+            }
+            foreach (is_array($r['body']) ? array_values($r['body']) : [] as $failure) {
+                if (! is_array($failure)) {
+                    continue;
+                }
+                $text = MagentoAnswer::text(['status' => 400, 'body' => $failure]);
+                $named = [];
+                foreach ((array) ($failure['parameters'] ?? []) as $value) {
+                    if (is_scalar($value) && isset($inChunk[mb_strtolower((string) $value)])) {
+                        $named[] = $inChunk[mb_strtolower((string) $value)];
+                    }
+                }
+                foreach (array_unique($named ?: array_values($inChunk)) as $pid) {
+                    $failed[$pid] ??= $text;
                 }
             }
         }
-        foreach ($variationUpdates as $magentoId => $rows) {
-            if (isset($failedParents[$magentoId])) {
-                continue;
-            }
-            foreach (array_chunk($rows, 100) as $chunk) {
-                $r = $this->client->post('wc/v3/products/' . $magentoId . '/variations/batch', ['update' => $chunk]);
-                if (! $r['ok']) {
-                    $failedParents[$magentoId] = 'Variations refused: ' . MagentoProductPush::failureText($r);
-                }
-            }
-        }
+
         $states = MagentoListingStates::for((int) $this->store->id);
         $succeeded = [];
-        foreach ($owner as $magentoId => $pid) {
-            if (isset($failedParents[$magentoId])) {
+        foreach ($pushed as $pid) {
+            if (isset($failed[$pid])) {
                 $out['failed']++;
-                $out['errors'][$pid] = $failedParents[$magentoId];
-                $states->recordOutcome((int) $pid, $failedParents[$magentoId]);
+                $out['errors'][$pid] = $failed[$pid];
+                $states->recordOutcome((int) $pid, $failed[$pid]);
             } else {
                 $out['ok']++;
                 $succeeded[] = (int) $pid;
@@ -127,19 +139,13 @@ class MagentoStockPricePush
         return $out;
     }
 
-    // Send the regular price only: an empty sale_price clears a sale the store itself is running.
-    private function priceFields(float $regular, ?MagentoListing $listing): array
-    {
-        return ['regular_price' => (string) round($regular, 2)];
-    }
-
     private function variationSource(int $pid, int $povId, string $sku, $povs, $combos, float $basePrice, array $own = []): ?array
     {
         $combo = $combos->first(fn ($c) => strcasecmp((string) $c->sku, $sku) === 0);
         if ($combo) {
             return ['quantity' => (int) $combo->quantity, 'price' => \App\Channels\Listings\VariationPrices::base($own, $pid, $combo->sku, (float) $combo->absolute_price)];
         }
-        $pov = $povs->first(fn ($v) => (int) $v->product_variation_value_id === $povId) ?? $povs->first(fn ($v) => strcasecmp((string) $v->sku, $sku) === 0);
+        $pov = $povs->first(fn ($v) => strcasecmp((string) $v->sku, $sku) === 0 && $sku !== '') ?? $povs->first(fn ($v) => (int) $v->product_variation_value_id === $povId);
         if (! $pov) {
             return null;
         }
