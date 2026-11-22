@@ -153,6 +153,7 @@ class MagentoImportTest extends TestCase
         $this->assertStringContainsString('Store words.', $desc->description);
         $this->assertNotSame('', (string) $product->image, 'the gallery picture was downloaded');
         Storage::disk('public')->assertExists($product->image);
+        $this->assertStringNotContainsString('could not be downloaded', (string) session('status'));
 
         $names = DB::table('product_variation_values as pv')->join('variation_values as vv', 'vv.variation_value_id', '=', 'pv.variation_value_id')
             ->join('variation_value_descriptions as vd', 'vd.variation_value_id', '=', 'vv.variation_value_id')
@@ -163,6 +164,36 @@ class MagentoImportTest extends TestCase
         $this->assertDatabaseHas('ch_magento_listing_links', ['product_id' => $product->product_id, 'magento_product_id' => 640, 'magento_variation_id' => 641, 'sku' => 'SHIRT-S']);
         $this->assertDatabaseHas('ch_magento_listing_links', ['product_id' => $product->product_id, 'magento_product_id' => 640, 'magento_variation_id' => 642, 'sku' => 'SHIRT-M']);
         $this->assertSame(1, count($this->magentoCalls('GET', 'stockItems/SHIRT-M')), 'a child without a stock item is read from stockItems');
+    }
+
+    public function test_an_import_says_how_many_pictures_could_not_be_downloaded(): void
+    {
+        $store = $this->magentoStore();
+        $item = $this->product(650, 'MUG-1', ['media_gallery_entries' => [['file' => '/m/u/mug.png'], ['file' => '/m/u/gone.png']]]);
+        Storage::fake('public');
+        Http::clearResolvedInstance(Factory::class);
+        $this->app->forgetInstance(Factory::class);
+        Http::fake([
+            '93.184.216.34/media/catalog/product/m/u/mug.png' => Http::response("\x89PNG\r\n\x1a\n" . str_repeat('x', 20), 200, ['Content-Type' => 'image/png']),
+            '93.184.216.34/*' => Http::response('', 404),
+        ]);
+        $this->fakeMagento();
+        $this->magentoAnswers['GET store/storeConfigs'] = [['code' => 'default', 'base_media_url' => 'https://93.184.216.34/media/']];
+        $this->one(650, $item);
+
+        $this->actingAs($this->manager())
+            ->post(route('ext.magento.products.import_one', ['store' => $store->id]), ['ref' => 650])
+            ->assertRedirect()->assertSessionHas('status');
+
+        $product = DB::table('products')->where('sku', 'MUG-1')->first();
+        $this->assertNotSame('', (string) $product->image);
+        $this->assertSame('Imported "Item MUG-1" as Master Catalog product #' . $product->product_id . ', linked to Gear Depot. 1 picture could not be downloaded from Gear Depot; add it to the Master Catalog product.', session('status'));
+
+        $this->one(651, $this->product(651, 'MUG-2', ['media_gallery_entries' => [['file' => '/m/u/gone.png'], ['file' => '/m/u/lost.png']]]));
+        $this->actingAs($this->manager())
+            ->post(route('ext.magento.products.import_selected', ['store' => $store->id]), ['refs' => [651]])
+            ->assertRedirect();
+        $this->assertSame('Imported 1 item into your Master Catalog. 2 pictures could not be downloaded from Gear Depot; add them to the Master Catalog products.', session('status'));
     }
 
     public function test_import_selected_reports_honestly_and_a_sku_the_catalog_holds_is_refused(): void

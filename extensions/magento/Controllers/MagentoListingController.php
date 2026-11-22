@@ -450,11 +450,16 @@ class MagentoListingController extends Controller
         $refs = array_values(array_unique(array_map('intval', $data['refs'])));
         $done = 0;
         $failed = [];
+        $missing = 0;
         foreach ($refs as $ref) {
             $r = $import->import($ref);
             ($r['ok'] ?? false) ? $done++ : $failed[] = $ref . ': ' . ($r['message'] ?? 'not imported');
+            $missing += (int) ($r['missing_pictures'] ?? 0);
         }
         $line = \App\Support\BulkImportSummary::line($done, count($refs), $failed);
+        if ($missing > 0) {
+            $line['message'] .= ' ' . $missing . ' ' . Str::plural('picture', $missing) . ' could not be downloaded from ' . $store->store_name . '; add ' . ($missing === 1 ? 'it' : 'them') . ' to the Master Catalog products.';
+        }
 
         return back()->with($line['tone'], $line['message']);
     }

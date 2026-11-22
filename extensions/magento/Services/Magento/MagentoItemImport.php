@@ -61,8 +61,9 @@ class MagentoItemImport
             $weight = round($weight / 2.20462, 4);
         }
 
+        $missingPictures = 0;
         try {
-            $productId = DB::transaction(function () use ($weight, $langId, $item, $variations, $name, $sku, $price, $quantity, $description, $shortDescription, $magentoProductId) {
+            $productId = DB::transaction(function () use ($weight, $langId, $item, $variations, $name, $sku, $price, $quantity, $description, $shortDescription, $magentoProductId, &$missingPictures) {
                 $productId = DB::table('products')->insertGetId([
                     'sku' => $sku, 'quantity' => $quantity, 'price' => $price,
                     'status' => 1,
@@ -78,7 +79,9 @@ class MagentoItemImport
                     'description' => \App\Support\Catalog\DescriptionHtml::store($description),
                     'meta_title' => Str::limit($name, 250, ''), 'meta_description' => Str::limit(trim(strip_tags($shortDescription)), 250, ''), 'meta_keyword' => '', 'tag' => '',
                 ]);
-                $paths = $this->downloadImages($this->pictureUrls($item), $sku);
+                $urls = array_values(array_filter($this->pictureUrls($item)));
+                $paths = $this->downloadImages($urls, $sku);
+                $missingPictures = count($urls) - count($paths);
                 if ($paths !== []) {
                     DB::table('products')->where('product_id', $productId)->update(['image' => $paths[0]]);
                     foreach (array_slice($paths, 1) as $i => $path) {
@@ -118,9 +121,12 @@ class MagentoItemImport
         return [
             'ok' => true,
             'product_id' => $productId,
+            'missing_pictures' => $missingPictures,
             'message' => "Imported \"{$name}\" as Master Catalog product #{$productId}"
                 . ($variations !== [] ? ' with ' . count($variations) . ' ' . Str::plural('variation', count($variations)) : '')
-                . ', linked to ' . $this->store->store_name . '.' . (\App\Support\Catalog\SkuFallback::note($minted) !== '' ? ' ' . \App\Support\Catalog\SkuFallback::note($minted) : ''),
+                . ', linked to ' . $this->store->store_name . '.'
+                . ($missingPictures > 0 ? ' ' . $missingPictures . ' ' . Str::plural('picture', $missingPictures) . ' could not be downloaded from ' . $this->store->store_name . '; add ' . ($missingPictures === 1 ? 'it' : 'them') . ' to the Master Catalog product.' : '')
+                . (\App\Support\Catalog\SkuFallback::note($minted) !== '' ? ' ' . \App\Support\Catalog\SkuFallback::note($minted) : ''),
         ];
     }
 
