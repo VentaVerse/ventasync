@@ -1,0 +1,20 @@
+{
+    "id": "magento",
+    "name": "Magento",
+    "version": "0.1.0",
+    "description": "Magento 2 store channel: multi-store orders, product groups, listings, stock and price push, categories, over Magento's own REST API",
+    "shipping_paid_to_seller": true,
+    "logs": {
+        "ch_magento_sync_logs": {
+            "label": "Sync runs",
+            "kind": "sync"
+        },
+        "ch_magento_api_logs": {
+            "label": "API calls"
+        }
+    },
+    "author": "VentaSync",
+    "tier": "community",
+    "license_required": false,
+    "nav": []
+}

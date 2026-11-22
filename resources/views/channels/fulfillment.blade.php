@@ -275,6 +275,13 @@
                 'panelHiddenParams' => ['channel' => $selectedChannel],
             ])
         </div>
+    @elseif($selectedChannelBase === 'magento')
+        <div class="x-fh-panel co-page" data-desk-scope id="magento-orders-page">
+            @include('ext-magento::orders._panel', [
+                'panelBaseUrl' => route('channels.fulfillment'),
+                'panelHiddenParams' => ['channel' => $selectedChannel],
+            ])
+        </div>
     @elseif($selectedChannelBase === 'opencart')
         <div class="x-fh-panel co-page" data-desk-scope id="opencart-orders-page">
             @include('ext-opencart::orders._panel', [

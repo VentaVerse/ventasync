@@ -38,6 +38,12 @@ class OrderPrintLists
             'customer' => 'customer_name',
             'label' => 'WooCommerce',
         ],
+        'magento' => [
+            'model' => \Extensions\Magento\Models\MagentoOrder::class,
+            'ref' => 'magento_order_number',
+            'customer' => 'customer_name',
+            'label' => 'Magento',
+        ],
         'pedallion' => [
             'model' => \Extensions\pedallion\Models\PedallionOrder::class,
             'ref' => 'order_number',

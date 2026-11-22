@@ -72,6 +72,7 @@ class ChannelRegistry
             'ventacart'     => 5,
             'opencart'  => 6,
             'pedallion' => 7,
+            'magento'   => 8,
         ];
         $rankFor = function ($id) use ($priority) {
             $base = str_contains((string) $id, ':') ? strstr((string) $id, ':', true) : (string) $id;

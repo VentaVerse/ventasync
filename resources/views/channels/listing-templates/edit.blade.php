@@ -49,6 +49,7 @@
                 @case('lazada') @include('ext-lazada::templates._fields', $fields + ['template' => $template, 'canManage' => $canManage, 'storeId' => $storeId]) @break
                 @case('tiktok') @include('ext-tiktok::templates._fields', $fields + ['template' => $template, 'canManage' => $canManage, 'storeId' => $storeId]) @break
                 @case('woocommerce') @include('ext-woocommerce::templates._fields', $fields + ['template' => $template, 'canManage' => $canManage, 'storeId' => $storeId]) @break
+                @case('magento') @include('ext-magento::templates._fields', $fields + ['template' => $template, 'canManage' => $canManage, 'storeId' => $storeId]) @break
                 @case('ventacart') @include('ext-ventacart::templates._fields', $fields + ['template' => $template, 'canManage' => $canManage, 'storeId' => $storeId]) @break
                 @case('pedallion') @include('ext-pedallion::templates._fields', $fields + ['template' => $template, 'canManage' => $canManage, 'storeId' => $storeId]) @break
             @endswitch

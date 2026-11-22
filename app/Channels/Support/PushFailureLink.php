@@ -13,6 +13,7 @@ final class PushFailureLink
         'tiktok' => 'ext.tiktok.products.index',
         'ventacart' => 'ext.ventacart.listings.index',
         'woocommerce' => 'ext.woocommerce.listings.index',
+        'magento' => 'ext.magento.listings.index',
         'pedallion' => 'ext.pedallion.listings.index',
     ];
 

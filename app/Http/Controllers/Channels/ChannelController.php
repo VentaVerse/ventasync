@@ -20,9 +20,10 @@ class ChannelController extends Controller
         'shopify'  => \Extensions\Shopify\Services\ShopifyOrdersPanel::class,
         'pedallion' => \Extensions\pedallion\Services\PedallionOrdersPanel::class,
         'woocommerce' => \Extensions\WooCommerce\Services\WooCommerceOrdersPanel::class,
+        'magento' => \Extensions\Magento\Services\MagentoOrdersPanel::class,
     ];
 
-    private const ORDER_PANEL_STORE_SCOPED = ['ventacart', 'opencart', 'shopify', 'shopee', 'lazada', 'tiktok', 'woocommerce', 'pedallion'];
+    private const ORDER_PANEL_STORE_SCOPED = ['ventacart', 'opencart', 'shopify', 'shopee', 'lazada', 'tiktok', 'woocommerce', 'pedallion', 'magento'];
 
     private const RETURNS_PANEL_SERVICES = [
         'shopee' => \Extensions\Shopee\Services\ShopeeReturnsPanel::class,
@@ -342,13 +343,14 @@ class ChannelController extends Controller
                         'menu' => $store?->menu ?? $card->menu,
                     ];
                 }
-            } elseif (in_array($baseId, ['ventacart', 'opencart', 'shopify', 'pedallion', 'woocommerce'], true)) {
+            } elseif (in_array($baseId, ['ventacart', 'opencart', 'shopify', 'pedallion', 'woocommerce', 'magento'], true)) {
                 $tokenColumn = match ($baseId) {
                     'ventacart' => 'api_token',
                     'opencart' => 'api_key',
                     'shopify' => 'access_token',
                     'pedallion' => 'api_key',
                     'woocommerce' => 'consumer_secret',
+                    'magento' => 'access_token',
                 };
                 $stores = $card->stores ?: [null];
 
@@ -372,6 +374,10 @@ class ChannelController extends Controller
                     } elseif ($row && $baseId === 'woocommerce') {
                         $errors24h = ((($row->api_log_mode ?? 'off') !== 'off'))
                             ? DB::table('ch_woocommerce_api_logs')->where('store_id', $row->id)->where('created_at', '>=', $staleAfter)->where('ok', 0)->count()
+                            : null;
+                    } elseif ($row && $baseId === 'magento') {
+                        $errors24h = ((($row->api_log_mode ?? 'off') !== 'off'))
+                            ? DB::table('ch_magento_api_logs')->where('store_id', $row->id)->where('created_at', '>=', $staleAfter)->where('ok', 0)->count()
                             : null;
                     } elseif ($row && $baseId === 'pedallion') {
                         $errors24h = ((($row->api_log_mode ?? 'off') !== 'off'))

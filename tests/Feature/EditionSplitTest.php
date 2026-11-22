@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 class EditionSplitTest extends TestCase
 {
-    private const COMMUNITY = ['lazada', 'opencart', 'shopee', 'tiktok', 'ventacart'];
+    private const COMMUNITY = ['lazada', 'magento', 'opencart', 'shopee', 'tiktok', 'ventacart'];
 
     private function manifests(): array
     {

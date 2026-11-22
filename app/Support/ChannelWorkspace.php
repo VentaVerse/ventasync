@@ -414,6 +414,7 @@ class ChannelWorkspace
             'opencart' => 'api_key',
             'shopify' => 'access_token',
             'pedallion' => 'api_key',
+            'magento' => 'access_token',
             default => null,
         };
 
@@ -444,6 +445,14 @@ class ChannelWorkspace
         } elseif ($row && $channelId === 'shopify') {
             $errors24h = ((($row->api_log_mode ?? 'off') !== 'off'))
                 ? DB::table('ch_shopify_api_logs')
+                    ->where('store_id', $row->id)
+                    ->where('created_at', '>=', $since)
+                    ->where('ok', 0)
+                    ->count()
+                : null;
+        } elseif ($row && $channelId === 'magento') {
+            $errors24h = ((($row->api_log_mode ?? 'off') !== 'off'))
+                ? DB::table('ch_magento_api_logs')
                     ->where('store_id', $row->id)
                     ->where('created_at', '>=', $since)
                     ->where('ok', 0)
