@@ -8,7 +8,7 @@ use Extensions\Magento\Models\MagentoOrder;
 use Extensions\Magento\Models\MagentoOrderProduct;
 use Extensions\Magento\Models\MagentoOrderStatusMap;
 use Extensions\Magento\Models\MagentoStore;
-use Extensions\Magento\Services\Magento\MagentoClient;
+use Extensions\Magento\Services\Magento\MagentoOrderStatusWriter;
 use Extensions\Magento\Services\Magento\MagentoOrderSync;
 use Extensions\Magento\Services\MagentoOrdersPanel;
 use Illuminate\Http\Request;
@@ -97,9 +97,16 @@ class MagentoOrderController extends Controller
         if ($result !== null) {
             return back()->with('error', 'Magento refused: ' . $result);
         }
-        $label = \App\Support\ChannelStatusTone::labelFor('magento.orders', (string) $data['status']);
+        $status = (string) $data['status'];
+        $label = \App\Support\ChannelStatusTone::labelFor('magento.orders', $status);
+        $tracked = trim((string) ($data['tracking_number'] ?? '')) !== '';
+        $tail = match (true) {
+            $tracked && $status === 'complete' => ', with the tracking number on the shipment.',
+            $tracked && ! in_array($status, ['canceled', 'holded'], true) => ', with the tracking number in the order comment.',
+            default => '.',
+        };
 
-        return back()->with('status', 'Order ' . $magentoOrder->magento_order_number . ' is now ' . $label . ' on ' . $store->store_name . (trim((string) ($data['tracking_number'] ?? '')) !== '' ? ', with the tracking number in a note to the customer.' : '.'));
+        return back()->with('status', 'Order ' . $magentoOrder->magento_order_number . ' is now ' . $label . ' on ' . $store->store_name . $tail);
     }
 
     public function bulkStatus(Request $request)
@@ -143,23 +150,10 @@ class MagentoOrderController extends Controller
 
     private function pushStatus(MagentoStore $store, MagentoOrder $magentoOrder, string $status, string $tracking, string $note): ?string
     {
-        $client = MagentoClient::forStore($store);
-        $body = ['status' => $status];
-        if ($tracking !== '') {
-            $body['meta_data'] = [['key' => '_tracking_number', 'value' => $tracking]];
-        }
-        $r = $client->put('wc/v3/orders/' . (int) $magentoOrder->magento_order_id, $body);
-        if (! $r['ok']) {
-            return \App\Support\ChannelAnswer::errorText('Magento', $r);
-        }
-        if ($tracking !== '' || $note !== '') {
-            $text = trim(($tracking !== '' ? ($status === 'completed' ? 'Shipped. ' : '') . 'Tracking number: ' . $tracking . '.' : '') . ' ' . $note);
-            $client->post('wc/v3/orders/' . (int) $magentoOrder->magento_order_id . '/notes', ['note' => $text, 'customer_note' => true]);
-        }
-        MagentoOrderSync::for($store)->pullOne((int) $magentoOrder->magento_order_id);
-        ActivityLogger::log('updated', 'MagentoOrder', $magentoOrder->id, 'Set ' . $status . ' on Magento' . ($tracking !== '' ? ', tracking ' . $tracking : ''));
+        $refusal = MagentoOrderStatusWriter::for($store)->apply($magentoOrder, $status, $tracking, $note);
+        ActivityLogger::log('updated', 'MagentoOrder', $magentoOrder->id, 'Set ' . $status . ' on Magento' . ($tracking !== '' ? ', tracking ' . $tracking : '') . ($refusal !== null ? ', refused: ' . \Illuminate\Support\Str::limit($refusal, 200) : ''));
 
-        return null;
+        return $refusal;
     }
 
     public function destroy(int $order)

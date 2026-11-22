@@ -76,7 +76,7 @@
     @endif
 </form>
 @if($canManageMagentoOrders)
-    <x-ui.foldout label="Sync" class="x-toolbar__sync" hint="Pulls orders from this store from the date below. The scheduled sync does this every few minutes; the webhooks bring a new order at once.">
+    <x-ui.foldout label="Sync" class="x-toolbar__sync" hint="Pulls orders from this store from the date below. The scheduled sync does this every five minutes.">
         <div class="x-cmdbar x-cmdbar--folded">
             <form method="POST" action="{{ route('ext.magento.orders.fetch', ['store' => $storeId]) }}" id="formFetchMagentoOrders" class="x-cmdbar__row"
                   data-confirm="Fetch orders from this Magento store from the chosen date? Any order that has not been seen before will adjust stock."
@@ -127,7 +127,7 @@
             <div class="x-select-wrap x-selectbar__select">
                 <select name="status" class="x-input x-input--sm" aria-label="Change the selected orders' status to" form="magento-bulk-status">
                     @foreach($wcStatuses as $wcS)
-                        <option value="{{ $wcS }}" @selected($wcS === 'completed')>{{ $wcStatusLabel($wcS) }}</option>
+                        <option value="{{ $wcS }}" @selected($wcS === 'complete')>{{ $wcStatusLabel($wcS) }}</option>
                     @endforeach
                 </select>
                 <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
@@ -185,7 +185,7 @@
             $wcLineCount = count($wcRows);
             $wcItemCount = count($wcItems);
             $wcTone = \App\Support\ChannelStatusTone::toneFor('magento.orders', $wcStatusRaw);
-            $wcIsSettled = in_array($wcStatusRaw, ['completed', 'cancelled', 'refunded', 'failed'], true);
+            $wcIsSettled = in_array($wcStatusRaw, ['complete', 'closed', 'canceled'], true);
         @endphp
         <tr class="co-band">
             <td colspan="8">
@@ -278,13 +278,13 @@
                 <div class="co-actions co-actions--wrap">
                     @if(!$wcIsSettled)
                         <form method="POST" action="{{ route('ext.magento.orders.status', ['store' => $storeId, 'order' => $o->id]) }}" class="x-docs wc-status-form"
-                              data-confirm="Change order {{ $wcNumber }} on {{ $storeLabel }}? The store applies it at once; the customer is told, with the tracking number if you typed one."
+                              data-confirm="Change order {{ $wcNumber }} on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left, with the tracking number if you typed one, and invoices what is not invoiced."
                               data-confirm-verb="Update" data-busy="Updating {{ $storeLabel }}">
                             @csrf
                             <div class="x-select-wrap">
                                 <select name="status" class="x-input x-input--sm" aria-label="Status for order {{ $wcNumber }}">
                                     @foreach($wcStatuses as $wcS)
-                                        <option value="{{ $wcS }}" @selected($wcS === ($wcStatusRaw === 'processing' ? 'completed' : $wcStatusRaw))>{{ $wcStatusLabel($wcS) }}</option>
+                                        <option value="{{ $wcS }}" @selected($wcS === ($wcStatusRaw === 'processing' ? 'complete' : $wcStatusRaw))>{{ $wcStatusLabel($wcS) }}</option>
                                     @endforeach
                                 </select>
                                 <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
@@ -299,14 +299,6 @@
                         <button type="submit" class="x-doc">Packing list</button>
                     </form>
                     <x-ui.menu label="Order {{ $wcNumber }} actions">
-                        @if($wcIsSettled)
-                            <button type="button" class="x-menu__item" data-confirm="Set order {{ $wcNumber }} back to Processing on {{ $storeLabel }}? The store applies it at once." data-confirm-tone="primary" data-confirm-submit="wc-reopen-{{ $o->id }}">Set back to Processing</button>
-                            <form id="wc-reopen-{{ $o->id }}" method="POST" action="{{ route('ext.magento.orders.status', ['store' => $storeId, 'order' => $o->id]) }}" class="x-sr">
-                                @csrf
-                                <input type="hidden" name="status" value="processing">
-                            </form>
-                            <div class="x-menu__sep"></div>
-                        @endif
                         <button type="button" class="x-menu__item x-menu__item--danger"
                                 data-confirm="Delete order {{ $wcNumber }} from this store's list? The sales order it created is not affected, and nothing on Magento changes."
                                 data-confirm-submit="wc-del-{{ $o->id }}">Delete</button>
