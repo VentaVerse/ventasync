@@ -117,4 +117,13 @@ class MagentoAnswerTest extends TestCase
         $this->assertSame('all', $this->magentoCalls('PUT', 'products/TEE%2F1')[0]['scope']);
         $this->assertSame('TEE/1', $this->magentoCalls('PUT', 'products/TEE%2F1')[0]['body']['product']['sku']);
     }
+
+    public function test_a_placeholder_magento_did_not_fill_is_never_shown(): void
+    {
+        $this->assertSame('Invalid product data.', MagentoAnswer::text(['ok' => false, 'status' => 400, 'body' => ['message' => 'Invalid product data: %1']]));
+        $this->assertSame('The attribute value is empty.', MagentoAnswer::text(['ok' => false, 'status' => 400, 'body' => ['message' => 'The "%1" attribute value is empty.']]));
+        $this->assertSame('No such entity with sku = TEE-1', MagentoAnswer::text(['ok' => false, 'status' => 400, 'body' => ['message' => 'No such entity with %fieldName = %fieldValue%2', 'parameters' => ['fieldName' => 'sku', 'fieldValue' => 'TEE-1']]]));
+        $this->assertSame('Bad data.; Field is required.', MagentoAnswer::text(['ok' => false, 'status' => 400, 'body' => ['message' => 'Bad data.', 'errors' => [['message' => 'Field %1 is required.']]]]));
+        $this->assertSame('Take 50% off.', MagentoAnswer::text(['ok' => false, 'status' => 400, 'body' => ['message' => 'Take 50% off.']]));
+    }
 }

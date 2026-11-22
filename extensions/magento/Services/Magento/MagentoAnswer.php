@@ -44,17 +44,31 @@ final class MagentoAnswer
     private static function filled(mixed $message, mixed $parameters): string
     {
         $message = trim((string) (is_scalar($message) ? $message : ''));
-        if ($message === '' || ! is_array($parameters) || $parameters === []) {
-            return $message;
+        if ($message === '') {
+            return '';
         }
         $map = [];
-        foreach ($parameters as $key => $value) {
+        foreach (is_array($parameters) ? $parameters : [] as $key => $value) {
             if (! is_scalar($value)) {
                 continue;
             }
             $map['%' . (is_int($key) ? $key + 1 : $key)] = (string) $value;
         }
 
-        return strtr($message, $map);
+        return self::withoutPlaceholders($map === [] ? $message : strtr($message, $map));
+    }
+
+    private static function withoutPlaceholders(string $text): string
+    {
+        $placeholder = '%(?:\d+|[A-Za-z_]\w*)';
+        $endedOnColon = preg_match('/:\s*' . $placeholder . '\s*$/', $text) === 1;
+        $text = (string) preg_replace('/"' . $placeholder . '"\s*/', '', $text);
+        $text = (string) preg_replace('/\s*:?\s*' . $placeholder . '/', '', $text);
+        $text = trim((string) preg_replace('/\s{2,}/', ' ', $text));
+        if ($endedOnColon && $text !== '' && ! preg_match('/[.!?]$/', $text)) {
+            $text .= '.';
+        }
+
+        return $text;
     }
 }

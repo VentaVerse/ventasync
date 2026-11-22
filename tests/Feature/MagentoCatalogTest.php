@@ -769,6 +769,41 @@ class MagentoCatalogTest extends TestCase
         $this->assertSame(['ok' => false, 'message' => 'This product is not on Gear Depot.'], MagentoProductPush::for($store)->setStatus($unlinked, 'draft'));
     }
 
+    public function test_a_product_deleted_on_the_store_is_said_plainly_and_marked_missing(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->seedProduct('Tee', 'TEE-1');
+        $this->link($store, $pid, 501, 'TEE-1');
+        MagentoListing::create(['store_id' => $store->id, 'product_id' => $pid, 'live_status' => 'publish', 'live_checked_at' => now()]);
+        $this->magentoAnswers['PUT products/TEE-1'] = [400, ['message' => 'Invalid product data: %1']];
+        $this->magentoAnswers['GET products/TEE-1'] = [404, ['message' => 'The product that was requested doesn\'t exist. Verify the product and try again.']];
+
+        $this->actingAs($this->manager())
+            ->post(route('ext.magento.listings.toggle', ['store' => $store->id, 'productId' => $pid]), ['action' => 'draft'])
+            ->assertRedirect()->assertSessionHas('error', 'Draft failed: This product is no longer on Gear Depot. Push it to put it back.');
+
+        $this->assertCount(1, $this->magentoCalls('PUT', 'products/TEE-1'));
+        $this->assertCount(1, $this->magentoCalls('GET', 'products/TEE-1'));
+        $this->assertNull(MagentoListingLink::query()->where('product_id', $pid)->first());
+        $this->assertSame(MagentoListing::STATUS_MISSING, MagentoListing::query()->where('product_id', $pid)->value('live_status'));
+
+        $this->magentoCalls = [];
+        $this->assertSame(['ok' => false, 'message' => 'This product is not on Gear Depot.'], MagentoProductPush::for($store)->setStatus($pid, 'publish'));
+        $this->assertSame([], $this->magentoCalls('PUT', 'products/TEE-1'), 'the dead link is not tried again');
+    }
+
+    public function test_a_refused_status_change_on_a_product_still_on_the_store_keeps_the_link(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->seedProduct('Tee', 'TEE-1');
+        $this->link($store, $pid, 501, 'TEE-1');
+        $this->magentoAnswers['PUT products/TEE-1'] = [400, ['message' => 'Invalid product data: %1']];
+        $this->magentoAnswers['GET products/TEE-1'] = ['id' => 501, 'sku' => 'TEE-1', 'type_id' => 'simple', 'status' => 1];
+
+        $this->assertSame(['ok' => false, 'message' => 'Invalid product data.'], MagentoProductPush::for($store)->setStatus($pid, 'draft'));
+        $this->assertNotNull(MagentoListingLink::query()->where('product_id', $pid)->first());
+    }
+
     public function test_failure_text_is_magentos_words(): void
     {
         $result = ['ok' => false, 'status' => 400, 'body' => ['message' => 'The "%1" attribute value is empty.', 'parameters' => ['name']]];

@@ -494,12 +494,25 @@ class MagentoProductPush
         }
         $r = $this->client->put('products/' . MagentoClient::sku($sku), ['product' => ['sku' => $sku, 'status' => $status === MagentoListing::STATUS_PUBLISH ? 1 : 2]], MagentoClient::ALL);
         if (! $r['ok']) {
+            if (MagentoAnswer::isMissing($this->client->get('products/' . MagentoClient::sku($sku)))) {
+                $this->forgetMissing($productId);
+
+                return ['ok' => false, 'message' => 'This product is no longer on ' . $this->store->store_name . '. Push it to put it back.'];
+            }
+
             return ['ok' => false, 'message' => self::failureText($r)];
         }
 
         return ['ok' => true, 'message' => $status === MagentoListing::STATUS_PUBLISH
             ? 'Published on ' . $this->store->store_name . '. Customers see it again.'
             : 'Set to draft on ' . $this->store->store_name . '. Customers stop seeing it; it can be published at any time.'];
+    }
+
+    private function forgetMissing(int $productId): void
+    {
+        MagentoListingLink::query()->where('store_id', $this->store->id)->where('product_id', $productId)->delete();
+        $listing = MagentoListing::query()->where('store_id', $this->store->id)->where('product_id', $productId)->first();
+        $listing?->mirror(MagentoListing::STATUS_MISSING);
     }
 
     public static function failureText(array $result): string
