@@ -94,8 +94,6 @@ class MagentoListingStates
             [$state, $attentionLabel, $extra] = match ($raw) {
                 MagentoListing::STATUS_PUBLISH => [ListingState::LIVE, null, null],
                 MagentoListing::STATUS_DRAFT => [ListingState::INACTIVE, null, null],
-                MagentoListing::STATUS_PRIVATE => [ListingState::INACTIVE, null, 'Private on the store: only its admins see it.'],
-                MagentoListing::STATUS_PENDING => [ListingState::REVIEWING, null, 'Pending review on the store.'],
                 MagentoListing::STATUS_MISSING => [ListingState::ATTENTION, 'Not found on Magento', 'The store no longer returns this product. Refresh the status, or push it again.'],
                 default => [ListingState::UNKNOWN, null, null],
             };

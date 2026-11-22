@@ -11,8 +11,6 @@ class MagentoListing extends Model
 
     public const STATUS_PUBLISH = 'publish';
     public const STATUS_DRAFT = 'draft';
-    public const STATUS_PENDING = 'pending';
-    public const STATUS_PRIVATE = 'private';
     public const STATUS_MISSING = 'missing';
 
     protected $table = 'ch_magento_listings';

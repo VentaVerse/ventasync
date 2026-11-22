@@ -302,9 +302,6 @@ class MagentoListingController extends Controller
             if ($status === null) {
                 continue;
             }
-            if (in_array($key, ['pending', 'private'], true) && (int) ($counts[$key] ?? 0) === 0 && $current !== $key) {
-                continue;
-            }
             $defs[$key] = $label;
         }
 

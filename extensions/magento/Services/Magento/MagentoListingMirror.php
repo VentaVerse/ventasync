@@ -13,16 +13,12 @@ class MagentoListingMirror
         'all' => ['All', null],
         'publish' => ['Published', MagentoListing::STATUS_PUBLISH],
         'draft' => ['Draft', MagentoListing::STATUS_DRAFT],
-        'pending' => ['Pending review', MagentoListing::STATUS_PENDING],
-        'private' => ['Private', MagentoListing::STATUS_PRIVATE],
         'missing' => ['Not on the store', MagentoListing::STATUS_MISSING],
     ];
 
     public const STATUS_MAP = [
         MagentoListing::STATUS_PUBLISH => ['Published', 'success'],
         MagentoListing::STATUS_DRAFT => ['Draft', 'warning'],
-        MagentoListing::STATUS_PENDING => ['Pending review', 'info'],
-        MagentoListing::STATUS_PRIVATE => ['Private', 'neutral'],
         MagentoListing::STATUS_MISSING => ['Not on the store', 'danger'],
     ];
 
@@ -39,25 +35,26 @@ class MagentoListingMirror
         $bySku = [];
         $page = 1;
         do {
-            $r = $this->client->get('wc/v3/products', ['per_page' => 100, 'page' => $page, 'status' => 'any', '_fields' => 'id,sku,status,price,stock_quantity,type']);
+            $r = $this->client->get('products', MagentoClient::search([], $page, 300) + ['fields' => 'items[id,sku,status,type_id],total_count']);
             if (! $r['ok'] || ! is_array($r['body'])) {
                 return ['error' => (int) $r['status'] === 0
                     ? 'The store could not be reached, so the statuses were not refreshed.'
                     : MagentoProductPush::failureText($r), 'counts' => [], 'links' => 0];
             }
-            foreach ($r['body'] as $item) {
+            $items = is_array($r['body']['items'] ?? null) ? $r['body']['items'] : [];
+            foreach ($items as $item) {
                 if (! is_array($item) || empty($item['id'])) {
                     continue;
                 }
-                $facts = ['status' => (string) ($item['status'] ?? 'publish')];
+                $facts = ['status' => MagentoProductPush::statusWord($item['status'] ?? 1)];
                 $byId[(int) $item['id']] = $facts;
                 if (! empty($item['sku'])) {
                     $bySku[mb_strtolower(trim((string) $item['sku']))] = $facts;
                 }
             }
-            $pages = $this->client->totalPages($r);
+            $pages = $this->client->totalPages($r, 300);
             $page++;
-        } while ($page <= $pages && count($r['body']) > 0);
+        } while ($page <= $pages && $items !== []);
 
         $now = now();
         $counts = [];

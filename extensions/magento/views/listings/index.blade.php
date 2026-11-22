@@ -161,7 +161,7 @@
         'price' => ['action' => route('ext.magento.listings.bulk_push_prices', ['store' => $setting->id]), 'confirm' => "Send the price of the selected products to {$storeName}?"],
         'switch' => [
             ['action' => route('ext.magento.listings.bulk_toggle', ['store' => $setting->id]), 'verb' => 'draft', 'codes' => 'publish', 'label' => 'Set :n to draft on ' . $storeName, 'button' => 'Set to draft on ' . $storeName, 'fields' => ['action' => 'draft'], 'confirm' => "Set the selected products to draft on {$storeName}? Customers stop seeing them. They can be published at any time."],
-            ['action' => route('ext.magento.listings.bulk_toggle', ['store' => $setting->id]), 'verb' => 'publish', 'codes' => 'draft,private,pending', 'label' => 'Publish :n on ' . $storeName, 'button' => 'Publish on ' . $storeName, 'fields' => ['action' => 'publish'], 'confirm' => "Publish the selected products on {$storeName}? Customers see them at once."],
+            ['action' => route('ext.magento.listings.bulk_toggle', ['store' => $setting->id]), 'verb' => 'publish', 'codes' => 'draft', 'label' => 'Publish :n on ' . $storeName, 'button' => 'Publish on ' . $storeName, 'fields' => ['action' => 'publish'], 'confirm' => "Publish the selected products on {$storeName}? Customers see them at once."],
         ],
         'template' => ['action' => route('ext.magento.listing-templates.preview', ['store' => $setting->id]), 'label' => 'Apply template'],
         'link' => ['action' => route('ext.magento.listings.check', ['store' => $setting->id]), 'label' => 'Link IDs'],
@@ -297,7 +297,7 @@
                             $menu['price'] = ['action' => route('ext.magento.listings.push_price', $magentoArgs), 'label' => 'Sync price'];
                             if ($rowLiveStatus === \Extensions\Magento\Models\MagentoListing::STATUS_PUBLISH) {
                                 $menu['switch'] = ['action' => route('ext.magento.listings.toggle', $magentoArgs), 'label' => 'Set to draft on ' . $storeName, 'fields' => ['action' => 'draft'], 'confirm' => "Set this product to draft on {$storeName}? Customers stop seeing it. It can be published at any time.", 'verb' => 'Set to draft'];
-                            } elseif (in_array($rowLiveStatus, [\Extensions\Magento\Models\MagentoListing::STATUS_DRAFT, \Extensions\Magento\Models\MagentoListing::STATUS_PRIVATE, \Extensions\Magento\Models\MagentoListing::STATUS_PENDING], true)) {
+                            } elseif ($rowLiveStatus === \Extensions\Magento\Models\MagentoListing::STATUS_DRAFT) {
                                 $menu['switch'] = ['action' => route('ext.magento.listings.toggle', $magentoArgs), 'label' => 'Publish on ' . $storeName, 'fields' => ['action' => 'publish'], 'confirm' => "Publish this product on {$storeName}? Customers see it at once.", 'verb' => 'Publish', 'tone' => 'primary'];
                             }
                             $menu['check'] = ['action' => route('ext.magento.listings.check', ['store' => $setting->id]), 'label' => 'Check against ' . $storeName, 'fields' => ['product_ids[]' => $pid]];

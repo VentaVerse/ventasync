@@ -197,6 +197,7 @@ class MagentoStockPriceTest extends TestCase
         $pid = $this->seedProduct('Strap', 'STRAP-1', 9, 100);
         $this->link($store, $pid, 1, 'STRAP-1');
         $this->magentoAnswers['GET products/STRAP-1'] = ['id' => 1, 'sku' => 'STRAP-1', 'type_id' => 'simple', 'status' => 1];
+        $this->magentoAnswers['GET products'] = ['items' => [['id' => 1, 'sku' => 'STRAP-1', 'status' => 1, 'type_id' => 'simple']], 'total_count' => 1];
         $this->magentoAnswers['PUT products/STRAP-1/stockItems/1'] = [400, ['message' => 'Stock refused']];
         $states = MagentoListingStates::for((int) $store->id);
 
@@ -206,8 +207,9 @@ class MagentoStockPriceTest extends TestCase
         $this->assertStringContainsString('Stock refused', (string) $states->errors([$pid])[$pid]);
 
         $this->actingAs($this->manager())
-            ->post(route('ext.magento.listings.check', ['store' => $store->id]), ['product_ids' => [$pid]])
+            ->post(route('ext.magento.listings.refresh_status', ['store' => $store->id]))
             ->assertRedirect();
+        $this->assertNotEmpty($this->magentoCalls('GET', 'products'), 'the status mirror ran');
         $this->assertNotEmpty($this->magentoCalls('GET', 'products/STRAP-1'), 'the link check ran');
         $this->assertStringContainsString('Stock refused', (string) $states->errors([$pid])[$pid], 'a read never clears an error');
 

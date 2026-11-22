@@ -83,7 +83,7 @@
                         <input type="hidden" name="action" value="draft">
                         <x-ui.button type="submit" size="sm">Set to draft on {{ $storeName }}</x-ui.button>
                     </form>
-                @elseif($found && in_array($live['status'], [\Extensions\Magento\Models\MagentoListing::STATUS_DRAFT, \Extensions\Magento\Models\MagentoListing::STATUS_PRIVATE, \Extensions\Magento\Models\MagentoListing::STATUS_PENDING], true))
+                @elseif($found && $live['status'] === \Extensions\Magento\Models\MagentoListing::STATUS_DRAFT)
                     <form method="POST" action="{{ $toggleUrl }}" data-guard-stale data-confirm="Publish this product on {{ $storeName }}? Customers see it at once." data-confirm-tone="primary" data-confirm-verb="Publish" data-busy="Publishing on {{ $storeName }}">
                         @csrf
                         <input type="hidden" name="action" value="publish">
