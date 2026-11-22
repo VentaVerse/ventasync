@@ -24,43 +24,42 @@ class MagentoItemImport
             return $refused;
         }
 
-        $answer = $this->client->get('wc/v3/products/' . $magentoProductId);
-        if (! ($answer['ok'] ?? false) || ! is_array($answer['body']) || empty($answer['body']['id'])) {
-            return ['ok' => false, 'message' => $this->store->store_name . ' did not answer for product ' . $magentoProductId . ': ' . \App\Support\ChannelAnswer::errorText('Magento', $answer)];
+        $answer = $this->client->get('products', MagentoClient::search([['entity_id', $magentoProductId, 'eq']], 1, 1));
+        $item = is_array($answer['body'] ?? null) ? ($answer['body']['items'][0] ?? null) : null;
+        if (! ($answer['ok'] ?? false) || ! is_array($item) || empty($item['id'])) {
+            return ['ok' => false, 'message' => $this->store->store_name . ' did not answer for product ' . $magentoProductId . ': ' . ($answer['ok'] ?? false ? 'no such product.' : MagentoAnswer::text($answer))];
         }
-        $item = $answer['body'];
         $variations = [];
-        if (($item['type'] ?? '') === 'variable') {
-            $page = 1;
-            do {
-                $v = $this->client->get('wc/v3/products/' . $magentoProductId . '/variations', ['per_page' => 100, 'page' => $page]);
-                if (! ($v['ok'] ?? false) || ! is_array($v['body'])) {
-                    return ['ok' => false, 'message' => $this->store->store_name . ' answered for product ' . $magentoProductId . ' but not for its variations: ' . \App\Support\ChannelAnswer::errorText('Magento', $v)];
-                }
-                $variations = array_merge($variations, array_values(array_filter($v['body'], 'is_array')));
-                $pages = $this->client->totalPages($v);
-                $page++;
-            } while ($page <= $pages && count($v['body']) > 0);
+        if (($item['type_id'] ?? '') === 'configurable') {
+            $read = $this->children((string) $item['sku']);
+            if (is_string($read)) {
+                return ['ok' => false, 'message' => $this->store->store_name . ' answered for product ' . $magentoProductId . ' but not for its variations: ' . $read];
+            }
+            $variations = $read;
         }
         $langId = (int) config('catalog.default_language_id');
         $name = trim(html_entity_decode((string) ($item['name'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: ('Magento product ' . $magentoProductId);
-        $sku = trim((string) ($item['sku'] ?? '')) ?: ('WC-' . $magentoProductId);
+        $sku = trim((string) ($item['sku'] ?? '')) ?: ('MG-' . $magentoProductId);
         $holder = DB::table('products')->where('sku', $sku)->value('product_id');
         if ($holder) {
             return ['ok' => false, 'message' => 'Not imported: the Master Catalog already holds SKU ' . $sku . ' on product #' . $holder . '. Link the store product to it instead.'];
         }
-        $price = (float) (($item['regular_price'] ?? '') !== '' ? $item['regular_price'] : ($item['price'] ?? 0));
-        $quantity = isset($item['stock_quantity']) ? (int) $item['stock_quantity'] : array_sum(array_map(fn ($v) => (int) ($v['stock_quantity'] ?? 0), $variations));
-        $description = (string) (($item['description'] ?? '') !== '' ? $item['description'] : ($item['short_description'] ?? ''));
+        $price = (float) ($item['price'] ?? 0);
+        if ($price <= 0 && $variations !== []) {
+            $price = (float) min(array_column($variations, 'price'));
+        }
+        $quantity = $variations !== [] ? array_sum(array_column($variations, 'quantity')) : $this->quantityOf($item);
+        $shortDescription = (string) self::attribute($item, 'short_description');
+        $description = (string) (self::attribute($item, 'description') !== '' ? self::attribute($item, 'description') : $shortDescription);
 
         try {
-            $productId = DB::transaction(function () use ( $langId, $item, $variations, $name, $sku, $price, $quantity, $description, $magentoProductId) {
+            $productId = DB::transaction(function () use ($langId, $item, $variations, $name, $sku, $price, $quantity, $description, $shortDescription, $magentoProductId) {
                 $productId = DB::table('products')->insertGetId([
                     'sku' => $sku, 'quantity' => $quantity, 'price' => $price,
                     'status' => 1,
                     'image' => '',
                     'weight' => (float) ($item['weight'] ?? 0),
-                    'length' => (float) ($item['dimensions']['length'] ?? 0), 'width' => (float) ($item['dimensions']['width'] ?? 0), 'height' => (float) ($item['dimensions']['height'] ?? 0),
+                    'length' => 0, 'width' => 0, 'height' => 0,
                     'brand_id' => 0,
                     'date_added' => now(), 'date_modified' => now(),
                 ]);
@@ -68,9 +67,9 @@ class MagentoItemImport
                     'product_id' => $productId, 'language_id' => $langId,
                     'name' => Str::limit($name, 250, ''),
                     'description' => \App\Support\Catalog\DescriptionHtml::store($description),
-                    'meta_title' => Str::limit($name, 250, ''), 'meta_description' => Str::limit(trim(strip_tags((string) ($item['short_description'] ?? ''))), 250, ''), 'meta_keyword' => '', 'tag' => '',
+                    'meta_title' => Str::limit($name, 250, ''), 'meta_description' => Str::limit(trim(strip_tags($shortDescription)), 250, ''), 'meta_keyword' => '', 'tag' => '',
                 ]);
-                $paths = $this->downloadImages(array_map(fn ($img) => (string) ($img['src'] ?? ''), (array) ($item['images'] ?? [])), $sku);
+                $paths = $this->downloadImages($this->pictureUrls($item), $sku);
                 if ($paths !== []) {
                     DB::table('products')->where('product_id', $productId)->update(['image' => $paths[0]]);
                     foreach (array_slice($paths, 1) as $i => $path) {
@@ -88,13 +87,13 @@ class MagentoItemImport
                     $povBySku = DB::table('product_variation_values')->where('product_id', $productId)->whereNotNull('sku')->where('sku', '!=', '')
                         ->pluck('product_variation_value_id', 'sku')->mapWithKeys(fn ($id, $s) => [strtolower((string) $s) => (int) $id])->all();
                     foreach ($variations as $v) {
-                        $vSku = strtolower(trim((string) ($v['sku'] ?? '')));
+                        $vSku = strtolower($v['sku']);
                         if ($vSku === '' || ! isset($povBySku[$vSku])) {
                             continue;
                         }
                         MagentoListingLink::query()->updateOrCreate(
-                            ['store_id' => $this->store->id, 'product_id' => $productId, 'product_variation_value_id' => $povBySku[$vSku]],
-                            ['magento_product_id' => $magentoProductId, 'magento_variation_id' => (int) $v['id'], 'sku' => trim((string) $v['sku'])]
+                            ['store_id' => $this->store->id, 'product_id' => $productId, 'magento_variation_id' => $v['id']],
+                            ['product_variation_value_id' => $povBySku[$vSku], 'magento_product_id' => $magentoProductId, 'sku' => $v['sku']]
                         );
                     }
                 }
@@ -119,20 +118,122 @@ class MagentoItemImport
     private function writeVariations(int $productId, string $parentSku, array $variations): void
     {
         $values = [];
+        $used = [];
         foreach ($variations as $i => $v) {
-            $label = collect((array) ($v['attributes'] ?? []))->pluck('option')->filter()->implode(' / ');
+            $label = $v['label'] !== '' ? $v['label'] : ('Variation ' . ($i + 1));
+            if (isset($used[mb_strtolower($label)])) {
+                $label .= ' (' . ($v['sku'] !== '' ? $v['sku'] : $i + 1) . ')';
+            }
+            $used[mb_strtolower($label)] = true;
             $values[] = [
-                'name' => $label !== '' ? $label : ('Variation ' . ($i + 1)),
-                'sku' => trim((string) ($v['sku'] ?? '')),
+                'name' => $label,
+                'sku' => $v['sku'],
                 'status' => 1,
-                'quantity' => (int) ($v['stock_quantity'] ?? 0),
-                'absolute_price' => (float) ((($v['regular_price'] ?? '') !== '') ? $v['regular_price'] : ($v['price'] ?? 0)),
+                'quantity' => $v['quantity'],
+                'absolute_price' => $v['price'],
                 'cost_amount' => 0, 'cost_additional' => 0,
                 'image' => '',
             ];
         }
         app(\App\Http\Controllers\Catalog\ProductController::class)
             ->saveAbsoluteVariations($productId, Request::create('/', 'POST', ['sku' => $parentSku, 'variation_type_name' => 'Variation', 'values' => $values]));
+    }
+
+    public static function attribute(array $item, string $code): string
+    {
+        foreach ((array) ($item['custom_attributes'] ?? []) as $a) {
+            if (is_array($a) && ($a['attribute_code'] ?? '') === $code) {
+                return is_scalar($a['value'] ?? null) ? (string) $a['value'] : '';
+            }
+        }
+
+        return '';
+    }
+
+    public static function mediaBase(MagentoClient $client): string
+    {
+        $r = $client->get('store/storeConfigs');
+        if (! ($r['ok'] ?? false) || ! is_array($r['body'])) {
+            return '';
+        }
+        $code = (string) $client->store()->store_code ?: 'default';
+        $view = collect($r['body'])->firstWhere('code', $code) ?? ($r['body'][0] ?? null);
+        $base = is_array($view) ? trim((string) ($view['base_media_url'] ?? '')) : '';
+
+        return $base !== '' ? rtrim($base, '/') . '/' : '';
+    }
+
+    public static function pictureUrl(string $mediaBase, array $entry): string
+    {
+        $file = trim((string) ($entry['file'] ?? ''));
+
+        return $mediaBase !== '' && $file !== '' && empty($entry['disabled']) ? $mediaBase . 'catalog/product/' . ltrim($file, '/') : '';
+    }
+
+    private function pictureUrls(array $item): array
+    {
+        $base = self::mediaBase($this->client);
+
+        return array_values(array_filter(array_map(fn ($e) => is_array($e) ? self::pictureUrl($base, $e) : '', (array) ($item['media_gallery_entries'] ?? []))));
+    }
+
+    private function quantityOf(array $product): int
+    {
+        $qty = $product['extension_attributes']['stock_item']['qty'] ?? null;
+        if (is_numeric($qty)) {
+            return (int) $qty;
+        }
+        $r = $this->client->get('stockItems/' . MagentoClient::sku((string) ($product['sku'] ?? '')));
+
+        return $r['ok'] && is_array($r['body']) && is_numeric($r['body']['qty'] ?? null) ? (int) $r['body']['qty'] : 0;
+    }
+
+    private function children(string $parentSku): array|string
+    {
+        $c = $this->client->get('configurable-products/' . MagentoClient::sku($parentSku) . '/children');
+        if (! ($c['ok'] ?? false) || ! is_array($c['body'])) {
+            return MagentoAnswer::text($c);
+        }
+        $o = $this->client->get('configurable-products/' . MagentoClient::sku($parentSku) . '/options/all');
+        if (! ($o['ok'] ?? false) || ! is_array($o['body'])) {
+            return MagentoAnswer::text($o);
+        }
+        $axes = [];
+        foreach ($o['body'] as $option) {
+            $id = is_array($option) ? (int) ($option['attribute_id'] ?? 0) : 0;
+            if ($id < 1) {
+                continue;
+            }
+            $a = $this->client->get('products/attributes', MagentoClient::search([['attribute_id', $id, 'eq']], 1, 1));
+            $attribute = is_array($a['body'] ?? null) ? ($a['body']['items'][0] ?? null) : null;
+            if (! ($a['ok'] ?? false) || ! is_array($attribute)) {
+                return MagentoAnswer::text($a);
+            }
+            $axes[] = ['code' => (string) ($attribute['attribute_code'] ?? ''), 'labels' => collect((array) ($attribute['options'] ?? []))->filter(fn ($x) => is_array($x))->mapWithKeys(fn ($x) => [(string) ($x['value'] ?? '') => (string) ($x['label'] ?? '')])->all()];
+        }
+        $out = [];
+        foreach ($c['body'] as $child) {
+            if (! is_array($child) || empty($child['id'])) {
+                continue;
+            }
+            $parts = [];
+            foreach ($axes as $axis) {
+                $value = self::attribute($child, $axis['code']);
+                $label = trim($axis['labels'][$value] ?? '');
+                if ($label !== '') {
+                    $parts[] = $label;
+                }
+            }
+            $out[] = [
+                'id' => (int) $child['id'],
+                'sku' => trim((string) ($child['sku'] ?? '')),
+                'label' => implode(' / ', $parts),
+                'price' => (float) ($child['price'] ?? 0),
+                'quantity' => $this->quantityOf($child),
+            ];
+        }
+
+        return $out;
     }
 
     private function downloadImages(array $urls, string $sku): array

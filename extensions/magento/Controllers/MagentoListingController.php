@@ -381,32 +381,35 @@ class MagentoListingController extends Controller
         }
         $client = MagentoClient::forStore($store);
         $known = $this->knownSkus();
+        $mediaBase = \Extensions\Magento\Services\Magento\MagentoItemImport::mediaBase($client);
         $found = 0;
         $rows = [];
         $page = 1;
+        $query = ['fields' => 'items[id,sku,name,type_id,media_gallery_entries,extension_attributes],total_count'];
         do {
-            $answer = $client->get('wc/v3/products', ['per_page' => 100, 'page' => $page, 'status' => 'any', '_fields' => 'id,sku,name,type,images,variations']);
+            $answer = $client->get('products', MagentoClient::search([['type_id', 'simple,configurable', 'in'], ['visibility', '1', 'neq']], $page, MagentoClient::PAGE_SIZE) + $query);
             if (! ($answer['ok'] ?? false) || ! is_array($answer['body'])) {
-                return [null, $store->store_name . ' did not answer the fetch: ' . \App\Support\ChannelAnswer::errorText('Magento', $answer)
+                return [null, $store->store_name . ' did not answer the fetch: ' . \Extensions\Magento\Services\Magento\MagentoAnswer::text($answer)
                     . ($found > 0 ? " ({$found} products were read before it stopped.)" : '')];
             }
-            $items = array_values(array_filter($answer['body'], 'is_array'));
+            $items = array_values(array_filter((array) ($answer['body']['items'] ?? []), 'is_array'));
             foreach ($items as $item) {
                 $found++;
                 $sku = trim((string) ($item['sku'] ?? ''));
                 if ($sku !== '' && isset($known[strtolower($sku)])) {
                     continue;
                 }
+                $entry = $item['media_gallery_entries'][0] ?? null;
                 $rows[] = [
                     'ref' => (int) $item['id'],
                     'sku' => $sku,
                     'skus' => $sku !== '' ? [$sku] : [],
                     'name' => Str::limit(html_entity_decode((string) ($item['name'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 250, ''),
-                    'image_url' => (string) ($item['images'][0]['src'] ?? ''),
-                    'variants' => is_array($item['variations'] ?? null) ? count($item['variations']) : 0,
+                    'image_url' => is_array($entry) ? \Extensions\Magento\Services\Magento\MagentoItemImport::pictureUrl($mediaBase, $entry) : '',
+                    'variants' => count((array) ($item['extension_attributes']['configurable_product_links'] ?? [])),
                 ];
             }
-            $pages = $client->totalPages($answer);
+            $pages = $client->totalPages($answer, MagentoClient::PAGE_SIZE);
             $page++;
         } while ($page <= $pages && count($items) > 0 && $page <= 100);
 
