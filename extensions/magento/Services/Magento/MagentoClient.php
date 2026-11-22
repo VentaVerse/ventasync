@@ -14,6 +14,8 @@ class MagentoClient
 
     public const ALL = 'all';
 
+    public const STOCK_ITEM_ID = 1;
+
     private static $fake = null;
 
     public function __construct(protected MagentoStore $store) {}
@@ -157,7 +159,7 @@ class MagentoClient
             ];
         }
         if (in_array((int) $r['status'], [401, 403], true)) {
-            return ['ok' => false, 'message' => 'The store answers but refuses the keys: ' . \App\Support\ChannelAnswer::errorText('Magento', $r) . ' Check the Integration is active and allowed these resources.'] + $none;
+            return ['ok' => false, 'message' => 'The store answers but refuses the keys: ' . MagentoAnswer::text($r) . ' Check the Integration is active and allowed these resources.'] + $none;
         }
 
         return ['ok' => false, 'message' => 'No Magento REST API answered at ' . $this->store->host() . '. Check the store URL.'] + $none;

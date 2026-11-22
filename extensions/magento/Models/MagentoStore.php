@@ -2,9 +2,11 @@
 
 namespace Extensions\Magento\Models;
 
+use Extensions\Magento\Services\Magento\MagentoClient;
 use Extensions\Magento\Support\MagentoScheduledJobs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class MagentoStore extends Model
 {
@@ -100,6 +102,48 @@ class MagentoStore extends Model
     public function host(): string
     {
         return (string) (parse_url((string) $this->base_url, PHP_URL_HOST) ?: $this->base_url);
+    }
+
+    private function storeView(): ?array
+    {
+        $r = MagentoClient::forStore($this)->get('store/storeConfigs');
+        if (! $r['ok'] || ! is_array($r['body'])) {
+            return null;
+        }
+        $code = (string) $this->store_code !== '' ? (string) $this->store_code : 'default';
+        $view = collect($r['body'])->firstWhere('code', $code);
+
+        return is_array($view) ? $view : null;
+    }
+
+    public function websiteId(): ?int
+    {
+        if ($this->website_id) {
+            return (int) $this->website_id;
+        }
+        $id = (int) ($this->storeView()['website_id'] ?? 0);
+        if ($id <= 0) {
+            return null;
+        }
+        $this->forceFill(['website_id' => $id])->save();
+
+        return $id;
+    }
+
+    public function weightUnit(): string
+    {
+        $key = 'magento.weight_unit.' . $this->id;
+        $kept = Cache::get($key);
+        if (in_array($kept, ['kgs', 'lbs'], true)) {
+            return $kept;
+        }
+        $unit = strtolower(trim((string) ($this->storeView()['weight_unit'] ?? '')));
+        if (! in_array($unit, ['kgs', 'lbs'], true)) {
+            return 'kgs';
+        }
+        Cache::put($key, $unit, now()->addDay());
+
+        return $unit;
     }
 
     public function categories(): HasMany
