@@ -453,7 +453,7 @@
             <div class="fm-section__head"><h2 class="fm-section__title">4. Products</h2></div>
             <ol class="cs-guide">
                 <li>On <span class="cs-code">Products</span>, press <span class="cs-code">Add products</span> to bring Master Catalog products onto this store's list, then push them. A push creates the product on the store by SKU, or updates the one already there. A product with variations goes up as a configurable product with one simple product per variation.</li>
-                <li>Each listing has its own page: a price rule, a sale with dates, and a name or description for this store only. Saving never changes the Master Catalog product.</li>
+                <li>Each listing has its own page: a price rule, and a name or description for this store only. Saving never changes the Master Catalog product.</li>
                 <li>Push Stock keeps stock current on every linked product and Push Price the rule-priced prices. Refresh Listing Status reads back what is enabled, disabled or missing.</li>
             </ol>
         </section>
@@ -461,7 +461,7 @@
             <div class="fm-section__head"><h2 class="fm-section__title">5. Import and removal</h2></div>
             <ol class="cs-guide">
                 <li><span class="cs-code">Import</span> reads the store live and lists the products the Master Catalog does not have. Import creates the real product here, with its variations and images, and links it; Link ties a store product to a Master Catalog product it already is.</li>
-                <li>Deleting a Master Catalog product deletes it from every store that holds it. A store that refuses keeps the product here so you can try again.</li>
+                <li>Deleting a Master Catalog product removes it from this store's list only. The product stays on the Magento store: delete it there, or press <span class="cs-code">Delete from {{ $storeName }}</span> on <span class="cs-code">Products</span> first.</li>
                 <li><span class="cs-code">Delete this store</span> on the Connection page removes everything the store holds in VentaSync. Sales already imported stay. Nothing on the Magento store itself is deleted.</li>
             </ol>
         </section>
