@@ -341,6 +341,9 @@ class MagentoProductPush
         }
         $sku = self::skuOf($prod);
         $payload = $this->payload($prod, $overrides, $priceFor, $categoryId);
+        if ($payload['variations'] !== [] && ($refusal = self::variationRefusal($payload['variations'], $sku)) !== null) {
+            return self::outcome(false, 'failed', $refusal, null, 0, $payload);
+        }
         $verdict = $this->reconcileLink($productId);
         if (in_array($verdict['state'], ['blocked', 'unreachable'], true)) {
             return self::outcome(false, $verdict['state'], (string) $verdict['message'], $verdict['magento_id'], 0, $payload);
@@ -353,7 +356,7 @@ class MagentoProductPush
                 . ($hasVariations ? 'has' : 'has no') . ' variations. Magento cannot change a product\'s type: delete it on ' . $storeName . ', then push again.', $verdict['magento_id'], 0, $payload);
         }
         if ($hasVariations) {
-            return self::outcome(false, 'failed', 'Variations are not sent to Magento yet.', $verdict['magento_id'], 0, $payload);
+            return $this->pushConfigurable($productId, $prod, $sku, $payload, $verdict);
         }
 
         $isNew = $verdict['magento_id'] === null;
@@ -385,6 +388,361 @@ class MagentoProductPush
         }
 
         return self::outcome(true, $state, $message, $magentoId, 0, $payload, $warning);
+    }
+
+    private static function typesOf(array $variations): array
+    {
+        $types = [];
+        foreach ($variations as $v) {
+            foreach (array_keys($v['values']) as $type) {
+                $types[(string) $type] = true;
+            }
+        }
+
+        return array_map('strval', array_keys($types));
+    }
+
+    private static function words(array $items): string
+    {
+        $items = array_values($items);
+        $last = array_pop($items);
+
+        return $items === [] ? (string) $last : implode(', ', $items) . ' and ' . $last;
+    }
+
+    private static function variationRefusal(array $variations, string $parentSku): ?string
+    {
+        $types = self::typesOf($variations);
+        $ask = ' Magento needs every variation to name a value for each type; give it one in the Master Catalog.';
+        if ($types === []) {
+            return 'Variation ' . $variations[0]['sku'] . ' has no values.' . $ask;
+        }
+        if (count($types) > 1 && collect($variations)->every(fn ($v) => count($v['values']) === 1)) {
+            return 'Magento needs every variation to name a value for each type. This product has ' . self::words($types) . ' variations that are not combined; combine them in the Master Catalog.';
+        }
+        $byValues = [];
+        $bySku = [mb_strtolower($parentSku) => $parentSku];
+        foreach ($variations as $v) {
+            $labels = [];
+            foreach ($types as $type) {
+                $label = trim((string) ($v['values'][$type] ?? ''));
+                if ($label === '') {
+                    return 'Variation ' . $v['sku'] . ' has no ' . $type . ' value.' . $ask;
+                }
+                $labels[] = $label;
+            }
+            $key = mb_strtolower(implode("\0", $labels));
+            if (isset($byValues[$key])) {
+                return 'Two variations, ' . $byValues[$key] . ' and ' . $v['sku'] . ', have the same values (' . implode(' / ', $labels) . '); Magento cannot tell them apart.';
+            }
+            $byValues[$key] = $v['sku'];
+            $skuKey = mb_strtolower($v['sku']);
+            if (isset($bySku[$skuKey])) {
+                return 'The SKU ' . $v['sku'] . ' is used twice in this product; Magento needs every variation to have its own SKU.';
+            }
+            $bySku[$skuKey] = $v['sku'];
+        }
+
+        return null;
+    }
+
+    private function pushConfigurable(int $productId, object $prod, string $sku, array $payload, array $verdict): array
+    {
+        $storeName = (string) $this->store->store_name;
+        $magentoId = $verdict['magento_id'];
+        $variations = $payload['variations'];
+        $types = self::typesOf($variations);
+        $fail = fn (string $text, int $done = 0) => self::outcome(false, 'failed', $text, $magentoId, $done, $payload);
+
+        $held = [];
+        $heldOptions = [];
+        if ($magentoId !== null) {
+            $r = $this->client->get('configurable-products/' . MagentoClient::sku($sku) . '/children');
+            if (! $r['ok'] || ! is_array($r['body'])) {
+                return $fail(self::failureText($r));
+            }
+            foreach ($r['body'] as $row) {
+                if (is_array($row) && trim((string) ($row['sku'] ?? '')) !== '') {
+                    $held[mb_strtolower(trim((string) $row['sku']))] = $row;
+                }
+            }
+            $r = $this->client->get('configurable-products/' . MagentoClient::sku($sku) . '/options/all');
+            if (! $r['ok'] || ! is_array($r['body'])) {
+                return $fail(self::failureText($r));
+            }
+            foreach ($r['body'] as $row) {
+                if (is_array($row) && (int) ($row['attribute_id'] ?? 0) > 0) {
+                    $heldOptions[(int) $row['attribute_id']] = trim((string) ($row['label'] ?? ''));
+                }
+            }
+            $changed = 'On ' . $storeName . ' this product\'s variations are by ' . self::words(array_filter($heldOptions) ?: array_keys($heldOptions))
+                . ', but the Master Catalog now has ' . self::words($types) . '. Magento cannot change them on a live product: delete it on ' . $storeName . ', then push again.';
+            if ($heldOptions !== [] && count($heldOptions) !== count($types)) {
+                return $fail($changed);
+            }
+        }
+
+        $standalone = [];
+        foreach ($variations as $v) {
+            $key = mb_strtolower($v['sku']);
+            if (isset($held[$key])) {
+                continue;
+            }
+            $r = $this->client->get('products/' . MagentoClient::sku($v['sku']));
+            if ($r['ok'] && is_array($r['body']) && (int) ($r['body']['id'] ?? 0) > 0) {
+                $type = (string) ($r['body']['type_id'] ?? '');
+                if ($type !== 'simple') {
+                    return $fail('On ' . $storeName . ' SKU ' . $v['sku'] . ' is a ' . ($type !== '' ? $type : 'different') . ' product, so it cannot be a variation of ' . $sku
+                        . '. Magento cannot change a product\'s type: delete it on ' . $storeName . ', then push again.');
+                }
+                $standalone[$key] = (int) $r['body']['id'];
+                continue;
+            }
+            if (! $r['ok'] && ! MagentoAnswer::isMissing($r)) {
+                return $fail((int) $r['status'] === 0
+                    ? $storeName . ' could not be reached, so nothing was checked or changed.'
+                    : $storeName . ' answered ' . $r['status'] . ' instead of saying whether the variation ' . $v['sku'] . ' exists: ' . MagentoAnswer::text($r));
+            }
+        }
+
+        $wanted = [];
+        foreach ($types as $type) {
+            $wanted[$type] = array_map(fn ($v) => (string) $v['values'][$type], $variations);
+        }
+        $resolved = $this->axes()->resolve($wanted);
+        if ($resolved['error'] !== null) {
+            return $fail((string) $resolved['error']);
+        }
+        $axes = $resolved['axes'];
+        $axisIds = array_map(fn ($a) => (int) $a['attribute_id'], array_values($axes));
+        if ($heldOptions !== [] && array_diff($axisIds, array_keys($heldOptions)) !== []) {
+            return $fail($changed);
+        }
+
+        $listing = MagentoListing::query()->where('store_id', $this->store->id)->where('product_id', $productId)->first();
+        $weight = $this->weightFor((float) MagentoListing::parcelFor($listing, $prod)['weight']);
+        $children = $this->pushChildren($payload['product'], $variations, $types, $axes, (int) $resolved['attribute_set_id'], $weight, $held, $standalone);
+        if ($children['error'] !== null) {
+            return $fail($children['error'], count($children['saved']));
+        }
+        $saved = $children['saved'];
+
+        $isNew = $magentoId === null;
+        $product = $payload['product'];
+        if ($isNew) {
+            $product['custom_attributes'][] = ['attribute_code' => 'url_key', 'value' => self::urlKey((string) $product['name'], $sku)];
+        }
+        $r = $this->client->put('products/' . MagentoClient::sku($sku), ['product' => $product], MagentoClient::ALL);
+        if (! $r['ok']) {
+            return $fail(self::failureText($r), count($saved));
+        }
+        $parentId = (int) (is_array($r['body']) ? ($r['body']['id'] ?? 0) : 0) ?: (int) $magentoId;
+        if ($parentId <= 0) {
+            return self::outcome(false, 'failed', $storeName . ' saved the product but did not say its id. Push again and it is found by its SKU.', null, count($saved), $payload);
+        }
+        if ($isNew && ($clash = $this->linkProductTo($productId, $parentId, $sku))) {
+            return self::outcome(false, 'blocked', "Created on the store as {$parentId}, but {$clash}", $parentId, 0, $payload);
+        }
+        $state = $isNew ? 'created' : 'updated';
+        $this->store->forceFill(['last_stock_push_at' => now()])->save();
+        $refused = fn (string $text, int $done) => self::outcome(false, 'failed', ucfirst($state) . ' on ' . $storeName . ', but the variations were refused: ' . $text, $parentId, $done, $payload);
+
+        $heldSkus = array_map(fn ($row) => trim((string) $row['sku']), array_values($held));
+        $attached = array_values(array_filter($saved, fn ($child) => $child['held']));
+        $position = 0;
+        foreach ($types as $type) {
+            $axis = $axes[$type];
+            if (isset($heldOptions[(int) $axis['attribute_id']])) {
+                $position++;
+                continue;
+            }
+            $r = $this->client->post('configurable-products/' . MagentoClient::sku($sku) . '/options', ['option' => [
+                'attribute_id' => (string) $axis['attribute_id'],
+                'label' => (string) $axis['label'],
+                'position' => $position++,
+                'is_use_default' => true,
+                'values' => array_map(fn ($id) => ['value_index' => (int) $id], array_values($axis['options'])),
+            ]], MagentoClient::ALL);
+            if (! $r['ok']) {
+                $this->linkChildren($productId, $parentId, $attached);
+                $this->rememberHeld($productId, $heldSkus);
+
+                return $refused(self::failureText($r), count($attached));
+            }
+        }
+
+        $linkError = null;
+        foreach ($saved as $child) {
+            if ($child['held']) {
+                continue;
+            }
+            $r = $this->client->post('configurable-products/' . MagentoClient::sku($sku) . '/child', ['childSku' => $child['sku']], MagentoClient::ALL);
+            if (! $r['ok']) {
+                $linkError ??= $child['sku'] . ' could not be attached: ' . self::failureText($r);
+                continue;
+            }
+            $attached[] = $child;
+            $heldSkus[] = $child['sku'];
+        }
+        $this->linkChildren($productId, $parentId, $attached);
+        $this->rememberHeld($productId, $heldSkus);
+        $done = count($attached);
+        if ($linkError !== null) {
+            return $refused($linkError, $done);
+        }
+
+        $hidden = \App\Channels\Listings\ListingVariations::hidden('magento', (int) $this->store->id, [$productId]);
+        $off = [];
+        $offRefused = [];
+        foreach ($held as $key => $row) {
+            $childSku = trim((string) $row['sku']);
+            if (isset($saved[$key]) || (int) ($row['status'] ?? 1) === 2 || \App\Channels\Listings\ListingVariations::allows($hidden, $productId, $childSku)) {
+                continue;
+            }
+            $label = self::childLabel($row, (string) $product['name']);
+            $r = $this->client->put('products/' . MagentoClient::sku($childSku), ['product' => ['sku' => $childSku, 'status' => 2]], MagentoClient::ALL);
+            if (! $r['ok']) {
+                $offRefused[] = $label . ' could not be switched off: ' . self::failureText($r);
+                continue;
+            }
+            $off[] = $label;
+        }
+        if ($offRefused !== []) {
+            return $refused(implode('; ', $offRefused), $done);
+        }
+
+        $gallery = (new MagentoGallery($this->client))->sync($sku, $payload['images'], (string) $product['name']);
+        $dropped = $gallery['dropped'] + $children['dropped'];
+        $pictureErrors = array_values(array_filter(array_merge($children['picture_errors'], [$gallery['error']])));
+        $switchNote = $this->switchNote($off, $children['back']);
+        $message = ucfirst($state) . ' on ' . $storeName . '. ' . $done . ' ' . ($done === 1 ? 'variation' : 'variations') . ' sent.';
+        if ($switchNote !== '') {
+            $message .= ' ' . $switchNote;
+        }
+        if ($resolved['created'] !== []) {
+            $message .= ' Created the ' . self::words($resolved['created']) . ' attribute' . (count($resolved['created']) === 1 ? '' : 's') . ' on ' . $storeName . '.';
+        }
+        if ($dropped > 0) {
+            $message .= ' ' . $dropped . ' ' . ($dropped === 1 ? 'picture was' : 'pictures were') . ' not sent: Magento takes jpg, png and gif.';
+        }
+        $warning = $pictureErrors !== [] ? 'Pictures: ' . implode('; ', $pictureErrors) : null;
+        if ($warning !== null) {
+            $message .= ' ' . $warning;
+        }
+
+        return self::outcome(true, $state, $message, $parentId, $done, $payload, $warning, $switchNote !== '' ? $switchNote : null);
+    }
+
+    private function pushChildren(array $parent, array $variations, array $types, array $axes, int $setId, float $weight, array $held, array $standalone): array
+    {
+        $out = ['saved' => [], 'back' => [], 'dropped' => 0, 'picture_errors' => [], 'error' => null];
+        $storeName = (string) $this->store->store_name;
+        foreach ($variations as $v) {
+            $key = mb_strtolower($v['sku']);
+            $body = $this->childBody($parent, $v, $types, $axes, $setId, $weight, ! isset($held[$key]) && ! isset($standalone[$key]));
+            if (is_string($body)) {
+                $out['error'] = $body;
+
+                return $out;
+            }
+            $r = $this->client->put('products/' . MagentoClient::sku($v['sku']), ['product' => $body], MagentoClient::ALL);
+            if (! $r['ok']) {
+                $out['error'] = $storeName . ' refused the variation ' . $v['sku'] . ', so the product itself was not saved: ' . self::failureText($r);
+
+                return $out;
+            }
+            $childId = (int) (is_array($r['body']) ? ($r['body']['id'] ?? 0) : 0) ?: (int) ($held[$key]['id'] ?? 0) ?: (int) ($standalone[$key] ?? 0);
+            if ($childId <= 0) {
+                $out['error'] = $storeName . ' saved the variation ' . $v['sku'] . ' but did not say its id. Push again and it is found by its SKU.';
+
+                return $out;
+            }
+            $out['saved'][$key] = ['sku' => $v['sku'], 'id' => $childId, 'held' => isset($held[$key])];
+            if (isset($held[$key]) && (int) ($held[$key]['status'] ?? 1) === 2) {
+                $out['back'][] = implode(' / ', array_map(fn ($t) => trim((string) $v['values'][$t]), $types)) . ' (' . $v['sku'] . ')';
+            }
+            if ($v['image'] !== null) {
+                $gallery = (new MagentoGallery($this->client))->sync($v['sku'], [$v['image']], (string) $body['name']);
+                $out['dropped'] += $gallery['dropped'];
+                if ($gallery['error'] !== null) {
+                    $out['picture_errors'][] = $v['sku'] . ': ' . $gallery['error'];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    private function childBody(array $parent, array $v, array $types, array $axes, int $setId, float $weight, bool $isNew): array|string
+    {
+        $labels = array_map(fn ($t) => trim((string) $v['values'][$t]), $types);
+        $name = trim((string) $parent['name'] . ' ' . implode(' / ', $labels));
+        $attributes = [];
+        foreach ($types as $i => $type) {
+            $optionId = $axes[$type]['options'][mb_strtolower($labels[$i])] ?? null;
+            if ($optionId === null) {
+                return 'Magento has no ' . $type . ' value "' . $labels[$i] . '" for the variation ' . $v['sku'] . '.';
+            }
+            $attributes[] = ['attribute_code' => (string) $axes[$type]['code'], 'value' => (string) $optionId];
+        }
+        if ($isNew) {
+            $attributes[] = ['attribute_code' => 'url_key', 'value' => self::urlKey($name, (string) $v['sku'])];
+        }
+        $qty = max(0, (int) $v['quantity']);
+        $extension = [];
+        if ($this->websiteId() !== null) {
+            $extension['website_ids'] = [$this->websiteId()];
+        }
+        $extension['stock_item'] = ['qty' => $qty, 'is_in_stock' => $qty > 0];
+
+        return [
+            'sku' => (string) $v['sku'],
+            'name' => $name,
+            'attribute_set_id' => $setId,
+            'type_id' => 'simple',
+            'status' => 1,
+            'visibility' => 1,
+            'price' => (float) $v['price'],
+            'weight' => $weight,
+            'extension_attributes' => $extension,
+            'custom_attributes' => $attributes,
+        ];
+    }
+
+    private function linkChildren(int $productId, int $parentId, array $children): void
+    {
+        $store = (int) $this->store->id;
+        foreach ($children as $child) {
+            $povId = (int) (DB::table('product_variation_values')->where('product_id', $productId)->where('sku', $child['sku'])->value('product_variation_value_id') ?: 0);
+            if ($povId === 0) {
+                $combo = DB::table('product_variations')->where('product_id', $productId)->where('sku', $child['sku'])->first(['id']);
+                if ($combo) {
+                    $povId = (int) (DB::table('product_variation_parts')->where('product_variation_id', $combo->id)->orderBy('id')->value('product_variation_value_id') ?: 0);
+                }
+            }
+            if ($povId === 0) {
+                continue;
+            }
+            $rows = MagentoListingLink::query()->where('store_id', $store)->where('product_id', $productId)->whereNotNull('product_variation_value_id')
+                ->where(fn ($q) => $q->where('magento_variation_id', $child['id'])->orWhereRaw('LOWER(sku) = ?', [mb_strtolower($child['sku'])]))
+                ->orderBy('id')->get();
+            $keep = $rows->shift() ?? new MagentoListingLink(['store_id' => $store, 'product_id' => $productId]);
+            $keep->fill(['product_variation_value_id' => $povId, 'magento_product_id' => $parentId, 'magento_variation_id' => $child['id'], 'sku' => $child['sku']])->save();
+            if ($rows->isNotEmpty()) {
+                MagentoListingLink::query()->whereIn('id', $rows->pluck('id')->all())->delete();
+            }
+        }
+    }
+
+    private static function childLabel(array $row, string $parentName): string
+    {
+        $sku = trim((string) ($row['sku'] ?? ''));
+        $name = trim((string) ($row['name'] ?? ''));
+        if ($parentName !== '' && str_starts_with($name, $parentName . ' ')) {
+            $name = trim(substr($name, strlen($parentName) + 1));
+        }
+
+        return $name !== '' && $name !== $sku ? $name . ' (' . $sku . ')' : $sku;
     }
 
     private function switchNote(array $off, array $back): string
@@ -520,8 +878,8 @@ class MagentoProductPush
         return MagentoAnswer::text($result);
     }
 
-    private static function outcome(bool $ok, string $state, string $message, ?int $magentoId = null, int $variations = 0, array $payload = [], ?string $warning = null): array
+    private static function outcome(bool $ok, string $state, string $message, ?int $magentoId = null, int $variations = 0, array $payload = [], ?string $warning = null, ?string $switched = null): array
     {
-        return ['ok' => $ok, 'state' => $state, 'message' => $message, 'magento_id' => $magentoId, 'variations' => $variations, 'payload' => $payload, 'warning' => $warning, 'switched' => null];
+        return ['ok' => $ok, 'state' => $state, 'message' => $message, 'magento_id' => $magentoId, 'variations' => $variations, 'payload' => $payload, 'warning' => $warning, 'switched' => $switched];
     }
 }
