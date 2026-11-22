@@ -423,25 +423,29 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
                 continue;
             }
             $new = null;
+            $entityId = null;
             if ($link->product_variation_value_id === null) {
                 $new = $skuChanges['product_sku']['new'] ?? null;
+                $entityId = (int) $link->magento_product_id;
             } else {
-                $new = $skuChanges['variation_skus'][(int) $link->product_variation_value_id]['new'] ?? null;
+                $change = $skuChanges['variation_skus'][(int) $link->product_variation_value_id] ?? null;
+                $new = $change['new'] ?? null;
+                if (isset($change['old']) && (string) $change['old'] !== (string) $link->sku) {
+                    continue;
+                }
+                $entityId = (int) $link->magento_variation_id;
             }
-            if ($new === null || (string) $new === (string) $link->sku) {
+            if ($new === null || (string) $new === (string) $link->sku || $entityId <= 0) {
                 continue;
             }
-            $path = $link->product_variation_value_id === null
-                ? 'wc/v3/products/' . (int) $link->magento_product_id
-                : 'wc/v3/products/' . (int) $link->magento_product_id . '/variations/' . (int) $link->magento_variation_id;
             try {
-                $answer = MagentoClient::forStore($store)->request('PUT', $path, [], ['sku' => (string) $new]);
+                $answer = MagentoClient::forStore($store)->post('products', ['product' => ['id' => $entityId, 'sku' => (string) $new]], 'all');
                 $ok = (bool) ($answer['ok'] ?? false);
                 if ($ok) {
                     $link->update(['sku' => (string) $new]);
                 }
                 $results[$store->store_name] = ($results[$store->store_name] ?? true) && $ok;
-                $failure = $ok ? null : 'SKU change failed: ' . \Extensions\Magento\Services\Magento\MagentoProductPush::failureText($answer);
+                $failure = $ok ? null : 'SKU change failed: ' . \Extensions\Magento\Services\Magento\MagentoAnswer::text($answer);
             } catch (\Throwable $e) {
                 Log::warning('SKU sync to Magento failed', ['store' => $store->store_name, 'product_id' => $productId, 'error' => $e->getMessage()]);
                 $results[$store->store_name] = false;

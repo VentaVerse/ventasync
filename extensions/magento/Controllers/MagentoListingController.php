@@ -693,9 +693,8 @@ class MagentoListingController extends Controller
                 $skipped++;
                 continue;
             }
-            $r = $client->delete('wc/v3/products/' . (int) $link->magento_product_id, ['force' => 'true']);
-            if (! ($r['ok'] ?? false) && ! \App\Support\ChannelLink::looksMissingRemotely(\Extensions\Magento\Services\Magento\MagentoProductPush::failureText($r))) {
-                $text = \Extensions\Magento\Services\Magento\MagentoProductPush::failureText($r);
+            $text = $this->removeOnStore($client, $link->sku, $link);
+            if ($text !== null) {
                 $errors[] = "#{$pid}: " . $text;
                 $states->recordOutcome((int) $pid, 'Delete failed: ' . $text);
                 continue;
@@ -710,6 +709,32 @@ class MagentoListingController extends Controller
         $msg = "Delete from {$store->store_name}: {$deleted} deleted" . ($skipped > 0 ? ", {$skipped} skipped (not on the store)" : '') . ($errors ? ', ' . count($errors) . ' failed. ' . implode('; ', array_slice($errors, 0, 3)) : '') . '.';
 
         return redirect()->back()->with($errors ? ($deleted > 0 ? 'warning' : 'error') : 'status', $msg);
+    }
+
+    private function removeOnStore(\Extensions\Magento\Services\Magento\MagentoClient $client, ?string $parentSku, MagentoListingLink $parent): ?string
+    {
+        $failure = null;
+        $targets = [['sku' => (string) $parentSku, 'link' => $parent]];
+        $children = MagentoListingLink::query()->where('store_id', $parent->store_id)->where('product_id', $parent->product_id)
+            ->whereNotNull('product_variation_value_id')->orderBy('id')->get();
+        foreach ($children as $child) {
+            $targets[] = ['sku' => (string) $child->sku, 'link' => $child];
+        }
+        foreach ($targets as $target) {
+            if ($target['sku'] === '') {
+                continue;
+            }
+            $r = $client->delete('products/' . \Extensions\Magento\Services\Magento\MagentoClient::sku($target['sku']), 'all');
+            if (! ($r['ok'] ?? false) && ! \Extensions\Magento\Services\Magento\MagentoAnswer::isMissing($r)) {
+                $failure ??= \Extensions\Magento\Services\Magento\MagentoAnswer::text($r);
+                continue;
+            }
+            if ($target['link'] !== $parent) {
+                $target['link']->delete();
+            }
+        }
+
+        return $failure;
     }
 
     public function bulkRemoveFromStore(Request $request)
