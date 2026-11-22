@@ -268,6 +268,20 @@ class MagentoVariationPushTest extends TestCase
         $this->assertStringContainsString('2 variations sent.', $out['message']);
     }
 
+    public function test_a_combination_without_its_own_price_goes_up_at_the_products_price(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->seedTee();
+        DB::table('product_variations')->where('product_id', $pid)->where('sku', 'TEE-1-RED-M')->update(['absolute_price' => 0]);
+        $this->storeTakesNewTee();
+
+        $out = MagentoProductPush::for($store)->push($pid);
+
+        $this->assertTrue($out['ok'], $out['message']);
+        $this->assertSame(100.0, (float) $this->child('TEE-1-RED-M')['price']);
+        $this->assertSame(130.0, (float) $this->child('TEE-1-RED-S')['price']);
+    }
+
     public function test_an_update_adds_only_the_missing_options_and_children(): void
     {
         $store = $this->magentoStore();

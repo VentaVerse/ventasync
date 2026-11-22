@@ -186,7 +186,7 @@ class MagentoProductPush
                 }
                 $out[] = [
                     'sku' => (string) ($c->sku ?: ($sku . '-' . $c->id)),
-                    'price' => $price(\App\Channels\Listings\VariationPrices::base($own, $pid, $c->sku, (float) $c->absolute_price)),
+                    'price' => $price(\App\Channels\Listings\VariationPrices::base($own, $pid, $c->sku, (float) $c->absolute_price > 0 ? (float) $c->absolute_price : (float) $prod->price)),
                     'quantity' => max(0, (int) $c->quantity),
                     'values' => $labels,
                     'image' => $imageOf($c->image ?? null),

@@ -152,6 +152,17 @@ class MagentoStockPriceTest extends TestCase
         $this->assertSame(['SHIRT-S'], array_keys($this->pricesSent()));
     }
 
+    public function test_a_combination_without_its_own_price_is_sent_at_the_products_price(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->shirt($store, ['SHIRT-S' => [2, 130], 'SHIRT-M' => [1, 0]]);
+
+        $out = MagentoStockPricePush::for($store)->push([$pid], false, true);
+
+        $this->assertSame(1, $out['ok']);
+        $this->assertEquals(['SHIRT-S' => 130.0, 'SHIRT-M' => 90.0], $this->pricesSent());
+    }
+
     public function test_a_base_price_failure_is_pinned_to_its_sku(): void
     {
         $store = $this->magentoStore();

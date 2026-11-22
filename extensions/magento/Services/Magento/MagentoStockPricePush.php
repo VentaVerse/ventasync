@@ -143,7 +143,7 @@ class MagentoStockPricePush
     {
         $combo = $combos->first(fn ($c) => strcasecmp((string) $c->sku, $sku) === 0);
         if ($combo) {
-            return ['quantity' => (int) $combo->quantity, 'price' => \App\Channels\Listings\VariationPrices::base($own, $pid, $combo->sku, (float) $combo->absolute_price)];
+            return ['quantity' => (int) $combo->quantity, 'price' => \App\Channels\Listings\VariationPrices::base($own, $pid, $combo->sku, (float) $combo->absolute_price > 0 ? (float) $combo->absolute_price : $basePrice)];
         }
         $pov = $povs->first(fn ($v) => strcasecmp((string) $v->sku, $sku) === 0 && $sku !== '') ?? $povs->first(fn ($v) => (int) $v->product_variation_value_id === $povId);
         if (! $pov) {
