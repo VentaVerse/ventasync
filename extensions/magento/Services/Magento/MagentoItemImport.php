@@ -48,6 +48,14 @@ class MagentoItemImport
         if ($holder) {
             return ['ok' => false, 'message' => 'Not imported: the Master Catalog already holds SKU ' . $sku . ' on product #' . $holder . '. Link the store product to it instead.'];
         }
+        $childSkus = array_values(array_filter(array_map(fn ($v) => (string) $v['sku'], $variations), fn ($s) => $s !== ''));
+        if ($childSkus !== []) {
+            $held = DB::table('product_variation_values')->whereIn('sku', $childSkus)->first(['sku', 'product_id'])
+                ?? DB::table('product_variations')->whereIn('sku', $childSkus)->first(['sku', 'product_id']);
+            if ($held) {
+                return ['ok' => false, 'message' => 'Not imported: the Master Catalog already holds variation SKU ' . $held->sku . ' on product #' . $held->product_id . '. Give it another SKU on one side first.'];
+            }
+        }
         $price = (float) ($item['price'] ?? 0);
         if ($price <= 0 && $variations !== []) {
             $price = (float) min(array_column($variations, 'price'));
@@ -61,9 +69,11 @@ class MagentoItemImport
             $weight = round($weight / 2.20462, 4);
         }
 
-        $missingPictures = 0;
+        $urls = array_values(array_filter($this->pictureUrls($item)));
+        $paths = $this->downloadImages($urls, $sku);
+        $missingPictures = count($urls) - count($paths);
         try {
-            $productId = DB::transaction(function () use ($weight, $langId, $item, $variations, $name, $sku, $price, $quantity, $description, $shortDescription, $magentoProductId, &$missingPictures) {
+            $productId = DB::transaction(function () use ($weight, $langId, $item, $variations, $name, $sku, $price, $quantity, $description, $shortDescription, $magentoProductId, $paths) {
                 $productId = DB::table('products')->insertGetId([
                     'sku' => $sku, 'quantity' => $quantity, 'price' => $price,
                     'status' => 1,
@@ -79,9 +89,6 @@ class MagentoItemImport
                     'description' => \App\Support\Catalog\DescriptionHtml::store($description),
                     'meta_title' => Str::limit($name, 250, ''), 'meta_description' => Str::limit(trim(strip_tags($shortDescription)), 250, ''), 'meta_keyword' => '', 'tag' => '',
                 ]);
-                $urls = array_values(array_filter($this->pictureUrls($item)));
-                $paths = $this->downloadImages($urls, $sku);
-                $missingPictures = count($urls) - count($paths);
                 if ($paths !== []) {
                     DB::table('products')->where('product_id', $productId)->update(['image' => $paths[0]]);
                     foreach (array_slice($paths, 1) as $i => $path) {
@@ -112,8 +119,14 @@ class MagentoItemImport
 
                 return $productId;
             });
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return ['ok' => false, 'message' => 'Not imported: ' . implode(' ', collect($e->errors())->flatten()->take(3)->all())];
+        } catch (\Throwable $e) {
+            if ($paths !== []) {
+                Storage::disk('public')->delete($paths);
+            }
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                return ['ok' => false, 'message' => 'Not imported: ' . implode(' ', collect($e->errors())->flatten()->take(3)->all())];
+            }
+            throw $e;
         }
 
         $minted = \App\Support\Catalog\SkuFallback::fill((int) $productId);
@@ -259,7 +272,7 @@ class MagentoItemImport
     private function downloadImages(array $urls, string $sku): array
     {
         $paths = [];
-        $slug = Str::slug($sku) ?: 'item';
+        $slug = (Str::slug($sku) ?: 'item') . '-' . substr(hash('sha256', $sku), 0, 8);
         foreach (array_values(array_filter($urls)) as $i => $url) {
             $img = \App\Support\RemoteImage::fetch((string) $url);
             if ($img === null) {

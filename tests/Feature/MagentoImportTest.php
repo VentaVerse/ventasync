@@ -196,6 +196,47 @@ class MagentoImportTest extends TestCase
         $this->assertSame('Imported 1 item into your Master Catalog. 2 pictures could not be downloaded from Gear Depot; add them to the Master Catalog products.', session('status'));
     }
 
+    public function test_two_skus_that_read_alike_keep_their_pictures_apart(): void
+    {
+        $store = $this->magentoStore();
+        Storage::fake('public');
+        Http::clearResolvedInstance(Factory::class);
+        $this->app->forgetInstance(Factory::class);
+        Http::fake(['93.184.216.34/*' => Http::response("\x89PNG\r\n\x1a\n" . str_repeat('x', 20), 200, ['Content-Type' => 'image/png'])]);
+        $this->fakeMagento();
+        $this->magentoAnswers['GET store/storeConfigs'] = [['code' => 'default', 'base_media_url' => 'https://93.184.216.34/media/']];
+        $items = [661 => $this->product(661, 'A B', ['media_gallery_entries' => [['file' => '/a/b/one.png']]]), 662 => $this->product(662, 'a-b', ['media_gallery_entries' => [['file' => '/a/b/two.png']]])];
+        $this->magentoAnswers['GET products'] = fn (array $q) => $this->productsAnswer([$items[(int) $q['searchCriteria']['filter_groups'][0]['filters'][0]['value']]]);
+
+        $this->actingAs($this->manager())
+            ->post(route('ext.magento.products.import_selected', ['store' => $store->id]), ['refs' => [661, 662]])
+            ->assertRedirect()->assertSessionHas('status', 'Imported 2 items into your Master Catalog.');
+
+        $first = (string) DB::table('products')->where('sku', 'A B')->value('image');
+        $second = (string) DB::table('products')->where('sku', 'a-b')->value('image');
+        $this->assertNotSame('', $first);
+        $this->assertNotSame($first, $second);
+        Storage::disk('public')->assertExists([$first, $second]);
+    }
+
+    public function test_a_child_sku_the_catalog_holds_on_a_variation_is_refused(): void
+    {
+        $store = $this->magentoStore();
+        $held = $this->seedProduct('Held', 'HELD-1');
+        DB::table('product_variations')->insert(['product_id' => $held, 'sku' => 'SHIRT-S', 'quantity' => 1, 'absolute_price' => 0, 'status' => 1, 'sort_order' => 0]);
+        $this->one(640, $this->product(640, 'SHIRT', ['type_id' => 'configurable', 'price' => 0, 'extension_attributes' => ['configurable_product_links' => [641]]]));
+        $this->magentoAnswers['GET configurable-products/SHIRT/children'] = [$this->product(641, 'SHIRT-S', ['custom_attributes' => [['attribute_code' => 'size', 'value' => '7']]])];
+        $this->magentoAnswers['GET configurable-products/SHIRT/options/all'] = [['attribute_id' => 140, 'label' => 'Size']];
+        $this->magentoAnswers['GET products/attributes'] = ['items' => [['attribute_id' => 140, 'attribute_code' => 'size', 'options' => [['label' => 'S', 'value' => '7']]]], 'total_count' => 1];
+
+        $this->actingAs($this->manager())
+            ->post(route('ext.magento.products.import_one', ['store' => $store->id]), ['ref' => 640])
+            ->assertRedirect()->assertSessionHas('error');
+
+        $this->assertSame('Not imported: the Master Catalog already holds variation SKU SHIRT-S on product #' . $held . '. Give it another SKU on one side first.', session('error'));
+        $this->assertDatabaseMissing('products', ['sku' => 'SHIRT']);
+    }
+
     public function test_import_selected_reports_honestly_and_a_sku_the_catalog_holds_is_refused(): void
     {
         $store = $this->magentoStore();
