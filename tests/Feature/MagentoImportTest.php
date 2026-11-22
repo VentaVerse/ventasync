@@ -216,4 +216,19 @@ class MagentoImportTest extends TestCase
         $this->assertDatabaseHas('ch_magento_listings', ['store_id' => $store->id, 'product_id' => $pid]);
         $this->assertSame([], $this->magentoCalls('GET', 'products'), 'linking asks the store nothing');
     }
+
+    public function test_a_weight_from_an_lbs_store_is_imported_as_kilograms(): void
+    {
+        $store = $this->magentoStore();
+        $this->magentoAnswers['GET store/storeConfigs'] = [['code' => 'default', 'base_media_url' => 'https://shop.magento.test/media/', 'weight_unit' => 'lbs']];
+        $items = [51 => $this->product(51, 'HEAVY-1', ['weight' => 2.20462]), 52 => $this->product(52, 'HEAVY-2', ['weight' => 1])];
+        $this->magentoAnswers['GET products'] = fn (array $q) => $this->productsAnswer([$items[(int) $q['searchCriteria']['filter_groups'][0]['filters'][0]['value']]]);
+
+        $this->actingAs($this->manager())
+            ->post(route('ext.magento.products.import_selected', ['store' => $store->id]), ['refs' => [51, 52]])
+            ->assertRedirect()->assertSessionHas('status');
+        $this->assertEquals(1.0, (float) DB::table('products')->where('sku', 'HEAVY-1')->value('weight'));
+        $this->assertEquals(0.454, (float) DB::table('products')->where('sku', 'HEAVY-2')->value('weight'));
+        $this->assertLessThanOrEqual(2, count($this->magentoCalls('GET', 'store/storeConfigs')), 'the unit and the media base are read once per run, not per product');
+    }
 }

@@ -11,6 +11,10 @@ use Illuminate\Support\Str;
 
 class MagentoItemImport
 {
+    private ?string $weightUnit = null;
+
+    private ?string $mediaBase = null;
+
     public function __construct(private readonly MagentoStore $store, private readonly MagentoClient $client) {}
 
     public static function for(MagentoStore $store): self
@@ -52,13 +56,18 @@ class MagentoItemImport
         $shortDescription = (string) self::attribute($item, 'short_description');
         $description = (string) (self::attribute($item, 'description') !== '' ? self::attribute($item, 'description') : $shortDescription);
 
+        $weight = (float) ($item['weight'] ?? 0);
+        if ($weight > 0 && $this->weightUnit() === 'lbs') {
+            $weight = round($weight / 2.20462, 4);
+        }
+
         try {
-            $productId = DB::transaction(function () use ($langId, $item, $variations, $name, $sku, $price, $quantity, $description, $shortDescription, $magentoProductId) {
+            $productId = DB::transaction(function () use ($weight, $langId, $item, $variations, $name, $sku, $price, $quantity, $description, $shortDescription, $magentoProductId) {
                 $productId = DB::table('products')->insertGetId([
                     'sku' => $sku, 'quantity' => $quantity, 'price' => $price,
                     'status' => 1,
                     'image' => '',
-                    'weight' => (float) ($item['weight'] ?? 0),
+                    'weight' => $weight,
                     'length' => 0, 'width' => 0, 'height' => 0,
                     'brand_id' => 0,
                     'date_added' => now(), 'date_modified' => now(),
@@ -139,6 +148,11 @@ class MagentoItemImport
             ->saveAbsoluteVariations($productId, Request::create('/', 'POST', ['sku' => $parentSku, 'variation_type_name' => 'Variation', 'values' => $values]));
     }
 
+    private function weightUnit(): string
+    {
+        return $this->weightUnit ??= $this->store->weightUnit();
+    }
+
     public static function attribute(array $item, string $code): string
     {
         foreach ((array) ($item['custom_attributes'] ?? []) as $a) {
@@ -172,7 +186,7 @@ class MagentoItemImport
 
     private function pictureUrls(array $item): array
     {
-        $base = self::mediaBase($this->client);
+        $base = $this->mediaBase ??= self::mediaBase($this->client);
 
         return array_values(array_filter(array_map(fn ($e) => is_array($e) ? self::pictureUrl($base, $e) : '', (array) ($item['media_gallery_entries'] ?? []))));
     }
