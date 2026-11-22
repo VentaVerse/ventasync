@@ -121,7 +121,7 @@ class QuotaTest extends TestCase
             $this->assertStringContainsString('Quota::', $code, $path . ' makes products without asking the plan');
         }
         $this->assertArrayHasKey(app_path('Services/Catalog/ProductCreator.php'), $makers, 'the search no longer finds the core product maker');
-        foreach (['lazada', 'opencart', 'pedallion', 'shopee', 'shopify', 'tiktok', 'ventacart', 'woocommerce'] as $channel) {
+        foreach (['lazada', 'magento', 'opencart', 'pedallion', 'shopee', 'shopify', 'tiktok', 'ventacart', 'woocommerce'] as $channel) {
             if (! is_dir(base_path('extensions/' . $channel))) {
                 continue;
             }

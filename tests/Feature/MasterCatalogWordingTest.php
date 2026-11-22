@@ -7,12 +7,13 @@ use Tests\TestCase;
 
 class MasterCatalogWordingTest extends TestCase
 {
-    private const CHANNELS = ['shopee', 'lazada', 'tiktok', 'ventacart', 'woocommerce', 'opencart', 'shopify', 'pedallion'];
+    private const CHANNELS = ['shopee', 'lazada', 'tiktok', 'ventacart', 'woocommerce', 'opencart', 'shopify', 'pedallion', 'magento'];
 
     // Lines where "Catalog" is not the Master Catalog: the marketplace's own API scope and category names.
     private const ALLOWED = [
         "'catalog' => 'Catalog'",
         '<div class="api-cat">Catalog</div>',
+        "tick Magento's own Catalog, Sales and Stores resources",
     ];
 
     public function test_channel_pages_say_master_catalog_never_a_bare_catalog(): void

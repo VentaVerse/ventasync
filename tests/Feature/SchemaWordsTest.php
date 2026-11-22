@@ -30,7 +30,7 @@ class SchemaWordsTest extends TestCase
         'active' => 'enabled',
     ];
 
-    private const CHANNELS = ['shopee', 'lazada', 'tiktok', 'shopify', 'woocommerce', 'ventacart', 'opencart', 'pedallion'];
+    private const CHANNELS = ['shopee', 'lazada', 'tiktok', 'shopify', 'woocommerce', 'ventacart', 'opencart', 'pedallion', 'magento'];
 
     private const ALLOWED = [
         'ch_marketplace_reviews' => 'reviews are collected from Shopee and Lazada, both marketplaces',

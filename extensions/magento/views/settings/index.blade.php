@@ -426,7 +426,7 @@
             <p class="fm-section__note">Nothing is installed in Magento. VentaSync talks to Magento's own REST API through an Integration the store issues.</p>
             <ol class="cs-guide">
                 <li>In the Magento Admin, open <span class="cs-code">System &gt; Integrations</span> and press <span class="cs-code">Add New Integration</span>.</li>
-                <li>Name it <span class="cs-code">VentaSync</span>. Under <span class="cs-code">API</span>, give it access to Catalog, Sales and Stores, then save.</li>
+                <li>Name it <span class="cs-code">VentaSync</span>. Under <span class="cs-code">API</span>, set <span class="cs-code">Resource Access</span> to <span class="cs-code">Custom</span>, tick Magento's own Catalog, Sales and Stores resources, then save.</li>
                 <li>Press <span class="cs-code">Activate</span>, then <span class="cs-code">Allow</span>. Magento shows the consumer key, consumer secret, access token and access token secret. Copy all four.</li>
             </ol>
         </section>
