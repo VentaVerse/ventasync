@@ -134,6 +134,10 @@ function initTest(root, config) {
                     const state = root.querySelector('[data-flow-state="connected"]');
                     if (state) state.textContent = 'Reached just now';
                     if (step) step.setAttribute('data-state', 'done');
+                    root.querySelectorAll('[data-test-fact]').forEach(function (fact) {
+                        const value = data[fact.getAttribute('data-test-fact')];
+                        if (value !== undefined && value !== null && String(value) !== '') fact.textContent = String(value);
+                    });
                 } else {
                     const reason = data.message || (data.body && data.body.error) || data.error || 'no reason given';
                     result.textContent = data.message ? String(data.message) : 'Could not connect: ' + reason;

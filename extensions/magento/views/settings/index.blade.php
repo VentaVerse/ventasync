@@ -17,7 +17,7 @@
         ['title' => 'Save the keys', 'tone' => $store->isConnected() ? 'done' : 'todo',
          'hint' => 'In the Magento Admin go to System > Integrations > Add New Integration, give it access to the resources VentaSync needs, save, then Activate. Paste the four values Magento shows below. Nothing is installed in Magento.',
          'state' => $store->isConnected() ? 'Keys saved' : 'Fill in the keys below and save'],
-        ['title' => 'Check the connection', 'tone' => $store->currency ? 'done' : 'todo',
+        ['title' => 'Check the connection', 'key' => 'connected', 'tone' => $store->currency ? 'done' : 'todo',
          'hint' => 'Asks the store for its store view and currency with the saved keys.',
          'button' => $store->isConnected() ? ['label' => 'Check connection', 'variant' => $store->currency ? 'secondary' : 'primary', 'attr' => 'data-test-connection'] : null,
          'state' => $store->currency ? trim(($store->magento_version ?: 'Magento') . ', ' . $store->currency) : 'Not checked yet'],
@@ -208,8 +208,8 @@
                 <div class="cs-fact"><dt>Store</dt><dd>{{ $storeName }}</dd></div>
                 <div class="cs-fact"><dt>Address</dt><dd class="cs-fact__mono">{{ $store->base_url }}</dd></div>
                 <div class="cs-fact"><dt>Store view</dt><dd class="cs-fact__mono">{{ $store->store_code ?: 'default' }}</dd></div>
-                <div class="cs-fact"><dt>Magento</dt><dd class="cs-fact__mono">{{ $store->magento_version ?: 'Not checked yet' }}</dd></div>
-                <div class="cs-fact"><dt>Currency</dt><dd class="cs-fact__mono">{{ $store->currency ?: 'Not checked yet' }}</dd></div>
+                <div class="cs-fact"><dt>Magento</dt><dd class="cs-fact__mono" data-test-fact="magento_version">{{ $store->magento_version ?: 'Not checked yet' }}</dd></div>
+                <div class="cs-fact"><dt>Currency</dt><dd class="cs-fact__mono" data-test-fact="currency">{{ $store->currency ?: 'Not checked yet' }}</dd></div>
                 <div class="cs-fact"><dt>Connected</dt><dd>{{ $store->connected_at ? $store->connected_at->diffForHumans() : 'Not yet' }}</dd></div>
             </dl>
 

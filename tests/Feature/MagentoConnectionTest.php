@@ -129,6 +129,20 @@ class MagentoConnectionTest extends TestCase
         $this->assertSame('Magento/2.4 (Community)', $store->magento_version);
     }
 
+    public function test_the_check_connection_step_and_facts_are_marked_for_the_page_to_update(): void
+    {
+        $store = $this->store();
+
+        $page = $this->actingAs($this->manager())->get(route('ext.magento.settings.show', ['store' => $store->id]))->assertOk();
+
+        $page->assertSee('data-flow-step="connected"', false)
+            ->assertSee('data-flow-state="connected"', false)
+            ->assertSee('data-test-fact="magento_version"', false)
+            ->assertSee('data-test-fact="currency"', false);
+        $script = (string) file_get_contents(resource_path('js/pages/store-settings.js'));
+        $this->assertStringContainsString("querySelectorAll('[data-test-fact]')", $script);
+    }
+
     public function test_refused_keys_are_said_in_words(): void
     {
         Http::fake(['*' => Http::response(['message' => 'The signature is invalid. Verify and try again.'], 401)]);
