@@ -158,7 +158,7 @@
 
                 @include('partials.channel-images-card', [
                     'anchor' => 'wl-images', 'storeName' => $storeName, 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'fetchesOverWeb' => true,
+                    'fetchesOverWeb' => false,
                     'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
                 ])
 

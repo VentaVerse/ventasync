@@ -228,22 +228,34 @@ class MagentoVariationAxes
         ];
     }
 
+    public function attributeSetId(): int|string
+    {
+        if ($this->setId !== null) {
+            return $this->setId;
+        }
+        $r = $this->client->get('products/attribute-sets/sets/list', MagentoClient::search([], 1, 300));
+        if (! $r['ok']) {
+            return MagentoAnswer::text($r);
+        }
+        $sets = array_values(array_filter((array) ($r['body']['items'] ?? []), fn ($s) => is_array($s) && (int) ($s['attribute_set_id'] ?? 0) > 0));
+        if ($sets === []) {
+            return 'Magento returned no attribute set for products.';
+        }
+        usort($sets, fn ($a, $b) => (int) $a['attribute_set_id'] <=> (int) $b['attribute_set_id']);
+        $chosen = collect($sets)->first(fn ($s) => ($s['attribute_set_name'] ?? '') === 'Default') ?? $sets[0];
+
+        return $this->setId = (int) $chosen['attribute_set_id'];
+    }
+
     private function attributeSet(): array
     {
         if ($this->setId !== null && $this->setCodes !== null) {
             return ['error' => null];
         }
-        $r = $this->client->get('products/attribute-sets/sets/list', MagentoClient::search([], 1, 300));
-        if (! $r['ok']) {
-            return ['error' => MagentoAnswer::text($r)];
+        $id = $this->attributeSetId();
+        if (is_string($id)) {
+            return ['error' => $id];
         }
-        $sets = array_values(array_filter((array) ($r['body']['items'] ?? []), fn ($s) => is_array($s) && (int) ($s['attribute_set_id'] ?? 0) > 0));
-        if ($sets === []) {
-            return ['error' => 'Magento returned no attribute set for products.'];
-        }
-        usort($sets, fn ($a, $b) => (int) $a['attribute_set_id'] <=> (int) $b['attribute_set_id']);
-        $chosen = collect($sets)->first(fn ($s) => ($s['attribute_set_name'] ?? '') === 'Default') ?? $sets[0];
-        $id = (int) $chosen['attribute_set_id'];
 
         $r = $this->client->get('products/attribute-sets/' . $id . '/attributes');
         if (! $r['ok']) {

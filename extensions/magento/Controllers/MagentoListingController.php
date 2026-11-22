@@ -963,9 +963,9 @@ class MagentoListingController extends Controller
         $payload = $outcome['payload']['product'] ?? [];
         $listing->forceFill([
             'last_pushed_at' => now(), 'last_push_source' => 'listing', 'last_push_error' => null, 'last_push_failed_at' => null,
-            'last_push_settings' => ['state' => $outcome['state'], 'price' => $payload['regular_price'] ?? null, 'markup_percent' => $listing->markup_percent, 'markup_fixed' => $listing->markup_fixed, 'overrides' => array_keys($listing->overrides()), 'variations' => $outcome['variations'], 'category' => $categoryId ?: null, 'images' => count($payload['images'] ?? [])],
+            'last_push_settings' => ['state' => $outcome['state'], 'price' => $payload['price'] ?? null, 'markup_percent' => $listing->markup_percent, 'markup_fixed' => $listing->markup_fixed, 'overrides' => array_keys($listing->overrides()), 'variations' => $outcome['variations'], 'category' => $categoryId ?: null, 'images' => count($outcome['payload']['images'] ?? [])],
         ])->save();
-        $listing->mirror((string) ($payload['status'] ?? MagentoListing::STATUS_PUBLISH));
+        $listing->mirror(MagentoProductPush::statusWord($payload['status'] ?? 1));
         \App\Support\ChannelProductStatus::write('ch_magento_product_group_products', 'magento_product_group_id',
             MagentoProductGroup::query()->where('store_id', $store->id)->pluck('id')->all(), $productId,
             ['sync_status' => 'pushed', 'magento_product_id' => $outcome['magento_id'], 'push_error' => null, 'last_pushed_at' => now()]);
