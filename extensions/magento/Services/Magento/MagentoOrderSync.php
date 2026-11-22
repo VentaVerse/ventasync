@@ -359,7 +359,7 @@ class MagentoOrderSync
         if (! $shipped) {
             return null;
         }
-        $r = $this->client->get('shipments', MagentoClient::search([['order_id', $magentoOrderId, 'eq']], 1, 50));
+        $r = $this->client->get('shipments', MagentoClient::search([['order_id', $magentoOrderId, 'eq']], 1, 50, [['entity_id', 'ASC']]));
         if (! $r['ok'] || ! is_array($r['body'])) {
             return null;
         }

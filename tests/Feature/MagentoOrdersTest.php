@@ -309,6 +309,7 @@ class MagentoOrdersTest extends TestCase
 
         $filters = $this->magentoCalls('GET', 'shipments')[0]['query']['searchCriteria']['filter_groups'];
         $this->assertSame(['order_id', '401', 'eq'], [$filters[0]['filters'][0]['field'], (string) $filters[0]['filters'][0]['value'], $filters[0]['filters'][0]['condition_type']]);
+        $this->assertSame([['field' => 'entity_id', 'direction' => 'ASC']], $this->magentoCalls('GET', 'shipments')[0]['query']['searchCriteria']['sortOrders'], 'the last track is the newest shipment\'s');
         $mirror = MagentoOrder::query()->where('magento_order_id', 401)->firstOrFail();
         $this->assertSame('JT2', $mirror->tracking_number);
         $core = $this->coreOrder($store, 401);
