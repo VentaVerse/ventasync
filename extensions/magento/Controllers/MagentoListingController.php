@@ -731,6 +731,9 @@ class MagentoListingController extends Controller
             }
             $r = $client->delete('products/' . \Extensions\Magento\Services\Magento\MagentoClient::sku($target['sku']), 'all');
             if (! ($r['ok'] ?? false) && ! \Extensions\Magento\Services\Magento\MagentoAnswer::isMissing($r)) {
+                if ($target['link'] === $parent) {
+                    return \Extensions\Magento\Services\Magento\MagentoAnswer::text($r);
+                }
                 $failure ??= \Extensions\Magento\Services\Magento\MagentoAnswer::text($r);
                 continue;
             }

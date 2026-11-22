@@ -130,6 +130,18 @@ class MagentoStoreChangesTest extends TestCase
         $this->assertSame(['SHIRT', 'SHIRT-S'], MagentoListingLink::query()->where('product_id', $pid)->orderBy('id')->pluck('sku')->all());
     }
 
+    public function test_a_refused_parent_delete_leaves_its_children_on_the_store(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->shirt($store);
+        $this->magentoAnswers['DELETE products/SHIRT'] = [400, ['message' => 'The product is in use.']];
+
+        $this->actingAs($this->manager())->post($this->deleteUrl($store, $pid))->assertRedirect()->assertSessionHas('error');
+
+        $this->assertSame(['products/SHIRT'], collect($this->magentoCalls)->where('method', 'DELETE')->pluck('path')->all());
+        $this->assertSame(['SHIRT', 'SHIRT-S', 'SHIRT-M'], MagentoListingLink::query()->where('product_id', $pid)->orderBy('id')->pluck('sku')->all());
+    }
+
     public function test_a_catalog_sku_rename_reaches_the_linked_store_product_by_its_entity_id(): void
     {
         $store = $this->magentoStore();
