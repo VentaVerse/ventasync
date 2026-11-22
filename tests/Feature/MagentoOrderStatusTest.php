@@ -394,6 +394,9 @@ class MagentoOrderStatusTest extends TestCase
             ->assertSee('Pending payment')->assertSee('Suspected fraud')
             ->assertDontSee('Set back to Processing')->assertDontSee('webhooks')->assertDontSee('Completed');
         $page->assertSee('The scheduled sync does this every five minutes.');
+        $page->assertSee("Change the selected orders' status on Gear Depot? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed.", false)
+            ->assertSee("Change :n orders' status on Gear Depot? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed.", false)
+            ->assertDontSee('the customers are notified');
         $html = $page->getContent();
         $this->assertSame(2, substr_count($html, 'wc-status-form'), 'the complete order has no status form, the other two do');
         $this->assertMatchesRegularExpression('/<option value="complete"\s+selected/', $html, 'complete is the default target');

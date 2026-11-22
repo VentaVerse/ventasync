@@ -134,8 +134,8 @@
             </div>
             <x-ui.button type="submit" variant="primary" size="sm"
                          formaction="{{ route('ext.magento.orders.bulk_status', ['store' => $storeId]) }}"
-                         data-confirm="Change the selected orders' status on {{ $storeLabel }}? The store applies it at once and the customers are notified the way the store notifies them."
-                         data-confirm-count="Change :n orders' status on {{ $storeLabel }}? The store applies it at once and the customers are notified the way the store notifies them."
+                         data-confirm="Change the selected orders' status on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed."
+                         data-confirm-count="Change :n orders' status on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed."
                          data-busy="Updating {{ $storeLabel }}">Change status</x-ui.button>
             <span class="x-selectbar__split"></span>
             <x-ui.button type="submit" variant="secondary" size="sm" formtarget="_blank">Print pick list</x-ui.button>
