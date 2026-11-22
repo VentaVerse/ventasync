@@ -183,6 +183,35 @@ class MagentoStockPriceTest extends TestCase
         $this->assertSame(['SHIRT-S'], array_keys($this->pricesSent()));
     }
 
+    public function test_a_product_with_nothing_to_send_is_skipped_not_counted_ok(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->shirt($store, ['SHIRT-S' => [2, 130]], ['SHIRT-GONE']);
+
+        $out = MagentoStockPricePush::for($store)->push([$pid]);
+
+        $this->assertSame(['ok' => 0, 'failed' => 0, 'skipped' => 1, 'errors' => []], $out);
+        $this->assertSame([], $this->magentoCalls);
+        $this->assertNull($store->fresh()->last_stock_push_at);
+    }
+
+    public function test_more_than_a_hundred_prices_go_in_chunks_of_a_hundred(): void
+    {
+        $store = $this->magentoStore();
+        $combos = [];
+        for ($i = 1; $i <= 101; $i++) {
+            $combos['SHIRT-' . $i] = [1, 100 + $i];
+        }
+        $pid = $this->shirt($store, $combos);
+
+        $out = MagentoStockPricePush::for($store)->push([$pid], false, true);
+
+        $this->assertSame(1, $out['ok']);
+        $calls = $this->magentoCalls('POST', 'products/base-prices');
+        $this->assertSame([100, 1], array_map(fn ($c) => count($c['body']['prices']), $calls));
+        $this->assertSame('SHIRT-101', $calls[1]['body']['prices'][0]['sku']);
+    }
+
     public function test_a_base_price_failure_is_pinned_to_its_sku(): void
     {
         $store = $this->magentoStore();

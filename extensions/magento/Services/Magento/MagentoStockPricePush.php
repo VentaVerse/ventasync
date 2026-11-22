@@ -48,12 +48,13 @@ class MagentoStockPricePush
                 $out['skipped']++;
                 continue;
             }
-            $pushed[] = $pid;
             if ($kids->isEmpty()) {
                 $sku = trim((string) ($link->sku ?: $prod->sku));
                 if ($sku === '') {
+                    $out['skipped']++;
                     continue;
                 }
+                $pushed[] = $pid;
                 if ($stock) {
                     $stockCalls[] = [$pid, $sku, (int) $prod->quantity];
                 }
@@ -64,18 +65,25 @@ class MagentoStockPricePush
                 continue;
             }
 
+            $sent = false;
             foreach ($kids as $kid) {
                 $sku = trim((string) $kid->sku);
                 $source = $this->variationSource($pid, (int) $kid->product_variation_value_id, $sku, $povs->get($pid) ?? collect(), $combos->get($pid) ?? collect(), (float) $prod->price, $own);
                 if ($sku === '' || $source === null) {
                     continue;
                 }
+                $sent = true;
                 if ($stock) {
                     $stockCalls[] = [$pid, $sku, $source['quantity']];
                 }
                 if ($price) {
                     $priceRows[] = [$pid, $sku, $rule($source['price'])];
                 }
+            }
+            if ($sent) {
+                $pushed[] = $pid;
+            } else {
+                $out['skipped']++;
             }
         }
 
