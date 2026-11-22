@@ -1381,8 +1381,6 @@
 
     .st-ext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
     .st-ext__name { font-size: 13px; font-weight: 600; }
-    .st-ext__id { font-family: var(--font-mono); font-size: 11px; color: var(--bl-ink-3); }
-    .st-ext__desc { font-size: 12px; color: var(--bl-ink-3); }
 
     .st-inline-check { display: flex; align-items: center; gap: 8px; }
     .st-date { max-width: 220px; }

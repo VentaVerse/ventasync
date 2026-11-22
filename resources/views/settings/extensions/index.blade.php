@@ -101,10 +101,6 @@
                 <td data-label="Extension">
                     <div class="st-ext">
                         <span class="st-ext__name">{{ $ext['name'] }}</span>
-                        <span class="st-ext__id">{{ $ext['id'] }}</span>
-                        @if($ext['description'])
-                            <span class="st-ext__desc">{{ $ext['description'] }}</span>
-                        @endif
                     </div>
                 </td>
                 <td class="st-col-ver x-num x-cell-muted" data-label="Version">{{ $ext['version'] }}</td>
