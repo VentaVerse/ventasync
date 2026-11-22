@@ -524,6 +524,17 @@ class MagentoOrderStatusTest extends TestCase
         $this->assertSame(['complete', 'complete', 'complete'], MagentoOrder::query()->whereIn('magento_order_id', [501, 502, 503])->orderBy('magento_order_id')->pluck('status')->all());
     }
 
+    public function test_bulk_change_status_takes_at_most_fifty_orders(): void
+    {
+        $store = $this->magentoStore();
+
+        $this->actingAs($this->manager())->from(route('ext.magento.orders.index', ['store' => $store->id]))
+            ->post(route('ext.magento.orders.bulk_status', ['store' => $store->id]), ['status' => 'complete', 'ids' => range(1, 51)])
+            ->assertRedirect()->assertSessionHas('error', 'Change the status of at most 50 orders at a time; Magento takes several calls for each.');
+
+        $this->assertSame([], $this->magentoCalls);
+    }
+
     public function test_the_status_tones_and_labels_cover_every_magento_status(): void
     {
         foreach (MagentoOrderStatusMap::STATUSES as $s) {

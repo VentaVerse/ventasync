@@ -17,6 +17,8 @@ class MagentoOrderController extends Controller
 {
     use \App\Http\Controllers\Concerns\DrivesOrderFetchRuns;
 
+    private const BULK_STATUS_LIMIT = 50;
+
     public function index(Request $request, MagentoOrdersPanel $panel)
     {
         $store = app('magento.route-store');
@@ -130,6 +132,9 @@ class MagentoOrderController extends Controller
         ]);
         if (! $store->isConnected()) {
             return back()->with('error', 'Save the store\'s keys first.');
+        }
+        if (count(array_unique(array_map('intval', $data['ids']))) > self::BULK_STATUS_LIMIT) {
+            return back()->with('error', 'Change the status of at most ' . self::BULK_STATUS_LIMIT . ' orders at a time; Magento takes several calls for each.');
         }
         $orders = MagentoOrder::query()->where('store_id', $store->id)->whereIn('id', array_map('intval', $data['ids']))->get();
         $status = (string) $data['status'];
