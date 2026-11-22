@@ -129,6 +129,20 @@ class MagentoConnectionTest extends TestCase
         $this->assertSame('Magento/2.4 (Community)', $store->magento_version);
     }
 
+    public function test_check_connection_forgets_the_kept_weight_unit(): void
+    {
+        Http::fake([
+            '*/rest/default/V1/store/storeConfigs' => Http::response([['id' => 1, 'code' => 'default', 'website_id' => 1, 'base_currency_code' => 'PHP', 'weight_unit' => 'lbs']]),
+            '*/magento_version' => Http::response('Magento/2.4 (Community)'),
+        ]);
+        $store = $this->store();
+        \Illuminate\Support\Facades\Cache::put('magento.weight_unit.' . $store->id, 'kgs', now()->addDay());
+
+        $this->actingAs($this->manager())->postJson(route('ext.magento.test', ['store' => $store->id]))->assertOk();
+
+        $this->assertSame('lbs', $store->fresh()->weightUnit());
+    }
+
     public function test_the_check_connection_step_and_facts_are_marked_for_the_page_to_update(): void
     {
         $store = $this->store();

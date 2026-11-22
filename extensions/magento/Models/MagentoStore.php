@@ -146,6 +146,11 @@ class MagentoStore extends Model
         return $unit;
     }
 
+    public function forgetWeightUnit(): void
+    {
+        Cache::forget('magento.weight_unit.' . $this->id);
+    }
+
     public function categories(): HasMany
     {
         return $this->hasMany(MagentoCategory::class, 'store_id');

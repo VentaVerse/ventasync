@@ -109,6 +109,7 @@ class MagentoController extends Controller
             $store->connected_at = now();
         }
         $store->save();
+        $store->forgetWeightUnit();
         ActivityLogger::log('updated', 'Magento Store', $store->id, $store->store_name);
 
         $note = '';
@@ -129,6 +130,7 @@ class MagentoController extends Controller
     public function testConnection()
     {
         $store = app('magento.route-store');
+        $store->forgetWeightUnit();
         $result = MagentoClient::forStore($store)->ping();
         if ($result['ok']) {
             $store->forceFill(array_filter([
