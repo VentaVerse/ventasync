@@ -1,6 +1,6 @@
 # VentaCart changelog
 
-## Unreleased
+## 1.0.0 (2026-11-22)
 
 ### New features
 

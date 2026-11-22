@@ -1,5 +1,11 @@
 # Lazada changelog
 
+## 1.0.0 (2026-11-22)
+
+### Updates
+
+- First stable release. Nothing changed since 0.31.2.
+
 ## 0.31.2 (2026-11-10)
 
 ### Updates
