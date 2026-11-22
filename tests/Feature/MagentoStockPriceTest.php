@@ -163,6 +163,26 @@ class MagentoStockPriceTest extends TestCase
         $this->assertEquals(['SHIRT-S' => 130.0, 'SHIRT-M' => 90.0], $this->pricesSent());
     }
 
+    public function test_a_child_of_a_two_type_product_whose_sku_matches_no_combination_gets_nothing(): void
+    {
+        $store = $this->magentoStore();
+        $pid = $this->shirt($store, ['SHIRT-S' => [2, 130]], ['SHIRT-S']);
+        $povId = DB::table('product_variation_values')->insertGetId([
+            'product_variation_type_id' => 0, 'product_id' => $pid, 'variation_type_id' => 1, 'variation_value_id' => 1,
+            'quantity' => 9, 'subtract_stock' => 1, 'price' => 0, 'price_prefix' => '+', 'points' => 0, 'points_prefix' => '+',
+            'weight' => 0, 'weight_prefix' => '+', 'sku' => '',
+        ]);
+        MagentoListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'product_variation_value_id' => $povId, 'magento_product_id' => 700, 'magento_variation_id' => 719, 'sku' => 'SHIRT-RED-L']);
+        $this->magentoAnswers['PUT products/SHIRT-S/stockItems/1'] = 1;
+
+        $out = MagentoStockPricePush::for($store)->push([$pid]);
+
+        $this->assertSame(1, $out['ok']);
+        $this->assertSame(['qty' => 2, 'is_in_stock' => true], $this->stockBody('SHIRT-S'));
+        $this->assertSame([], $this->magentoCalls('PUT', 'products/SHIRT-RED-L/stockItems/1'));
+        $this->assertSame(['SHIRT-S'], array_keys($this->pricesSent()));
+    }
+
     public function test_a_base_price_failure_is_pinned_to_its_sku(): void
     {
         $store = $this->magentoStore();
