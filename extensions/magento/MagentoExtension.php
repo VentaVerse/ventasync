@@ -249,13 +249,13 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
     {
         $order = \Extensions\Magento\Models\MagentoOrder::query()->withoutGlobalScope('magentoStore')->where('sales_order_id', $coreOrderId)->first();
         $raw = $order && is_array($order->raw) ? $order->raw : [];
-        if (! isset($raw['total'])) {
+        if (! isset($raw['base_grand_total'])) {
             return null;
         }
 
         $beforeCoupon = 0.0;
-        foreach (is_array($raw['line_items'] ?? null) ? $raw['line_items'] : [] as $item) {
-            $beforeCoupon += is_array($item) ? \App\Support\Money::parse($item['subtotal'] ?? 0) : 0.0;
+        foreach (\Extensions\Magento\Services\Magento\MagentoOrderSync::topLevelItems($raw) as $item) {
+            $beforeCoupon += \App\Support\Money::parse($item['base_row_total'] ?? 0);
         }
         $insideLines = max(0.0, round($beforeCoupon - \App\Services\Orders\OrderLineRevenue::foreign($coreOrderId), 2));
 
@@ -264,7 +264,7 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
             'payment' => 0.0,
             'shipping' => 0.0,
             'other' => 0.0,
-            'voucher' => max(0.0, round(abs(\App\Support\Money::parse($raw['discount_total'] ?? 0)) - $insideLines, 2)),
+            'voucher' => max(0.0, round(abs(\App\Support\Money::parse($raw['base_discount_amount'] ?? 0)) - $insideLines, 2)),
         ];
     }
 

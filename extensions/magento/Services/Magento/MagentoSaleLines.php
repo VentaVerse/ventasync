@@ -6,11 +6,9 @@ use App\Services\Orders\SaleLines\AbstractSaleLines;
 
 final class MagentoSaleLines extends AbstractSaleLines
 {
-    private const FEE = 'magento_fee';
-
     protected function isComplete(): bool
     {
-        return $this->has('total');
+        return $this->has('base_grand_total');
     }
 
     protected function subtotalTitle(): string
@@ -20,48 +18,32 @@ final class MagentoSaleLines extends AbstractSaleLines
 
     protected function subtotal(float $itemsSubtotal): float
     {
-        $items = is_array($this->data['line_items'] ?? null) ? $this->data['line_items'] : [];
+        $items = MagentoOrderSync::topLevelItems($this->data);
         if ($items === []) {
             return $itemsSubtotal;
         }
 
-        return round(array_sum(array_map(fn ($item) => (float) (is_array($item) ? ($item['subtotal'] ?? 0) : 0), $items)), 2);
+        return round(array_sum(array_map(fn (array $item) => (float) ($item['base_row_total'] ?? 0), $items)), 2);
     }
 
     protected function definitions(): array
     {
         return [
-            self::SELLER_VOUCHER => ['title' => $this->couponTitle(), 'field' => 'discount_total', 'sign' => -1],
-            self::SHIPPING => ['title' => 'Shipping', 'field' => 'shipping_total', 'sign' => 1, 'standard' => true],
-            self::TAX => ['title' => 'Tax', 'field' => 'total_tax', 'sign' => 1],
+            self::SELLER_VOUCHER => ['title' => $this->couponTitle(), 'field' => 'base_discount_amount', 'sign' => -1],
+            self::SHIPPING => ['title' => 'Shipping', 'field' => 'base_shipping_amount', 'sign' => 1, 'standard' => true],
+            self::TAX => ['title' => 'Tax', 'field' => 'base_tax_amount', 'sign' => 1],
         ];
     }
 
     private function couponTitle(): string
     {
-        $codes = array_filter(array_map(
-            fn ($coupon) => is_array($coupon) ? trim((string) ($coupon['code'] ?? '')) : '',
-            is_array($this->data['coupon_lines'] ?? null) ? $this->data['coupon_lines'] : [],
-        ));
+        $code = is_scalar($this->data['coupon_code'] ?? null) ? trim((string) $this->data['coupon_code']) : '';
 
-        return $codes === [] ? 'Coupon(s)' : 'Coupon(s): ' . implode(', ', $codes);
-    }
-
-    protected function extraLines(): array
-    {
-        $lines = [];
-        foreach (is_array($this->data['fee_lines'] ?? null) ? $this->data['fee_lines'] : [] as $fee) {
-            $amount = is_array($fee) ? round((float) ($fee['total'] ?? 0), 2) : 0.0;
-            if ($amount != 0.0) {
-                $lines[] = ['code' => self::FEE, 'title' => (string) ($fee['name'] ?? 'Fee'), 'value' => $amount];
-            }
-        }
-
-        return $lines;
+        return $code === '' ? 'Coupon(s)' : 'Coupon(s): ' . $code;
     }
 
     protected function total(float $sumOfLines): float
     {
-        return $this->amount('total');
+        return $this->amount('base_grand_total');
     }
 }

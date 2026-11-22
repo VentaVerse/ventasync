@@ -18,6 +18,10 @@ class MagentoClient
 
     private static $fake = null;
 
+    private ?int $storeViewId = null;
+
+    private ?string $storeViewsRefusal = null;
+
     public function __construct(protected MagentoStore $store) {}
 
     public static function forStore(MagentoStore $store): static
@@ -180,6 +184,27 @@ class MagentoClient
     public function listCategories(int $page = 1): array
     {
         return $this->get('categories/list', self::search([], $page, 300, [['entity_id', 'ASC']]));
+    }
+
+    public function storeViewId(): ?int
+    {
+        if ($this->storeViewId !== null) {
+            return $this->storeViewId;
+        }
+        $r = $this->get('store/storeViews');
+        $this->storeViewsRefusal = $r['ok'] ? null : MagentoAnswer::text($r);
+        if (! $r['ok'] || ! is_array($r['body'])) {
+            return null;
+        }
+        $code = (string) $this->store->store_code ?: 'default';
+        $view = collect($r['body'])->first(fn ($v) => is_array($v) && (string) ($v['code'] ?? '') === $code && isset($v['id']));
+
+        return $view ? $this->storeViewId = (int) $view['id'] : null;
+    }
+
+    public function storeViewsRefusal(): ?string
+    {
+        return $this->storeViewsRefusal;
     }
 
     public function rootCategoryId(): ?int

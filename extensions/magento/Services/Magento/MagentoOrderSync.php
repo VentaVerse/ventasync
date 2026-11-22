@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Log;
 
 class MagentoOrderSync
 {
+    private const PAGE_SIZE = 100;
+
     private bool $skipStockAdjust = false;
 
     public function __construct(private readonly MagentoClient $client, private readonly MagentoStore $store) {}
@@ -47,41 +49,44 @@ class MagentoOrderSync
         ]);
 
         try {
-            $sinceDate = $full ? null : ($since ?? $this->resolveSinceDate());
+            $sinceDate = $full ? null : self::magentoTime($since ?? $this->resolveSinceDate());
+            $viewId = $this->client->storeViewId();
+            if ($viewId === null) {
+                throw new \RuntimeException($this->client->storeViewsRefusal()
+                    ?? $this->store->store_name . ' has no store view called "' . ((string) $this->store->store_code ?: 'default') . '".');
+            }
             $page = max(1, $startPage);
             $created = 0;
             $updated = 0;
             $failed = 0;
             $errors = [];
             $statusMap = $this->buildStatusMap();
+            $filters = $sinceDate ? [['updated_at', $sinceDate, 'gteq']] : [];
+            $filters[] = ['store_id', $viewId, 'eq'];
 
             do {
-                $query = ['per_page' => 100, 'page' => $page, 'orderby' => 'modified', 'order' => 'asc', 'status' => 'any'];
-                if ($sinceDate) {
-                    $query['modified_after'] = $sinceDate;
-                    $query['dates_are_gmt'] = 'true';
+                $result = $this->client->get('orders', MagentoClient::search($filters, $page, self::PAGE_SIZE, [['updated_at', 'ASC'], ['entity_id', 'ASC']]));
+                if (! $result['ok'] || ! is_array($result['body']) || ! is_array($result['body']['items'] ?? [])) {
+                    throw new \RuntimeException(MagentoAnswer::text($result));
                 }
-                $result = $this->client->get('wc/v3/orders', $query);
-                if (! $result['ok'] || ! is_array($result['body'])) {
-                    throw new \RuntimeException(\App\Support\ChannelAnswer::errorText('Magento', $result));
-                }
-                foreach ($result['body'] as $raw) {
+                $items = array_values(array_filter((array) ($result['body']['items'] ?? []), 'is_array'));
+                foreach ($items as $raw) {
                     try {
                         $this->upsertOrder($raw, $statusMap) ? $created++ : $updated++;
                     } catch (\Throwable $e) {
                         $failed++;
                         if (count($errors) < 50) {
-                            $errors[] = ['order_id' => $raw['id'] ?? '?', 'error' => $e->getMessage()];
+                            $errors[] = ['order_id' => $raw['entity_id'] ?? '?', 'error' => $e->getMessage()];
                         }
                     }
                 }
                 if ($onProgress) {
                     $onProgress($created + $updated + $failed);
                 }
-                $pages = $this->client->totalPages($result);
+                $pages = $this->client->totalPages($result, self::PAGE_SIZE);
                 $this->lastTotalPages = $pages;
                 $page++;
-                $hasMore = $page <= $pages && count($result['body']) > 0;
+                $hasMore = $page <= $pages && count($items) > 0;
                 if ($maxPages > 0 && ($page - max(1, $startPage)) >= $maxPages) {
                     $hasMore = false;
                 }
@@ -107,9 +112,9 @@ class MagentoOrderSync
 
     public function pullOne(int $magentoOrderId): ?MagentoOrder
     {
-        $res = $this->client->get('wc/v3/orders/' . $magentoOrderId);
+        $res = $this->client->get('orders/' . $magentoOrderId);
         $raw = $res['body'] ?? [];
-        if (! ($res['ok'] ?? false) || ! is_array($raw) || (int) ($raw['id'] ?? 0) !== $magentoOrderId) {
+        if (! ($res['ok'] ?? false) || ! is_array($raw) || (int) ($raw['entity_id'] ?? 0) !== $magentoOrderId) {
             return null;
         }
         $this->upsertOrder($raw, $this->buildStatusMap());
@@ -120,13 +125,22 @@ class MagentoOrderSync
     private function resolveSinceDate(): ?string
     {
         if ($this->store->sync_last_days && $this->store->sync_last_days > 0) {
-            return now()->utc()->subDays($this->store->sync_last_days)->startOfDay()->format('Y-m-d\TH:i:s');
+            return now()->utc()->subDays($this->store->sync_last_days)->startOfDay()->format('Y-m-d H:i:s');
         }
         if ($this->store->sync_orders_from) {
-            return $this->store->sync_orders_from->copy()->utc()->startOfDay()->format('Y-m-d\TH:i:s');
+            return $this->store->sync_orders_from->copy()->utc()->startOfDay()->format('Y-m-d H:i:s');
         }
 
         return null;
+    }
+
+    private static function magentoTime(?string $value): ?string
+    {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+
+        return Carbon::parse($value, 'UTC')->utc()->format('Y-m-d H:i:s');
     }
 
     private function buildStatusMap(): array
@@ -145,13 +159,15 @@ class MagentoOrderSync
     }
 
     private const NAME_ALIASES = [
-        'pending' => ['pending', 'pending payment'],
-        'on-hold' => ['on hold', 'on-hold', 'pending'],
+        'pending' => ['pending'],
+        'pending_payment' => ['pending payment', 'pending'],
         'processing' => ['processing'],
-        'completed' => ['complete', 'completed'],
-        'cancelled' => ['cancelled', 'canceled'],
-        'refunded' => ['refunded'],
-        'failed' => ['failed'],
+        'holded' => ['on hold', 'on-hold', 'pending'],
+        'complete' => ['complete', 'completed'],
+        'closed' => ['closed', 'refunded'],
+        'canceled' => ['canceled', 'cancelled'],
+        'fraud' => ['suspected fraud', 'fraud', 'pending'],
+        'payment_review' => ['payment review', 'pending'],
     ];
 
     private function resolveOrderStatus(array $statusMap, string $magentoStatus): int
@@ -160,7 +176,7 @@ class MagentoOrderSync
         if (isset($statusMap['by_status'][$magentoStatus])) {
             return $statusMap['by_status'][$magentoStatus];
         }
-        foreach (self::NAME_ALIASES[$magentoStatus] ?? [$magentoStatus] as $name) {
+        foreach (self::NAME_ALIASES[$magentoStatus] ?? array_unique([$magentoStatus, str_replace(['_', '-'], ' ', $magentoStatus)]) as $name) {
             if (isset($statusMap['by_name'][$name])) {
                 return $statusMap['by_name'][$name];
             }
@@ -171,71 +187,152 @@ class MagentoOrderSync
 
     private function upsertOrder(array $raw, array $statusMap): bool
     {
-        $magentoOrderId = (int) ($raw['id'] ?? 0);
+        $magentoOrderId = (int) ($raw['entity_id'] ?? 0);
         if ($magentoOrderId <= 0) {
             throw new \RuntimeException('Missing order id');
         }
         $status = strtolower(trim((string) ($raw['status'] ?? '')));
         $coreStatusId = $this->resolveOrderStatus($statusMap, $status);
-        $billing = is_array($raw['billing'] ?? null) ? $raw['billing'] : [];
-        $shipping = is_array($raw['shipping'] ?? null) ? $raw['shipping'] : [];
-        $shippingLines = is_array($raw['shipping_lines'] ?? null) ? $raw['shipping_lines'] : [];
-        $name = trim(($shipping['first_name'] ?? '') . ' ' . ($shipping['last_name'] ?? ''));
-        if ($name === '') {
-            $name = trim(($billing['first_name'] ?? '') . ' ' . ($billing['last_name'] ?? ''));
+        $billing = self::billingAddress($raw);
+        $shipping = self::shippingAddress($raw);
+        $payment = is_array($raw['payment'] ?? null) ? $raw['payment'] : [];
+        $paymentMethod = (string) ($payment['method'] ?? '');
+        $info = is_array($payment['additional_information'] ?? null) ? ($payment['additional_information'][0] ?? null) : null;
+        $shippingDescription = (string) ($raw['shipping_description'] ?? '');
+
+        $values = [
+            'magento_order_number' => (string) ($raw['increment_id'] ?? $magentoOrderId),
+            'status' => $status,
+            'currency' => (string) ($raw['base_currency_code'] ?? ''),
+            'total' => (float) ($raw['base_grand_total'] ?? 0),
+            'shipping_total' => (float) ($raw['base_shipping_amount'] ?? 0),
+            'discount_total' => abs((float) ($raw['base_discount_amount'] ?? 0)),
+            'total_tax' => (float) ($raw['base_tax_amount'] ?? 0),
+            'payment_method' => mb_substr($paymentMethod, 0, 64),
+            'payment_method_title' => mb_substr(is_string($info) && trim($info) !== '' ? trim($info) : $paymentMethod, 0, 128),
+            'shipping_method' => mb_substr($shippingDescription, 0, 128),
+            'customer_name' => mb_substr(self::customerName($raw, $shipping, $billing), 0, 191),
+            'customer_email' => mb_substr((string) ($raw['customer_email'] ?? ($billing['email'] ?? '')), 0, 191),
+            'customer_telephone' => mb_substr((string) ($billing['telephone'] ?? ($shipping['telephone'] ?? '')), 0, 64),
+            'billing_address' => $billing ?: null,
+            'shipping_address' => $shipping ?: null,
+            'shipping_lines' => [[
+                'method' => (string) (self::shippingAssignment($raw)['method'] ?? ''),
+                'title' => $shippingDescription,
+                'total' => (float) ($raw['base_shipping_amount'] ?? 0),
+            ]],
+            'customer_note' => (string) ($raw['customer_note'] ?? ''),
+            'order_created_at' => self::when($raw['created_at'] ?? null),
+            'order_updated_at' => self::when($raw['updated_at'] ?? null),
+            'raw' => $raw,
+        ];
+        $tracking = $this->trackingFor($magentoOrderId, $raw);
+        if ($tracking !== null) {
+            $values['tracking_number'] = $tracking;
         }
 
-        $order = MagentoOrder::query()->updateOrCreate(
-            ['store_id' => $this->store->id, 'magento_order_id' => $magentoOrderId],
-            [
-                'magento_order_number' => (string) ($raw['number'] ?? $magentoOrderId),
-                'status' => $status,
-                'currency' => (string) ($raw['currency'] ?? ''),
-                'total' => (float) ($raw['total'] ?? 0),
-                'shipping_total' => (float) ($raw['shipping_total'] ?? 0),
-                'discount_total' => (float) ($raw['discount_total'] ?? 0),
-                'total_tax' => (float) ($raw['total_tax'] ?? 0),
-                'payment_method' => (string) ($raw['payment_method'] ?? ''),
-                'payment_method_title' => (string) ($raw['payment_method_title'] ?? ''),
-                'shipping_method' => (string) ($shippingLines[0]['method_title'] ?? ''),
-                'customer_name' => $name,
-                'customer_email' => (string) ($billing['email'] ?? ''),
-                'customer_telephone' => (string) ($billing['phone'] ?? ''),
-                'billing_address' => $billing ?: null,
-                'shipping_address' => $shipping ?: null,
-                'shipping_lines' => $shippingLines ?: null,
-                'tracking_number' => self::trackingFrom($raw),
-                'customer_note' => (string) ($raw['customer_note'] ?? ''),
-                'order_created_at' => self::when($raw['date_created_gmt'] ?? $raw['date_created'] ?? null),
-                'order_updated_at' => self::when($raw['date_modified_gmt'] ?? $raw['date_modified'] ?? null),
-                'raw' => $raw,
-            ]
-        );
+        $order = MagentoOrder::query()->updateOrCreate(['store_id' => $this->store->id, 'magento_order_id' => $magentoOrderId], $values);
         $wasCreated = $order->wasRecentlyCreated;
 
         MagentoOrderProduct::query()->where('magento_order_id', $order->id)->delete();
-        foreach ((array) ($raw['line_items'] ?? []) as $item) {
-            $qty = (int) ($item['quantity'] ?? 1);
-            $total = (float) ($item['total'] ?? 0);
+        foreach (self::orderLines($raw) as [$item, $child]) {
+            $qty = (int) round((float) ($item['qty_ordered'] ?? 1));
+            $subtotal = (float) ($item['base_row_total'] ?? 0);
+            $total = round($subtotal - abs((float) ($item['base_discount_amount'] ?? 0)), 2);
             MagentoOrderProduct::query()->create([
                 'magento_order_id' => $order->id,
-                'magento_line_id' => (int) ($item['id'] ?? 0),
+                'magento_line_id' => (int) ($item['item_id'] ?? 0),
                 'magento_product_id' => (int) ($item['product_id'] ?? 0),
-                'magento_variation_id' => (int) ($item['variation_id'] ?? 0),
-                'name' => (string) ($item['name'] ?? ''),
-                'sku' => (string) ($item['sku'] ?? ''),
-                'variation_label' => self::variationLabel($item),
+                'magento_variation_id' => $child ? (int) ($child['product_id'] ?? 0) : 0,
+                'name' => mb_substr((string) ($item['name'] ?? ''), 0, 255),
+                'sku' => mb_substr((string) ($item['sku'] ?? ''), 0, 128),
+                'variation_label' => self::variationLabel($item, $child),
                 'quantity' => $qty,
-                'price' => $qty > 0 ? round($total / $qty, 2) : (float) ($item['price'] ?? 0),
-                'subtotal' => (float) ($item['subtotal'] ?? 0),
+                'price' => $qty > 0 ? round($total / $qty, 2) : (float) ($item['base_price'] ?? 0),
+                'subtotal' => $subtotal,
                 'total' => $total,
-                'meta' => is_array($item['meta_data'] ?? null) ? $item['meta_data'] : null,
+                'meta' => is_array($item['product_option'] ?? null) ? $item['product_option'] : null,
             ]);
         }
 
         $this->syncToCatalog($order, $raw, $coreStatusId);
 
         return $wasCreated;
+    }
+
+    public static function topLevelItems(array $raw): array
+    {
+        return array_values(array_filter(
+            is_array($raw['items'] ?? null) ? $raw['items'] : [],
+            fn ($item) => is_array($item) && empty($item['parent_item_id']),
+        ));
+    }
+
+    private static function orderLines(array $raw): array
+    {
+        $children = [];
+        foreach (is_array($raw['items'] ?? null) ? $raw['items'] : [] as $item) {
+            if (is_array($item) && ! empty($item['parent_item_id'])) {
+                $children[(int) $item['parent_item_id']] ??= $item;
+            }
+        }
+        $lines = [];
+        foreach (self::topLevelItems($raw) as $item) {
+            $child = ($item['product_type'] ?? '') === 'configurable' ? ($children[(int) ($item['item_id'] ?? 0)] ?? null) : null;
+            $lines[] = [$item, $child];
+        }
+
+        return $lines;
+    }
+
+    private static function shippingAssignment(array $raw): array
+    {
+        $shipping = $raw['extension_attributes']['shipping_assignments'][0]['shipping'] ?? null;
+
+        return is_array($shipping) ? $shipping : [];
+    }
+
+    private static function billingAddress(array $raw): array
+    {
+        return is_array($raw['billing_address'] ?? null) ? $raw['billing_address'] : [];
+    }
+
+    private static function shippingAddress(array $raw): array
+    {
+        $address = self::shippingAssignment($raw)['address'] ?? null;
+
+        return is_array($address) && $address !== [] ? $address : self::billingAddress($raw);
+    }
+
+    private static function personName(array $address): string
+    {
+        return trim(trim((string) ($address['firstname'] ?? '')) . ' ' . trim((string) ($address['lastname'] ?? '')));
+    }
+
+    private static function customerName(array $raw, array $shipping, array $billing): string
+    {
+        foreach ([self::personName($shipping), self::personName($billing)] as $name) {
+            if ($name !== '') {
+                return $name;
+            }
+        }
+
+        return trim(trim((string) ($raw['customer_firstname'] ?? '')) . ' ' . trim((string) ($raw['customer_lastname'] ?? '')));
+    }
+
+    private static function streetLines(array $address): array
+    {
+        $street = $address['street'] ?? [];
+        $parts = array_values(array_filter(array_map(fn ($line) => is_scalar($line) ? trim((string) $line) : '', is_array($street) ? $street : [$street]), fn ($line) => $line !== ''));
+
+        return [$parts[0] ?? '', implode(', ', array_slice($parts, 1))];
+    }
+
+    private static function region(array $address): string
+    {
+        $region = $address['region'] ?? '';
+
+        return is_scalar($region) ? trim((string) $region) : '';
     }
 
     private static function when($value): ?string
@@ -250,74 +347,62 @@ class MagentoOrderSync
         }
     }
 
-    public static function trackingFrom(array $raw): string
+    private function trackingFor(int $magentoOrderId, array $raw): ?string
     {
-        foreach ((array) ($raw['meta_data'] ?? []) as $m) {
-            $key = strtolower((string) ($m['key'] ?? ''));
-            if (in_array($key, ['_tracking_number', 'tracking_number', '_wc_shipment_tracking_number'], true) && is_scalar($m['value'] ?? null)) {
-                return mb_substr(trim((string) $m['value']), 0, 190);
-            }
-            if ($key === '_wc_shipment_tracking_items' && is_array($m['value'] ?? null)) {
-                $first = $m['value'][0] ?? null;
-                if (is_array($first) && ! empty($first['tracking_number'])) {
-                    return mb_substr(trim((string) $first['tracking_number']), 0, 190);
-                }
+        $shipped = false;
+        foreach (self::topLevelItems($raw) as $item) {
+            if ((float) ($item['qty_shipped'] ?? 0) > 0) {
+                $shipped = true;
+                break;
             }
         }
+        if (! $shipped) {
+            return null;
+        }
+        $r = $this->client->get('shipments', MagentoClient::search([['order_id', $magentoOrderId, 'eq']], 1, 50));
+        if (! $r['ok'] || ! is_array($r['body'])) {
+            return null;
+        }
 
-        return '';
+        return self::trackingFrom($r['body']);
     }
 
-    public static function trackingLinkFrom(array $raw): ?string
+    public static function trackingFrom(array $shipments): string
     {
-        foreach ((array) ($raw['meta_data'] ?? []) as $m) {
-            $key = strtolower((string) ($m['key'] ?? ''));
-            $value = $m['value'] ?? null;
-            if (in_array($key, ['_tracking_url', 'tracking_url', '_tracking_link', 'tracking_link'], true)) {
-                if ($link = \App\Models\Catalog\Order::cleanTrackingUrl($value)) {
-                    return $link;
-                }
-            }
-            if ($key === '_wc_shipment_tracking_items' && is_array($value) && is_array($value[0] ?? null)) {
-                $first = $value[0];
-                $link = \App\Models\Catalog\Order::cleanTrackingUrl($first['custom_tracking_link'] ?? ($first['tracking_link'] ?? null));
-                if ($link) {
-                    return $link;
+        $number = '';
+        foreach (is_array($shipments['items'] ?? null) ? $shipments['items'] : [] as $shipment) {
+            foreach (is_array($shipment['tracks'] ?? null) ? $shipment['tracks'] : [] as $track) {
+                $value = is_array($track) ? trim((string) ($track['track_number'] ?? '')) : '';
+                if ($value !== '') {
+                    $number = $value;
                 }
             }
         }
 
-        return null;
+        return mb_substr($number, 0, 190);
     }
 
-    public static function variationLabel(array $item): string
+    public static function variationLabel(array $item, ?array $child): string
     {
-        $parts = [];
-        foreach ((array) ($item['meta_data'] ?? []) as $m) {
-            $key = (string) ($m['display_key'] ?? $m['key'] ?? '');
-            $value = $m['display_value'] ?? $m['value'] ?? '';
-            if ($key === '' || str_starts_with($key, '_') || ! is_scalar($value) || trim((string) $value) === '') {
-                continue;
-            }
-            $parts[] = ucfirst(str_replace(['pa_', '_', '-'], ['', ' ', ' '], $key)) . ': ' . trim(strip_tags((string) $value));
+        if (! $child) {
+            return '';
         }
+        $name = trim((string) ($child['name'] ?? ''));
 
-        return mb_substr(implode(', ', $parts), 0, 255);
+        return $name !== '' && $name !== trim((string) ($item['name'] ?? '')) ? mb_substr($name, 0, 255) : '';
     }
 
     private function syncToCatalog(MagentoOrder $magentoOrder, array $raw, int $coreStatusId): void
     {
         $orderChannel = 'magento:' . $this->store->id;
         $magentoOrderId = (string) $magentoOrder->magento_order_id;
-        $billing = is_array($raw['billing'] ?? null) ? $raw['billing'] : [];
-        $shipping = is_array($raw['shipping'] ?? null) ? $raw['shipping'] : [];
-        if (trim(($shipping['first_name'] ?? '') . ($shipping['last_name'] ?? '') . ($shipping['address_1'] ?? '')) === '') {
-            $shipping = $billing;
-        }
-        $firstname = trim((string) ($shipping['first_name'] ?? $billing['first_name'] ?? ''));
-        $lastname = trim((string) ($shipping['last_name'] ?? $billing['last_name'] ?? ''));
-        $email = trim((string) ($billing['email'] ?? ''));
-        $phone = trim((string) ($billing['phone'] ?? $shipping['phone'] ?? ''));
+        $billing = self::billingAddress($raw);
+        $shipping = self::shippingAddress($raw);
+        $person = self::personName($shipping) !== '' ? $shipping : (self::personName($billing) !== '' ? $billing : ['firstname' => $raw['customer_firstname'] ?? '', 'lastname' => $raw['customer_lastname'] ?? '']);
+        $firstname = trim((string) ($person['firstname'] ?? ''));
+        $lastname = trim((string) ($person['lastname'] ?? ''));
+        $email = trim((string) ($raw['customer_email'] ?? ($billing['email'] ?? '')));
+        $phone = trim((string) ($billing['telephone'] ?? ($shipping['telephone'] ?? '')));
 
         $oldStatusId = 0;
         $coreOrderId = null;
@@ -330,7 +415,7 @@ class MagentoOrderSync
                 ->first();
 
             $currencySvc = app(OrderCurrencyService::class);
-            $code = strtoupper(trim((string) ($raw['currency'] ?? '')));
+            $code = strtoupper(trim((string) ($raw['base_currency_code'] ?? '')));
             try {
                 $currency = $currencySvc->resolve($code !== '' ? $code : $currencySvc->defaultCode());
             } catch (\Throwable $e) {
@@ -342,9 +427,10 @@ class MagentoOrderSync
                 $rate = (float) $existing->currency_value;
             }
             $moneyScale = OrderCurrencyService::MONEY_SCALE;
-            $total = (float) ($raw['total'] ?? 0);
-            $shippingCost = (float) ($raw['shipping_total'] ?? 0);
-            $shippingLines = is_array($raw['shipping_lines'] ?? null) ? $raw['shipping_lines'] : [];
+            $total = (float) ($raw['base_grand_total'] ?? 0);
+            $shippingCost = (float) ($raw['base_shipping_amount'] ?? 0);
+            [$billing1, $billing2] = self::streetLines($billing);
+            [$shipping1, $shipping2] = self::streetLines($shipping);
 
             $orderData = [
                 'store_id' => (int) $this->store->id,
@@ -353,27 +439,27 @@ class MagentoOrderSync
                 'lastname' => $lastname,
                 'email' => $email,
                 'telephone' => $phone,
-                'payment_firstname' => trim((string) ($billing['first_name'] ?? $firstname)),
-                'payment_lastname' => trim((string) ($billing['last_name'] ?? $lastname)),
+                'payment_firstname' => trim((string) ($billing['firstname'] ?? $firstname)),
+                'payment_lastname' => trim((string) ($billing['lastname'] ?? $lastname)),
                 'payment_company' => trim((string) ($billing['company'] ?? '')),
-                'payment_address_1' => trim((string) ($billing['address_1'] ?? '')),
-                'payment_address_2' => trim((string) ($billing['address_2'] ?? '')),
+                'payment_address_1' => $billing1,
+                'payment_address_2' => $billing2,
                 'payment_city' => trim((string) ($billing['city'] ?? '')),
                 'payment_postcode' => trim((string) ($billing['postcode'] ?? '')),
-                'payment_country' => trim((string) ($billing['country'] ?? '')),
-                'payment_zone' => trim((string) ($billing['state'] ?? '')),
-                'payment_method' => (string) ($raw['payment_method_title'] ?: ($raw['payment_method'] ?? '')),
+                'payment_country' => trim((string) ($billing['country_id'] ?? '')),
+                'payment_zone' => self::region($billing),
+                'payment_method' => (string) ($magentoOrder->payment_method_title ?: $magentoOrder->payment_method),
                 'payment_cost' => 0,
-                'shipping_firstname' => $firstname,
-                'shipping_lastname' => $lastname,
+                'shipping_firstname' => trim((string) ($shipping['firstname'] ?? $firstname)),
+                'shipping_lastname' => trim((string) ($shipping['lastname'] ?? $lastname)),
                 'shipping_company' => trim((string) ($shipping['company'] ?? '')),
-                'shipping_address_1' => trim((string) ($shipping['address_1'] ?? '')),
-                'shipping_address_2' => trim((string) ($shipping['address_2'] ?? '')),
+                'shipping_address_1' => $shipping1,
+                'shipping_address_2' => $shipping2,
                 'shipping_city' => trim((string) ($shipping['city'] ?? '')),
                 'shipping_postcode' => trim((string) ($shipping['postcode'] ?? '')),
-                'shipping_country' => trim((string) ($shipping['country'] ?? '')),
-                'shipping_zone' => trim((string) ($shipping['state'] ?? '')),
-                'shipping_method' => (string) ($shippingLines[0]['method_title'] ?? ''),
+                'shipping_country' => trim((string) ($shipping['country_id'] ?? '')),
+                'shipping_zone' => self::region($shipping),
+                'shipping_method' => (string) ($raw['shipping_description'] ?? ''),
                 'shipping_cost' => 0,
                 'customer_note' => (string) ($raw['customer_note'] ?? ''),
                 'total' => OrderCurrencyService::toBase($total, $rate),
@@ -383,10 +469,10 @@ class MagentoOrderSync
                 'currency_id' => $currency['id'],
                 'currency_code' => $currency['code'],
                 'currency_value' => $rate,
-                'ip' => (string) ($raw['customer_ip_address'] ?? ''),
+                'ip' => (string) ($raw['remote_ip'] ?? ''),
                 'courier_id' => 0,
                 'tracking_number' => (string) $magentoOrder->tracking_number,
-                'tracking_url' => self::trackingLinkFrom($raw),
+                'tracking_url' => null,
                 'channel' => $orderChannel,
                 'channel_order_id' => $magentoOrderId,
                 'date_modified' => $magentoOrder->order_updated_at?->format('Y-m-d H:i:s') ?? now()->toDateTimeString(),
