@@ -297,6 +297,8 @@ class MagentoOrderStatusTest extends TestCase
         $this->assertSame([], $this->magentoCalls('POST', 'orders/401/unhold'));
         $this->assertSame('holded', $mirror->fresh()->status);
         $this->assertSame('Order 000000401 is now On hold on Gear Depot.', session('status'));
+        $this->assertDatabaseHas('activity_logs', ['subject_type' => 'MagentoOrder', 'subject_id' => $mirror->id, 'subject_label' => 'Set On hold on Gear Depot']);
+        $this->assertDatabaseMissing('activity_logs', ['subject_label' => 'Set holded on Magento']);
 
         $this->magentoCalls = [];
         $this->answerReads(401, $this->magentoOrder(401, 'holded'), $this->magentoOrder(401, 'processing'));
@@ -362,6 +364,73 @@ class MagentoOrderStatusTest extends TestCase
         $this->assertSame([], $this->magentoCalls('POST', 'order/401/ship'));
     }
 
+    public function test_a_complete_order_takes_another_tracking_number_from_its_row(): void
+    {
+        $store = $this->magentoStore();
+        $done = $this->magentoOrder(401, 'complete', ['base_total_invoiced' => 80], $this->shipped());
+        $this->magentoAnswers['GET shipments'] = ['items' => [['entity_id' => 31, 'tracks' => [['track_number' => 'JT1']]]], 'total_count' => 1];
+        $this->syncOrders($store, [$done]);
+        $mirror = $this->mirror(401);
+        $this->assertSame('JT1', $mirror->tracking_number);
+        $this->answerReads(401, $done, $done);
+        $this->magentoAnswers['POST shipment/track'] = '8';
+
+        $this->setStatus($store, $mirror, ['status' => 'complete', 'tracking_number' => 'JT2'])->assertRedirect()->assertSessionHas('status');
+
+        $this->assertSame(['order_id' => 401, 'parent_id' => 31, 'track_number' => 'JT2', 'title' => 'Tracking', 'carrier_code' => 'custom'], $this->magentoCalls('POST', 'shipment/track')[0]['body']['entity']);
+        $this->assertSame([], $this->magentoCalls('POST', 'order/401/ship'));
+        $this->assertSame([], $this->magentoCalls('POST', 'order/401/invoice'));
+        $this->assertSame('Added tracking number JT2 to order 000000401 on Gear Depot.', session('status'));
+
+        $this->magentoCalls = [];
+        $this->setStatus($store, $mirror, ['status' => 'complete', 'tracking_number' => 'JT1'])->assertRedirect();
+        $this->assertSame('Order 000000401 is already Complete on Gear Depot; nothing was changed.', session('status'));
+        $this->assertSame([], $this->magentoCalls, 'the pre-filled number alone sends nothing');
+    }
+
+    public function test_a_pre_filled_tracking_number_is_not_sent_or_claimed(): void
+    {
+        $store = $this->magentoStore();
+        $before = $this->magentoOrder(401, 'processing', [], $this->shipped());
+        $this->magentoAnswers['GET shipments'] = ['items' => [['entity_id' => 31, 'tracks' => [['track_number' => 'JT9']]]], 'total_count' => 1];
+        $this->syncOrders($store, [$before]);
+        $mirror = $this->mirror(401);
+        $this->answerReads(401, $before, $this->magentoOrder(401, 'pending', [], $this->shipped()));
+        $this->magentoAnswers['POST orders/401/comments'] = 'true';
+
+        $this->setStatus($store, $mirror, ['status' => 'pending', 'tracking_number' => 'JT9'])->assertRedirect()->assertSessionHas('status');
+
+        $this->assertSame('Status set to Pending by VentaSync.', $this->magentoCalls('POST', 'orders/401/comments')[0]['body']['statusHistory']['comment']);
+        $this->assertSame('Order 000000401 is now Pending on Gear Depot.', session('status'));
+    }
+
+    public function test_a_row_change_to_the_status_the_order_already_has_sends_nothing(): void
+    {
+        $store = $this->magentoStore();
+        $mirror = $this->processingOrder($store);
+
+        $this->setStatus($store, $mirror, ['status' => 'processing'])->assertRedirect()->assertSessionHas('status');
+
+        $this->assertSame('Order 000000401 is already Processing on Gear Depot; nothing was changed.', session('status'));
+        $this->assertSame([], $this->magentoCalls('GET', 'orders/401'));
+        $this->assertSame([], array_values(array_filter($this->magentoCalls, fn ($c) => $c['method'] === 'POST')));
+    }
+
+    public function test_a_tracking_number_with_no_shipment_to_add_it_to_names_the_order_and_the_number(): void
+    {
+        $store = $this->magentoStore();
+        $before = $this->magentoOrder(401, 'processing', ['base_total_invoiced' => 80], $this->shipped());
+        $this->magentoAnswers['GET shipments'] = ['items' => [], 'total_count' => 0];
+        $this->syncOrders($store, [$before]);
+        $mirror = $this->mirror(401);
+        $this->answerReads(401, $before, $before);
+
+        $this->setStatus($store, $mirror, ['status' => 'complete', 'tracking_number' => 'JT7'])->assertRedirect()->assertSessionHas('error');
+
+        $this->assertSame('Magento refused: Magento has no shipment on order 000000401 to add tracking number JT7 to.', session('error'));
+        $this->assertSame([], $this->magentoCalls('POST', 'shipment/track'));
+    }
+
     public function test_the_writer_returns_null_when_done_and_the_refusal_otherwise(): void
     {
         $store = $this->magentoStore();
@@ -398,8 +467,16 @@ class MagentoOrderStatusTest extends TestCase
             ->assertSee("Change :n orders' status on Gear Depot? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed.", false)
             ->assertDontSee('the customers are notified');
         $html = $page->getContent();
-        $this->assertSame(2, substr_count($html, 'wc-status-form'), 'the complete order has no status form, the other two do');
-        $this->assertMatchesRegularExpression('/<option value="complete"\s+selected/', $html, 'complete is the default target');
+        $this->assertSame(3, substr_count($html, 'wc-status-form'), 'a complete order keeps its form, for another tracking number');
+        $this->assertMatchesRegularExpression('/<option value="complete"\s+data-confirm-text="[^"]*"\s+selected/', $html, 'complete is the default target');
+        $page->assertSee('data-confirm="Complete order 000000401 on Gear Depot? Magento ships what is left at once, with the tracking number if you type a new one, and invoices what is not invoiced."', false)
+            ->assertSee('data-confirm="Add the tracking number you typed to order 000000402 on Gear Depot? Magento adds it to the order&#039;s last shipment at once."', false)
+            ->assertSee('data-confirm-text="Cancel order 000000401 on Gear Depot? Magento cancels it at once.', false)
+            ->assertSee('data-confirm-text="Put order 000000401 on hold on Gear Depot? Magento holds it at once."', false)
+            ->assertSee('data-confirm-text="Set order 000000403 to Pending on Gear Depot? Magento applies it at once and adds a comment saying so, with the tracking number if you type a new one. The hold is released first."', false)
+            ->assertDontSee('if you typed one');
+        $this->assertSame(2 * count(\Extensions\Magento\Models\MagentoOrderStatusMap::STATUSES) + 1, substr_count($html, 'data-confirm-text="'), 'a complete order offers only Complete');
+        $this->assertSame(2, substr_count($html, 'order 000000402 on Gear Depot? Magento adds it'), 'the form and its one target say it adds the tracking number');
 
         $this->actingAs($manager)->get(route('ext.magento.orders.index', ['store' => $store->id, 'status' => 'complete']))->assertOk()
             ->assertSee('000000402')->assertDontSee('000000403');

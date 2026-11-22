@@ -13,4 +13,12 @@ document.addEventListener('DOMContentLoaded', function () {
         emptyMessage: 'Select at least one product first.',
     });
 });
+
+document.addEventListener('change', function (e) {
+    var select = e.target.closest ? e.target.closest('[data-magento-status-target]') : null;
+    if (!select || !select.form) return;
+    var option = select.options[select.selectedIndex];
+    var text = option ? option.getAttribute('data-confirm-text') : null;
+    if (text) select.form.setAttribute('data-confirm', text);
+});
 }

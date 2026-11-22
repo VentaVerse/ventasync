@@ -50,7 +50,7 @@ final class MagentoOrderStatusWriter
         }
 
         $refusal = match ($status) {
-            'complete' => $this->complete($id, $raw, $tracking),
+            'complete' => $this->complete($id, $number, $raw, $tracking),
             'canceled' => $this->action($id, 'cancel', 'the cancel', 'Canceled on ' . $this->store->store_name,
                 'Magento would not cancel order ' . $number . ': an order that is invoiced or shipped is refunded with a credit memo in Magento.'),
             'holded' => $this->action($id, 'hold', 'the hold', 'Put on hold on ' . $this->store->store_name,
@@ -71,7 +71,7 @@ final class MagentoOrderStatusWriter
         return null;
     }
 
-    private function complete(int $id, array $raw, string $tracking): ?string
+    private function complete(int $id, string $number, array $raw, string $tracking): ?string
     {
         $store = (string) $this->store->store_name;
         if ($this->hasUnshipped($raw)) {
@@ -85,7 +85,7 @@ final class MagentoOrderStatusWriter
             }
             $this->done[] = 'Shipped on ' . $store . ($tracking !== '' ? ' with tracking ' . $tracking : '');
         } elseif ($tracking !== '') {
-            $refusal = $this->addTrack($id, $tracking);
+            $refusal = $this->addTrack($id, $number, $tracking);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -102,7 +102,7 @@ final class MagentoOrderStatusWriter
         return null;
     }
 
-    private function addTrack(int $id, string $tracking): ?string
+    private function addTrack(int $id, string $number, string $tracking): ?string
     {
         $r = $this->client->get('shipments', MagentoClient::search([['order_id', $id, 'eq']], 1, 50));
         if (! $r['ok'] || ! is_array($r['body'])) {
@@ -121,7 +121,7 @@ final class MagentoOrderStatusWriter
             $latest = max($latest, (int) ($shipment['entity_id'] ?? 0));
         }
         if ($latest <= 0) {
-            return $this->refused('the tracking number', 'Magento has no shipment on this order to add it to.');
+            return $this->refused('the tracking number', 'Magento has no shipment on order ' . $number . ' to add tracking number ' . $tracking . ' to.');
         }
         $r = $this->client->post('shipment/track', ['entity' => ['order_id' => $id, 'parent_id' => $latest] + self::track($tracking)]);
         if (! $r['ok']) {

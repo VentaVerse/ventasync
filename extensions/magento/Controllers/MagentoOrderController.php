@@ -93,16 +93,27 @@ class MagentoOrderController extends Controller
         if (! $store->isConnected()) {
             return back()->with('error', 'Save the store\'s keys first.');
         }
-        $result = $this->pushStatus($store, $magentoOrder, (string) $data['status'], trim((string) ($data['tracking_number'] ?? '')), trim((string) ($data['note'] ?? '')));
+        $status = (string) $data['status'];
+        $label = \App\Support\ChannelStatusTone::labelFor('magento.orders', $status);
+        $was = (string) $magentoOrder->status;
+        $tracking = trim((string) ($data['tracking_number'] ?? ''));
+        if ($tracking === trim((string) ($magentoOrder->tracking_number ?? ''))) {
+            $tracking = '';
+        }
+        $note = trim((string) ($data['note'] ?? ''));
+        if ($was === $status && $tracking === '' && $note === '') {
+            return back()->with('status', 'Order ' . $magentoOrder->magento_order_number . ' is already ' . $label . ' on ' . $store->store_name . '; nothing was changed.');
+        }
+        $result = $this->pushStatus($store, $magentoOrder, $status, $tracking, $note);
         if ($result !== null) {
             return back()->with('error', 'Magento refused: ' . $result);
         }
-        $status = (string) $data['status'];
-        $label = \App\Support\ChannelStatusTone::labelFor('magento.orders', $status);
-        $tracked = trim((string) ($data['tracking_number'] ?? '')) !== '';
+        if ($was === 'complete' && $status === 'complete' && $tracking !== '') {
+            return back()->with('status', 'Added tracking number ' . $tracking . ' to order ' . $magentoOrder->magento_order_number . ' on ' . $store->store_name . '.');
+        }
         $tail = match (true) {
-            $tracked && $status === 'complete' => ', with the tracking number on the shipment.',
-            $tracked && ! in_array($status, ['canceled', 'holded'], true) => ', with the tracking number in the order comment.',
+            $tracking !== '' && $status === 'complete' => ', with the tracking number on the shipment.',
+            $tracking !== '' && ! in_array($status, ['canceled', 'holded'], true) => ', with the tracking number in the order comment.',
             default => '.',
         };
 
@@ -151,7 +162,7 @@ class MagentoOrderController extends Controller
     private function pushStatus(MagentoStore $store, MagentoOrder $magentoOrder, string $status, string $tracking, string $note): ?string
     {
         $refusal = MagentoOrderStatusWriter::for($store)->apply($magentoOrder, $status, $tracking, $note);
-        ActivityLogger::log('updated', 'MagentoOrder', $magentoOrder->id, 'Set ' . $status . ' on Magento' . ($tracking !== '' ? ', tracking ' . $tracking : '') . ($refusal !== null ? ', refused: ' . \Illuminate\Support\Str::limit($refusal, 200) : ''));
+        ActivityLogger::log('updated', 'MagentoOrder', $magentoOrder->id, 'Set ' . \App\Support\ChannelStatusTone::labelFor('magento.orders', $status) . ' on ' . $store->store_name . ($tracking !== '' ? ', tracking ' . $tracking : '') . ($refusal !== null ? ', refused: ' . \Illuminate\Support\Str::limit($refusal, 200) : ''));
 
         return $refusal;
     }

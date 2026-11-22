@@ -26,6 +26,17 @@
     $wcStatusCounts = $status_counts ?? [];
     $wcStatusLabel = fn (string $s) => $s !== '' ? \App\Support\ChannelStatusTone::labelFor('magento.orders', $s) : 'No status';
     $wcScopeStep = $wcStatus !== '' ? $wcStatusLabel($wcStatus) : null;
+    $wcConfirmFor = function (string $target, string $current, string $number) use ($wcStatusLabel, $storeLabel) {
+        $text = match (true) {
+            $target === 'complete' && $current === 'complete' => "Add the tracking number you typed to order {$number} on {$storeLabel}? Magento adds it to the order's last shipment at once.",
+            $target === 'complete' => "Complete order {$number} on {$storeLabel}? Magento ships what is left at once, with the tracking number if you type a new one, and invoices what is not invoiced.",
+            $target === 'canceled' => "Cancel order {$number} on {$storeLabel}? Magento cancels it at once. An order that is invoiced or shipped is refunded with a credit memo in Magento instead.",
+            $target === 'holded' => "Put order {$number} on hold on {$storeLabel}? Magento holds it at once.",
+            default => "Set order {$number} to {$wcStatusLabel($target)} on {$storeLabel}? Magento applies it at once and adds a comment saying so, with the tracking number if you type a new one.",
+        };
+
+        return $current === 'holded' && $target !== 'holded' ? $text . ' The hold is released first.' : $text;
+    };
     $wcSortUrl = fn (string $col) => $panelSelfUrl(['sort' => $col, 'dir' => ($sort === $col && $dir === 'asc') ? 'desc' : 'asc'], ['page']);
     $wcActiveFilters = 0;
     if ($wcPlacedFrom !== '') { $wcActiveFilters++; }
@@ -186,6 +197,8 @@
             $wcItemCount = count($wcItems);
             $wcTone = \App\Support\ChannelStatusTone::toneFor('magento.orders', $wcStatusRaw);
             $wcIsSettled = in_array($wcStatusRaw, ['complete', 'closed', 'canceled'], true);
+            $wcTargets = $wcStatusRaw === 'complete' ? ['complete'] : $wcStatuses;
+            $wcTarget = $wcStatusRaw === 'processing' ? 'complete' : $wcStatusRaw;
         @endphp
         <tr class="co-band">
             <td colspan="8">
@@ -276,15 +289,15 @@
                     <span class="co-empty-mark">-</span>
                 @else
                 <div class="co-actions co-actions--wrap">
-                    @if(!$wcIsSettled)
+                    @if(!$wcIsSettled || $wcStatusRaw === 'complete')
                         <form method="POST" action="{{ route('ext.magento.orders.status', ['store' => $storeId, 'order' => $o->id]) }}" class="x-docs wc-status-form"
-                              data-confirm="Change order {{ $wcNumber }} on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left, with the tracking number if you typed one, and invoices what is not invoiced."
+                              data-confirm="{{ $wcConfirmFor(in_array($wcTarget, $wcTargets, true) ? $wcTarget : $wcTargets[0], $wcStatusRaw, $wcNumber) }}"
                               data-confirm-verb="Update" data-busy="Updating {{ $storeLabel }}">
                             @csrf
                             <div class="x-select-wrap">
-                                <select name="status" class="x-input x-input--sm" aria-label="Status for order {{ $wcNumber }}">
-                                    @foreach($wcStatuses as $wcS)
-                                        <option value="{{ $wcS }}" @selected($wcS === ($wcStatusRaw === 'processing' ? 'complete' : $wcStatusRaw))>{{ $wcStatusLabel($wcS) }}</option>
+                                <select name="status" class="x-input x-input--sm" aria-label="Status for order {{ $wcNumber }}" data-magento-status-target>
+                                    @foreach($wcTargets as $wcS)
+                                        <option value="{{ $wcS }}" data-confirm-text="{{ $wcConfirmFor($wcS, $wcStatusRaw, $wcNumber) }}" @selected($wcS === $wcTarget)>{{ $wcStatusLabel($wcS) }}</option>
                                     @endforeach
                                 </select>
                                 <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
