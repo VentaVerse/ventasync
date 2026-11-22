@@ -439,7 +439,7 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
                 continue;
             }
             try {
-                $answer = MagentoClient::forStore($store)->post('products', ['product' => ['id' => $entityId, 'sku' => (string) $new]], 'all');
+                $answer = MagentoClient::forStore($store)->post('products', ['product' => ['id' => $entityId, 'sku' => (string) $new]], MagentoClient::ALL);
                 $ok = (bool) ($answer['ok'] ?? false);
                 if ($ok) {
                     $link->update(['sku' => (string) $new]);
