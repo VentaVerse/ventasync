@@ -322,6 +322,35 @@ final class ProductWrites
         ]);
     }
 
+    public function updateCost(array $input, int $id): array
+    {
+        $data = Validator::make($input, [
+            'cost_amount' => 'nullable|numeric|min:0|max:99999999',
+            'cost_percentage' => 'nullable|numeric|min:0|max:100',
+            'cost_additional' => 'nullable|numeric|min:0|max:99999999',
+            'variation_sku' => 'nullable|string|max:64',
+            'reason' => 'required|string|min:3|max:500',
+        ])->validate();
+
+        try {
+            $result = app(\App\Services\Catalog\ProductCostWriter::class)->set(
+                $id,
+                $data['variation_sku'] ?? null,
+                array_intersect_key($data, array_flip(['cost_amount', 'cost_percentage', 'cost_additional'])),
+                trim((string) $data['reason']),
+                (string) (Actor::current()->name ?? 'An API application')
+            );
+        } catch (\RuntimeException $e) {
+            return $this->json(['message' => $e->getMessage()], 422);
+        }
+
+        return $this->json($result + [
+            'currency' => \App\Support\Money::defaultCode(),
+            'note' => 'Saved on the catalog. Orders already placed keep the cost they were saved with; '
+                . 'new orders and the margin reports use this cost from now on.',
+        ]);
+    }
+
     public function store(array $input): array
     {
         if ($full = \App\Plans\Quota::refusal('products')) {
