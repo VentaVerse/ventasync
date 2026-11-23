@@ -33,6 +33,7 @@ final class ProductPriceWriter
 
         DB::transaction(function () use ($product, $price) {
             $product->forceFill(['price' => $price, 'date_modified' => now()])->save();
+            app(ProductCostWriter::class)->afterPriceChange((int) $product->product_id);
         });
 
         $this->log($product, 'the price of ' . $this->named($product), (string) ($product->sku ?? ''), $before, $price, $reason, $actor);
@@ -63,7 +64,7 @@ final class ProductPriceWriter
 
         $before = (float) ($combo->absolute_price ?? $pov->absolute_price ?? 0);
 
-        DB::transaction(function () use ($combo, $pov, $price) {
+        DB::transaction(function () use ($product, $combo, $pov, $price) {
             if ($combo) {
                 DB::table('product_variations')->where('id', $combo->id)
                     ->update(['absolute_price' => $price, 'updated_at' => now()]);
@@ -72,6 +73,11 @@ final class ProductPriceWriter
                 DB::table('product_variation_values')->where('product_variation_value_id', $pov->product_variation_value_id)
                     ->update(['absolute_price' => $price]);
             }
+            app(ProductCostWriter::class)->afterPriceChange(
+                (int) $product->product_id,
+                $combo ? (int) $combo->id : null,
+                $pov ? (int) $pov->product_variation_value_id : null
+            );
         });
 
         Product::query()->whereKey($product->product_id)->update(['date_modified' => now()]);

@@ -147,6 +147,51 @@ class CostAssistantTest extends TestCase
         $this->assertSame(125.0, (float) DB::table('products')->where('product_id', $id)->value('cost'));
     }
 
+    private function setPrice(array $arguments)
+    {
+        $this->app['auth']->forgetGuards();
+        $client = ApiClient::create(['name' => 'Claude, office PC', 'enabled' => true, 'mcp_enabled' => true]);
+        $token = $client->createToken('assistant', ['products:read', 'products:write'])->plainTextToken;
+
+        return $this->withHeaders(['Authorization' => 'Bearer ' . $token, 'Accept' => 'application/json, text/event-stream'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'products_set_price',
+                'arguments' => ['reason' => 'Matching the competitor.'] + $arguments]]);
+    }
+
+    public function test_a_product_price_change_recalculates_its_percentage_cost(): void
+    {
+        $id = $this->product('boss-ds-1', null);
+
+        $this->setPrice(['product_id' => $id, 'new_price' => 300])->assertOk();
+
+        $this->assertSame(135.0, (float) DB::table('products')->where('product_id', $id)->value('cost'), '100 + 10% of 300 + 5.');
+    }
+
+    public function test_a_variation_price_change_recalculates_only_that_variation(): void
+    {
+        $id = $this->cable();
+        $other = $this->valueRow($id, 'patch-cable-15')->absolute_cost;
+
+        $this->setPrice(['product_id' => $id, 'variation_sku' => 'patch-cable-30', 'new_price' => 250])->assertOk();
+
+        $this->assertSame(67.0, (float) $this->valueRow($id, 'patch-cable-30')->absolute_cost, '40 + 10% of 250 + 2.');
+        $this->assertSame(67.0, (float) $this->comboRow($id, 'patch-cable-30')->absolute_cost);
+        $this->assertEquals($other, $this->valueRow($id, 'patch-cable-15')->absolute_cost);
+        $this->assertSame(125.0, (float) DB::table('products')->where('product_id', $id)->value('cost'), 'The product cost is untouched.');
+    }
+
+    public function test_a_variation_without_its_own_cost_amount_is_never_recalculated(): void
+    {
+        $id = $this->cable();
+        DB::table('product_variation_values')->where('product_id', $id)->where('sku', 'patch-cable-15')
+            ->update(['cost_amount' => 0, 'absolute_cost' => 44]);
+
+        $this->setCost(['product_id' => $id, 'cost_percentage' => 20])->assertOk();
+        $this->setPrice(['product_id' => $id, 'variation_sku' => 'patch-cable-15', 'new_price' => 150])->assertOk();
+
+        $this->assertSame(44.0, (float) $this->valueRow($id, 'patch-cable-15')->absolute_cost);
+    }
+
     public function test_a_read_only_application_cannot_set_a_cost(): void
     {
         $id = $this->product('boss-ds-1', null);

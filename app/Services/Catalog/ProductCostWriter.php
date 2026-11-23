@@ -138,19 +138,45 @@ final class ProductCostWriter
         ];
     }
 
-    private function refreshVariations(int $productId, float $pct): void
+    public function afterPriceChange(int $productId, ?int $variationId = null, ?int $variationValueId = null): void
     {
-        foreach (DB::table('product_variations')->where('product_id', $productId)->get(['id', 'absolute_price', 'cost_amount', 'cost_additional']) as $c) {
-            DB::table('product_variations')->where('id', $c->id)->update([
-                'absolute_cost' => $this->unit((float) $c->cost_amount, (float) $c->absolute_price, $pct, (float) $c->cost_additional),
-            ]);
+        $product = DB::table('products')->where('product_id', $productId)
+            ->first(['price', 'cost_amount', 'cost_percentage', 'cost_additional']);
+        if (! $product) {
+            return;
         }
 
-        foreach (DB::table('product_variation_values')->where('product_id', $productId)->get(['product_variation_value_id', 'absolute_price', 'cost_amount', 'cost_additional']) as $v) {
-            DB::table('product_variation_values')->where('product_variation_value_id', $v->product_variation_value_id)->update([
-                'cost_percentage' => $pct,
-                'absolute_cost' => $this->unit((float) $v->cost_amount, (float) $v->absolute_price, $pct, (float) $v->cost_additional),
+        $pct = (float) $product->cost_percentage;
+
+        if ($variationId === null && $variationValueId === null) {
+            DB::table('products')->where('product_id', $productId)->update([
+                'cost' => $this->unit((float) $product->cost_amount, (float) $product->price, $pct, (float) $product->cost_additional),
             ]);
+
+            return;
+        }
+
+        if ($variationId !== null) {
+            $this->refreshRows('product_variations', 'id', DB::table('product_variations')->where('id', $variationId), $pct, false);
+        }
+        if ($variationValueId !== null) {
+            $this->refreshRows('product_variation_values', 'product_variation_value_id', DB::table('product_variation_values')->where('product_variation_value_id', $variationValueId), $pct, true);
+        }
+    }
+
+    private function refreshVariations(int $productId, float $pct): void
+    {
+        $this->refreshRows('product_variations', 'id', DB::table('product_variations')->where('product_id', $productId), $pct, false);
+        $this->refreshRows('product_variation_values', 'product_variation_value_id', DB::table('product_variation_values')->where('product_id', $productId), $pct, true);
+    }
+
+    private function refreshRows(string $table, string $key, $query, float $pct, bool $hasPercentage): void
+    {
+        foreach ($query->where('cost_amount', '>', 0)->get([$key, 'absolute_price', 'cost_amount', 'cost_additional']) as $row) {
+            DB::table($table)->where($key, $row->{$key})->update(
+                ['absolute_cost' => $this->unit((float) $row->cost_amount, (float) $row->absolute_price, $pct, (float) $row->cost_additional)]
+                + ($hasPercentage ? ['cost_percentage' => $pct] : [])
+            );
         }
     }
 

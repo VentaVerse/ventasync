@@ -17,6 +17,7 @@
 
 ### Bug fixes
 
+- A price changed through the API or the AI assistant now recalculates the cost when the cost includes a percentage of the price, for the product or the one variation whose price changed. Before, the cost kept the old price until the product was saved by hand.
 - Picking a VentaCart or WooCommerce category from the search opens the whole tree down to it, as it does on the other channels, instead of only the first column.
 
 ## 2.0.0-beta.4.1 (2026-11-10)
