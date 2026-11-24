@@ -46,28 +46,38 @@ class LazadaGroupMove extends MemberGroupMove
             ->select(array_merge([
                 'm.id as member_id', 'g.id as group_id', 'g.name as group_name', 'g.store_id as store_id',
                 DB::raw('COALESCE(m.product_id, ref.product_id) as product_id'),
-                'm.lazada_listing_id as listing_ref', 'ref.id as ref_listing_id', 'ref.store_id as ref_listing_store_id',
+                'm.lazada_listing_id as listing_ref', 'ref.id as ref_listing_id', 'ref.store_id as ref_listing_store_id', 'ref.product_id as ref_listing_product_id',
             ], $this->memberColumns()));
     }
 
-    protected function missingListing(): array
+    public function report(): array
+    {
+        return parent::report() + ['stale_member_link' => $this->staleMemberLink()];
+    }
+
+    private function staleMemberLink(): array
     {
         $query = $this->rows()
+            ->select(['mr.*'])
+            ->selectSub(fn (Builder $q) => $q->from('ch_lazada_listings as l')->selectRaw('MIN(l.id)')
+                ->whereColumn('l.store_id', 'mr.store_id')->whereColumn('l.product_id', 'mr.product_id'), 'store_listing_id')
             ->whereNotNull('mr.store_id')
             ->where(fn (Builder $q) => $q->whereNull('mr.ref_listing_id')
                 ->orWhereNull('mr.ref_listing_store_id')
-                ->orWhereColumn('mr.ref_listing_store_id', '<>', 'mr.store_id'));
+                ->orWhereColumn('mr.ref_listing_store_id', '<>', 'mr.store_id')
+                ->orWhereNull('mr.ref_listing_product_id')
+                ->orWhereColumn('mr.ref_listing_product_id', '<>', 'mr.product_id'));
 
-        return $this->ordered($query)
-            ->get(['mr.store_id', 'mr.product_id', 'mr.group_id', 'mr.group_name', 'mr.member_id', 'mr.listing_ref', 'mr.ref_listing_id', 'mr.ref_listing_store_id'])
+        return $this->ordered($query)->get()
             ->map(fn ($r) => [
                 'store_id' => self::int($r->store_id),
                 'product_id' => self::int($r->product_id),
                 'group_id' => self::int($r->group_id),
-                'group_name' => $r->group_name,
                 'member_id' => self::int($r->member_id),
                 'lazada_listing_id' => self::int($r->listing_ref),
-                'listing_store_id' => $r->ref_listing_id === null ? null : self::int($r->ref_listing_store_id),
+                'points_at' => $r->ref_listing_id === null ? 'no listing'
+                    : 'store ' . ($r->ref_listing_store_id ?? 'none') . ', product ' . ($r->ref_listing_product_id ?? 'none'),
+                'listing_on_store_id' => self::int($r->store_listing_id),
             ])->all();
     }
 }

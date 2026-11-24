@@ -25,7 +25,7 @@ class GroupMoveCommand extends Command
             $channel = $registry->channel((string) $only);
             if ($channel === null) {
                 $this->error("No product groups on {$only}.");
-                $this->line('Channels with groups: ' . (implode(', ', array_keys($channels)) ?: 'none enabled') . '.');
+                $this->line('Channels with groups: ' . (implode(', ', array_keys($channels)) ?: 'none') . '.');
 
                 return self::FAILURE;
             }
@@ -33,7 +33,7 @@ class GroupMoveCommand extends Command
         }
 
         if ($channels === []) {
-            $this->info('No channel with product groups is enabled.');
+            $this->info('No channel holds product groups.');
 
             return self::SUCCESS;
         }
@@ -43,9 +43,18 @@ class GroupMoveCommand extends Command
         }
 
         $total = 0;
+        $notEnabled = [];
         foreach ($channels as $id => $channel) {
+            $state = $registry->state($id);
+            if ($state !== 'enabled') {
+                $notEnabled[] = $id;
+            }
             $this->newLine();
-            $this->info($id);
+            $this->info($id . match ($state) {
+                'enabled' => '',
+                'installed' => ' (installed but not enabled)',
+                default => ' (not installed, its tables are still here)',
+            });
             foreach ($channel->report() as $key => $rows) {
                 $this->line("  {$key}: " . count($rows));
                 $this->rows($rows);
@@ -57,6 +66,9 @@ class GroupMoveCommand extends Command
         $this->line($total === 0
             ? 'Nothing to move outside the group names.'
             : "{$total} rows to look at, outside the group names. Nothing was changed.");
+        if ($notEnabled !== []) {
+            $this->line('Reported although not enabled: ' . implode(', ', $notEnabled) . '.');
+        }
 
         return self::SUCCESS;
     }

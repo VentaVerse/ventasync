@@ -5,6 +5,7 @@ namespace App\Channels\GroupMove;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 abstract class MemberGroupMove implements GroupMoveChannel
 {
@@ -33,6 +34,11 @@ abstract class MemberGroupMove implements GroupMoveChannel
     protected function reportsHistory(): bool
     {
         return false;
+    }
+
+    public function available(): bool
+    {
+        return Schema::hasTable($this->groupTable()) && Schema::hasTable($this->memberTable());
     }
 
     public function report(): array

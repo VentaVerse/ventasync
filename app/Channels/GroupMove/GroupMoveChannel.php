@@ -18,7 +18,7 @@ interface GroupMoveChannel
 
     public function channel(): string;
 
-    /** @return array<string, list<array<string, mixed>>> keyed by self::KEYS, in that order */
+    /** @return array<string, list<array<string, mixed>>> keyed by self::KEYS in that order, then any keys of the channel's own (Lazada: stale_member_link) */
     public function report(): array;
 
     public function move(bool $dryRun): array;

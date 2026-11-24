@@ -33,7 +33,7 @@ use App\Channels\Contracts\CredentialRevealer;
 use App\Channels\Contracts\ListingStateSource;
 use App\Channels\Concerns\RevealsCredentials;
 
-class ShopeeExtension extends ExtensionProvider implements ListingStateSource, ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, RootRouteHandler, CredentialRevealer, \App\Channels\Contracts\WebhookReceiver, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\VariationChangeListener, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\Contracts\SaleLinesSource
+class ShopeeExtension extends ExtensionProvider implements ListingStateSource, ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, RootRouteHandler, CredentialRevealer, \App\Channels\Contracts\WebhookReceiver, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\VariationChangeListener, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\Contracts\SaleLinesSource, \App\Channels\GroupMove\ProvidesGroupMove
 {
     private const MOBILE_TAB_STATUS_MAP = [
         'UNPAID'              => ['UNPAID'],
@@ -52,6 +52,11 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
     protected string $id = 'shopee';
 
     private const ORDER_PUSH_TYPES = ['order_status', 'order_tracking', 'return_update'];
+
+    public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
+    {
+        return new \Extensions\Shopee\Services\ShopeeGroupMove();
+    }
 
     public function boot(): void
     {
@@ -80,7 +85,6 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
         ]);
 
         $this->app->make(ChannelRegistry::class)->register($this);
-        $this->app->make(\App\Channels\GroupMove\GroupMoveRegistry::class)->register(new \Extensions\Shopee\Services\ShopeeGroupMove());
 
         $this->app->make(\App\Services\Payouts\PayoutRegistry::class)->register(new \App\Services\Payouts\PayoutChannel(
             id: 'shopee',

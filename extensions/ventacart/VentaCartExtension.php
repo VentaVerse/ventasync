@@ -30,9 +30,14 @@ use Illuminate\Support\Facades\Schema;
 use App\Channels\Contracts\CredentialRevealer;
 use App\Channels\Concerns\RevealsCredentials;
 
-class VentaCartExtension extends ExtensionProvider implements \App\Channels\Contracts\ChannelFeeSource, ChannelProvider, SkuSyncContributor, DashboardContributor, ChannelOptionsProvider, CredentialRevealer, ProductActionContributor, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, ListingStateSource, \App\Channels\Contracts\SaleLinesSource
+class VentaCartExtension extends ExtensionProvider implements \App\Channels\Contracts\ChannelFeeSource, ChannelProvider, SkuSyncContributor, DashboardContributor, ChannelOptionsProvider, CredentialRevealer, ProductActionContributor, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, ListingStateSource, \App\Channels\Contracts\SaleLinesSource, \App\Channels\GroupMove\ProvidesGroupMove
 {
     protected string $id = 'ventacart';
+
+    public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
+    {
+        return new \Extensions\VentaCart\Services\VentaCartGroupMove();
+    }
 
     public function boot(): void
     {
@@ -49,7 +54,6 @@ class VentaCartExtension extends ExtensionProvider implements \App\Channels\Cont
         ]);
 
         $this->app->make(ChannelRegistry::class)->register($this);
-        $this->app->make(\App\Channels\GroupMove\GroupMoveRegistry::class)->register(new \Extensions\VentaCart\Services\VentaCartGroupMove());
     }
 
 

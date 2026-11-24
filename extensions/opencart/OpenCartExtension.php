@@ -29,9 +29,14 @@ use Illuminate\Support\Facades\Schema;
 use App\Channels\Contracts\CredentialRevealer;
 use App\Channels\Concerns\RevealsCredentials;
 
-class OpenCartExtension extends ExtensionProvider implements ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, ChannelOptionsProvider, CredentialRevealer, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover
+class OpenCartExtension extends ExtensionProvider implements ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, ChannelOptionsProvider, CredentialRevealer, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\GroupMove\ProvidesGroupMove
 {
     protected string $id = 'opencart';
+
+    public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
+    {
+        return new \Extensions\OpenCart\Services\OpenCartGroupMove();
+    }
 
     public function boot(): void
     {
@@ -49,7 +54,6 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
         ]);
 
         $this->app->make(ChannelRegistry::class)->register($this);
-        $this->app->make(\App\Channels\GroupMove\GroupMoveRegistry::class)->register(new \Extensions\OpenCart\Services\OpenCartGroupMove());
     }
 
 
