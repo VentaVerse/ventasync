@@ -29,28 +29,15 @@ class TikTokProductController extends Controller
     }
     public function index(Request $request)
     {
-        $langId = (int) config('catalog.default_language_id');
-        $q = trim((string) $request->get('q', ''));
-        $syncStatus = (string) $request->get('sync_status', \App\Channels\Listings\StatusMenu::DEFAULT);
-        $syncStatus = ['listed' => 'uploaded', 'not_listed' => 'not_uploaded'][$syncStatus] ?? $syncStatus;
-        if ($syncStatus !== 'error') {
-            $syncStatus = \App\Channels\Listings\StatusMenu::stand($syncStatus);
+        if ($request->query('list') === 'add') {
+            return $this->addCatalog($request);
         }
-        $failedFlag = $request->boolean('failed') || $syncStatus === 'error';
-        $changeFlag = $request->boolean('change');
-        if ($syncStatus === 'error') {
-            $syncStatus = 'all';
-        }
-        $brandFilter = (string) $request->get('brand', 'all');
-        $groupFilter = \App\Channels\Listings\StatusMenu::group($request->get('group'));
-        $catalogStatus = (string) $request->get('catalog_status', 'all');
+
+        $source = new \Extensions\TikTok\Services\TikTokProductsSource(\App\Channels\Listings\ListingStore::id('tiktok'));
+        $filters = \App\Channels\Listings\ProductsFilters::from($request->query(), $source);
         $tiktokTab = (string) $request->get('tiktok_tab', 'all');
         if (!array_key_exists($tiktokTab, TikTokLiveListing::TABS)) {
             $tiktokTab = 'all';
-        }
-
-        if ($request->query('list') === 'add') {
-            return $this->addCatalog($request);
         }
 
         $c = $this->creds();
@@ -80,80 +67,7 @@ class TikTokProductController extends Controller
             ->groupBy('product_id')
             ->map(fn ($rows) => $rows->map(fn ($r) => ['id' => (int) $r->id, 'name' => (string) $r->name])->all());
 
-        $query = DB::table('products as p')
-            ->leftJoin('product_descriptions as pd', function ($j) use ($langId) {
-                $j->on('p.product_id', '=', 'pd.product_id')->where('pd.language_id', '=', $langId);
-            })
-            ->leftJoin('brands as m', 'p.brand_id', '=', 'm.brand_id')
-            ->select('p.product_id', 'pd.name', 'p.image', 'p.sku', 'p.price', 'p.quantity', 'p.status', 'm.name as brand_name');
-        $query->whereIn('p.product_id', TikTokStoreProducts::query());
         $listedProductIds = TikTokStoreProducts::listedIds();
-
-        $groupedIds = TikTokProductGroupProduct::query()->onStore()
-            ->whereNotNull('product_id')->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-        $applyGroup = function ($query, string $choice) use ($groupedIds) {
-            if ($choice === 'none') {
-                return $groupedIds === [] ? $query : $query->whereNotIn('p.product_id', $groupedIds);
-            }
-            if ($choice === 'all') {
-                return $query;
-            }
-            $ids = TikTokProductGroupProduct::query()->where('tiktok_product_group_id', (int) $choice)
-                ->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-
-            return $query->whereIn('p.product_id', $ids ?: [0]);
-        };
-        if ($brandFilter !== 'all') {
-            $query->where('p.brand_id', (int) $brandFilter);
-        }
-        if ($catalogStatus === 'enabled') {
-            $query->where('p.status', 1);
-        } elseif ($catalogStatus === 'disabled') {
-            $query->where('p.status', 0);
-        } else {
-            $query->where(function ($sub) {
-                $sub->where('p.status', 1)
-                    ->orWhereIn('p.product_id', TikTokListing::query()
-                        ->whereNotNull('tiktok_product_id')->select('product_id'));
-            });
-        }
-        if ($q !== '') {
-            $query->where(function ($w) use ($q) {
-                $w->where('pd.name', 'like', '%' . $q . '%')
-                    ->orWhere('p.sku', 'like', '%' . $q . '%')
-                    ->orWhereIn('p.product_id', TikTokListing::query()
-                        ->forStore(TikTokStore::defaultStore())
-                        ->where('title', 'like', '%' . $q . '%')
-                        ->select('product_id'));
-            });
-        }
-        $listed = fn ($query) => $query->whereIn('p.product_id', $listedProductIds ?: [0]);
-        $notListed = fn ($query) => $query->whereNotIn('p.product_id', $listedProductIds ?: [0]);
-        $applySync = function ($query, string $status) use ($listed, $notListed) {
-            match ($status) {
-                'uploaded' => $listed($query),
-                'not_uploaded' => $notListed($query),
-                default => $query,
-            };
-
-            return $query;
-        };
-
-        $errored = $this->states()->erroredProductIds();
-        $changed = $this->states()->productIdsIn('drift');
-
-        $applyMenu = function ($query) use ($applySync, $applyGroup, $syncStatus, $groupFilter, $failedFlag, $changeFlag, $errored, $changed) {
-            $applyGroup($query, $groupFilter);
-            $applySync($query, $syncStatus);
-            if ($failedFlag) {
-                $query->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $query->whereIn('p.product_id', $changed ?: [0]);
-            }
-
-            return $query;
-        };
         $applyTab = function ($query) use ($tiktokTab, $liveCounts) {
             if ($tiktokTab !== 'all' && $liveCounts !== null) {
                 $query->whereIn('p.product_id', TikTokListing::query()->whereNotNull('tiktok_product_id')
@@ -166,7 +80,7 @@ class TikTokProductController extends Controller
             $byStatus = TikTokListing::query()
                 ->whereNotNull('tiktok_product_id')
                 ->whereNotNull('live_status')
-                ->whereIn('product_id', (clone $query)->select('p.product_id'))
+                ->whereIn('product_id', (clone $query)->reorder()->select('p.product_id'))
                 ->selectRaw('live_status, COUNT(DISTINCT product_id) as n')
                 ->groupBy('live_status')
                 ->pluck('n', 'live_status');
@@ -180,66 +94,18 @@ class TikTokProductController extends Controller
             return $out;
         };
 
-        $menuBase = $applyTab(clone $query);
-        $withFlags = function ($sub) use ($failedFlag, $changeFlag, $errored, $changed) {
-            if ($failedFlag) {
-                $sub->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $sub->whereIn('p.product_id', $changed ?: [0]);
-            }
+        $troubleFilter = \App\Channels\Listings\ListingTrouble::asked($request->query('state'));
+        $troubleIds = $troubleFilter === null ? null
+            : app(\Extensions\TikTok\Services\TikTok\TikTokListingStates::class)->productIdsIn($troubleFilter);
+        $applyTrouble = fn ($query) => $troubleIds === null ? $query : $query->whereIn('p.product_id', $troubleIds ?: [0]);
 
-            return $sub;
-        };
-
-        $standBase = $withFlags($applyGroup(clone $menuBase, $groupFilter));
-        $menuCounts = ['all' => (clone $standBase)->count()];
-        foreach (['not_uploaded', 'uploaded'] as $status) {
-            $menuCounts[$status] = $applySync(clone $standBase, $status)->count();
-        }
-        $filterBase = fn () => $applySync($applyGroup(clone $menuBase, $groupFilter), $syncStatus);
-        $failedIn = $filterBase();
-        if ($changeFlag) {
-            $failedIn->whereIn('p.product_id', $changed ?: [0]);
-        }
-        $menuCounts['failed'] = $failedIn->whereIn('p.product_id', $errored ?: [0])->count();
-        $changeIn = $filterBase();
-        if ($failedFlag) {
-            $changeIn->whereIn('p.product_id', $errored ?: [0]);
-        }
-        $menuCounts['change'] = $changeIn->whereIn('p.product_id', $changed ?: [0])->count();
-
-        $railBase = clone $menuBase;
-        $menuCounts['store'] = (clone $railBase)->count();
-        $groupRail = [];
-        foreach (TikTokProductGroup::query()->orderBy('name')->get(['id', 'name']) as $group) {
-            $groupRail[] = [
-                'id' => (string) $group->id,
-                'name' => (string) $group->name,
-                'count' => $applyGroup(clone $railBase, (string) $group->id)->count(),
-            ];
-        }
-        $groupRail[] = [
-            'id' => 'none',
-            'name' => \App\Channels\Listings\StatusMenu::UNGROUPED,
-            'count' => $applyGroup(clone $railBase, 'none')->count(),
-        ];
-
-        $tabBase = $applyMenu(clone $query);
+        $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
+        $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
         if ($liveCounts !== null) {
             $liveCounts = $tabCounts($tabBase);
         }
-
-        $applyMenu($query);
-        $applyTab($query);
-
-
-        $troubleFilter = \App\Channels\Listings\ListingTrouble::asked($request->query('state'));
-        if ($troubleFilter !== null) {
-            $troubleIds = app(\Extensions\TikTok\Services\TikTok\TikTokListingStates::class)->productIdsIn($troubleFilter);
-            $query->whereIn('p.product_id', $troubleIds ?: [0]);
-        }
+        $query = $applyTab(clone $tabBase);
 
         $storeId = \App\Channels\Listings\ListingStore::id('tiktok');
         $sortMenu = \Extensions\TikTok\Services\TikTokListingSort::columns($storeId);
@@ -312,11 +178,8 @@ class TikTokProductController extends Controller
             'listingStates' => $listingStates,
             'rowErrors' => $rowErrors,
             'listedTotal' => $listedTotal,
-            'q' => $q, 'sort' => $sort, 'dir' => $dir,
-            'syncStatus' => $syncStatus, 'brandFilter' => $brandFilter,
-            'groupFilter' => $groupFilter, 'catalogStatus' => $catalogStatus,
-            'allBrands' => DB::table('brands')->orderBy('name')->pluck('name', 'brand_id'),
-            'allGroups' => TikTokProductGroup::query()->orderBy('name')->pluck('name', 'id'),
+            'sort' => $sort, 'dir' => $dir,
+            'filters' => $filters,
             'groupsByProductId' => $groupsByProductId,
             'variationRowsByProductId' => \App\Support\VariationRows::forListing($pageIds, 'tiktok', (int) (TikTokStore::defaultStore()?->id ?? 0)),
             'listingsByProductId' => $listingsByProductId,
@@ -327,82 +190,15 @@ class TikTokProductController extends Controller
             'liveCheckedAt' => $liveCheckedAt,
             'catalogTotal' => $catalogTotal,
             'readinessByProductId' => $readinessByProductId,
-            'failedFlag' => $failedFlag,
-            'changeFlag' => $changeFlag,
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
                 'url' => fn (array $params) => route('ext.tiktok.products.index', $params),
                 'query' => $request->query(),
-                'sync' => $syncStatus,
-                'failed' => $failedFlag,
-                'change' => $changeFlag,
+                'filters' => $filters,
                 'counts' => $menuCounts,
-                'group' => $groupFilter,
-                'groups' => $groupRail,
-                'newGroup' => route('ext.tiktok.product-groups.create'),
-                'store' => 'TikTok Shop',
+                'offers' => $source->offers(),
+                'store' => $source->label(),
             ]),
         ]);
-    }
-
-    private function readyByProduct(): array
-    {
-        return array_map(fn (array $a) => (bool) $a['ready'], $this->readinessRich());
-    }
-
-    private function gapsByProduct(): array
-    {
-        return array_map(
-            fn (array $a) => array_values(array_map(fn ($g) => (string) ($g['code'] ?? ''), (array) $a['gaps'])),
-            $this->readinessRich()
-        );
-    }
-
-    private ?array $readinessRich = null;
-
-    private function readinessRich(): array
-    {
-        if ($this->readinessRich !== null) {
-            return $this->readinessRich;
-        }
-        $storeId = (int) (TikTokStore::defaultStore()?->id ?? 0);
-        $scope = DB::query()->fromSub(TikTokStoreProducts::query(), 'os')
-            ->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-
-        return $this->readinessRich = \App\Channels\Listings\ReadinessCache::resolve(
-            'tiktok', $storeId, $scope,
-            fn (array $ids) => $this->tiktokReadinessStamps($ids),
-            fn (array $ids) => $this->tiktokReadinessCompute($ids),
-        );
-    }
-
-    private function tiktokReadinessStamps(array $ids): array
-    {
-        $prod = DB::table('products')->whereIn('product_id', $ids)->pluck('date_modified', 'product_id');
-        $listing = DB::table('ch_tiktok_listings')->whereIn('product_id', $ids)
-            ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
-
-        $out = [];
-        foreach ($ids as $pid) {
-            $out[(int) $pid] = md5(($prod[$pid] ?? '') . '|' . ($listing[$pid] ?? ''));
-        }
-
-        return $out;
-    }
-
-    private function tiktokReadinessCompute(array $ids): array
-    {
-        $readiness = app(TikTokListingReadiness::class);
-        $answers = $ids === [] ? [] : $readiness->forProducts($ids);
-        $out = [];
-        foreach ($ids as $pid) {
-            $r = $answers[(int) $pid] ?? null;
-            $gaps = $r === null
-                ? [['code' => 'unknown', 'label' => 'not checked yet']]
-                : array_values((array) ($r['gaps'] ?? []));
-            $out[(int) $pid] = ['ready' => $gaps === [], 'gaps' => $gaps];
-        }
-
-        return $out;
     }
 
     private function addCatalog(Request $request)

@@ -26,6 +26,12 @@ class BulkEditRequest extends FormRequest
             'catalog_category' => ['nullable', 'integer', 'min:1'],
             'markup' => ['nullable', 'string', 'max:40', 'regex:/^(none|[0-9]{0,6}(\.[0-9]{1,2})?:[0-9]{0,10}(\.[0-9]{1,2})?)$/'],
             'recent' => ['nullable', 'boolean'],
+            'not_ready' => ['nullable', 'boolean'],
+            'catalog_change' => ['nullable', 'boolean'],
+            'failed' => ['nullable', 'boolean'],
+            'not_on_store' => ['nullable', 'boolean'],
+            'change' => ['nullable', 'boolean'],
+            'sync_status' => ['nullable', 'string', 'in:all,uploaded,not_uploaded,deleted,error,listed,not_listed'],
             'changes' => ['nullable', 'array'],
             'changes.*' => ['array'],
             'changes.*.on' => ['nullable', 'in:0,1'],
@@ -66,14 +72,20 @@ class BulkEditRequest extends FormRequest
 
     public function filters(): array
     {
-        return array_filter([
-            'q' => trim((string) $this->input('q', '')),
-            'brand' => (string) $this->input('brand', ''),
-            'catalog_status' => (string) $this->input('catalog_status', ''),
-            'catalog_category' => (string) $this->input('catalog_category', ''),
-            'markup' => (string) $this->input('markup', ''),
-            'recent' => $this->boolean('recent') ? '1' : '',
-        ], fn ($v) => $v !== '' && $v !== 'all');
+        $out = [];
+        foreach (['q', 'brand', 'catalog_status', 'catalog_category', 'markup', 'sync_status'] as $key) {
+            $value = $this->input($key);
+            if (is_scalar($value) && trim((string) $value) !== '') {
+                $out[$key] = trim((string) $value);
+            }
+        }
+        foreach (['recent', 'not_ready', 'catalog_change', 'failed', 'not_on_store', 'change'] as $key) {
+            if ($this->boolean($key)) {
+                $out[$key] = '1';
+            }
+        }
+
+        return $out;
     }
 
     public function postedIds(): array

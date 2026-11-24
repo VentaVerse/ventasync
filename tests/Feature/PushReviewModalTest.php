@@ -83,7 +83,7 @@ class PushReviewModalTest extends TestCase
         $this->assertTrue($json['ready']);
         $this->assertSame('370.00', $json['price']);
         $this->assertSame('300.00', $json['core_price']);
-        $this->assertStringContainsString('70.00 over catalog', $json['rule']);
+        $this->assertStringContainsString('₱70 over catalog', $json['rule']);
         $this->assertSame('Manual Brewers', $json['category'], 'the category goes by NAME, not id');
         $this->assertSame(['J&T Express'], $json['couriers'], 'couriers go by name too');
         $this->assertSame('Ceramic Dripper', $json['title'], 'no override yet: the catalog name is what would go');

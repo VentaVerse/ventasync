@@ -45,17 +45,7 @@ final class TemplateField
             function (Model $m, $value) {
                 [$m->markup_percent, $m->markup_fixed] = $value;
             },
-            function ($v) {
-                $parts = [];
-                if ((float) ($v[0] ?? 0) != 0) {
-                    $parts[] = '+' . rtrim(rtrim(number_format((float) $v[0], 2), '0'), '.') . '%';
-                }
-                if ((float) ($v[1] ?? 0) != 0) {
-                    $parts[] = '+₱' . number_format((float) $v[1], 2);
-                }
-
-                return $parts === [] ? 'No markup' : implode(' ', $parts);
-            },
+            fn ($v) => \App\Channels\Listings\Bulk\BulkField::markup()->show($v),
             true,
         );
     }

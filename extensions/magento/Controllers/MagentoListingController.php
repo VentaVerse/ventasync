@@ -53,20 +53,8 @@ class MagentoListingController extends Controller
     public function index(Request $request)
     {
         $store = app('magento.route-store');
-        $langId = (int) config('catalog.default_language_id');
-        $q = trim((string) $request->query('q', ''));
-        $groupFilter = \App\Channels\Listings\StatusMenu::group($request->query('group'));
-        $catalogStatus = (string) $request->query('catalog_status', 'all');
-        $syncStatus = (string) $request->query('sync_status', \App\Channels\Listings\StatusMenu::DEFAULT);
-        $syncStatus = ['listed' => 'uploaded', 'not_listed' => 'not_uploaded'][$syncStatus] ?? $syncStatus;
-        if ($syncStatus !== 'error') {
-            $syncStatus = \App\Channels\Listings\StatusMenu::stand($syncStatus);
-        }
-        $failedFlag = $request->boolean('failed') || $syncStatus === 'error';
-        $changeFlag = $request->boolean('change');
-        if ($syncStatus === 'error') {
-            $syncStatus = 'all';
-        }
+        $source = new \Extensions\Magento\Services\Magento\MagentoProductsSource((int) $store->id, (string) $store->store_name);
+        $filters = \App\Channels\Listings\ProductsFilters::from($request->query(), $source);
         $tab = (string) $request->query('store_tab', 'all');
         if (! array_key_exists($tab, MagentoListingMirror::TABS)) {
             $tab = 'all';
@@ -81,90 +69,30 @@ class MagentoListingController extends Controller
 
         $liveTabError = ($store->enabled && $store->isConnected()) ? null : 'Missing ' . $store->store_name . ' settings.';
 
-        $scopeIds = MagentoStoreProducts::ids((int) $store->id);
-        $linkedProductIds = MagentoListingLink::query()->where('store_id', $store->id)->whereNull('product_variation_value_id')->pluck('product_id')->map(fn ($v) => (int) $v)->all();
         $groupsByProductId = DB::table('ch_magento_product_group_products as gp')
             ->join('ch_magento_product_groups as g', 'g.id', '=', 'gp.magento_product_group_id')
             ->where('g.store_id', $store->id)
             ->get(['gp.product_id', 'g.id', 'g.name'])->groupBy('product_id')
             ->map(fn ($rows) => $rows->map(fn ($r) => ['id' => (int) $r->id, 'name' => (string) $r->name])->all());
 
-        $query = DB::table('products as p')
-            ->leftJoin('product_descriptions as pd', fn ($j) => $j->on('p.product_id', '=', 'pd.product_id')->where('pd.language_id', '=', $langId))
-            ->leftJoin('brands as m', 'p.brand_id', '=', 'm.brand_id')
-            ->whereIn('p.product_id', $scopeIds ?: [0])
-            ->select('p.product_id', 'pd.name', 'p.image', 'p.sku', 'p.price', 'p.quantity', 'p.status', 'm.name as brand_name');
-        $groupedIds = MagentoProductGroupProduct::query()
-            ->whereIn('magento_product_group_id', MagentoProductGroup::query()->where('store_id', $store->id)->select('id'))
-            ->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-        $applyGroup = function ($query, string $choice) use ($groupedIds) {
-            if ($choice === 'none') {
-                return $groupedIds === [] ? $query : $query->whereNotIn('p.product_id', $groupedIds);
-            }
-            if ($choice === 'all') {
-                return $query;
-            }
-            $ids = MagentoProductGroupProduct::query()->where('magento_product_group_id', (int) $choice)
-                ->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-
-            return $query->whereIn('p.product_id', $ids ?: [0]);
-        };
-        if ($catalogStatus === 'enabled') {
-            $query->where('p.status', 1);
-        } elseif ($catalogStatus === 'disabled') {
-            $query->where('p.status', 0);
-        }
-        if ($q !== '') {
-            $query->where(fn ($w) => $w->where('pd.name', 'like', '%' . $q . '%')->orWhere('p.sku', 'like', '%' . $q . '%')
-                ->orWhereIn('p.product_id', MagentoListing::query()->where('store_id', $store->id)->where('name', 'like', '%' . $q . '%')->select('product_id')));
-        }
         $states = MagentoListingStates::for((int) $store->id);
         $troubleFilter = \App\Channels\Listings\ListingTrouble::asked($request->query('state'));
-        if ($troubleFilter !== null) {
-            $query->whereIn('p.product_id', MagentoListingStates::for((int) $store->id)->productIdsIn($troubleFilter) ?: [0]);
-        }
+        $troubleIds = $troubleFilter === null ? null : $states->productIdsIn($troubleFilter);
+        $applyTrouble = fn ($query) => $troubleIds === null ? $query : $query->whereIn('p.product_id', $troubleIds ?: [0]);
 
-        $listed = fn ($query) => $query->whereIn('p.product_id', $linkedProductIds ?: [0]);
-        $notListed = fn ($query) => $query->whereNotIn('p.product_id', $linkedProductIds ?: [0]);
-        $applySync = function ($query, string $status) use ($listed, $notListed) {
-            match ($status) {
-                'uploaded' => $listed($query),
-                'not_uploaded' => $notListed($query),
-                default => $query,
-            };
-
-            return $query;
-        };
-
-        $errored = $states->erroredProductIds();
-        $changed = $states->productIdsIn('drift');
-
-        $applyMenu = function ($query) use ($applySync, $applyGroup, $syncStatus, $groupFilter, $failedFlag, $changeFlag, $errored, $changed) {
-            $applyGroup($query, $groupFilter);
-            $applySync($query, $syncStatus);
-            if ($failedFlag) {
-                $query->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $query->whereIn('p.product_id', $changed ?: [0]);
-            }
-
-            return $query;
-        };
-        $applyTab = function ($query) use ($tab, $store, $linkedProductIds) {
+        $applyTab = function ($query) use ($tab, $store, $source) {
             if ($tab !== 'all') {
                 $query->whereIn('p.product_id', MagentoListing::query()->where('store_id', $store->id)
-                    ->whereIn('product_id', $linkedProductIds ?: [0])
                     ->where('live_status', MagentoListingMirror::TABS[$tab][1])
                     ->select('product_id'));
+                $source->linked($query);
             }
 
             return $query;
         };
-        $tabCounts = function ($query) use ($store, $linkedProductIds): array {
+        $tabCounts = function ($query) use ($store, $source): array {
             $byStatus = MagentoListing::query()->where('store_id', $store->id)
-                ->whereIn('product_id', $linkedProductIds ?: [0])
-                ->whereIn('product_id', (clone $query)->select('p.product_id'))
+                ->whereIn('product_id', $source->linked((clone $query)->reorder())->select('p.product_id'))
                 ->whereNotNull('live_status')
                 ->selectRaw('live_status, COUNT(DISTINCT product_id) as n')->groupBy('live_status')
                 ->pluck('n', 'live_status');
@@ -178,57 +106,11 @@ class MagentoListingController extends Controller
             return $out;
         };
 
-        $menuBase = $applyTab(clone $query);
-        $withFlags = function ($sub) use ($failedFlag, $changeFlag, $errored, $changed) {
-            if ($failedFlag) {
-                $sub->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $sub->whereIn('p.product_id', $changed ?: [0]);
-            }
-
-            return $sub;
-        };
-
-        $standBase = $withFlags($applyGroup(clone $menuBase, $groupFilter));
-        $menuCounts = ['all' => (clone $standBase)->count()];
-        foreach (['not_uploaded', 'uploaded'] as $status) {
-            $menuCounts[$status] = $applySync(clone $standBase, $status)->count();
-        }
-        $filterBase = fn () => $applySync($applyGroup(clone $menuBase, $groupFilter), $syncStatus);
-        $failedIn = $filterBase();
-        if ($changeFlag) {
-            $failedIn->whereIn('p.product_id', $changed ?: [0]);
-        }
-        $menuCounts['failed'] = $failedIn->whereIn('p.product_id', $errored ?: [0])->count();
-        $changeIn = $filterBase();
-        if ($failedFlag) {
-            $changeIn->whereIn('p.product_id', $errored ?: [0]);
-        }
-        $menuCounts['change'] = $changeIn->whereIn('p.product_id', $changed ?: [0])->count();
-
-        $railBase = clone $menuBase;
-        $menuCounts['store'] = (clone $railBase)->count();
-        $groupRail = [];
-        foreach (MagentoProductGroup::query()->where('store_id', $store->id)->orderBy('name')->get(['id', 'name']) as $group) {
-            $groupRail[] = [
-                'id' => (string) $group->id,
-                'name' => (string) $group->name,
-                'count' => $applyGroup(clone $railBase, (string) $group->id)->count(),
-            ];
-        }
-        $groupRail[] = [
-            'id' => 'none',
-            'name' => \App\Channels\Listings\StatusMenu::UNGROUPED,
-            'count' => $applyGroup(clone $railBase, 'none')->count(),
-        ];
-
-        $tabBase = $applyMenu(clone $query);
+        $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
+        $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
         $liveCounts = $tabCounts($tabBase);
-
-        $applyMenu($query);
-        $applyTab($query);
+        $query = $applyTab(clone $tabBase);
         $storeId = \App\Channels\Listings\ListingStore::id('magento');
         $sortMenu = \Extensions\Magento\Services\MagentoListingSort::columns($storeId);
         $order = \App\Channels\Listings\ListingSort::chosen($request, 'magento.listings.' . $storeId);
@@ -261,10 +143,8 @@ class MagentoListingController extends Controller
             'setting' => $store,
             'products' => $products,
             'rowTitles' => \App\Channels\Listings\ListingContent::rowTitles($products, $listingsByProductId),
-            'q' => $q, 'sort' => $sort, 'dir' => $dir,
+            'sort' => $sort, 'dir' => $dir, 'filters' => $filters,
             'order' => $order, 'orderVariations' => \App\Channels\Listings\ListingSort::options(array_keys($sortMenu)),
-            'groupFilter' => $groupFilter, 'catalogStatus' => $catalogStatus, 'syncStatus' => $syncStatus,
-            'allGroups' => MagentoProductGroup::query()->where('store_id', $store->id)->orderBy('name')->pluck('name', 'id'),
             'groupsByProductId' => $groupsByProductId,
             'variationRowsByProductId' => \App\Support\VariationRows::forListing($pageIds, 'magento', (int) $store->id),
             'linksByProductId' => $linksByProductId,
@@ -278,19 +158,13 @@ class MagentoListingController extends Controller
             'liveCheckedAt' => $liveCheckedAt,
             'liveTabError' => $liveTabError,
             'troubleFilter' => $troubleFilter,
-            'failedFlag' => $failedFlag,
-            'changeFlag' => $changeFlag,
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
                 'url' => fn (array $params) => route('ext.magento.listings.index', array_merge(['store' => $store->id], $params)),
                 'query' => $request->query(),
-                'sync' => $syncStatus,
-                'failed' => $failedFlag,
-                'change' => $changeFlag,
+                'filters' => $filters,
                 'counts' => $menuCounts,
-                'group' => $groupFilter,
-                'groups' => $groupRail,
-                'newGroup' => route('ext.magento.product-groups.create', ['store' => $store->id]),
-                'store' => (string) $store->store_name,
+                'offers' => $source->offers(),
+                'store' => $source->label(),
             ]),
         ]);
     }
@@ -306,60 +180,6 @@ class MagentoListingController extends Controller
         }
 
         return $defs;
-    }
-
-    private function readyByProduct(int $storeId, array $scopeIds): array
-    {
-        return array_map(fn (array $a) => (bool) $a['ready'], $this->readinessRich($storeId, $scopeIds));
-    }
-
-    private function gapsByProduct(int $storeId, array $scopeIds): array
-    {
-        return array_map(
-            fn (array $a) => array_values(array_map(fn ($g) => (string) ($g['code'] ?? ''), (array) $a['gaps'])),
-            $this->readinessRich($storeId, $scopeIds)
-        );
-    }
-
-    private array $readinessRich = [];
-
-    private function readinessRich(int $storeId, array $scopeIds): array
-    {
-        if (isset($this->readinessRich[$storeId])) {
-            return $this->readinessRich[$storeId];
-        }
-        $ids = array_values(array_unique(array_map('intval', $scopeIds)));
-
-        return $this->readinessRich[$storeId] = \App\Channels\Listings\ReadinessCache::resolve(
-            'magento', $storeId, $ids,
-            fn (array $x) => $this->magentoReadinessStamps($x),
-            fn (array $x) => $this->magentoReadinessCompute($x),
-        );
-    }
-
-    private function magentoReadinessStamps(array $ids): array
-    {
-        $prod = DB::table('products')->whereIn('product_id', $ids)->pluck('date_modified', 'product_id');
-
-        $out = [];
-        foreach ($ids as $pid) {
-            $out[(int) $pid] = md5((string) ($prod[$pid] ?? ''));
-        }
-
-        return $out;
-    }
-
-    private function magentoReadinessCompute(array $ids): array
-    {
-        $readiness = \Extensions\Magento\Services\Magento\MagentoListingReadiness::forProducts($ids);
-        $out = [];
-        foreach ($ids as $pid) {
-            $answer = $readiness[(int) $pid] ?? null;
-            $gaps = array_values((array) ($answer['gaps'] ?? []));
-            $out[(int) $pid] = ['ready' => $answer !== null && $gaps === [], 'gaps' => $gaps];
-        }
-
-        return $out;
     }
 
     public function importPage(Request $request)

@@ -50,71 +50,6 @@ class LazadaProductController extends Controller
         return $rows->first(fn ($l) => ! empty($l->lazada_item_id) && ! $l->unlinked_at) ?? $rows->last();
     }
 
-    private function readyByProduct(): array
-    {
-        return array_map(fn (array $a) => (bool) $a['ready'], $this->readinessRich());
-    }
-
-    private function gapsByProduct(): array
-    {
-        return array_map(
-            fn (array $a) => array_values(array_map(fn ($g) => (string) ($g['code'] ?? ''), (array) $a['gaps'])),
-            $this->readinessRich()
-        );
-    }
-
-    private ?array $readinessRich = null;
-
-    private function readinessRich(): array
-    {
-        if ($this->readinessRich !== null) {
-            return $this->readinessRich;
-        }
-        $storeId = (int) (LazadaStore::defaultStore()?->id ?? 0);
-        $scope = LazadaListing::query()->whereNotNull('product_id')->distinct()
-            ->pluck('product_id')->map(fn ($v) => (int) $v)->all();
-
-        return $this->readinessRich = \App\Channels\Listings\ReadinessCache::resolve(
-            'lazada', $storeId, $scope,
-            fn (array $ids) => $this->lazadaReadinessStamps($ids),
-            fn (array $ids) => $this->lazadaReadinessCompute($ids),
-        );
-    }
-
-    private function lazadaReadinessStamps(array $ids): array
-    {
-        $prod = DB::table('products')->whereIn('product_id', $ids)->pluck('date_modified', 'product_id');
-        $listing = DB::table('ch_lazada_listings')->whereIn('product_id', $ids)
-            ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
-
-        $out = [];
-        foreach ($ids as $pid) {
-            $out[(int) $pid] = md5(($prod[$pid] ?? '') . '|' . ($listing[$pid] ?? ''));
-        }
-
-        return $out;
-    }
-
-    private function lazadaReadinessCompute(array $ids): array
-    {
-        $readiness = app(\Extensions\Lazada\Services\Lazada\LazadaListingReadiness::class);
-        $chosen = LazadaListing::query()->whereNotNull('product_id')->whereIn('product_id', $ids ?: [0])
-            ->orderBy('id')->get()->groupBy('product_id')
-            ->map(fn ($rows) => $rows->first(fn ($l) => !empty($l->lazada_item_id) && !$l->unlinked_at) ?? $rows->last());
-        $answers = $chosen->isEmpty() ? [] : $readiness->forListings($chosen->values());
-
-        $out = [];
-        foreach ($ids as $pid) {
-            $row = $chosen->get($pid);
-            $r = $row ? ($answers[(int) $row->id] ?? null) : null;
-            $out[(int) $pid] = $r === null
-                ? ['ready' => false, 'gaps' => [['code' => 'unknown', 'label' => 'not checked yet']]]
-                : ['ready' => (bool) ($r['ready'] ?? false), 'gaps' => array_values((array) ($r['gaps'] ?? []))];
-        }
-
-        return $out;
-    }
-
     protected function catalogChangeFallback(int $productId): string
     {
         return route('ext.lazada.products.edit', $productId);
@@ -194,8 +129,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
 
     public function index(Request $request)
     {
-        $langId = (int) config('catalog.default_language_id');
-
         $listTab = $request->query('list') === 'add' ? 'add' : 'store';
         if ($listTab === 'add') {
             return $this->addCatalog($request);
@@ -228,19 +161,8 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             $lazadaTab = 'all';
         }
 
-        $q = trim((string) $request->query('q', ''));
-        $syncStatus = (string) $request->query('sync_status', \App\Channels\Listings\StatusMenu::DEFAULT);
-        if (!in_array($syncStatus, ['deleted', 'error'], true)) {
-            $syncStatus = \App\Channels\Listings\StatusMenu::stand($syncStatus);
-        }
-        $failedFlag = $request->boolean('failed') || $syncStatus === 'error';
-        $changeFlag = $request->boolean('change');
-        if ($syncStatus === 'error') {
-            $syncStatus = 'all';
-        }
-        $groupFilter = \App\Channels\Listings\StatusMenu::group($request->query('group'));
-        $brandFilter = (string) $request->query('brand', 'all');
-        $catalogStatus = (string) $request->query('catalog_status', 'all');
+        $source = new \Extensions\Lazada\Services\LazadaProductsSource(\App\Channels\Listings\ListingStore::id('lazada'));
+        $filters = \App\Channels\Listings\ProductsFilters::from($request->query(), $source);
 
         $sortColumns = [
             'id' => 'p.product_id',
@@ -261,105 +183,7 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
         }
         $dir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
-        $lpPick = DB::table('ch_lazada_listings')
-            ->selectRaw("product_id, COALESCE(MAX(CASE WHEN lazada_item_id IS NOT NULL AND lazada_item_id <> '' AND unlinked_at IS NULL THEN id END), MAX(id)) as pick_id")
-            ->whereNotNull('product_id')
-            ->when(app()->bound('lazada.route-store'), fn ($q) => $q->where('store_id', app('lazada.route-store')->id))
-            ->groupBy('product_id');
-
-        $query = DB::table('products as p')
-            ->leftJoin('product_descriptions as pd', function ($j) use ($langId) {
-                $j->on('p.product_id', '=', 'pd.product_id')
-                    ->where('pd.language_id', '=', $langId);
-            })
-            ->leftJoin('brands as m', 'p.brand_id', '=', 'm.brand_id')
-            ->leftJoinSub($lpPick, 'lps', 'lps.product_id', '=', 'p.product_id')
-            ->leftJoin('ch_lazada_listings as lp', 'lp.id', '=', 'lps.pick_id')
-            ->select(
-                'p.product_id', 'pd.name', 'p.image', 'p.sku',
-                'p.price', 'p.quantity', 'p.status', 'm.name as brand_name',
-                'lp.id as listing_id', 'lp.lazada_item_id', 'lp.live_status',
-                'lp.lazada_deleted_at', 'lp.unlinked_at',
-                'lp.last_sync_ok', 'lp.last_synced_at',
-                'lp.last_sync_error_code', 'lp.last_sync_error_message'
-            );
-
-        $query->whereNotNull('lp.id');
-
-        $groupedIds = \Extensions\Lazada\Models\LazadaProductGroupProduct::query()->onStore()
-            ->whereNotNull('product_id')->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-        $applyGroup = function ($query, string $choice) use ($groupedIds) {
-            if ($choice === 'none') {
-                return $groupedIds === [] ? $query : $query->whereNotIn('p.product_id', $groupedIds);
-            }
-            if ($choice === 'all') {
-                return $query;
-            }
-            $ids = DB::table('ch_lazada_product_group_products')
-                ->where('lazada_product_group_id', (int) $choice)
-                ->whereNotNull('product_id')->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-
-            return $query->whereIn('p.product_id', $ids ?: [0]);
-        };
-
-        if ($brandFilter !== 'all') {
-            $query->where('p.brand_id', (int) $brandFilter);
-        }
-
-        if ($catalogStatus === 'enabled') {
-            $query->where('p.status', 1);
-        } elseif ($catalogStatus === 'disabled') {
-            $query->where('p.status', 0);
-        } else {
-            $query->where(function ($sub) {
-                $sub->where('p.status', 1)
-                    ->orWhereIn('p.product_id', LazadaListing::query()
-                        ->whereNotNull('lazada_item_id')->whereNull('lazada_deleted_at')->select('product_id'));
-            });
-        }
-
-        if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('pd.name', 'like', '%' . $q . '%')
-                    ->orWhere('p.sku', 'like', '%' . $q . '%')
-                    ->orWhere('lp.lazada_item_id', 'like', '%' . $q . '%')
-                    ->orWhereIn('p.product_id', LazadaListing::query()
-                        ->forStore(LazadaStore::defaultStore())
-                        ->where('item_name', 'like', '%' . $q . '%')
-                        ->select('product_id'));
-            });
-        }
-
-        $listed = fn ($query) => $query->whereNotNull('lp.lazada_item_id')->where('lp.lazada_item_id', '!=', '');
-        $notListed = fn ($query) => $query->where(function ($sub) {
-            $sub->whereNull('lp.lazada_item_id')->orWhere('lp.lazada_item_id', '=', '');
-        })->whereNull('lp.lazada_deleted_at');
-        $applySync = function ($query, string $status) use ($listed, $notListed) {
-            match ($status) {
-                'uploaded' => $listed($query),
-                'not_uploaded' => $notListed($query),
-                'deleted' => $query->whereNotNull('lp.lazada_deleted_at'),
-                default => $query,
-            };
-
-            return $query;
-        };
-
-        $errored = $this->states()->erroredProductIds();
-        $changed = $this->states()->productIdsIn('drift');
-
-        $applyMenu = function ($query) use ($applySync, $applyGroup, $syncStatus, $groupFilter, $failedFlag, $changeFlag, $errored, $changed) {
-            $applyGroup($query, $groupFilter);
-            $applySync($query, $syncStatus);
-            if ($failedFlag) {
-                $query->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $query->whereIn('p.product_id', $changed ?: [0]);
-            }
-
-            return $query;
-        };
+        $listed = fn ($query) => $source->linked($query);
         $applyTab = function ($query) use ($lazadaTab, $liveCounts, $listed) {
             if ($lazadaTab !== 'all' && $liveCounts !== null) {
                 $listed($query)->where('lp.live_status', self::TAB_STATUS[$lazadaTab]);
@@ -368,7 +192,7 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             return $query;
         };
         $tabCounts = function ($query) use ($listed): array {
-            $byStatus = $listed(clone $query)->whereNotNull('lp.live_status')
+            $byStatus = $listed((clone $query)->reorder())->whereNotNull('lp.live_status')
                 ->select(DB::raw('lp.live_status as live'), DB::raw('COUNT(DISTINCT p.product_id) as n'))
                 ->groupBy('lp.live_status')
                 ->pluck('n', 'live');
@@ -380,59 +204,18 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             return $out;
         };
 
-        $menuBase = $applyTab(clone $query);
-        $withFlags = function ($sub) use ($failedFlag, $changeFlag, $errored, $changed) {
-            if ($failedFlag) {
-                $sub->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $sub->whereIn('p.product_id', $changed ?: [0]);
-            }
+        $troubleFilter = \App\Channels\Listings\ListingTrouble::asked($request->query('state'));
+        $troubleIds = $troubleFilter === null ? null
+            : app(\Extensions\Lazada\Services\Lazada\LazadaListingStates::class)->productIdsIn($troubleFilter);
+        $applyTrouble = fn ($query) => $troubleIds === null ? $query : $query->whereIn('p.product_id', $troubleIds ?: [0]);
 
-            return $sub;
-        };
-
-        $standBase = $withFlags($applyGroup(clone $menuBase, $groupFilter));
-        $menuCounts = ['all' => (clone $standBase)->count()];
-        foreach (['not_uploaded', 'uploaded'] as $status) {
-            $menuCounts[$status] = $applySync(clone $standBase, $status)->count();
-        }
-        $filterBase = fn () => $applySync($applyGroup(clone $menuBase, $groupFilter), $syncStatus);
-        $failedIn = $filterBase();
-        if ($changeFlag) {
-            $failedIn->whereIn('p.product_id', $changed ?: [0]);
-        }
-        $menuCounts['failed'] = $failedIn->whereIn('p.product_id', $errored ?: [0])->count();
-        $changeIn = $filterBase();
-        if ($failedFlag) {
-            $changeIn->whereIn('p.product_id', $errored ?: [0]);
-        }
-        $menuCounts['change'] = $changeIn->whereIn('p.product_id', $changed ?: [0])->count();
-
-        $railBase = clone $menuBase;
-        $menuCounts['store'] = (clone $railBase)->count();
-        $groupRail = [];
-        foreach (\Extensions\Lazada\Models\LazadaProductGroup::query()->orderBy('name')->get(['id', 'name']) as $group) {
-            $groupRail[] = [
-                'id' => (string) $group->id,
-                'name' => (string) $group->name,
-                'count' => $applyGroup(clone $railBase, (string) $group->id)->count(),
-            ];
-        }
-        $groupRail[] = [
-            'id' => 'none',
-            'name' => \App\Channels\Listings\StatusMenu::UNGROUPED,
-            'count' => $applyGroup(clone $railBase, 'none')->count(),
-        ];
-
-        $tabBase = $applyMenu(clone $query);
+        $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
+        $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
         if ($liveCounts !== null) {
             $liveCounts = $tabCounts($tabBase);
         }
-
-        $applyMenu($query);
-        $applyTab($query);
+        $query = $applyTab(clone $tabBase);
 
         $query->orderByRaw('(lp.unlinked_at IS NOT NULL) desc');
         $storeId = \App\Channels\Listings\ListingStore::id('lazada');
@@ -445,12 +228,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             $query->orderByRaw($sortExpressions[$sort] . ' ' . $dir);
         } else {
             $query->orderBy($sortColumns[$sort], $dir);
-        }
-
-        $troubleFilter = \App\Channels\Listings\ListingTrouble::asked($request->query('state'));
-        if ($troubleFilter !== null) {
-            $troubleIds = app(\Extensions\Lazada\Services\Lazada\LazadaListingStates::class)->productIdsIn($troubleFilter);
-            $query->whereIn('p.product_id', $troubleIds ?: [0]);
         }
 
         if ($byHeading && ($sortColumns[$sort] ?? null) !== 'p.product_id') {
@@ -469,7 +246,7 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
         $pageListingIds = $products->pluck('listing_id')->filter()->map(fn ($v) => (int) $v)->all();
 
         $listingsById = LazadaListing::query()
-            ->when($groupFilter === 'all', fn ($q) => $q->with('groups'))
+            ->with('groups')
             ->whereIn('id', $pageListingIds ?: [0])
             ->get()
             ->keyBy('id');
@@ -530,12 +307,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             ->distinct()->count('product_id');
 
 
-        $allBrands = DB::table('brands')
-            ->orderBy('name')
-            ->pluck('name', 'brand_id');
-
-        $allGroups = \Extensions\Lazada\Models\LazadaProductGroup::query()->orderBy('name')->pluck('name', 'id');
-
         return view('ext-lazada::products.index', [
             'products' => $products,
             'rowTitles' => $rowTitles,
@@ -545,17 +316,11 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             'rowErrors' => $rowErrors,
             'productThumbsById' => $productThumbsById,
             'variationRowsByProductId' => $variationRowsByProductId,
-            'allGroups' => $allGroups,
-            'allBrands' => $allBrands,
             'order' => $order,
             'orderVariations' => \App\Channels\Listings\ListingSort::options(array_keys($sortMenu)),
             'sort' => $sort,
             'dir' => $dir,
-            'q' => $q,
-            'syncStatus' => $syncStatus,
-            'brandFilter' => $brandFilter,
-            'catalogStatus' => $catalogStatus,
-            'groupFilter' => $groupFilter,
+            'filters' => $filters,
             'paginator' => $products,
             'lazadaTab' => $lazadaTab,
             'liveCounts' => $liveCounts,
@@ -564,19 +329,13 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             'catalogTotal' => $catalogTotal,
             'listedTotal' => $listedTotal,
             'listTab' => 'store',
-            'failedFlag' => $failedFlag,
-            'changeFlag' => $changeFlag,
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
                 'url' => fn (array $params) => route('ext.lazada.products.index', $params),
                 'query' => $request->query(),
-                'sync' => $syncStatus,
-                'failed' => $failedFlag,
-                'change' => $changeFlag,
+                'filters' => $filters,
                 'counts' => $menuCounts,
-                'group' => $groupFilter,
-                'groups' => $groupRail,
-                'newGroup' => route('ext.lazada.product-groups.create'),
-                'store' => 'Lazada',
+                'offers' => $source->offers(),
+                'store' => $source->label(),
             ]),
         ]);
     }

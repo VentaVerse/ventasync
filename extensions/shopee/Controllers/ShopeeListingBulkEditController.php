@@ -22,6 +22,11 @@ class ShopeeListingBulkEditController extends ListingBulkEditController
         return new ShopeeListingFields($this->storeId());
     }
 
+    protected function productsSource(): \App\Channels\Listings\ProductsSource
+    {
+        return new \Extensions\Shopee\Services\ShopeeProductsSource($this->storeId());
+    }
+
     protected function listingModel(): string
     {
         return ShopeeListing::class;

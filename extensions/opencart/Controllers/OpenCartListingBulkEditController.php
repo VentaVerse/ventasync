@@ -21,6 +21,11 @@ class OpenCartListingBulkEditController extends ListingBulkEditController
         return new OpenCartListingFields($this->storeId());
     }
 
+    protected function productsSource(): \App\Channels\Listings\ProductsSource
+    {
+        return new \Extensions\OpenCart\Services\OpenCart\OpenCartProductsSource($this->storeId(), $this->storeName());
+    }
+
     protected function listingModel(): string
     {
         return OpenCartListing::class;

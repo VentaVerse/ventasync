@@ -239,21 +239,9 @@ class VentaCartListingController extends Controller
     public function index(Request $request, int $store)
     {
         $setting = VentaCartStore::findOrFail($store);
-        $langId = (int) config('catalog.default_language_id');
 
-        $q = trim((string) $request->get('q', ''));
-        $groupFilter = \App\Channels\Listings\StatusMenu::group($request->get('group'));
-        $catalogStatus = (string) $request->get('catalog_status', 'all');
-        $syncStatus = (string) $request->get('sync_status', \App\Channels\Listings\StatusMenu::DEFAULT);
-        $syncStatus = ['listed' => 'uploaded', 'not_listed' => 'not_uploaded'][$syncStatus] ?? $syncStatus;
-        if ($syncStatus !== 'error') {
-            $syncStatus = \App\Channels\Listings\StatusMenu::stand($syncStatus);
-        }
-        $failedFlag = $request->boolean('failed') || $syncStatus === 'error';
-        $changeFlag = $request->boolean('change');
-        if ($syncStatus === 'error') {
-            $syncStatus = 'all';
-        }
+        $source = new \Extensions\VentaCart\Services\VentaCart\VentaCartProductsSource($store, (string) $setting->store_name);
+        $filters = \App\Channels\Listings\ProductsFilters::from($request->query(), $source);
         $tab = (string) $request->get('ventacart_tab', 'all');
         if (! array_key_exists($tab, VentaCartListingMirror::TABS)) {
             $tab = 'all';
@@ -269,10 +257,6 @@ class VentaCartListingController extends Controller
 
         $liveTabError = ($setting->enabled && $setting->isConnected()) ? null : 'Missing ' . $setting->store_name . ' settings.';
 
-        $linkedProductIds = VentaCartListingLink::where('store_id', $store)->whereNotNull('ventacart_product_id')
-            ->pluck('product_id')->map(fn ($v) => (int) $v)->all();
-        $scopeIds = \Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::ids($store);
-
         $groupsByProductId = DB::table('ch_ventacart_product_group_products as gp')
             ->join('ch_ventacart_product_groups as g', 'g.id', '=', 'gp.ventacart_product_group_id')
             ->where('g.store_id', $store)
@@ -280,91 +264,23 @@ class VentaCartListingController extends Controller
             ->groupBy('product_id')
             ->map(fn ($rows) => $rows->map(fn ($r) => ['id' => (int) $r->id, 'name' => (string) $r->name])->all());
 
-        $query = DB::table('products as p')
-            ->leftJoin('product_descriptions as pd', function ($j) use ($langId) {
-                $j->on('p.product_id', '=', 'pd.product_id')->where('pd.language_id', '=', $langId);
-            })
-            ->leftJoin('brands as m', 'p.brand_id', '=', 'm.brand_id')
-            ->whereIn('p.product_id', $scopeIds ?: [0])
-            ->select('p.product_id', 'pd.name', 'p.image', 'p.sku', 'p.price', 'p.quantity', 'p.status', 'm.name as brand_name');
-
-        $groupedIds = VentaCartProductGroupProduct::query()
-            ->whereIn('ventacart_product_group_id', VentaCartProductGroup::query()->where('store_id', $store)->select('id'))
-            ->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-        $applyGroup = function ($query, string $choice) use ($groupedIds) {
-            if ($choice === 'none') {
-                return $groupedIds === [] ? $query : $query->whereNotIn('p.product_id', $groupedIds);
-            }
-            if ($choice === 'all') {
-                return $query;
-            }
-            $ids = VentaCartProductGroupProduct::query()->where('ventacart_product_group_id', (int) $choice)
-                ->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-
-            return $query->whereIn('p.product_id', $ids ?: [0]);
-        };
-        if ($catalogStatus === 'enabled') {
-            $query->where('p.status', 1);
-        } elseif ($catalogStatus === 'disabled') {
-            $query->where('p.status', 0);
-        }
-        if ($q !== '') {
-            $query->where(function ($w) use ($q, $store) {
-                $w->where('pd.name', 'like', '%' . $q . '%')
-                    ->orWhere('p.sku', 'like', '%' . $q . '%')
-                    ->orWhereIn('p.product_id', VentaCartListing::query()
-                        ->where('store_id', $store)
-                        ->where('name', 'like', '%' . $q . '%')
-                        ->select('product_id'));
-            });
-        }
         $states = \Extensions\VentaCart\Services\VentaCart\VentaCartListingStates::for($store);
-
         $troubleFilter = \App\Channels\Listings\ListingTrouble::asked($request->query('state'));
-        if ($troubleFilter !== null) {
-            $query->whereIn('p.product_id', $states->productIdsIn($troubleFilter) ?: [0]);
-        }
+        $troubleIds = $troubleFilter === null ? null : $states->productIdsIn($troubleFilter);
+        $applyTrouble = fn ($query) => $troubleIds === null ? $query : $query->whereIn('p.product_id', $troubleIds ?: [0]);
 
-        $listed = fn ($query) => $query->whereIn('p.product_id', $linkedProductIds ?: [0]);
-        $notListed = fn ($query) => $query->whereNotIn('p.product_id', $linkedProductIds ?: [0]);
-        $applySync = function ($query, string $status) use ($listed, $notListed) {
-            match ($status) {
-                'uploaded' => $listed($query),
-                'not_uploaded' => $notListed($query),
-                default => $query,
-            };
-
-            return $query;
-        };
-
-        $errored = $states->erroredProductIds();
-        $changed = $states->productIdsIn('drift');
-
-        $applyMenu = function ($query) use ($applySync, $applyGroup, $syncStatus, $groupFilter, $failedFlag, $changeFlag, $errored, $changed) {
-            $applyGroup($query, $groupFilter);
-            $applySync($query, $syncStatus);
-            if ($failedFlag) {
-                $query->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $query->whereIn('p.product_id', $changed ?: [0]);
-            }
-
-            return $query;
-        };
-        $applyTab = function ($query) use ($tab, $store, $linkedProductIds) {
+        $applyTab = function ($query) use ($tab, $store, $source) {
             if ($tab !== 'all') {
-                $tabIds = VentaCartListing::query()->where('store_id', $store)
-                    ->whereIn('product_id', $linkedProductIds ?: [0])
-                    ->where('live_status', VentaCartListingMirror::TABS[$tab][1])->pluck('product_id')->all();
-                $query->whereIn('p.product_id', $tabIds ?: [0]);
+                $query->whereIn('p.product_id', VentaCartListing::query()->where('store_id', $store)
+                    ->where('live_status', VentaCartListingMirror::TABS[$tab][1])->select('product_id'));
+                $source->linked($query);
             }
 
             return $query;
         };
-        $tabCounts = function ($query) use ($store, $listed): array {
+        $tabCounts = function ($query) use ($store, $source): array {
             $byStatus = VentaCartListing::query()->where('store_id', $store)
-                ->whereIn('product_id', $listed(clone $query)->select('p.product_id'))
+                ->whereIn('product_id', $source->linked((clone $query)->reorder())->select('p.product_id'))
                 ->whereNotNull('live_status')
                 ->selectRaw('live_status, COUNT(DISTINCT product_id) as n')
                 ->groupBy('live_status')
@@ -379,57 +295,11 @@ class VentaCartListingController extends Controller
             return $out;
         };
 
-        $menuBase = $applyTab(clone $query);
-        $withFlags = function ($sub) use ($failedFlag, $changeFlag, $errored, $changed) {
-            if ($failedFlag) {
-                $sub->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $sub->whereIn('p.product_id', $changed ?: [0]);
-            }
-
-            return $sub;
-        };
-
-        $standBase = $withFlags($applyGroup(clone $menuBase, $groupFilter));
-        $menuCounts = ['all' => (clone $standBase)->count()];
-        foreach (['not_uploaded', 'uploaded'] as $status) {
-            $menuCounts[$status] = $applySync(clone $standBase, $status)->count();
-        }
-        $filterBase = fn () => $applySync($applyGroup(clone $menuBase, $groupFilter), $syncStatus);
-        $failedIn = $filterBase();
-        if ($changeFlag) {
-            $failedIn->whereIn('p.product_id', $changed ?: [0]);
-        }
-        $menuCounts['failed'] = $failedIn->whereIn('p.product_id', $errored ?: [0])->count();
-        $changeIn = $filterBase();
-        if ($failedFlag) {
-            $changeIn->whereIn('p.product_id', $errored ?: [0]);
-        }
-        $menuCounts['change'] = $changeIn->whereIn('p.product_id', $changed ?: [0])->count();
-
-        $railBase = clone $menuBase;
-        $menuCounts['store'] = (clone $railBase)->count();
-        $groupRail = [];
-        foreach (VentaCartProductGroup::query()->where('store_id', $store)->orderBy('name')->get(['id', 'name']) as $group) {
-            $groupRail[] = [
-                'id' => (string) $group->id,
-                'name' => (string) $group->name,
-                'count' => $applyGroup(clone $railBase, (string) $group->id)->count(),
-            ];
-        }
-        $groupRail[] = [
-            'id' => 'none',
-            'name' => \App\Channels\Listings\StatusMenu::UNGROUPED,
-            'count' => $applyGroup(clone $railBase, 'none')->count(),
-        ];
-
-        $tabBase = $applyMenu(clone $query);
+        $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
+        $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
         $liveCounts = $tabCounts($tabBase);
-
-        $applyMenu($query);
-        $applyTab($query);
+        $query = $applyTab(clone $tabBase);
 
         $storeId = \App\Channels\Listings\ListingStore::id('ventacart');
         $sortMenu = \Extensions\VentaCart\Services\VentaCartListingSort::columns($storeId);
@@ -469,10 +339,8 @@ class VentaCartListingController extends Controller
             'setting' => $setting,
             'products' => $products,
             'rowTitles' => $rowTitles,
-            'q' => $q, 'sort' => $sort, 'dir' => $dir,
+            'sort' => $sort, 'dir' => $dir, 'filters' => $filters,
             'order' => $order, 'orderVariations' => \App\Channels\Listings\ListingSort::options(array_keys($sortMenu)),
-            'groupFilter' => $groupFilter, 'catalogStatus' => $catalogStatus, 'syncStatus' => $syncStatus,
-            'allGroups' => VentaCartProductGroup::where('store_id', $store)->orderBy('name')->pluck('name', 'id'),
             'groupsByProductId' => $groupsByProductId,
             'variationRowsByProductId' => \App\Support\VariationRows::forListing($pageIds, 'ventacart', $store),
             'linksByProductId' => $linksByProductId,
@@ -485,76 +353,15 @@ class VentaCartListingController extends Controller
             'liveTabError' => $liveTabError,
             'troubleFilter' => $troubleFilter,
             'catalogTotal' => $catalogTotal,
-            'failedFlag' => $failedFlag,
-            'changeFlag' => $changeFlag,
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
                 'url' => fn (array $params) => route('ext.ventacart.listings.index', array_merge(['store' => $store], $params)),
                 'query' => $request->query(),
-                'sync' => $syncStatus,
-                'failed' => $failedFlag,
-                'change' => $changeFlag,
+                'filters' => $filters,
                 'counts' => $menuCounts,
-                'group' => $groupFilter,
-                'groups' => $groupRail,
-                'newGroup' => route('ext.ventacart.product-groups.create', $store),
-                'store' => (string) $setting->store_name,
+                'offers' => $source->offers(),
+                'store' => $source->label(),
             ]),
         ]);
-    }
-
-    private function readyByProduct(int $store, array $productIds): array
-    {
-        return array_map(fn (array $a) => (bool) $a['ready'], $this->readinessRich($store, $productIds));
-    }
-
-    private function gapsByProduct(int $store, array $productIds): array
-    {
-        return array_map(
-            fn (array $a) => array_values(array_map(fn ($g) => (string) ($g['code'] ?? ''), (array) $a['gaps'])),
-            $this->readinessRich($store, $productIds)
-        );
-    }
-
-    private array $readinessRich = [];
-
-    private function readinessRich(int $store, array $productIds): array
-    {
-        if (isset($this->readinessRich[$store])) {
-            return $this->readinessRich[$store];
-        }
-        $ids = array_values(array_unique(array_map('intval', $productIds)));
-
-        return $this->readinessRich[$store] = \App\Channels\Listings\ReadinessCache::resolve(
-            'ventacart', $store, $ids,
-            fn (array $x) => $this->ventaCartReadinessStamps($x, $store),
-            fn (array $x) => $this->ventaCartReadinessCompute($x),
-        );
-    }
-
-    private function ventaCartReadinessStamps(array $ids, int $store): array
-    {
-        $prod = DB::table('products')->whereIn('product_id', $ids)->pluck('date_modified', 'product_id');
-        $listing = DB::table('ch_ventacart_listings')->where('store_id', $store)->whereIn('product_id', $ids)
-            ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
-
-        $out = [];
-        foreach ($ids as $pid) {
-            $out[(int) $pid] = md5(($prod[$pid] ?? '') . '|' . ($listing[$pid] ?? ''));
-        }
-
-        return $out;
-    }
-
-    private function ventaCartReadinessCompute(array $ids): array
-    {
-        $readiness = \Extensions\VentaCart\Services\VentaCart\VentaCartListingReadiness::forProducts($ids);
-        $out = [];
-        foreach ($ids as $pid) {
-            $gaps = array_values((array) ($readiness[(int) $pid]['gaps'] ?? []));
-            $out[(int) $pid] = ['ready' => $gaps === [], 'gaps' => $gaps];
-        }
-
-        return $out;
     }
 
     public function catalogSearch(Request $request, int $store)

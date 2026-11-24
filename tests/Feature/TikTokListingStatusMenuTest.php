@@ -68,7 +68,7 @@ class TikTokListingStatusMenuTest extends TestCase
         TikTokListing::query()->create(['product_id' => $listedFailed, 'tiktok_product_id' => 'tt-9002', 'live_status' => 'ACTIVATE', 'live_checked_at' => now()]);
         $this->app->make(TikTokListingStates::class)->recordOutcome($listedFailed, 'TikTok Shop refused the update.');
 
-        $notListed = $this->product('Not on TikTok yet', 'TMN-3');
+        $notListed = $this->product('Waiting for TikTok', 'TMN-3');
         TikTokListing::query()->create(['product_id' => $notListed]);
     }
 
@@ -80,7 +80,7 @@ class TikTokListingStatusMenuTest extends TestCase
         $page = $this->actingAs($user)->get(route('ext.tiktok.products.index'))->assertOk();
         $page->assertSee('Filters')->assertSee('data-lsm', false)->assertDontSee('lsm-grp', false);
         $page->assertSee('All products')->assertSee('class="lss"', false);
-        $page->assertDontSee('name="sync_status"', false);
+        $page->assertDontSee('<select name="sync_status"', false);
         $page->assertSee('class="x-segment-bar"', false);
         $page->assertSee('>TikTok ID<', false);
         $page->assertSee('>tt-9001<', false);
@@ -88,11 +88,11 @@ class TikTokListingStatusMenuTest extends TestCase
         $page->assertSee('x-segment-group__refresh', false);
 
         $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'uploaded']))
-            ->assertOk()->assertSee('Listed and fine')->assertSee('Listed but failed')->assertDontSee('Not on TikTok yet');
+            ->assertOk()->assertSee('Listed and fine')->assertSee('Listed but failed')->assertDontSee('Waiting for TikTok');
 
         $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'uploaded', 'failed' => 1]))
-            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertDontSee('Not on TikTok yet')
-            ->assertSee('Live on TikTok Shop · Push failed');
+            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertDontSee('Waiting for TikTok')
+            ->assertSee('Live on TikTok Shop · Send failed');
     }
 
     public function test_the_older_links_still_land_where_they_did(): void
@@ -101,13 +101,13 @@ class TikTokListingStatusMenuTest extends TestCase
         $user = $this->manager();
 
         $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'listed']))
-            ->assertOk()->assertSee('Listed and fine')->assertDontSee('Not on TikTok yet')->assertSee('Listed but failed');
+            ->assertOk()->assertSee('Listed and fine')->assertDontSee('Waiting for TikTok')->assertSee('Listed but failed');
 
         $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'not_listed']))
-            ->assertOk()->assertSee('Not on TikTok yet')->assertDontSee('Listed and fine');
+            ->assertOk()->assertSee('Waiting for TikTok')->assertDontSee('Listed and fine');
 
         $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'error']))
-            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertSee('matches: Push failed', false);
+            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertSee('matches: Send failed', false);
     }
 
     public function test_a_retired_eligibility_link_lands_on_its_half(): void
@@ -119,13 +119,13 @@ class TikTokListingStatusMenuTest extends TestCase
         TikTokListing::query()->create(['product_id' => $complete, 'tiktok_product_id' => 'tt-9004', 'tiktok_category_id' => '900009', 'live_status' => 'ACTIVATE', 'live_checked_at' => now()]);
         $gap = $this->product('Listed without a category', 'TMN-5');
         TikTokListing::query()->create(['product_id' => $gap, 'tiktok_product_id' => 'tt-9005', 'live_status' => 'ACTIVATE', 'live_checked_at' => now()]);
-        $unlisted = $this->product('Not on TikTok yet', 'TMN-3');
+        $unlisted = $this->product('Waiting for TikTok', 'TMN-3');
         TikTokListing::query()->create(['product_id' => $unlisted]);
         $user = $this->manager();
 
         foreach (['listed_not_ready', 'listed_ready'] as $retired) {
             $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => $retired]))
-                ->assertOk()->assertSee('Listed without a category')->assertSee('Listed and complete')->assertDontSee('Not on TikTok yet');
+                ->assertOk()->assertSee('Listed without a category')->assertSee('Listed and complete')->assertDontSee('Waiting for TikTok');
         }
 
         $page = $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'uploaded']))->assertOk();

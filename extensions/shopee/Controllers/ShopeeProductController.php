@@ -50,90 +50,14 @@ class ShopeeProductController extends Controller
         return route('ext.shopee.listings.edit', $productId);
     }
 
-    private function readyByProduct(): array
-    {
-        return array_map(fn (array $a) => (bool) $a['ready'], $this->readinessRich());
-    }
-
-    private function gapsByProduct(): array
-    {
-        return array_map(
-            fn (array $a) => array_values(array_map(fn ($g) => (string) ($g['code'] ?? ''), (array) $a['gaps'])),
-            $this->readinessRich()
-        );
-    }
-
-    private ?array $readinessRich = null;
-
-    private function readinessRich(): array
-    {
-        if ($this->readinessRich !== null) {
-            return $this->readinessRich;
-        }
-        $storeId = (int) (ShopeeStore::defaultStore()?->id ?? 0);
-        $scope = DB::query()->fromSub(ShopeeStoreProducts::query(), 'os')
-            ->pluck('os.product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-
-        return $this->readinessRich = \App\Channels\Listings\ReadinessCache::resolve(
-            'shopee', $storeId, $scope,
-            fn (array $ids) => $this->shopeeReadinessStamps($ids),
-            fn (array $ids) => $this->shopeeReadinessCompute($ids),
-        );
-    }
-
-    private function shopeeReadinessStamps(array $ids): array
-    {
-        $prod = DB::table('products')->whereIn('product_id', $ids)->pluck('date_modified', 'product_id');
-        $listing = DB::table('ch_shopee_listings')->whereIn('product_id', $ids)
-            ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
-        $link = DB::table('ch_shopee_listing_links')->whereIn('product_id', $ids)
-            ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
-
-        $out = [];
-        foreach ($ids as $pid) {
-            $out[(int) $pid] = md5(($prod[$pid] ?? '') . '|' . ($listing[$pid] ?? '') . '|' . ($link[$pid] ?? ''));
-        }
-
-        return $out;
-    }
-
-    private function shopeeReadinessCompute(array $ids): array
-    {
-        $readiness = app(\Extensions\Shopee\Services\Shopee\ShopeeListingReadiness::class);
-        $answers = $ids === [] ? [] : $readiness->forProducts($ids);
-        $out = [];
-        foreach ($ids as $pid) {
-            $r = $answers[(int) $pid] ?? null;
-            $gaps = $r === null
-                ? [['code' => 'unknown', 'label' => 'not checked yet']]
-                : array_values((array) ($r['gaps'] ?? []));
-            $out[(int) $pid] = ['ready' => $gaps === [], 'gaps' => $gaps];
-        }
-
-        return $out;
-    }
-
     public function index(Request $request, ShopeeClient $client)
     {
-        $langId = (int) config('catalog.default_language_id');
-        $q = trim((string) $request->get('q', ''));
-        $syncStatus = (string) $request->get('sync_status', \App\Channels\Listings\StatusMenu::DEFAULT);
-        $syncStatus = ['listed' => 'uploaded', 'not_listed' => 'not_uploaded'][$syncStatus] ?? $syncStatus;
-        if ($syncStatus !== 'error') {
-            $syncStatus = \App\Channels\Listings\StatusMenu::stand($syncStatus);
-        }
-        $failedFlag = $request->boolean('failed') || $syncStatus === 'error';
-        $changeFlag = $request->boolean('change');
-        if ($syncStatus === 'error') {
-            $syncStatus = 'all';
-        }
-        $brandFilter = (string) $request->get('brand', 'all');
-        $groupFilter = \App\Channels\Listings\StatusMenu::group($request->get('group'));
-        $catalogStatus = (string) $request->get('catalog_status', 'all');
-
         if ($request->query('list') === 'add') {
             return $this->addCatalog($request);
         }
+
+        $source = new \Extensions\Shopee\Services\ShopeeProductsSource(\App\Channels\Listings\ListingStore::id('shopee'));
+        $filters = \App\Channels\Listings\ProductsFilters::from($request->query(), $source);
 
         $tabMap = ['live' => 'NORMAL', 'unlisted' => 'UNLIST', 'violation' => 'BANNED', 'reviewing' => 'REVIEWING'];
         $shopeeTab = (string) $request->get('shopee_tab', 'all');
@@ -170,95 +94,6 @@ class ShopeeProductController extends Controller
         }
         $dir = strtolower((string) $request->get('dir', 'asc')) === 'desc' ? 'desc' : 'asc';
 
-        $groupMapping = $this->getGroupProductMapping();
-
-        $query = DB::table('products as p')
-            ->leftJoin('product_descriptions as pd', function ($j) use ($langId) {
-                $j->on('p.product_id', '=', 'pd.product_id')
-                  ->where('pd.language_id', '=', $langId);
-            })
-            ->leftJoin('brands as m', 'p.brand_id', '=', 'm.brand_id')
-            ->select(
-                'p.product_id',
-                'pd.name',
-                'p.image',
-                'p.sku',
-                'p.price',
-                'p.quantity',
-                'p.status',
-                'm.name as brand_name'
-            );
-
-        $groupedIds = $groupMapping['ids'] ?: [];
-        $applyGroup = function ($query, string $choice) use ($groupedIds) {
-            if ($choice === 'none') {
-                return $groupedIds === [] ? $query : $query->whereNotIn('p.product_id', $groupedIds);
-            }
-            if ($choice === 'all') {
-                return $query;
-            }
-
-            return $query->whereIn('p.product_id', $this->getProductIdsByGroup((int) $choice) ?: [0]);
-        };
-        $query->whereIn('p.product_id', ShopeeStoreProducts::query());
-
-        if ($brandFilter !== 'all') {
-            $query->where('p.brand_id', (int) $brandFilter);
-        }
-
-        if ($catalogStatus === 'enabled') {
-            $query->where('p.status', 1);
-        } elseif ($catalogStatus === 'disabled') {
-            $query->where('p.status', 0);
-        } else {
-            $query->where(function ($sub) {
-                $sub->where('p.status', 1)
-                    ->orWhereIn('p.product_id', \Extensions\Shopee\Models\ShopeeListingLink::query()
-                        ->whereNotNull('shopee_item_id')->select('product_id'));
-            });
-        }
-
-        if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('pd.name', 'like', '%' . $q . '%')
-                    ->orWhere('p.sku', 'like', '%' . $q . '%')
-                    ->orWhereIn('p.product_id', \Extensions\Shopee\Models\ShopeeListing::query()
-                        ->forStore(ShopeeStore::defaultStore())
-                        ->where('item_name', 'like', '%' . $q . '%')
-                        ->select('product_id'));
-            });
-        }
-
-        $linkedIds = ShopeeListingLink::query()->pluck('product_id')
-            ->map(fn ($v) => (int) $v)->unique()->values()->all();
-        $listed = fn ($query) => $query->whereIn('p.product_id', $linkedIds ?: [0]);
-        $notListed = fn ($query) => $linkedIds === [] ? $query : $query->whereNotIn('p.product_id', $linkedIds);
-        $applySync = function ($query, string $status) use ($listed, $notListed) {
-            match ($status) {
-                'uploaded' => $listed($query),
-                'not_uploaded' => $notListed($query),
-                default => $query,
-            };
-
-            return $query;
-        };
-
-        $errored = $this->listingStates()->erroredProductIds();
-        $changed = $this->listingStates()->productIdsIn('drift');
-
-        $applyMenu = function ($query) use ($applySync, $applyGroup, $syncStatus, $groupFilter, $failedFlag, $changeFlag, $errored, $changed) {
-            $applyGroup($query, $groupFilter);
-            $applySync($query, $syncStatus);
-            if ($failedFlag) {
-                $query->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $query->whereIn('p.product_id', $changed ?: [0]);
-            }
-
-            return $query;
-        };
-
         $troubleFilter = \App\Channels\Listings\ListingTrouble::asked($request->query('state'));
         $troubleIds = $troubleFilter === null ? null
             : app(\Extensions\Shopee\Services\Shopee\ShopeeListingStates::class)->productIdsIn($troubleFilter);
@@ -271,7 +106,7 @@ class ShopeeProductController extends Controller
         $applyTab = fn ($query) => $tabProductIds === null ? $query : $query->whereIn('p.product_id', $tabProductIds ?: [0]);
         $tabCounts = function ($query) use ($tabMap): array {
             $byStatus = ShopeeListingLink::query()
-                ->whereIn('product_id', (clone $query)->select('p.product_id'))
+                ->whereIn('product_id', (clone $query)->reorder()->select('p.product_id'))
                 ->whereNotNull('live_status')
                 ->selectRaw('live_status, COUNT(DISTINCT product_id) as n')
                 ->groupBy('live_status')
@@ -284,61 +119,14 @@ class ShopeeProductController extends Controller
             return $out;
         };
 
-        $menuBase = $applyTab(clone $query);
-        $withFlags = function ($sub) use ($failedFlag, $changeFlag, $errored, $changed) {
-            if ($failedFlag) {
-                $sub->whereIn('p.product_id', $errored ?: [0]);
-            }
-            if ($changeFlag) {
-                $sub->whereIn('p.product_id', $changed ?: [0]);
-            }
-
-            return $sub;
-        };
-
-        $standBase = $withFlags($applyGroup(clone $menuBase, $groupFilter));
-        $menuCounts = ['all' => (clone $standBase)->count()];
-        foreach (['not_uploaded', 'uploaded'] as $status) {
-            $menuCounts[$status] = $applySync(clone $standBase, $status)->count();
-        }
-        $filterBase = fn () => $applySync($applyGroup(clone $menuBase, $groupFilter), $syncStatus);
-        $failedIn = $filterBase();
-        if ($changeFlag) {
-            $failedIn->whereIn('p.product_id', $changed ?: [0]);
-        }
-        $menuCounts['failed'] = $failedIn->whereIn('p.product_id', $errored ?: [0])->count();
-        $changeIn = $filterBase();
-        if ($failedFlag) {
-            $changeIn->whereIn('p.product_id', $errored ?: [0]);
-        }
-        $menuCounts['change'] = $changeIn->whereIn('p.product_id', $changed ?: [0])->count();
-
-        $railBase = clone $menuBase;
-        $menuCounts['store'] = (clone $railBase)->count();
-        $groupRail = [];
-        foreach (ShopeeProductGroup::query()->orderBy('name')->get(['id', 'name']) as $group) {
-            $groupRail[] = [
-                'id' => (string) $group->id,
-                'name' => (string) $group->name,
-                'count' => $applyGroup(clone $railBase, (string) $group->id)->count(),
-            ];
-        }
-        $groupRail[] = [
-            'id' => 'none',
-            'name' => \App\Channels\Listings\StatusMenu::UNGROUPED,
-            'count' => $applyGroup(clone $railBase, 'none')->count(),
-        ];
-
-        $tabBase = $applyTrouble($applyMenu(clone $query));
+        $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
+        $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
         if ($liveCounts !== null) {
             $liveCounts = $tabCounts($tabBase);
         }
         $listedTotal = (int) ShopeeListingLink::query()->distinct()->count('product_id');
-
-        $applyMenu($query);
-        $applyTrouble($query);
-        $applyTab($query);
+        $query = $applyTab(clone $tabBase);
 
         $storeId = \App\Channels\Listings\ListingStore::id('shopee');
         $sortMenu = \Extensions\Shopee\Services\ShopeeListingSort::columns($storeId);
@@ -404,13 +192,7 @@ class ShopeeProductController extends Controller
         $listingStates = app(\Extensions\Shopee\Services\Shopee\ShopeeListingStates::class)
             ->forProducts(array_map('intval', $pageIds));
 
-        $allBrands = DB::table('brands')
-            ->orderBy('name')
-            ->pluck('name', 'brand_id');
-
-        $allGroups = ShopeeProductGroup::query()->orderBy('name')->pluck('name', 'id');
-
-        $groupMap = $groupMapping['map'];
+        $groupMap = $this->getGroupProductMapping()['map'];
         $pageGroupMap = collect();
         foreach ($products as $p) {
             $pid = (int) $p->product_id;
@@ -430,18 +212,13 @@ class ShopeeProductController extends Controller
             'troubleFilter' => $troubleFilter,
             'parcelGaps' => $this->parcelGapFor($products->pluck('product_id')->map(fn ($v) => (int) $v)->all()),
             'pushReady' => $pushReady,
-            'q' => $q,
             'shopeeLinks' => $shopeeLinks,
             'sort' => $sort,
             'dir' => $dir,
             'order' => $order,
             'orderVariations' => \App\Channels\Listings\ListingSort::options(array_keys($sortMenu)),
-            'syncStatus' => $syncStatus,
-            'brandFilter' => $brandFilter,
-            'groupFilter' => $groupFilter,
-            'catalogStatus' => $catalogStatus,
-            'allBrands' => $allBrands,
-            'allGroups' => $allGroups,
+            'filters' => $filters,
+            'pageListings' => $pageListings,
             'groupsByProductId' => $pageGroupMap,
             'variationRowsByProductId' => $variationRowsByProductId,
             'shopeeTab' => $shopeeTab,
@@ -453,19 +230,13 @@ class ShopeeProductController extends Controller
             'catalogTotal' => $catalogTotal,
             'listedTotal' => $listedTotal,
             'liveCheckedAt' => $liveCheckedAt,
-            'failedFlag' => $failedFlag,
-            'changeFlag' => $changeFlag,
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
                 'url' => fn (array $params) => route('ext.shopee.products.index', $params),
                 'query' => $request->query(),
-                'sync' => $syncStatus,
-                'failed' => $failedFlag,
-                'change' => $changeFlag,
+                'filters' => $filters,
                 'counts' => $menuCounts,
-                'group' => $groupFilter,
-                'groups' => $groupRail,
-                'newGroup' => route('ext.shopee.product-groups.create'),
-                'store' => 'Shopee',
+                'offers' => $source->offers(),
+                'store' => $source->label(),
             ]),
         ]);
     }
@@ -889,7 +660,7 @@ class ShopeeProductController extends Controller
         $startWords = $startPrice !== $corePrice ? "this listing's price of " . number_format($startPrice, 2) : 'catalog price';
         $ruleWords = ($pct == 0.0 && $fixed == 0.0)
             ? $startWords
-            : trim(($pct != 0.0 ? $pct . '%' : '') . ($pct != 0.0 && $fixed != 0.0 ? ' + ' : '') . ($fixed != 0.0 ? number_format($fixed, 2) : '')) . ' over ' . ($startPrice !== $corePrice ? $startWords : 'catalog');
+            : \App\Channels\Listings\StatusMenu::markupLabel(\App\Channels\Listings\ProductsFilters::pair($pct, $fixed)) . ' over ' . ($startPrice !== $corePrice ? $startWords : 'catalog');
 
         return response()->json([
             'ok' => true,
@@ -1730,7 +1501,6 @@ class ShopeeProductController extends Controller
                 ->mapWithKeys(fn ($l) => [(int) $l->product_id => 'Shopee item ' . $l->shopee_item_id])->all();
         }));
     }
-
 
     private function parcelGapFor(array $productIds): array
     {

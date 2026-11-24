@@ -14,12 +14,17 @@
     top: calc(var(--bl-chband-h, 43px) + 14px);
     display: grid;
     gap: 20px;
+    max-height: calc(100vh - var(--bl-chband-h, 43px) - 28px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
 }
 
 .lsm-group {
     display: flex;
     flex-direction: column;
     gap: 1px;
+    min-width: 0;
 }
 
 .lsm-group + .lsm-group {
@@ -33,42 +38,6 @@
     font-weight: 620;
     color: var(--bl-ink-3);
     letter-spacing: .005em;
-}
-
-.lsm-group__hd {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.lsm-group__hd .lsm-group__k {
-    flex: 1;
-    min-width: 0;
-}
-
-.lsm-group__add {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    margin-right: 4px;
-    border-radius: 7px;
-    color: var(--bl-ink-3);
-    text-decoration: none;
-    transition: background var(--bl-motion-fast), color var(--bl-motion-fast);
-}
-
-.lsm-group__add:hover {
-    background: var(--bl-chrome);
-    color: var(--bl-ink);
-}
-
-.lsm-group__add:focus-visible {
-    outline: 2px solid var(--bl-brand);
-    outline-offset: 1px;
 }
 
 .lsm-item {
@@ -159,8 +128,15 @@
         padding-top: 8px;
     }
 
+    .lsm {
+        max-height: none;
+        overflow: visible;
+    }
+
     .lsm-group__k {
-        display: none;
+        flex: none;
+        padding: 0 4px 0 0;
+        white-space: nowrap;
     }
 
     .lsm-item {

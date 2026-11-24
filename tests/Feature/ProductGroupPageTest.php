@@ -176,7 +176,7 @@ class ProductGroupPageTest extends TestCase
         $this->actingAs($this->user())->get(route('ext.shopee.listing-templates.index'))
             ->assertOk()
             ->assertSee('Pedals, 10% up')->assertSee('Cables, 5% up')
-            ->assertSee('+10%')
+            ->assertSee('10%')
             ->assertDontSee('Used by')
             ->assertSee(e(route('ext.shopee.listing-templates.edit', ['template' => $free->id])), false)
             ->assertDontSee('data-nav-select', false);

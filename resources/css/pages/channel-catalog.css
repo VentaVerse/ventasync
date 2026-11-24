@@ -345,6 +345,40 @@
     gap: var(--bl-space-2);
 }
 
+.cc-bulkbar__rest { display: contents; }
+
+.cc-bulkbar__all { margin-left: var(--bl-space-1); }
+
+.cc-bulkbar__link {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--bl-ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.cc-bulkbar__link:focus-visible {
+    outline: 2px solid var(--bl-brand);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+.cc-page .x-table .cc-col-markup { white-space: nowrap; text-align: right; }
+
+.cc-markup {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--bl-ink-2);
+}
+
+.cc-markup--none { font-family: inherit; color: var(--bl-ink-3); }
+
 .cc-unmatched { margin-top: var(--bl-space-6); margin-bottom: var(--bl-space-5); }
 
 .x-list-head + .cc-unmatched { margin-top: 0; }
@@ -495,7 +529,8 @@
     .cc-page .x-table td.cc-col-qty,
     .cc-page .x-table td.cc-col-price,
     .cc-page .x-table td.cc-col-count,
-    .cc-page .x-table td.cc-col-lvl { text-align: left; }
+    .cc-page .x-table td.cc-col-lvl,
+    .cc-page .x-table td.cc-col-markup { text-align: left; }
 
     .cc-bulkbar { flex-wrap: wrap; top: auto; bottom: var(--bl-space-2); }
     .cc-bulkbar__actions { width: 100%; }

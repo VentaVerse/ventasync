@@ -607,7 +607,7 @@ class ShopeeListingStateTest extends TestCase
         $user = $this->operator();
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'error']))->assertOk()
             ->assertSee('MISSVAR')->assertSee('PUSHERR')->assertDontSee('CLEANROW')
-            ->assertSee('products match: Push failed', false);
+            ->assertSee('products match: Send failed', false);
 
         $grp = DB::table('ch_shopee_product_groups')->insertGetId([
             'store_id' => $storeId, 'name' => 'Outcome group', 'created_at' => now(), 'updated_at' => now(),

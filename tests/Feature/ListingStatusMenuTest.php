@@ -67,7 +67,7 @@ class ListingStatusMenuTest extends TestCase
         LazadaListing::query()->create(['product_id' => $listedFailed, 'lazada_item_id' => '9002', 'live_status' => 'active', 'live_checked_at' => now(),
             'last_push_error' => 'Lazada refused the update', 'last_push_failed_at' => now()]);
 
-        $notListed = $this->product('Not on Lazada yet', 'MN-3');
+        $notListed = $this->product('Waiting for Lazada', 'MN-3');
         LazadaListing::query()->create(['product_id' => $notListed]);
 
         return compact('listedOk', 'listedFailed', 'notListed');
@@ -82,18 +82,18 @@ class ListingStatusMenuTest extends TestCase
         $page->assertSee('Filters')->assertSee('data-lsm', false)->assertDontSee('lsm-grp', false);
         $page->assertSee('All products')->assertDontSee('Ungrouped');
         $page->assertSee('class="lss"', false);
-        $page->assertDontSee('name="sync_status"', false);
-        $page->assertSee('Listed and fine')->assertSee('Listed but failed')->assertDontSee('Not on Lazada yet');
+        $page->assertDontSee('<select name="sync_status"', false);
+        $page->assertSee('Listed and fine')->assertSee('Listed but failed')->assertDontSee('Waiting for Lazada');
 
         $this->actingAs($user)->get(route('ext.lazada.products.index', ['sync_status' => 'all']))
-            ->assertOk()->assertSee('Listed and fine')->assertSee('Not on Lazada yet');
+            ->assertOk()->assertSee('Listed and fine')->assertSee('Waiting for Lazada');
 
         $this->actingAs($user)->get(route('ext.lazada.products.index', ['sync_status' => 'uploaded']))
-            ->assertOk()->assertSee('Listed and fine')->assertSee('Listed but failed')->assertDontSee('Not on Lazada yet');
+            ->assertOk()->assertSee('Listed and fine')->assertSee('Listed but failed')->assertDontSee('Waiting for Lazada');
 
         $this->actingAs($user)->get(route('ext.lazada.products.index', ['sync_status' => 'uploaded', 'failed' => 1]))
-            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertDontSee('Not on Lazada yet')
-            ->assertSee('Live on Lazada · Push failed');
+            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertDontSee('Waiting for Lazada')
+            ->assertSee('Live on Lazada · Send failed');
     }
 
     public function test_an_old_error_link_reads_as_push_failed_switched_on(): void
@@ -101,7 +101,7 @@ class ListingStatusMenuTest extends TestCase
         $this->store();
 
         $this->actingAs($this->manager())->get(route('ext.lazada.products.index', ['sync_status' => 'error']))
-            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertSee('matches: Push failed', false);
+            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertSee('matches: Send failed', false);
     }
 
     public function test_catalog_change_narrows_to_the_listings_showing_the_button(): void
@@ -111,70 +111,46 @@ class ListingStatusMenuTest extends TestCase
         DB::table('products')->where('product_id', $ids['listedOk'])->update(['date_modified' => now()->addMinute()]);
 
         $this->actingAs($this->manager())->get(route('ext.lazada.products.index', ['change' => 1]))
-            ->assertOk()->assertSee('compare=1', false)->assertDontSee('Listed but failed')->assertDontSee('Not on Lazada yet');
+            ->assertOk()->assertSee('compare=1', false)->assertDontSee('Listed but failed')->assertDontSee('Waiting for Lazada');
     }
 
-    public function test_the_rail_keeps_every_other_filter_and_leads_with_the_biggest_group(): void
+    public function test_the_rail_keeps_every_other_filter_and_toggles_its_own(): void
     {
+        $source = new \Extensions\Lazada\Services\LazadaProductsSource(1);
+        $query = ['q' => 'cable', 'page' => 3, 'sync_status' => 'error', 'lazada_tab' => 'active', 'group' => '4'];
         $menu = StatusMenu::build([
             'url' => fn (array $p) => '/listings?' . http_build_query($p),
-            'query' => ['q' => 'cable', 'page' => 3, 'sync_status' => 'error', 'lazada_tab' => 'active'],
-            'sync' => 'error', 'failed' => false, 'change' => false,
-            'group' => 'all', 'store' => 'Lazada',
-            'counts' => ['all' => 10, 'store' => 10, 'not_uploaded' => 4, 'uploaded' => 6, 'failed' => 2, 'change' => 1],
-            'groups' => [
-                ['id' => '7', 'name' => 'Cables', 'count' => 2],
-                ['id' => '4', 'name' => 'Mosky', 'count' => 6],
-                ['id' => 'none', 'name' => StatusMenu::UNGROUPED, 'count' => 2],
-            ],
+            'query' => $query,
+            'filters' => \App\Channels\Listings\ProductsFilters::from($query, $source),
+            'store' => 'Lazada',
+            'counts' => ['store' => 10, 'all' => 10, 'not_uploaded' => 4, 'uploaded' => 6,
+                'flags' => ['failed' => 2, 'catalog_change' => 1],
+                'markup' => ['20:10' => 6, '17:0' => 3, 'none' => 1],
+                'categories' => [['id' => 3, 'name' => 'Plugs', 'count' => 2], ['id' => 5, 'name' => 'Cables', 'count' => 8]],
+                'brands' => [['id' => 9, 'name' => 'Mosky', 'count' => 4]]],
         ]);
 
-        $this->assertSame('Push failed', $menu['label']);
-        $this->assertTrue($menu['flags'][0]['on'], 'an old error link switches Push failed on');
+        $this->assertSame('Send failed', $menu['label']);
+        $failed = collect($menu['flags'])->firstWhere('key', 'failed');
+        $this->assertTrue($failed['on'], 'an old error link switches Send failed on');
+        $this->assertSame(['not_ready', 'recent', 'catalog_change', 'failed', 'not_on_store'], array_column($menu['flags'], 'key'));
+        $this->assertSame('Not on Lazada yet', $menu['flags'][4]['label']);
 
         $this->assertSame(StatusMenu::EVERYTHING, $menu['everything']['label']);
         $this->assertSame(10, $menu['everything']['count']);
+        $this->assertFalse($menu['everything']['active'], 'a switch is on, so the whole store is not what shows');
 
-        $this->assertSame(
-            ['Mosky', 'Cables', StatusMenu::UNGROUPED],
-            array_column($menu['groups'], 'label')
-        );
-        $this->assertSame([6, 2, 2], array_column($menu['groups'], 'count'));
+        $this->assertSame(['markup', 'catalog_category', 'brand'], array_column($menu['picks'], 'key'));
+        $this->assertSame(['20% + ₱10', '17%', 'Not set'], array_column($menu['picks'][0]['items'], 'label'));
+        $this->assertSame(['Cables', 'Plugs'], array_column($menu['picks'][1]['items'], 'label'), 'the biggest category leads');
 
-        $big = StatusMenu::build([
-            'url' => fn (array $p) => '/listings?' . http_build_query($p),
-            'query' => [], 'sync' => 'all', 'failed' => false, 'change' => false,
-            'group' => 'all', 'store' => 'Lazada',
-            'counts' => ['all' => 99, 'store' => 99],
-            'groups' => [
-                ['id' => 'none', 'name' => StatusMenu::UNGROUPED, 'count' => 90],
-                ['id' => '4', 'name' => 'Mosky', 'count' => 9],
-            ],
-        ]);
-        $this->assertSame(
-            ['Mosky', StatusMenu::UNGROUPED],
-            array_column($big['groups'], 'label')
-        );
-        $this->assertTrue($menu['everything']['active'], 'no group chosen means the whole store is');
-
-        $mosky = $menu['groups'][0];
-        $this->assertStringContainsString('q=cable', $mosky['url'], 'the search stays');
-        $this->assertStringContainsString('lazada_tab=active', $mosky['url'], 'the store tab stays chosen');
-        $this->assertStringNotContainsString('page=', $mosky['url'], 'a new choice starts at the first page');
-        $this->assertStringContainsString('failed=1', $mosky['url'], 'the switch stays on when the rail moves');
-        $this->assertStringContainsString('group=4', $mosky['url']);
-
-        $onLive = StatusMenu::build([
-            'url' => fn (array $p) => '/listings?' . http_build_query($p),
-            'query' => ['sync_status' => 'uploaded', 'group' => '4', 'q' => 'cable'],
-            'sync' => 'uploaded', 'failed' => false, 'change' => false,
-            'group' => '4', 'store' => 'Lazada',
-            'counts' => ['all' => 10, 'store' => 10],
-            'groups' => [['id' => '7', 'name' => 'Cables', 'count' => 2]],
-        ]);
-        $this->assertStringNotContainsString('sync_status', $onLive['groups'][0]['url'], 'a group opens on Live');
-        $this->assertStringNotContainsString('sync_status', $onLive['everything']['url'], 'All products opens on Live');
-        $this->assertStringContainsString('q=cable', $onLive['groups'][0]['url'], 'the search still rides along');
+        $cables = $menu['picks'][1]['items'][0];
+        $this->assertStringContainsString('q=cable', $cables['url'], 'the search stays');
+        $this->assertStringContainsString('lazada_tab=active', $cables['url'], 'the store tab stays chosen');
+        $this->assertStringNotContainsString('page=', $cables['url'], 'a new choice starts at the first page');
+        $this->assertStringNotContainsString('group=', $cables['url'], 'a retired group link is dropped');
+        $this->assertStringContainsString('failed=1', $cables['url'], 'the switch stays on when the rail moves');
+        $this->assertStringContainsString('catalog_category=5', $cables['url']);
 
         $this->assertSame(['All', 'Live on Lazada', 'Not live on Lazada'], array_column($menu['stand'], 'label'));
         $this->assertSame([10, 6, 4], array_column($menu['stand'], 'count'));
@@ -182,7 +158,22 @@ class ListingStatusMenuTest extends TestCase
         $this->assertStringContainsString('sync_status=all', $menu['stand'][0]['url']);
         $this->assertStringNotContainsString('sync_status', $menu['stand'][1]['url'], 'Live is the default');
         $this->assertStringContainsString('sync_status=not_uploaded', $menu['stand'][2]['url']);
-        $this->assertStringNotContainsString('failed=1', $menu['flags'][0]['url'], 'pressing an on switch turns it off');
+        $this->assertStringNotContainsString('failed=1', $failed['url'], 'pressing an on switch turns it off');
+
+        $picked = ['markup' => '20:10', 'catalog_category' => '5'];
+        $on = StatusMenu::build([
+            'url' => fn (array $p) => '/listings?' . http_build_query($p),
+            'query' => $picked,
+            'filters' => \App\Channels\Listings\ProductsFilters::from($picked, $source),
+            'store' => 'Lazada',
+            'counts' => ['markup' => ['20:10' => 6], 'categories' => [['id' => 5, 'name' => 'Cables', 'count' => 8]]],
+        ]);
+        $this->assertTrue($on['picks'][0]['items'][0]['on']);
+        $this->assertStringNotContainsString('markup=', $on['picks'][0]['items'][0]['url'], 'pressing the chosen markup clears it');
+        $this->assertStringContainsString('catalog_category=5', $on['picks'][0]['items'][0]['url']);
+        $this->assertStringNotContainsString('markup=', $on['everything']['url'], 'All products clears the rail');
+        $this->assertStringNotContainsString('catalog_category=', $on['everything']['url']);
+        $this->assertSame('Live on Lazada · 20% + ₱10 · Cables', $on['label']);
     }
 
     public function test_a_retired_eligibility_link_folds_onto_its_half(): void
@@ -197,10 +188,10 @@ class ListingStatusMenuTest extends TestCase
 
         $this->store();
         $this->actingAs($this->manager())->get(route('ext.lazada.products.index', ['sync_status' => 'listed_not_ready']))
-            ->assertOk()->assertSee('Listed and fine')->assertDontSee('Not on Lazada yet');
+            ->assertOk()->assertSee('Listed and fine')->assertDontSee('Waiting for Lazada');
     }
 
-    public function test_a_group_narrows_the_list_and_the_segment_splits_it(): void
+    public function test_an_old_group_link_is_accepted_and_the_rail_has_no_groups(): void
     {
         $ids = $this->store();
         $group = \Extensions\Lazada\Models\LazadaProductGroup::create(['name' => 'Cables']);
@@ -214,19 +205,13 @@ class ListingStatusMenuTest extends TestCase
 
         $all = $this->actingAs($user)->get(route('ext.lazada.products.index', ['sync_status' => 'uploaded']))->assertOk();
         $all->assertSee('Product group: Cables');
-        $this->assertStringContainsString(e(route('ext.lazada.product-groups.edit', ['id' => $group->id])) . '">Product group: Cables</a>', $all->getContent(), 'the chip opens the group page');
+        $all->assertDontSee('lsm-grp', false)->assertDontSee('Ungrouped');
+        $this->assertStringNotContainsString(e(route('ext.lazada.products.index', ['group' => $group->id])), $all->getContent(), 'the rail no longer filters by group');
 
-        $all->assertSee('lsm-grp', false)->assertSee('Ungrouped');
-        $this->assertStringContainsString(e(route('ext.lazada.products.index', ['group' => $group->id])), $all->getContent(), 'the menu filters by the group');
-
-        $page = $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => $group->id]))->assertOk();
-        $page->assertSee('Listed and fine')->assertDontSee('Not on Lazada yet')->assertSee('Cables');
-        $page->assertDontSee('Product group: ');
-        $page->assertDontSee('Move to group')->assertDontSee('Remove from group');
-
-        $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => 'none', 'sync_status' => 'all']))
-            ->assertOk()->assertSee('Not on Lazada yet')->assertDontSee('Listed and fine');
-
+        $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => $group->id, 'sync_status' => 'all']))->assertOk()
+            ->assertSee('Listed and fine')->assertSee('Waiting for Lazada');
+        $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => 'none', 'sync_status' => 'all']))->assertOk()
+            ->assertSee('Listed and fine')->assertSee('Waiting for Lazada');
         $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => $group->id, 'lazada_tab' => 'inactive']))
             ->assertOk()->assertSee('class="x-segment-bar"', false);
     }

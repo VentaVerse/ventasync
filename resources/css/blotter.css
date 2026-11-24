@@ -1729,11 +1729,6 @@
             align-items: center;
         }
 
-        .lsm-group__add {
-            min-width: 44px;
-            min-height: 44px;
-        }
-
         .lss-group__manage,
         .x-filters__reset {
             display: inline-flex;

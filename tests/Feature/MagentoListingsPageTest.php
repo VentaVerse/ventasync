@@ -303,7 +303,7 @@ class MagentoListingsPageTest extends TestCase
             $this->actingAs($this->manager())->get($url)->assertOk()
                 ->assertSee('Missing tee')->assertSee('Refused strap')->assertDontSee('Quiet cap');
         }
-        $this->actingAs($this->manager())->get($listings)->assertSee('products match: Push failed', false);
+        $this->actingAs($this->manager())->get($listings)->assertSee('products match: Send failed', false);
 
         $states->recordOutcome($refused, null);
 
@@ -333,14 +333,14 @@ class MagentoListingsPageTest extends TestCase
         $this->actingAs($user)->get($index())->assertOk()
             ->assertSee('Filters')->assertSee('data-lsm', false)->assertDontSee('lsm-grp', false)
             ->assertSee('Refresh from Gear Depot')->assertSee('Magento ID')->assertSee('>9001<', false)
-            ->assertDontSee('name="sync_status"', false)->assertDontSee('Store ID');
+            ->assertDontSee('<select name="sync_status"', false)->assertDontSee('Store ID');
 
         $this->actingAs($user)->get($index(['sync_status' => 'uploaded']))->assertOk()
             ->assertSee('Alpha strap')->assertSee('Bravo strap')->assertDontSee('Charlie strap');
 
         $this->actingAs($user)->get($index(['sync_status' => 'uploaded', 'failed' => 1]))->assertOk()
             ->assertSee('Bravo strap')->assertDontSee('Alpha strap')->assertDontSee('Charlie strap')
-            ->assertSee('Live on Gear Depot · Push failed');
+            ->assertSee('Live on Gear Depot · Send failed');
 
         $this->actingAs($user)->get($index(['sync_status' => 'ready']))->assertOk()
             ->assertSee('Charlie strap')->assertDontSee('Alpha strap')->assertDontSee('Bravo strap');

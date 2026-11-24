@@ -48,6 +48,8 @@ abstract class ListingBulkEditController extends Controller
 
     abstract protected function sendAction(int $productId): array;
 
+    abstract protected function productsSource(): \App\Channels\Listings\ProductsSource;
+
     protected function storeExists(): bool
     {
         return true;
@@ -377,9 +379,10 @@ abstract class ListingBulkEditController extends Controller
     private function selection(BulkEditRequest $request): array
     {
         if ($request->boolean('all_matching')) {
-            ListingSelection::refuseUnsupported($request->all());
+            $source = $this->productsSource();
+            ListingSelection::refuseUnsupported($request->all(), $source);
 
-            return ListingSelection::ids($this->listingModel(), $this->storeId(), $request->filters());
+            return ListingSelection::ids($source, $request->filters());
         }
         $ids = $request->postedIds();
         if (count($ids) > ListingSelection::MAX) {

@@ -21,6 +21,11 @@ class LazadaListingBulkEditController extends ListingBulkEditController
         return new LazadaListingFields($this->storeId());
     }
 
+    protected function productsSource(): \App\Channels\Listings\ProductsSource
+    {
+        return new \Extensions\Lazada\Services\LazadaProductsSource($this->storeId());
+    }
+
     protected function listingModel(): string
     {
         return LazadaListing::class;

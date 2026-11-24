@@ -21,6 +21,11 @@ class VentaCartListingBulkEditController extends ListingBulkEditController
         return new VentaCartListingFields($this->storeId());
     }
 
+    protected function productsSource(): \App\Channels\Listings\ProductsSource
+    {
+        return new \Extensions\VentaCart\Services\VentaCart\VentaCartProductsSource($this->storeId(), $this->storeName());
+    }
+
     protected function listingModel(): string
     {
         return VentaCartListing::class;

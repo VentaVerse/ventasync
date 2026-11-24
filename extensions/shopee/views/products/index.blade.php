@@ -8,20 +8,14 @@
     $canManageShopee = auth()->user()?->hasPermission('manage_shopee/product') ?? false;
     $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
 
-    $q = (string) ($q ?? '');
-    $syncStatus = (string) ($syncStatus ?? 'all');
-    $brandFilter = (string) ($brandFilter ?? 'all');
-    $groupFilter = (string) ($groupFilter ?? 'all');
-    $catalogStatus = (string) ($catalogStatus ?? 'all');
+    $q = $filters->q;
+    $syncStatus = $filters->stand;
+    $catalogStatus = $filters->catalogStatus;
 
     $hasFilters = $q !== ''
         || $syncStatus !== \App\Channels\Listings\StatusMenu::DEFAULT
         || ($shopeeTab ?? 'all') !== 'all'
-        || ($gapFilter ?? 'all') !== 'all'
-        || ($failedFlag ?? false)
-        || ($changeFlag ?? false)
-        || $brandFilter !== 'all'
-        || $groupFilter !== 'all'
+        || $filters->railActive()
         || $catalogStatus !== 'all';
     $nothingLive = ! $hasFilters && $products->count() === 0 && $syncStatus === \App\Channels\Listings\StatusMenu::DEFAULT && ($statusMenu['everything']['count'] ?? 0) > 0
         ? collect($statusMenu['stand'] ?? [])->firstWhere('key', 'not_uploaded')
@@ -100,31 +94,9 @@
     @if(($shopeeTab ?? 'all') !== 'all')
         <input type="hidden" name="shopee_tab" value="{{ $shopeeTab }}">
     @endif
-    @if($syncStatus !== \App\Channels\Listings\StatusMenu::DEFAULT)
-        <input type="hidden" name="sync_status" value="{{ $syncStatus }}">
-    @endif
-    @if(($groupFilter ?? 'all') !== 'all')
-        <input type="hidden" name="group" value="{{ $groupFilter }}">
-    @endif
-    @if($failedFlag ?? false)
-        <input type="hidden" name="failed" value="1">
-    @endif
-    @if($changeFlag ?? false)
-        <input type="hidden" name="change" value="1">
-    @endif
+    @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
     <x-ui.input type="search" name="q" class="x-filters__search"
                 value="{{ $q }}" placeholder="Name or SKU" aria-label="Search listings" />
-
-    <div class="x-select-wrap x-filters__select">
-        <select name="brand" class="x-input" data-autosubmit aria-label="Filter by brand">
-            <option value="all">All brands</option>
-            @foreach(($allBrands ?? collect()) as $mId => $mName)
-                <option value="{{ $mId }}" @selected($brandFilter === (string) $mId)>{{ $mName }}</option>
-            @endforeach
-        </select>
-        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-    </div>
-
 
     <div class="x-select-wrap x-filters__select x-filters__select--narrow">
         <select name="catalog_status" class="x-input" data-autosubmit aria-label="Filter by Master Catalog status">
@@ -149,6 +121,8 @@
 @if($canManageShopee)
 @php
     $bulk = [
+        'edit' => ['action' => route('ext.shopee.listings.bulk_edit'), 'matching' => $products->total(),
+            'selection' => ($shopeeTab ?? 'all') === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
         'push' => ['action' => route('ext.shopee.products.bulk_push'), 'label' => 'Send to Shopee',
             'confirm' => 'Send the selected products to Shopee? Each goes up on its own settings, and anything not ready is named rather than sent.'],
         'stock' => ['action' => route('ext.shopee.products.bulk_sync_quantity'), 'confirm' => 'Send the stock of the selected products to Shopee?'],
@@ -175,7 +149,7 @@
 @elseif($products->count() === 0)
     <x-ui.empty title="{{ $hasFilters ? 'Nothing matches those filters' : (($shopeeTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
                 :description="$hasFilters
-                    ? 'Try clearing the search, or widening the product group and status filters.'
+                    ? 'Try clearing the search, or the filters on the left.'
                     : ((($shopeeTab ?? 'all') !== 'all')
                         ? 'No listing on this store holds this status right now.'
                         : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to Shopee.')">
@@ -194,7 +168,7 @@
         @endif
     </x-ui.empty>
 @else
-@php $colCount = 8 + ($canManageShopee ? 1 : 0); @endphp
+@php $colCount = 9 + ($canManageShopee ? 1 : 0); @endphp
 <x-ui.table id="shopee-listings-table">
     <x-slot:head>
         <tr>
@@ -231,6 +205,7 @@
                     @if($sort === 'price')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
+            <th scope="col" class="cc-col-markup">Markup</th>
             <th scope="col" class="cc-col-chanid">Shopee ID</th>
             <th scope="col" class="cc-col-stat">Master Catalog</th>
             <th scope="col" class="cc-col-sync">Listing</th>
@@ -296,7 +271,7 @@
                             @if($p->brand_name)
                                 <span>{{ $p->brand_name }}</span>
                             @endif
-                            @if(($groupFilter ?? 'all') === 'all' && count($pGroups) > 0)
+                            @if(count($pGroups) > 0)
                                 <a class="co-item__var" href="{{ route('ext.shopee.product-groups.edit', ['id' => $pGroups[0]['id']]) }}">Product group: {{ $pGroups[0]['name'] }}</a>
                             @endif
                         </div>
@@ -308,6 +283,8 @@
             <td class="cc-col-qty x-td-num" data-label="Stock"><span class="x-num">{{ (int) $p->quantity }}</span></td>
 
             <td class="cc-col-price x-td-num" data-label="Price"><x-money :php="(float) ($rowPrices[(int) $p->product_id] ?? $p->price)" /></td>
+
+            @include('partials.listing-markup-cell', ['listing' => $pageListings->get((int) $p->product_id)])
 
             <td class="cc-col-chanid" data-label="Shopee ID">
                 @if($link)
@@ -389,7 +366,7 @@
             </td>
         </tr>
         @if($variationCount > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageShopee, 'trail' => ['cc-col-chanid', 'cc-col-stat', 'cc-col-sync', 'x-td-actions']])
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageShopee, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-stat', 'cc-col-sync', 'x-td-actions']])
         @endif
     @endforeach
 </x-ui.table>

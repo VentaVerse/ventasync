@@ -7,13 +7,13 @@
     $canManage = auth()->user()?->hasPermission('manage_tiktok/product') ?? false;
     $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
 
+    $q = $filters->q;
+    $syncStatus = $filters->stand;
+    $catalogStatus = $filters->catalogStatus;
     $hasFilters = $q !== ''
         || $syncStatus !== \App\Channels\Listings\StatusMenu::DEFAULT
         || $tiktokTab !== 'all'
-        || ($failedFlag ?? false)
-        || ($changeFlag ?? false)
-        || $brandFilter !== 'all'
-        || $groupFilter !== 'all'
+        || $filters->railActive()
         || $catalogStatus !== 'all';
     $nothingLive = ! $hasFilters && $products->count() === 0 && $syncStatus === \App\Channels\Listings\StatusMenu::DEFAULT && ($statusMenu['everything']['count'] ?? 0) > 0
         ? collect($statusMenu['stand'] ?? [])->firstWhere('key', 'not_uploaded')
@@ -121,28 +121,8 @@
     @if($tiktokTab !== 'all')
         <input type="hidden" name="tiktok_tab" value="{{ $tiktokTab }}">
     @endif
-    @if($syncStatus !== \App\Channels\Listings\StatusMenu::DEFAULT)
-        <input type="hidden" name="sync_status" value="{{ $syncStatus }}">
-    @endif
-    @if(($groupFilter ?? 'all') !== 'all')
-        <input type="hidden" name="group" value="{{ $groupFilter }}">
-    @endif
-    @if($failedFlag ?? false)
-        <input type="hidden" name="failed" value="1">
-    @endif
-    @if($changeFlag ?? false)
-        <input type="hidden" name="change" value="1">
-    @endif
+    @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
     <x-ui.input type="search" name="q" class="x-filters__search" value="{{ $q }}" placeholder="Name or SKU" aria-label="Search listings" />
-    <div class="x-select-wrap x-filters__select">
-        <select name="brand" class="x-input" data-autosubmit aria-label="Filter by brand">
-            <option value="all">All brands</option>
-            @foreach($allBrands as $mId => $mName)
-                <option value="{{ $mId }}" @selected($brandFilter === (string) $mId)>{{ $mName }}</option>
-            @endforeach
-        </select>
-        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-    </div>
     <div class="x-select-wrap x-filters__select x-filters__select--narrow">
         <select name="catalog_status" class="x-input" data-autosubmit aria-label="Filter by Master Catalog status">
             <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
@@ -164,6 +144,8 @@
 @if($canManage)
 @php
     $bulk = [
+        'edit' => ['action' => route('ext.tiktok.listings.bulk_edit'), 'matching' => $products->total(),
+            'selection' => $tiktokTab === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
         'push' => ['action' => route('ext.tiktok.products.bulk_push'), 'label' => 'Send to TikTok Shop',
             'confirm' => 'Send the selected products to TikTok Shop? Each goes up on its own settings, and anything not ready is named rather than sent.'],
         'stock' => ['action' => route('ext.tiktok.products.bulk_push_stock'), 'confirm' => 'Send the stock of the selected products to TikTok Shop?'],
@@ -190,7 +172,7 @@
 @elseif($products->count() === 0)
     <x-ui.empty title="{{ $hasFilters ? 'Nothing matches those filters' : ($tiktokTab !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
                 :description="$hasFilters
-                    ? 'Try clearing the search, or widening the product group and status filters.'
+                    ? 'Try clearing the search, or the filters on the left.'
                     : ($tiktokTab !== 'all'
                         ? 'No listing on this store holds this status right now.'
                         : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to TikTok Shop.')">
@@ -209,7 +191,7 @@
         @endif
     </x-ui.empty>
 @else
-@php $colCount = 7 + ($canManage ? 1 : 0); @endphp
+@php $colCount = 8 + ($canManage ? 1 : 0); @endphp
 <x-ui.table id="tiktok-listings-table">
     <x-slot:head>
         <tr>
@@ -226,6 +208,7 @@
             <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('product') }}">Product @if($sort === 'product')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
             <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">Stock @if($sort === 'quantity')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
             <th scope="col" class="cc-col-price x-td-num" @if($sort === 'price') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('price') }}">Price @if($sort === 'price')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
+            <th scope="col" class="cc-col-markup">Markup</th>
             <th scope="col" class="cc-col-chanid">TikTok ID</th>
             <th scope="col" class="cc-col-sync">Listing</th>
             <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
@@ -287,7 +270,7 @@
                         <div class="co-item__meta">
                             <span class="co-item__sku">{{ $p->sku ?: 'No SKU' }}</span>
                             @if($p->brand_name)<span>{{ $p->brand_name }}</span>@endif
-                            @if(($groupFilter ?? 'all') === 'all' && count($pGroups) > 0)
+                            @if(count($pGroups) > 0)
                                 <a class="co-item__var" href="{{ route('ext.tiktok.product-groups.edit', ['id' => $pGroups[0]['id']]) }}">Product group: {{ $pGroups[0]['name'] }}</a>
                             @endif
                         </div>
@@ -296,6 +279,8 @@
             </td>
             <td class="cc-col-qty x-td-num" data-label="Stock"><span class="x-num">{{ (int) $p->quantity }}</span></td>
             <td class="cc-col-price x-td-num" data-label="Price"><x-money :php="(float) $p->price" /></td>
+
+            @include('partials.listing-markup-cell', ['listing' => $listing])
             <td class="cc-col-chanid" data-label="TikTok ID">
                 @if($listed)
                     <span class="x-num">{{ $ttId }}</span>
@@ -361,7 +346,7 @@
             </td>
         </tr>
         @if($optRows && count($optRows) > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['cc-col-chanid', 'cc-col-sync', 'x-td-actions']])
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-sync', 'x-td-actions']])
         @endif
     @endforeach
 </x-ui.table>

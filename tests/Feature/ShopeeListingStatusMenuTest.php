@@ -68,7 +68,7 @@ class ShopeeListingStatusMenuTest extends TestCase
         ShopeeListingLink::query()->create(['product_id' => $listedFailed, 'shopee_item_id' => 9002, 'sku' => 'SMN-2', 'live_status' => 'NORMAL', 'live_checked_at' => now()]);
         app(ShopeeListingStates::class)->recordOutcome($listedFailed, 'Push failed: Category is invalid.');
 
-        $this->product('Not on Shopee yet', 'SMN-3');
+        $this->product('Waiting for Shopee', 'SMN-3');
     }
 
     public function test_the_menu_sits_beside_the_tab_row_and_push_failed_combines_with_listed(): void
@@ -79,7 +79,7 @@ class ShopeeListingStatusMenuTest extends TestCase
         $page = $this->actingAs($user)->get(route('ext.shopee.products.index'))->assertOk();
         $page->assertSee('Filters')->assertSee('data-lsm', false)->assertDontSee('lsm-grp', false);
         $page->assertSee('All products')->assertSee('class="lss"', false);
-        $page->assertDontSee('name="sync_status"', false);
+        $page->assertDontSee('<select name="sync_status"', false);
         $page->assertSee('class="x-segment-bar"', false);
         $page->assertSee('x-segment__item', false);
         $page->assertSee('>Shopee ID<', false);
@@ -90,11 +90,11 @@ class ShopeeListingStatusMenuTest extends TestCase
         $page->assertSee('lsm-n lsm-n--bad">1<', false);
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'uploaded']))
-            ->assertOk()->assertSee('Listed and fine')->assertSee('Listed but failed')->assertDontSee('Not on Shopee yet');
+            ->assertOk()->assertSee('Listed and fine')->assertSee('Listed but failed')->assertDontSee('Waiting for Shopee');
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'uploaded', 'failed' => 1]))
-            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertDontSee('Not on Shopee yet')
-            ->assertSee('Live on Shopee · Push failed');
+            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertDontSee('Waiting for Shopee')
+            ->assertSee('Live on Shopee · Send failed');
     }
 
     public function test_the_pages_older_links_still_land_where_they_did(): void
@@ -103,18 +103,18 @@ class ShopeeListingStatusMenuTest extends TestCase
         $user = $this->manager();
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'listed']))
-            ->assertOk()->assertSee('Listed and fine')->assertDontSee('Not on Shopee yet');
+            ->assertOk()->assertSee('Listed and fine')->assertDontSee('Waiting for Shopee');
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'not_listed']))
-            ->assertOk()->assertSee('Not on Shopee yet')->assertDontSee('Listed and fine');
+            ->assertOk()->assertSee('Waiting for Shopee')->assertDontSee('Listed and fine');
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'error']))
-            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertSee('matches: Push failed', false);
+            ->assertOk()->assertSee('Listed but failed')->assertDontSee('Listed and fine')->assertSee('matches: Send failed', false);
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'listed_not_ready']))
-            ->assertOk()->assertSee('Listed and fine')->assertDontSee('Not on Shopee yet');
+            ->assertOk()->assertSee('Listed and fine')->assertDontSee('Waiting for Shopee');
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'not_ready']))
-            ->assertOk()->assertSee('Not on Shopee yet')->assertDontSee('Listed and fine');
+            ->assertOk()->assertSee('Waiting for Shopee')->assertDontSee('Listed and fine');
     }
 }

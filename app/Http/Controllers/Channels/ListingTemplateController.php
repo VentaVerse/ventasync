@@ -52,7 +52,8 @@ abstract class ListingTemplateController extends Controller
             'templates' => $rows->map(fn ($t) => (object) [
                 'id' => (int) $t->id,
                 'name' => (string) $t->name,
-                'price_rule' => $this->priceRule($t),
+                'price_rule' => \App\Channels\Listings\StatusMenu::markupLabel(\App\Channels\Listings\ProductsFilters::pair(
+                    $t->markup_percent === null ? null : (float) $t->markup_percent, $t->markup_fixed === null ? null : (float) $t->markup_fixed)),
                 'edit_url' => $this->to('edit', ['template' => $t->id]),
                 'destroy_url' => $this->to('destroy', ['template' => $t->id]),
             ]),
@@ -189,19 +190,6 @@ abstract class ListingTemplateController extends Controller
             'canManage' => $this->canManage(),
             'storeId' => $this->storeId(),
         ]);
-    }
-
-    private function priceRule(Model $t): string
-    {
-        $parts = [];
-        if ((float) $t->markup_percent > 0) {
-            $parts[] = '+' . rtrim(rtrim(number_format((float) $t->markup_percent, 2), '0'), '.') . '%';
-        }
-        if ((float) $t->markup_fixed > 0) {
-            $parts[] = '+' . number_format((float) $t->markup_fixed, 2);
-        }
-
-        return $parts === [] ? 'None' : implode(' and ', $parts);
     }
 
     private function validated(Request $request, ?Model $row): array

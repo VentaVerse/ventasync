@@ -20,6 +20,11 @@ class MagentoListingBulkEditController extends ListingBulkEditController
         return new MagentoListingFields($this->storeId());
     }
 
+    protected function productsSource(): \App\Channels\Listings\ProductsSource
+    {
+        return new \Extensions\Magento\Services\Magento\MagentoProductsSource($this->storeId(), $this->storeName());
+    }
+
     protected function listingModel(): string
     {
         return MagentoListing::class;

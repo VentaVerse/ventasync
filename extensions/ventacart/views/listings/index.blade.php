@@ -8,8 +8,11 @@
     $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
     $storeName = $setting->store_name;
 
-    $hasFilters = $q !== '' || $groupFilter !== 'all' || $catalogStatus !== 'all' || $syncStatus !== \App\Channels\Listings\StatusMenu::DEFAULT
-        || $ventaCartTab !== 'all' || ($failedFlag ?? false) || ($changeFlag ?? false);
+    $q = $filters->q;
+    $syncStatus = $filters->stand;
+    $catalogStatus = $filters->catalogStatus;
+    $hasFilters = $q !== '' || $catalogStatus !== 'all' || $syncStatus !== \App\Channels\Listings\StatusMenu::DEFAULT
+        || $ventaCartTab !== 'all' || $filters->railActive();
     $nothingLive = ! $hasFilters && $products->count() === 0 && $syncStatus === \App\Channels\Listings\StatusMenu::DEFAULT && ($statusMenu['everything']['count'] ?? 0) > 0
         ? collect($statusMenu['stand'] ?? [])->firstWhere('key', 'not_uploaded')
         : null;
@@ -127,18 +130,7 @@
     @if($ventaCartTab !== 'all')
         <input type="hidden" name="ventacart_tab" value="{{ $ventaCartTab }}">
     @endif
-    @if($syncStatus !== \App\Channels\Listings\StatusMenu::DEFAULT)
-        <input type="hidden" name="sync_status" value="{{ $syncStatus }}">
-    @endif
-    @if(($groupFilter ?? 'all') !== 'all')
-        <input type="hidden" name="group" value="{{ $groupFilter }}">
-    @endif
-    @if($failedFlag ?? false)
-        <input type="hidden" name="failed" value="1">
-    @endif
-    @if($changeFlag ?? false)
-        <input type="hidden" name="change" value="1">
-    @endif
+    @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
     <x-ui.input type="search" name="q" class="x-filters__search" value="{{ $q }}" placeholder="Name or SKU" aria-label="Search listings" />
     <div class="x-select-wrap x-filters__select x-filters__select--narrow">
         <select name="catalog_status" class="x-input" data-autosubmit aria-label="Filter by Master Catalog status">
@@ -158,9 +150,11 @@
     @endif
 </form>
 
-@if($canManage && $setting->enabled)
+@if($canManage)
 @php
     $bulk = [
+        'edit' => ['action' => route('ext.ventacart.listings.bulk_edit', ['store' => $setting->id]), 'matching' => $products->total(),
+            'selection' => $ventaCartTab === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
         'push' => ['action' => route('ext.ventacart.listings.bulk_push', $setting->id), 'label' => 'Send to ' . $storeName,
             'confirm' => "Send the selected products to {$storeName}? Each goes up on its own settings, and anything not ready is named rather than sent."],
         'stock' => ['action' => route('ext.ventacart.listings.bulk_push_stock', $setting->id), 'confirm' => "Send the stock of the selected products to {$storeName}?"],
@@ -174,6 +168,9 @@
         'delete' => ['action' => route('ext.ventacart.products.bulk_delete', $setting->id), 'label' => 'Delete from ' . $storeName, 'confirm' => "Delete the selected products from {$storeName}? They are removed at the storefront and this cannot be undone."],
         'remove' => ['action' => route('ext.ventacart.products.bulk_remove_from_store', $setting->id), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and their groups and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
     ];
+    if (! $setting->enabled) {
+        $bulk = ['edit' => $bulk['edit']];
+    }
 @endphp
 @include('partials.channel-bulk-bar', ['bulk' => $bulk])
 @endif
@@ -195,7 +192,7 @@
         </x-slot:action>
     </x-ui.empty>
 @else
-@php $colCount = 7 + ($canManage ? 1 : 0); @endphp
+@php $colCount = 8 + ($canManage ? 1 : 0); @endphp
 <x-ui.table id="ventacart-listings-table">
     <x-slot:head>
         <tr>
@@ -212,6 +209,7 @@
             <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('product') }}">Product @if($sort === 'product')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
             <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">Stock @if($sort === 'quantity')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
             <th scope="col" class="cc-col-price x-td-num" @if($sort === 'price') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('price') }}">Price @if($sort === 'price')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
+            <th scope="col" class="cc-col-markup">Markup</th>
             <th scope="col" class="cc-col-chanid">VentaCart ID</th>
             <th scope="col" class="cc-col-sync">Listing</th>
             <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
@@ -267,7 +265,7 @@
                         <div class="co-item__meta">
                             <span class="co-item__sku">{{ $p->sku ?: 'No SKU' }}</span>
                             @if($p->brand_name)<span>{{ $p->brand_name }}</span>@endif
-                            @if(($groupFilter ?? 'all') === 'all' && count($pGroups) > 0)
+                            @if(count($pGroups) > 0)
                                 <a class="co-item__var" href="{{ route('ext.ventacart.product-groups.edit', ['store' => (int) request()->route('store'), 'group' => $pGroups[0]['id']]) }}">Product group: {{ $pGroups[0]['name'] }}</a>
                             @endif
                         </div>
@@ -276,6 +274,8 @@
             </td>
             <td class="cc-col-qty x-td-num" data-label="Stock"><span class="x-num">{{ (int) $p->quantity }}</span></td>
             <td class="cc-col-price x-td-num" data-label="Price"><x-money :php="(float) $p->price" /></td>
+
+            @include('partials.listing-markup-cell', ['listing' => $listing])
             <td class="cc-col-chanid" data-label="VentaCart ID">
                 @if($listed)
                     <span class="x-num">{{ $link->ventacart_product_id }}</span>
@@ -329,7 +329,7 @@
             </td>
         </tr>
         @if($optRows && count($optRows) > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['cc-col-chanid', 'cc-col-sync', 'x-td-actions']])
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-sync', 'x-td-actions']])
         @endif
     @endforeach
 </x-ui.table>

@@ -21,6 +21,11 @@ class TikTokListingBulkEditController extends ListingBulkEditController
         return new TikTokListingFields($this->storeId());
     }
 
+    protected function productsSource(): \App\Channels\Listings\ProductsSource
+    {
+        return new \Extensions\TikTok\Services\TikTokProductsSource($this->storeId());
+    }
+
     protected function listingModel(): string
     {
         return TikTokListing::class;

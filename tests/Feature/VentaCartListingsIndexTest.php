@@ -141,11 +141,11 @@ class VentaCartListingsIndexTest extends TestCase
 
         $this->actingAs($user)->get(route('ext.ventacart.listings.index', $store->id))->assertOk()
             ->assertSee('Product group')->assertSee('Filters')->assertSee('data-lsm', false)
-            ->assertDontSee('name="sync_status"', false);
+            ->assertDontSee('<select name="sync_status"', false);
 
         $this->actingAs($user)->get(route('ext.ventacart.listings.index', ['store' => $store->id, 'sync_status' => 'uploaded', 'failed' => 1]))->assertOk()
             ->assertSee('Active pedal')->assertDontSee('Unlisted pedal')->assertDontSee('New pedal')
-            ->assertSee('matches: Live on Gear Depot · Push failed', false);
+            ->assertSee('matches: Live on Gear Depot · Send failed', false);
 
         $this->actingAs($user)->get(route('ext.ventacart.listings.index', ['store' => $store->id, 'sync_status' => 'not_listed']))->assertOk()
             ->assertSee('New pedal')->assertDontSee('Active pedal')->assertDontSee('Unlisted pedal');

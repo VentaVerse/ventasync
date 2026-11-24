@@ -2,6 +2,8 @@
 
 namespace App\Channels\Listings;
 
+use App\Channels\Listings\Bulk\BulkField;
+
 final class StatusMenu
 {
     public const TREE = ['all' => 'All', 'uploaded' => 'Live on %s', 'not_uploaded' => 'Not live on %s'];
@@ -12,7 +14,17 @@ final class StatusMenu
 
     public const EVERYTHING = 'All products';
 
-    public const UNGROUPED = 'Ungrouped';
+    public const FLAG_LABELS = [
+        'not_ready' => 'Not ready',
+        'recent' => 'Added in last 7 days',
+        'catalog_change' => 'Master Catalog change',
+        'failed' => 'Send failed',
+        'not_on_store' => 'Not on %s yet',
+    ];
+
+    private const FLAG_TONES = ['not_ready' => 'attn', 'catalog_change' => 'attn', 'failed' => 'bad'];
+
+    private const DROPPED = ['page', 'group', 'gap', 'change', 'failed', 'sync_status', 'not_ready', 'recent', 'catalog_change', 'not_on_store', 'markup', 'catalog_category', 'brand'];
 
     public const RETIRED = [
         'ready' => 'not_uploaded',
@@ -29,38 +41,38 @@ final class StatusMenu
         return in_array($value, self::VALUES, true) ? $value : self::DEFAULT;
     }
 
-    public static function group(?string $candidate): string
+    public static function markupLabel(string $key): string
     {
-        $value = is_string($candidate) ? trim($candidate) : '';
-        if ($value === 'none') {
-            return 'none';
+        if ($key === 'none') {
+            return BulkField::markup()->show(null);
         }
+        [$percent, $fixed] = array_map('floatval', explode(':', $key, 2));
 
-        return ctype_digit($value) && (int) $value > 0 ? $value : 'all';
+        return BulkField::markup()->show([$percent, $fixed]);
+    }
+
+    public static function markupOf(?object $listing): ?string
+    {
+        if ($listing === null) {
+            return null;
+        }
+        $percent = $listing->markup_percent ?? null;
+        $fixed = $listing->markup_fixed ?? null;
+
+        return ProductsFilters::pair($percent === null ? null : (float) $percent, $fixed === null ? null : (float) $fixed);
     }
 
     public static function build(array $spec): array
     {
-        $query = $spec['query'];
-        unset($query['page']);
-        $stand = ($spec['sync'] ?? null) === 'error' ? 'all' : self::stand($spec['sync'] ?? null);
-        $failed = ($spec['failed'] ?? false) || ($spec['sync'] ?? '') === 'error';
-        $change = (bool) ($spec['change'] ?? false);
+        $filters = $spec['filters'];
         $counts = $spec['counts'] ?? [];
-        $chosen = self::group($spec['group'] ?? null);
+        $store = trim((string) ($spec['store'] ?? '')) ?: 'the store';
+        $offers = (array) ($spec['offers'] ?? ProductsFilters::FLAGS);
 
-        $base = $query;
-        if (($base['sync_status'] ?? null) === 'error') {
-            unset($base['sync_status']);
-            $base['failed'] = 1;
-        }
-        if (isset($base['sync_status']) && isset(self::RETIRED[(string) $base['sync_status']])) {
-            $base['sync_status'] = self::RETIRED[(string) $base['sync_status']];
-        }
-        unset($base['gap']);
-
-        $to = function (array $set) use ($base, $spec) {
-            $params = $base;
+        $base = array_diff_key((array) ($spec['query'] ?? []), array_flip(self::DROPPED));
+        $current = $filters->params();
+        $to = function (array $set) use ($base, $current, $spec) {
+            $params = $base + $current;
             foreach ($set as $key => $value) {
                 if ($value === null) {
                     unset($params[$key]);
@@ -72,95 +84,104 @@ final class StatusMenu
             return ($spec['url'])($params);
         };
 
-        $entries = [];
-        $ungrouped = null;
-        foreach ((array) ($spec['groups'] ?? []) as $group) {
-            $key = trim((string) ($group['id'] ?? ''));
-            $name = trim((string) ($group['name'] ?? ''));
-            if ($key === '' || $name === '') {
-                continue;
-            }
-            $entry = ['key' => $key, 'label' => $name, 'count' => (int) ($group['count'] ?? 0)];
-            if ($key === 'none') {
-                $ungrouped = $entry;
-
-                continue;
-            }
-            $entries[] = $entry;
-        }
-        usort($entries, fn ($a, $b) => [$b['count'], $a['label']] <=> [$a['count'], $b['label']]);
-        if ($ungrouped !== null) {
-            $entries[] = $ungrouped;
-        }
-
+        $clearRail = array_fill_keys(array_merge(ProductsFilters::FLAGS, ProductsFilters::PICKS), null);
         $everything = [
             'key' => 'all',
             'label' => self::EVERYTHING,
-            'count' => (int) ($counts['store'] ?? $counts['all'] ?? 0),
-            'active' => $chosen === 'all',
-            'url' => $to(['group' => null, 'sync_status' => null]),
+            'count' => (int) ($counts['store'] ?? 0),
+            'active' => ! $filters->railActive(),
+            'url' => $to($clearRail + ['sync_status' => null]),
         ];
 
-        $groups = [];
-        $name = null;
-        foreach ($entries as $entry) {
-            $on = $chosen === $entry['key'];
-            if ($on) {
-                $name = $entry['label'];
-            }
-            $groups[] = [
-                'key' => $entry['key'],
-                'label' => $entry['label'],
-                'count' => $entry['count'],
-                'active' => $on,
-                'url' => $to(['group' => $entry['key'], 'sync_status' => null]),
-            ];
-        }
-
-        $store = trim((string) ($spec['store'] ?? '')) ?: 'the store';
         $standing = [];
         foreach (self::TREE as $key => $label) {
             $standing[] = [
                 'key' => $key,
                 'label' => $key === 'all' ? $label : sprintf($label, $store),
                 'count' => (int) ($counts[$key] ?? 0),
-                'on' => $stand === $key,
+                'on' => $filters->stand === $key,
                 'url' => $to(['sync_status' => $key === self::DEFAULT ? null : $key]),
             ];
         }
 
-        $flags = [
-            ['key' => 'failed', 'label' => 'Push failed', 'count' => (int) ($counts['failed'] ?? 0), 'tone' => 'bad', 'on' => $failed,
-                'url' => $to(['failed' => $failed ? null : 1, 'sync_status' => $stand === self::DEFAULT ? null : $stand])],
-            ['key' => 'change', 'label' => 'Master Catalog change', 'count' => (int) ($counts['change'] ?? 0), 'tone' => 'attn', 'on' => $change,
-                'url' => $to(['change' => $change ? null : 1])],
+        $flags = [];
+        foreach (ProductsFilters::FLAGS as $key) {
+            if (! in_array($key, $offers, true)) {
+                continue;
+            }
+            $on = $filters->has($key);
+            $set = [$key => $on ? null : 1];
+            if ($key === 'not_on_store' && ! $on && $filters->stand !== 'all') {
+                $set['sync_status'] = 'all';
+            }
+            $flags[] = [
+                'key' => $key,
+                'label' => $key === 'not_on_store' ? sprintf(self::FLAG_LABELS[$key], $store) : self::FLAG_LABELS[$key],
+                'count' => (int) ($counts['flags'][$key] ?? 0),
+                'tone' => self::FLAG_TONES[$key] ?? null,
+                'on' => $on,
+                'url' => $to($set),
+            ];
+        }
+
+        $markups = (array) ($counts['markup'] ?? []);
+        $none = $markups['none'] ?? null;
+        unset($markups['none']);
+        $markupEntries = [];
+        foreach ($markups as $key => $n) {
+            $markupEntries[] = ['key' => (string) $key, 'label' => self::markupLabel((string) $key), 'count' => (int) $n];
+        }
+        usort($markupEntries, fn ($a, $b) => [$b['count'], $a['label']] <=> [$a['count'], $b['label']]);
+        if ($none !== null) {
+            $markupEntries[] = ['key' => 'none', 'label' => self::markupLabel('none'), 'count' => (int) $none];
+        }
+
+        $pick = function (array $entries, string $param, mixed $chosen) use ($to) {
+            $out = [];
+            foreach ($entries as $entry) {
+                $on = (string) $chosen === (string) $entry['key'];
+                $out[] = $entry + ['on' => $on, 'url' => $to([$param => $on ? null : $entry['key']])];
+            }
+
+            return $out;
+        };
+        $named = function (array $rows) {
+            $entries = array_map(fn ($r) => ['key' => (string) $r['id'], 'label' => (string) $r['name'], 'count' => (int) $r['count']], $rows);
+            usort($entries, fn ($a, $b) => [$b['count'], $a['label']] <=> [$a['count'], $b['label']]);
+
+            return $entries;
+        };
+
+        $picks = [
+            ['key' => 'markup', 'label' => 'Markup', 'items' => $pick($markupEntries, 'markup', $filters->markup)],
+            ['key' => 'catalog_category', 'label' => 'Master Catalog category', 'items' => $pick($named((array) ($counts['categories'] ?? [])), 'catalog_category', $filters->category)],
+            ['key' => 'brand', 'label' => 'Brand', 'items' => $pick($named((array) ($counts['brands'] ?? [])), 'brand', $filters->brand)],
         ];
 
         $parts = [];
-        if ($chosen === 'none') {
-            $parts[] = self::UNGROUPED;
-        } elseif ($name !== null) {
-            $parts[] = $name;
+        if ($filters->stand !== 'all' && isset(self::TREE[$filters->stand])) {
+            $parts[] = sprintf(self::TREE[$filters->stand], $store);
         }
-        if ($stand !== 'all') {
-            $parts[] = sprintf(self::TREE[$stand], $store);
+        foreach ($flags as $flag) {
+            if ($flag['on']) {
+                $parts[] = $flag['label'];
+            }
         }
-        if ($failed) {
-            $parts[] = 'Push failed';
-        }
-        if ($change) {
-            $parts[] = 'Master Catalog change';
+        foreach ($picks as $group) {
+            foreach ($group['items'] as $item) {
+                if ($item['on']) {
+                    $parts[] = $item['label'];
+                }
+            }
         }
 
         return [
             'everything' => $everything,
-            'groups' => $groups,
             'stand' => $standing,
             'flags' => $flags,
-            'newGroup' => ($spec['newGroup'] ?? null) ?: null,
+            'picks' => array_values(array_filter($picks, fn ($g) => $g['items'] !== [])),
+            'hidden' => $current,
             'label' => $parts === [] ? null : implode(' · ', $parts),
         ];
     }
-
-
 }
