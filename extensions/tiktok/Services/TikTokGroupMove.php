@@ -28,7 +28,7 @@ class TikTokGroupMove extends MemberGroupMove
         return 'tiktok_product_group_id';
     }
 
-    protected function listingTable(): ?string
+    protected function listingTable(): string
     {
         return 'ch_tiktok_listings';
     }

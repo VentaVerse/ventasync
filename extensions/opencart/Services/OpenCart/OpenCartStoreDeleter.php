@@ -12,6 +12,7 @@ final class OpenCartStoreDeleter
         'ch_opencart_sync_log',
         'ch_opencart_order_status_map',
         'ch_opencart_listing_links',
+        'ch_opencart_listings',
         'ch_opencart_product_groups',
     ];
 

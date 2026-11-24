@@ -28,7 +28,7 @@ class LazadaGroupMove extends MemberGroupMove
         return 'lazada_product_group_id';
     }
 
-    protected function listingTable(): ?string
+    protected function listingTable(): string
     {
         return 'ch_lazada_listings';
     }

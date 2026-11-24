@@ -26,7 +26,7 @@ class MagentoGroupMove extends MemberGroupMove
         return 'magento_product_group_id';
     }
 
-    protected function listingTable(): ?string
+    protected function listingTable(): string
     {
         return 'ch_magento_listings';
     }

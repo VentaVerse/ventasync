@@ -20,7 +20,7 @@ abstract class MemberGroupMove implements GroupMoveChannel
 
     abstract protected function groupKey(): string;
 
-    abstract protected function listingTable(): ?string;
+    abstract protected function listingTable(): string;
 
     abstract protected function linkTable(): ?string;
 
@@ -41,7 +41,7 @@ abstract class MemberGroupMove implements GroupMoveChannel
 
     public function available(): bool
     {
-        return Schema::hasTable($this->groupTable()) && Schema::hasTable($this->memberTable());
+        return Schema::hasTable($this->groupTable()) && Schema::hasTable($this->memberTable()) && Schema::hasTable($this->listingTable());
     }
 
     public function report(): array
@@ -67,10 +67,6 @@ abstract class MemberGroupMove implements GroupMoveChannel
         $counts = ['listings_created' => 0, 'tiktok_ids_copied' => 0, 'history_copied' => 0, 'conflicts_skipped' => 0];
         foreach (self::REPORT_ONLY as $key) {
             $counts['conflicts_skipped'] += count($report[$key] ?? []);
-        }
-
-        if ($this->listingTable() === null) {
-            return $counts + ['no_listing_table' => count($report['missing_listing'])];
         }
 
         $skipped = 0;
@@ -351,10 +347,6 @@ abstract class MemberGroupMove implements GroupMoveChannel
 
     protected function missingListing(): array
     {
-        if ($this->listingTable() === null) {
-            return [];
-        }
-
         $query = $this->rows()
             ->leftJoin($this->listingTable() . ' as l', $this->onListing())
             ->whereNull('l.id')
@@ -424,13 +416,11 @@ abstract class MemberGroupMove implements GroupMoveChannel
     protected function nullStore(): array
     {
         $out = [];
-        if ($this->listingTable() !== null) {
-            foreach (DB::table($this->listingTable())->whereNull('store_id')->orderBy('id')->get(['id', 'product_id']) as $r) {
-                $out[] = [
-                    'source' => 'listing', 'store_id' => null, 'product_id' => self::int($r->product_id),
-                    'listing_id' => self::int($r->id), 'group_id' => null, 'group_name' => null,
-                ];
-            }
+        foreach (DB::table($this->listingTable())->whereNull('store_id')->orderBy('id')->get(['id', 'product_id']) as $r) {
+            $out[] = [
+                'source' => 'listing', 'store_id' => null, 'product_id' => self::int($r->product_id),
+                'listing_id' => self::int($r->id), 'group_id' => null, 'group_name' => null,
+            ];
         }
 
         $members = $this->rows()->whereNull('mr.store_id')->orderBy('mr.group_id')->orderBy('mr.product_id')->orderBy('mr.member_id');
@@ -446,10 +436,6 @@ abstract class MemberGroupMove implements GroupMoveChannel
 
     protected function duplicateListings(): array
     {
-        if ($this->listingTable() === null) {
-            return [];
-        }
-
         $pairs = DB::table($this->listingTable())
             ->whereNotNull('store_id')->whereNotNull('product_id')
             ->groupBy('store_id', 'product_id')
@@ -475,7 +461,7 @@ abstract class MemberGroupMove implements GroupMoveChannel
 
     protected function historyOnlyOnMember(): array
     {
-        if (! $this->reportsHistory() || $this->listingTable() === null) {
+        if (! $this->reportsHistory()) {
             return [];
         }
 

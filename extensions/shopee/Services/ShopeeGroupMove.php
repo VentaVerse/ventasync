@@ -26,7 +26,7 @@ class ShopeeGroupMove extends MemberGroupMove
         return 'shopee_product_group_id';
     }
 
-    protected function listingTable(): ?string
+    protected function listingTable(): string
     {
         return 'ch_shopee_listings';
     }

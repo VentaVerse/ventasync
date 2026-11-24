@@ -26,7 +26,7 @@ class VentaCartGroupMove extends MemberGroupMove
         return 'ventacart_product_group_id';
     }
 
-    protected function listingTable(): ?string
+    protected function listingTable(): string
     {
         return 'ch_ventacart_listings';
     }
