@@ -111,23 +111,9 @@ class OpenCartClient
         return $this->get('api/erp/orders', $params);
     }
 
-    public function getCategories(?string $modifiedSince = null): array
+    public function getCategories(bool $activeOnly = false): array
     {
-        $params = [];
-        if ($modifiedSince) {
-            $params['modified_since'] = $modifiedSince;
-        }
-        return $this->get('api/erp/categories', $params);
-    }
-
-    public function getBrands(): array
-    {
-        return $this->get('api/erp/manufacturers');
-    }
-
-    public function getOptions(): array
-    {
-        return $this->get('api/erp/options');
+        return $this->get('api/erp/categories', $activeOnly ? ['active_only' => 1] : []);
     }
 
     public function createProduct(array $data): array

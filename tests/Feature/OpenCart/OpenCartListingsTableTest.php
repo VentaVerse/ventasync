@@ -82,14 +82,14 @@ class OpenCartListingsTableTest extends TestCase
     {
         $this->assertTrue(Schema::hasTable('ch_opencart_listings'));
         $this->assertSame([
-            'id', 'store_id', 'product_id', 'markup_percent', 'markup_fixed', 'price',
+            'id', 'store_id', 'product_id', 'opencart_category_id', 'markup_percent', 'markup_fixed', 'price',
             'weight', 'package_length', 'package_width', 'package_height',
             'name', 'description', 'image_order', 'image_off',
             'description_prefix_id', 'description_suffix_id', 'watermark_template_id', 'watermark_all_images',
             'live_status', 'live_checked_at', 'last_pushed_at', 'last_push_source', 'last_push_settings',
             'last_push_error', 'last_push_failed_at', 'catalog_seen_at', 'filled_from', 'created_at', 'updated_at',
         ], Schema::getColumnListing('ch_opencart_listings'));
-        foreach (['opencart_category_id', 'magento_category_id', 'sale_percent', 'sale_starts_at', 'sale_ends_at', 'video_path', 'video_off', 'item_name'] as $column) {
+        foreach (['magento_category_id', 'sale_percent', 'sale_starts_at', 'sale_ends_at', 'video_path', 'video_off', 'item_name'] as $column) {
             $this->assertFalse(Schema::hasColumn('ch_opencart_listings', $column), $column);
         }
 

@@ -4,7 +4,7 @@ namespace Extensions\OpenCart\Commands;
 
 use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Services\OpenCart\OpenCartClient;
-use Extensions\OpenCart\Services\OpenCart\OpenCartProductSync;
+use Extensions\OpenCart\Services\OpenCart\OpenCartProductPush;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -67,7 +67,7 @@ class OpenCartPush extends Command
                 continue;
             }
 
-            $sync = new OpenCartProductSync($client, $store);
+            $sync = new OpenCartProductPush($client, $store);
             $this->info('Products: ' . count($storeIds));
             $result = $sync->push($storeIds);
 

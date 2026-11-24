@@ -13,7 +13,7 @@ class OpenCartListing extends Model
     protected $table = 'ch_opencart_listings';
 
     protected $fillable = [
-        'store_id', 'product_id',
+        'store_id', 'product_id', 'opencart_category_id',
         'description_prefix_id', 'description_suffix_id', 'watermark_template_id', 'watermark_all_images',
         'markup_percent', 'markup_fixed', 'price',
         'weight', 'package_length', 'package_width', 'package_height',
@@ -82,6 +82,11 @@ class OpenCartListing extends Model
             'width' => (float) ($this->package_width ?? $catalog->width ?? 0),
             'height' => (float) ($this->package_height ?? $catalog->height ?? 0),
         ];
+    }
+
+    public static function categoryFor(?self $listing): ?int
+    {
+        return ((int) ($listing?->opencart_category_id ?? 0)) ?: null;
     }
 
     public function overrides(): array

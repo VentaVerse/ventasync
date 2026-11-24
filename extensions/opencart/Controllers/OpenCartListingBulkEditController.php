@@ -67,4 +67,17 @@ class OpenCartListingBulkEditController extends ListingBulkEditController
     {
         return [OpenCartListingController::class, 'bulkPush', []];
     }
+
+    protected function controls(): array
+    {
+        return [
+            'category' => [
+                'channel' => 'opencart',
+                'storeId' => $this->storeId(),
+                'searchUrl' => route('ext.opencart.listings.category_search', ['store' => $this->storeId()]),
+                'childrenUrl' => route('ext.opencart.listings.category_children', ['store' => $this->storeId()]),
+                'pathUrl' => route('ext.opencart.listings.category_path', ['store' => $this->storeId()]),
+            ],
+        ];
+    }
 }

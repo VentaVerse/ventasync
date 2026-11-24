@@ -9,7 +9,7 @@ use Extensions\OpenCart\Models\OpenCartProductGroup;
 use Extensions\OpenCart\Models\OpenCartProductGroupProduct;
 use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Services\OpenCart\OpenCartClient;
-use Extensions\OpenCart\Services\OpenCart\OpenCartProductSync;
+use Extensions\OpenCart\Services\OpenCart\OpenCartProductPush;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 

@@ -77,6 +77,27 @@
                     </div>
                 </section>
 
+                <section class="fm-section">
+                    <div class="fm-section__head"><h2 class="fm-section__title">Category on {{ $storeName }}</h2></div>
+                    <div class="fm-fields">
+                        @include('partials.category-tree-pick', [
+                            'refreshUrl' => $canManage ? route('ext.opencart.listings.refresh_list', ['store' => $setting->id, 'list' => 'categories']) : null,
+                            'name' => 'opencart_category_id',
+                            'id' => 'ol-category',
+                            'label' => 'Category',
+                            'value' => (int) old('opencart_category_id', $shownCategoryId),
+                            'valueLabel' => '',
+                            'channel' => 'opencart',
+                            'storeId' => $setting->id,
+                            'searchUrl' => route('ext.opencart.listings.category_search', ['store' => $setting->id]),
+                            'childrenUrl' => route('ext.opencart.listings.category_children', ['store' => $setting->id]),
+                            'pathUrl' => route('ext.opencart.listings.category_path', ['store' => $setting->id]),
+                            'canManage' => $canManage,
+                            'required' => false,
+                        ])
+                    </div>
+                </section>
+
                 @include('partials.channel-images-card', [
                     'anchor' => 'ol-images', 'storeName' => $storeName, 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
                     'fetchesOverWeb' => false,

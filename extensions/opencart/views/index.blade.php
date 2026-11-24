@@ -15,22 +15,12 @@
     $statusMap = $orderStatusMaps->get($store->id, collect());
     $storeSyncLogs = $recentLogs->where('store_id', $store->id);
 
-    $importSteps = [
-        ['entity' => 'categories',    'label' => 'Categories',    'note' => 'Products need somewhere to land.'],
-        ['entity' => 'brands', 'label' => 'Brands', 'note' => 'Pulled alongside categories.'],
-        ['entity' => 'variations',    'label' => 'Variations',    'note' => 'Needs categories and brands first.'],
-        ['entity' => 'products',      'label' => 'Products',      'note' => 'Needs variations first.'],
-        ['entity' => 'status_map',    'label' => 'Order statuses','note' => 'Map them before orders arrive, or every order lands on a raw numeric status.'],
-        ['entity' => 'orders',        'label' => 'Orders',        'note' => 'Last. Stock is not adjusted for a historical import.'],
-    ];
-
     $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
     $salesOrderStatusOptions = $salesOrderStatuses->map(fn ($s) => ['id' => (int) $s->order_status_id, 'name' => (string) $s->name])->values();
 @endphp
 
 @php
     $csKnown = ['connection', 'orders', 'status', 'automations', 'sync', 'newlistings'];
-    if ($canManageOpencart) { $csKnown[] = 'import'; }
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : ('connection');
 @endphp
 <div class="cs-page"
@@ -48,9 +38,7 @@
      data-map-server-key="sales_order_status_id"
      data-map-name-match
      data-sync-url="{{ $canManageOpencart ? route('ext.opencart.sync') : '' }}"
-     data-push-url="{{ $canManageOpencart ? route('ext.opencart.push') : '' }}"
      data-push-qty-url="{{ $canManageOpencart ? route('ext.opencart.push_qty') : '' }}"
-     data-verify-url="{{ $canManageOpencart ? route('ext.opencart.verify_password') : '' }}"
      data-channel-label="OpenCart">
 
 <div class="x-list-head">
@@ -360,63 +348,6 @@
         </div>
 
         @include('partials._automations_tab', ['extension' => 'opencart', 'storeId' => $store->id])
-    </section>
-</div>
-
-<div id="oc-tab-import" class="cs-panel" @if($csSection !== 'import') hidden @endif>
-    <section class="fm-section">
-        <div class="fm-section__head">
-            <h2 class="fm-section__title">Import everything, once</h2>
-        </div>
-        <p class="fm-section__note">A full import ignores the date window and pulls the store's whole history. It is for a new connection only. If VentaSync already holds this store's data, it will overwrite what is here, so it stays locked until you confirm it is you.</p>
-
-        <div class="cs-lock" data-import-lock>
-            <div class="cs-lock__row">
-                <x-ui.field label="Your account password" for="oc-import-pw" name="password">
-                    <x-ui.input id="oc-import-pw" type="password" autocomplete="current-password" data-import-password />
-                </x-ui.field>
-                <x-ui.button type="button" data-import-unlock>Unlock</x-ui.button>
-            </div>
-            <p class="fm-error" data-import-error hidden></p>
-        </div>
-
-        <div class="cs-steps cs-steps--locked" data-import-steps hidden>
-            @foreach($importSteps as $i => $step)
-                <div class="cs-step" data-import-step="{{ $step['entity'] }}" data-step-index="{{ $i + 1 }}"
-                     @if($i >= 2) data-step-locked @endif>
-                    <span class="cs-step__n">{{ $i + 1 }}</span>
-                    <div class="cs-step__body">
-                        <span class="cs-step__title">{{ $step['label'] }}</span>
-                        <p class="cs-step__note">{{ $step['note'] }}</p>
-                        <div class="cs-step__row">
-                            @if($step['entity'] === 'status_map')
-                                <x-ui.button type="button" size="sm" data-goto-tab="oc-tab-status">Open status mapping</x-ui.button>
-                            @else
-                                <x-ui.button type="button" size="sm" data-sync-run data-entity="{{ $step['entity'] }}" data-full="1">Import {{ strtolower($step['label']) }}</x-ui.button>
-                            @endif
-                            <span class="cs-step__state" data-step-state></span>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-
-        <div class="cs-actions" data-import-actions hidden>
-            <x-ui.button type="button" size="sm" data-import-reset>Start the checklist again</x-ui.button>
-            <span class="cs-actions__note">Only clears the ticks on this page. Nothing already imported is undone.</span>
-        </div>
-    </section>
-
-    <section class="fm-section" data-import-push hidden>
-        <div class="fm-section__head">
-            <h2 class="fm-section__title">Send the Master Catalog the other way</h2>
-        </div>
-        <p class="fm-section__note">Pushes every Master Catalog product to {{ $storeName }}, overwriting the store's own copy of each one. This is the opposite direction to the checklist above and is not part of it.</p>
-
-        <div class="cs-actions">
-            <x-ui.button type="button" variant="danger" data-push-all
-                         data-confirm-message="Push every Master Catalog product to {{ $storeName }}? Product data on the OpenCart store is overwritten.">Push all products</x-ui.button>
-        </div>
     </section>
 </div>
 @endif

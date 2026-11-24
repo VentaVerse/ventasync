@@ -41,7 +41,7 @@ final class OpenCartPushSteps
                 $failed += count($pids);
                 continue;
             }
-            $sync = new OpenCartProductSync(new OpenCartClient($store), $store);
+            $sync = new OpenCartProductPush(new OpenCartClient($store), $store);
             $log = $kind === 'price' ? $sync->pushPrices($pids) : $sync->pushQuantities($pids);
             if ($log->status === 'failed') {
                 return ['error' => (string) ($log->error_message ?: 'OpenCart did not answer.')];

@@ -327,7 +327,6 @@ function initStatusMap(root, config) {
                         return;
                     }
                     flashOk(data.status || 'Mapping saved.');
-                    root.dispatchEvent(new CustomEvent('store-settings:mapping-saved', { bubbles: true }));
                 })
                 .catch(function (error) {
                     restore();
@@ -370,13 +369,7 @@ function initRuns(root, config) {
             postJson(config.syncUrl, body)
                 .then(function (data) {
                     restore();
-                    const ok = reportRun(data, 'Finished.');
-                    if (ok && full) {
-                        root.dispatchEvent(new CustomEvent('store-settings:step-done', {
-                            bubbles: true,
-                            detail: { entity: entity },
-                        }));
-                    }
+                    reportRun(data, 'Finished.');
                 })
                 .catch(function (error) {
                     restore();
@@ -394,156 +387,6 @@ function initRuns(root, config) {
                 .catch(function (error) { restore(); flashFail('That did not finish: ' + error.message); });
         });
     }
-
-    const pushAll = root.querySelector('[data-push-all]');
-    if (pushAll && config.pushUrl) {
-        pushAll.addEventListener('click', function () {
-            const message = pushAll.getAttribute('data-confirm-message');
-
-            const run = function () {
-                const restore = busy(pushAll, 'Pushing');
-                postJson(config.pushUrl, { store_id: config.storeId })
-                    .then(function (data) { restore(); reportRun(data, 'Everything pushed.'); })
-                    .catch(function (error) { restore(); flashFail('That did not finish: ' + error.message); });
-            };
-
-            if (message && typeof window.confirmModal === 'function') {
-                window.confirmModal(message, pushAll).then(function (ok) { if (ok) run(); });
-                return;
-            }
-            run();
-        });
-    }
-}
-
-const STEP_DEPENDENCIES = {
-    variations: ['categories', 'brands'],
-    products: ['variations'],
-    status_map: ['products'],
-    orders: ['status_map'],
-};
-
-function initImport(root, config) {
-    const lock = root.querySelector('[data-import-lock]');
-    const steps = root.querySelector('[data-import-steps]');
-    if (!lock || !steps) return;
-
-    const password = lock.querySelector('[data-import-password]');
-    const unlock = lock.querySelector('[data-import-unlock]');
-    const error = lock.querySelector('[data-import-error]');
-    const actions = root.querySelector('[data-import-actions]');
-    const pushSection = root.querySelector('[data-import-push]');
-
-    const done = {};
-
-    function stepEl(entity) {
-        return steps.querySelector('[data-import-step="' + entity + '"]');
-    }
-
-    function refresh() {
-        steps.querySelectorAll('[data-import-step]').forEach(function (step) {
-            const entity = step.getAttribute('data-import-step');
-            const deps = STEP_DEPENDENCIES[entity];
-            const button = step.querySelector('.x-btn');
-            const state = step.querySelector('[data-step-state]');
-
-            const ready = !deps || deps.every(function (d) { return done[d]; });
-
-            if (done[entity]) {
-                step.removeAttribute('data-step-locked');
-                if (button) button.disabled = true;
-                if (state) state.textContent = 'Done';
-                return;
-            }
-
-            if (ready) {
-                step.removeAttribute('data-step-locked');
-                if (button) button.disabled = false;
-                if (state) state.textContent = '';
-            } else {
-                step.setAttribute('data-step-locked', '');
-                if (button) button.disabled = true;
-                if (state) state.textContent = 'Waiting on the step above';
-            }
-        });
-    }
-
-    function markDone(entity) {
-        if (!stepEl(entity)) return;
-        done[entity] = true;
-        refresh();
-    }
-
-    if (unlock && config.verifyUrl) {
-        const attempt = function () {
-            const value = password ? password.value : '';
-            if (!value) {
-                if (error) { error.textContent = 'Type your password first.'; error.hidden = false; }
-                return;
-            }
-
-            const restore = busy(unlock, 'Checking');
-            if (error) error.hidden = true;
-
-            postJson(config.verifyUrl, { password: value })
-                .then(function (data) {
-                    restore();
-                    if (!data.ok) {
-                        if (error) {
-                            error.textContent = data.error || 'That password did not match.';
-                            error.hidden = false;
-                        }
-                        if (password) { password.value = ''; password.focus(); }
-                        return;
-                    }
-                    lock.hidden = true;
-                    steps.hidden = false;
-                    if (actions) actions.hidden = false;
-                    if (pushSection) pushSection.hidden = false;
-                    refresh();
-                })
-                .catch(function (err) {
-                    restore();
-                    if (error) { error.textContent = 'Could not check that: ' + err.message; error.hidden = false; }
-                });
-        };
-
-        unlock.addEventListener('click', attempt);
-        if (password) {
-            password.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') { e.preventDefault(); attempt(); }
-            });
-        }
-    }
-
-    root.addEventListener('store-settings:step-done', function (e) {
-        markDone(e.detail && e.detail.entity);
-    });
-    root.addEventListener('store-settings:mapping-saved', function () {
-        markDone('status_map');
-    });
-
-    steps.querySelectorAll('[data-goto-tab]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            const id = button.getAttribute('data-goto-tab');
-            const tab = root.querySelector('[data-cs-tab="' + id + '"]');
-            if (tab) { tab.click(); return; }
-            const prefix = root.getAttribute('data-tab-prefix') || '';
-            const url = new URL(window.location.href);
-            url.searchParams.set('tab', prefix && id.indexOf(prefix) === 0 ? id.slice(prefix.length) : id);
-            window.location.assign(url);
-        });
-    });
-
-    const reset = root.querySelector('[data-import-reset]');
-    if (reset) {
-        reset.addEventListener('click', function () {
-            Object.keys(done).forEach(function (key) { delete done[key]; });
-            refresh();
-        });
-    }
-
-    refresh();
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -568,9 +411,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sourceHeading: (root.getAttribute('data-channel-label') || 'Channel') + ' status',
         unmappedLabel: 'Leave the raw ' + (root.getAttribute('data-channel-label') || 'channel') + ' status',
         syncUrl: root.getAttribute('data-sync-url') || '',
-        pushUrl: root.getAttribute('data-push-url') || '',
         pushQtyUrl: root.getAttribute('data-push-qty-url') || '',
-        verifyUrl: root.getAttribute('data-verify-url') || '',
     };
 
     initColor(root);
@@ -578,5 +419,4 @@ document.addEventListener('DOMContentLoaded', function () {
     initTest(root, config);
     initStatusMap(root, config);
     initRuns(root, config);
-    initImport(root, config);
 });

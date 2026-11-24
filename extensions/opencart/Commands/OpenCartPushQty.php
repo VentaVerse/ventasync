@@ -4,7 +4,7 @@ namespace Extensions\OpenCart\Commands;
 
 use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Services\OpenCart\OpenCartClient;
-use Extensions\OpenCart\Services\OpenCart\OpenCartProductSync;
+use Extensions\OpenCart\Services\OpenCart\OpenCartProductPush;
 use Illuminate\Console\Command;
 
 class OpenCartPushQty extends Command implements \App\Channels\Contracts\SteppableAutomation
@@ -49,7 +49,7 @@ class OpenCartPushQty extends Command implements \App\Channels\Contracts\Steppab
                     continue;
                 }
 
-                $sync = new OpenCartProductSync($client, $store);
+                $sync = new OpenCartProductPush($client, $store);
                 $log = $sync->pushQuantities();
 
                 $this->info("  Status: {$log->status}");

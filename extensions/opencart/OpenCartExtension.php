@@ -21,7 +21,7 @@ use Extensions\OpenCart\Models\OpenCartListingLink;
 use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Models\OpenCartSyncLog;
 use Extensions\OpenCart\Services\OpenCart\OpenCartClient;
-use Extensions\OpenCart\Services\OpenCart\OpenCartProductSync;
+use Extensions\OpenCart\Services\OpenCart\OpenCartProductPush;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -57,7 +57,6 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
             \Extensions\OpenCart\Commands\OpenCartPush::class,
             \Extensions\OpenCart\Commands\OpenCartPushQty::class,
             \Extensions\OpenCart\Commands\OpenCartPushPrice::class,
-            \Extensions\OpenCart\Commands\OpenCartPullQty::class,
             \Extensions\OpenCart\Commands\OpenCartImportOrders::class,
             \Extensions\OpenCart\Commands\OpenCartReclassifyOrders::class,
             \Extensions\OpenCart\Commands\OpenCartPushReviews::class,
@@ -81,12 +80,12 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
                         ['label' => 'Order sync', 'section' => 'orders'],
                         ['label' => 'Status mapping', 'section' => 'status'],
                         ['label' => 'Automations', 'section' => 'automations'],
-                        ['label' => 'First import', 'section' => 'import', 'permission' => 'manage_opencart/settings'],
                         ['label' => 'Sync log', 'section' => 'sync'],
                     ]),
                     new MenuItem('Products', 'ext.opencart.listings.index', 'view_opencart/listing', null, ['store' => $store->id], 'Catalog'),
                     new MenuItem('Description Templates', 'ext.opencart.description-templates.index', 'view_opencart/description_template', null, ['store' => $store->id], 'Catalog'),
                     new MenuItem('Watermarks', 'ext.opencart.watermarks.index', 'view_opencart/watermark_template', null, ['store' => $store->id], 'Catalog'),
+                    new MenuItem('Categories', 'ext.opencart.categories.index', 'view_opencart/category', null, ['store' => $store->id], 'Catalog'),
                     new MenuItem('Import', 'ext.opencart.products.import', 'view_opencart/import', null, ['store' => $store->id], 'Catalog'),
                     new MenuItem('Orders', 'ext.opencart.orders.index', 'view_opencart/order', null, ['store' => $store->id], 'Sell'),
                 ],
@@ -98,7 +97,7 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
             new ChannelCard(
                 id: $this->id,
                 name: 'OpenCart',
-                tagline: 'Multi-store OpenCart. Add stores, sync products, push reviews.',
+                tagline: 'Multi-store OpenCart. Push listings, pull orders, push reviews.',
                 icon: 'cart',
                 accent: '#1f8fea',
                 permission: 'view_opencart/dashboard',
@@ -270,7 +269,7 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
 
             try {
                 $client = new OpenCartClient($store);
-                $sync = new OpenCartProductSync($client, $store);
+                $sync = new OpenCartProductPush($client, $store);
                 $result = $sync->push([$productId]);
                 $ok = ($result['failed'] ?? 0) === 0;
                 $results[] = $store->store_name . ': ' . ($ok ? 'OK' : 'Failed');
@@ -329,7 +328,7 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
 
         $data['syncStatuses'] = DB::table('ch_opencart_stores as s')
             ->where('s.enabled', true)
-            ->get(['s.id', 's.store_name', 's.last_order_sync_at', 's.last_product_sync_at'])
+            ->get(['s.id', 's.store_name', 's.last_order_sync_at'])
             ->map(function ($store) use ($pendingByStore) {
                 $lastLog = OpenCartSyncLog::where('store_id', $store->id)
                     ->orderByDesc('id')

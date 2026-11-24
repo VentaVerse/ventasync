@@ -4,30 +4,29 @@ namespace Extensions\OpenCart\Commands;
 
 use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Services\OpenCart\OpenCartClient;
-use Extensions\OpenCart\Services\OpenCart\OpenCartCategorySync;
-use Extensions\OpenCart\Services\OpenCart\OpenCartBrandSync;
-use Extensions\OpenCart\Services\OpenCart\OpenCartVariationTypeSync;
 use Extensions\OpenCart\Services\OpenCart\OpenCartOrderSync;
-use Extensions\OpenCart\Services\OpenCart\OpenCartProductSync;
 use Illuminate\Console\Command;
 
 class OpenCartSync extends Command implements \App\Channels\Contracts\SteppableAutomation
 {
     protected $signature = 'opencart:sync
-        {entity : Entity to sync (products|orders|categories|brands|variations|all)}
+        {entity : What to pull from the store (orders)}
         {--store= : Store ID (ch_opencart_stores.id). Omit to sync all enabled stores}
         {--full : Full sync (ignore last sync timestamp)}
         {--page=1 : Start page for resuming interrupted imports}
         {--max-pages=0 : Stop after N pages (0 = unlimited, useful for testing)}
-        {--no-stock : Skip stock adjustments (use for initial import)}
-        {--product-id= : Import a single product by its OpenCart product_id}';
+        {--no-stock : Skip stock adjustments (use for initial import)}';
 
-    protected $description = 'Sync data between OpenCart and Laravel catalog';
+    protected $description = 'Pull orders from OpenCart stores';
 
     public function handle(): int
     {
         $storeId = $this->option('store');
-        $entity = ['manufacturers' => 'brands', 'options' => 'variations'][$this->argument('entity')] ?? $this->argument('entity');
+        $entity = (string) $this->argument('entity');
+        if ($entity !== 'orders') {
+            $this->error("opencart:sync pulls orders only. Products come in through Import on the store's Products page.");
+            return 1;
+        }
 
         if ($storeId) {
             $settings = OpenCartStore::where('id', (int) $storeId)
@@ -51,7 +50,7 @@ class OpenCartSync extends Command implements \App\Channels\Contracts\SteppableA
             $this->newLine();
             $this->info("=== Store: {$store->store_name} (#{$store->id}) ===");
 
-            $exitCode = $this->syncStore($store, $entity);
+            $exitCode = $this->syncStore($store);
             if ($exitCode !== 0) return $exitCode;
         }
 
@@ -60,7 +59,7 @@ class OpenCartSync extends Command implements \App\Channels\Contracts\SteppableA
         return 0;
     }
 
-    private function syncStore(OpenCartStore $store, string $entity): int
+    private function syncStore(OpenCartStore $store): int
     {
         $client = new OpenCartClient($store);
         $full = $this->option('full');
@@ -76,88 +75,35 @@ class OpenCartSync extends Command implements \App\Channels\Contracts\SteppableA
         $info = $ping['body']['data'] ?? [];
         $this->info('Connected. Store: ' . ($info['store'] ?? '?') . ', Version: ' . ($info['version'] ?? '?'));
 
-        $entities = $entity === 'all'
-            ? ['categories', 'brands', 'variations', 'products', 'orders']
-            : [$entity];
+        $this->newLine();
+        $this->info('Syncing orders...');
 
-        $categoryMap = [];
-        $brandMap = [];
-        $variationTypeMap = [];
-        $variationValueMap = [];
+        $sync = new OpenCartOrderSync($client, $store);
+        if ($this->option('no-stock')) {
+            $sync->setSkipStockAdjust(true);
+        }
+        $log = $sync->pull(
+            null,
+            $startPage,
+            fn($processed, $total) => $this->output->write("\r  Processed {$processed}/{$total}"),
+            $full,
+            $maxPages
+        );
 
-        foreach ($entities as $e) {
-            $this->newLine();
-            $this->info("Syncing {$e}...");
+        $this->newLine();
+        $this->info("  Status: {$log->status}");
+        $this->info("  Processed: {$log->records_processed}, Created: {$log->records_created}, Updated: {$log->records_updated}, Failed: {$log->records_failed}");
 
-            switch ($e) {
-                case 'categories':
-                    $sync = new OpenCartCategorySync($client, $store);
-                    $result = $sync->pull(null, $full);
-                    $log = $result['log'];
-                    $categoryMap = $result['map'];
-                    break;
+        if ($log->error_message) {
+            $this->error("  Error: {$log->error_message}");
+        }
 
-                case 'brands':
-                    $sync = new OpenCartBrandSync($client, $store);
-                    $result = $sync->pull();
-                    $log = $result['log'];
-                    $brandMap = $result['map'];
-                    break;
-
-                case 'variations':
-                    $sync = new OpenCartVariationTypeSync($client, $store);
-                    $result = $sync->pull();
-                    $log = $result['log'];
-                    $variationTypeMap = $result['variationTypeMap'];
-                    $variationValueMap = $result['variationValueMap'];
-                    break;
-
-                case 'products':
-                    $sync = new OpenCartProductSync($client, $store);
-                    $sync->setCategoryMap($categoryMap);
-                    $sync->setBrandMap($brandMap);
-                    $sync->setVariationTypeMap($variationTypeMap);
-                    $sync->setVariationValueMap($variationValueMap);
-                    $productId = $this->option('product-id') ? (int) $this->option('product-id') : null;
-                    $log = $sync->pull(null, $full, $productId);
-                    break;
-
-                case 'orders':
-                    $sync = new OpenCartOrderSync($client, $store);
-                    if ($this->option('no-stock')) {
-                        $sync->setSkipStockAdjust(true);
-                    }
-                    $log = $sync->pull(
-                        null,
-                        $startPage,
-                        fn($processed, $total) => $this->output->write("\r  Processed {$processed}/{$total}"),
-                        $full,
-                        $maxPages
-                    );
-                    break;
-
-                default:
-                    $this->error("Unknown entity: {$e}");
-                    continue 2;
+        if (!empty($log->details) && is_array($log->details)) {
+            foreach (array_slice($log->details, 0, 5) as $err) {
+                $this->error('  [' . ($err['order_id'] ?? '?') . "] {$err['error']}");
             }
-
-            $this->newLine();
-            $this->info("  Status: {$log->status}");
-            $this->info("  Processed: {$log->records_processed}, Created: {$log->records_created}, Updated: {$log->records_updated}, Failed: {$log->records_failed}");
-
-            if ($log->error_message) {
-                $this->error("  Error: {$log->error_message}");
-            }
-
-            if (!empty($log->details) && is_array($log->details)) {
-                $shown = array_slice($log->details, 0, 5);
-                foreach ($shown as $err) {
-                    $id = $err['product_id'] ?? $err['order_id'] ?? $err['category_id'] ?? $err['brand_id'] ?? $err['variation_type_id'] ?? '?';
-                    $this->error("  [{$id}] {$err['error']}");
-                }
-                if (count($log->details) > 5) {
-                    $this->warn("  ... and " . (count($log->details) - 5) . " more errors");
-                }
+            if (count($log->details) > 5) {
+                $this->warn("  ... and " . (count($log->details) - 5) . " more errors");
             }
         }
 

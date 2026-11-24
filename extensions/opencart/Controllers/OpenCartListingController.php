@@ -13,7 +13,7 @@ use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Services\OpenCart\OpenCartClient;
 use Extensions\OpenCart\Services\OpenCart\OpenCartListingStates;
 use Extensions\OpenCart\Services\OpenCart\OpenCartProductsSource;
-use Extensions\OpenCart\Services\OpenCart\OpenCartProductSync;
+use Extensions\OpenCart\Services\OpenCart\OpenCartProductPush;
 use Extensions\OpenCart\Services\OpenCart\OpenCartStoreProducts;
 use Extensions\OpenCart\Services\OpenCartListingSort;
 use Illuminate\Http\Request;
@@ -22,6 +22,18 @@ use Illuminate\Support\Facades\DB;
 class OpenCartListingController extends Controller
 {
     use \App\Http\Controllers\Concerns\ComparesWithTheCatalog;
+    use \App\Http\Controllers\Channels\Concerns\RefreshesListingLists;
+    use \App\Http\Controllers\Concerns\ServesCategoryTree;
+
+    protected function listingLists(): \App\Channels\Contracts\ListingLists
+    {
+        return app(\Extensions\OpenCart\Services\OpenCart\OpenCartListingLists::class);
+    }
+
+    protected function categoryChannel(): string
+    {
+        return 'opencart';
+    }
 
     private ?array $ping = null;
 
@@ -175,6 +187,7 @@ class OpenCartListingController extends Controller
             'setting' => $store, 'product' => $product, 'sku' => trim((string) ($product->sku ?? '')),
             'listing' => $listing, 'link' => $link,
             'hasVariations' => $hasVariations,
+            'shownCategoryId' => OpenCartListing::categoryFor($listing),
             'pushPrice' => $listing->itemPriceFor((float) $product->price, $hasVariations),
             'descriptionTemplates' => \App\Models\DescriptionTemplate::forStore('opencart', (int) $store->id),
         ]);
@@ -213,7 +226,14 @@ class OpenCartListingController extends Controller
             'watermark_template_id' => 'nullable|integer',
             'watermark_all_images' => 'nullable|boolean',
             'image_order' => 'nullable|string|max:20000',
+            'opencart_category_id' => 'nullable|integer|min:0|max:4294967295',
         ]);
+
+        $rawCategory = $data['opencart_category_id'] ?? null;
+        $ownCategory = ($rawCategory === null || $rawCategory === '' || (int) $rawCategory === 0) ? null : (int) $rawCategory;
+        if ($ownCategory !== null && ! \Extensions\OpenCart\Models\OpenCartCategory::query()->where('store_id', $store->id)->where('opencart_category_id', $ownCategory)->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['opencart_category_id' => 'Pick one of this store\'s categories.']);
+        }
 
         $templates = \App\Models\DescriptionTemplate::forStore('opencart', (int) $store->id)->pluck('id')->map(fn ($v) => (int) $v)->all();
         $template = function ($value) use ($templates): ?int {
@@ -235,7 +255,7 @@ class OpenCartListingController extends Controller
         if ($request->has('description')) {
             $content['description'] = \App\Channels\Listings\ListingContent::descriptionToSave($data['description'] ?? null, $current->description, $request->input('description_edited'));
         }
-        $current->fill($images + $content + [
+        $current->fill($images + $content + ($request->has('opencart_category_id') ? ['opencart_category_id' => $ownCategory] : []) + [
             'markup_percent' => $blank($data['markup_percent'] ?? null),
             'markup_fixed' => $blank($data['markup_fixed'] ?? null),
             'price' => OpenCartListing::catalogHasVariations($productId) ? null : $blank($data['price'] ?? null),
@@ -274,7 +294,7 @@ class OpenCartListingController extends Controller
         $back = \App\Support\BackTo::safe($request->input('back'), '');
 
         return ($back !== '' ? redirect()->to($back) : redirect()->route('ext.opencart.listings.edit', ['store' => $store->id, 'productId' => $productId]))
-            ->with('status', $answer['message']);
+            ->with(! empty($answer['warning']) ? 'warning' : 'status', trim($answer['message'] . ' ' . ($answer['note'] ?? '')));
     }
 
     private function pushOne(OpenCartStore $store, int $productId): array
@@ -291,13 +311,15 @@ class OpenCartListingController extends Controller
 
             return ['ok' => false, 'message' => $reason];
         }
-        $result = (new OpenCartProductSync($client, $store))->push([$productId]);
+        $result = (new OpenCartProductPush($client, $store))->push([$productId]);
         if ($result['failed'] > 0) {
             return ['ok' => false, 'message' => (string) ($result['errors'][0]['error'] ?? 'It gave no answer.')];
         }
         ActivityLogger::log('pushed', 'OpenCartListing', (int) $listing->id, ($result['created'] > 0 ? 'Created' : 'Updated') . ' product #' . $productId . ' on ' . $store->store_name);
+        $note = (string) ($result['notices'][$productId] ?? '');
 
-        return ['ok' => true, 'message' => ($result['created'] > 0 ? 'Created on ' : 'Updated on ') . $store->store_name . '.'];
+        return ['ok' => true, 'message' => ($result['created'] > 0 ? 'Created on ' : 'Updated on ') . $store->store_name . '.']
+            + ($note !== '' ? ['warning' => true, 'note' => $note] : []);
     }
 
     public function bulkPush(Request $request)
@@ -346,7 +368,7 @@ class OpenCartListingController extends Controller
         }
         $linked = OpenCartStoreProducts::pushable((int) $store->id)->whereIn('l.product_id', $ids)->pluck('l.product_id')->map(fn ($v) => (int) $v)->all();
         $skipped = count($ids) - count($linked);
-        $sync = new OpenCartProductSync(new OpenCartClient($store), $store);
+        $sync = new OpenCartProductPush(new OpenCartClient($store), $store);
         $log = $linked === [] ? null : ($kind === 'price' ? $sync->pushPrices($linked) : $sync->pushQuantities($linked));
         if ($log !== null && $log->status === 'failed') {
             return redirect()->back()->with('error', ($kind === 'price' ? 'Price' : 'Stock') . ' push failed: ' . ($log->error_message ?: 'OpenCart did not answer.'));

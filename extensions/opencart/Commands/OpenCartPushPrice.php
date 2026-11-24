@@ -4,7 +4,7 @@ namespace Extensions\OpenCart\Commands;
 
 use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Services\OpenCart\OpenCartClient;
-use Extensions\OpenCart\Services\OpenCart\OpenCartProductSync;
+use Extensions\OpenCart\Services\OpenCart\OpenCartProductPush;
 use Illuminate\Console\Command;
 
 class OpenCartPushPrice extends Command implements \App\Channels\Contracts\SteppableAutomation
@@ -37,7 +37,7 @@ class OpenCartPushPrice extends Command implements \App\Channels\Contracts\Stepp
                     $this->error('Cannot connect: ' . json_encode($ping['body']));
                     continue;
                 }
-                $log = (new OpenCartProductSync($client, $store))->pushPrices();
+                $log = (new OpenCartProductPush($client, $store))->pushPrices();
                 $this->info("  Status: {$log->status}");
                 $this->info("  Updated: {$log->records_updated}, Failed: {$log->records_failed}");
                 if ($log->error_message) {

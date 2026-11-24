@@ -10,7 +10,7 @@ use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Models\OpenCartSyncLog;
 use Extensions\OpenCart\Services\OpenCart\OpenCartClient;
 use Extensions\OpenCart\Services\OpenCart\OpenCartOrderSync;
-use Extensions\OpenCart\Services\OpenCart\OpenCartProductSync;
+use Extensions\OpenCart\Services\OpenCart\OpenCartProductPush;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -229,12 +229,11 @@ class OpenCartController extends Controller
 
     public function syncNow(Request $request)
     {
-        $entity = $request->input('entity', 'all');
+        $entity = $request->input('entity', 'orders');
         $storeId = $request->input('store_id');
         $wantsJson = $request->expectsJson();
 
-        $allowed = ['products', 'orders', 'categories', 'brands', 'variations', 'all'];
-        if (!in_array($entity, $allowed)) {
+        if ($entity !== 'orders') {
             return $wantsJson
                 ? response()->json(['error' => 'Invalid sync entity.'])
                 : back()->with('error', 'Invalid sync entity.');
@@ -414,7 +413,7 @@ class OpenCartController extends Controller
 
         try {
             $client = new OpenCartClient($store);
-            $sync = new OpenCartProductSync($client, $store);
+            $sync = new OpenCartProductPush($client, $store);
             $log = $sync->pushQuantities();
 
             if ($log->status === 'failed') {

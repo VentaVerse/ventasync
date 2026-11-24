@@ -77,6 +77,12 @@ Route::middleware(['auth', ResolveOpenCartStore::class])->prefix('channels')->wh
 
 Route::middleware(['auth', ResolveOpenCartStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'productId' => '[0-9]+', 'template' => '[0-9]+'])->group(function () {
     Route::get('/opencart/{store}/listings', [OpenCartListingController::class, 'index'])->name('ext.opencart.listings.index');
+    Route::get('/opencart/{store}/listings/categories/children', [OpenCartListingController::class, 'categoryChildren'])->name('ext.opencart.listings.category_children');
+    Route::get('/opencart/{store}/listings/categories/path', [OpenCartListingController::class, 'categoryPath'])->name('ext.opencart.listings.category_path');
+    Route::get('/opencart/{store}/listings/categories/search', [OpenCartListingController::class, 'categorySearch'])->name('ext.opencart.listings.category_search');
+    Route::post('/opencart/{store}/listings/lists/{list}', [OpenCartListingController::class, 'refreshList'])->where('list', 'categories')->name('ext.opencart.listings.refresh_list')->defaults('permission_tier', 'manage');
+    Route::get('/opencart/{store}/categories', [\Extensions\OpenCart\Controllers\OpenCartCategoryController::class, 'index'])->name('ext.opencart.categories.index');
+    Route::post('/opencart/{store}/categories/fetch', [\Extensions\OpenCart\Controllers\OpenCartCategoryController::class, 'fetch'])->name('ext.opencart.categories.fetch')->defaults('permission_tier', 'manage');
     Route::post('/opencart/{store}/listings/bulk/push', [OpenCartListingController::class, 'bulkPush'])->name('ext.opencart.listings.bulk_push');
     Route::post('/opencart/{store}/listings/bulk/push-stock', [OpenCartListingController::class, 'bulkPushStock'])->name('ext.opencart.listings.bulk_push_stock');
     Route::post('/opencart/{store}/listings/bulk/push-prices', [OpenCartListingController::class, 'bulkPushPrices'])->name('ext.opencart.listings.bulk_push_prices');

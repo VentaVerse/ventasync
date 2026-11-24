@@ -2148,9 +2148,7 @@ class WorkspaceInteriorsTest extends TestCase
         $settings = $this->actingAs($user)->get(route('ext.opencart.settings.show', ['store' => $one]))->assertOk();
         foreach ([
             route('ext.opencart.test'),
-            route('ext.opencart.push'),
             route('ext.opencart.push_qty'),
-            route('ext.opencart.verify_password'),
             route('ext.opencart.fetch_oc_statuses'),
             route('ext.opencart.save_status_map'),
         ] as $url) {
@@ -2158,8 +2156,6 @@ class WorkspaceInteriorsTest extends TestCase
         }
 
         $settings->assertSee('data-sync-url=""', false);
-        $settings->assertSee('data-push-url=""', false);
-        $settings->assertSee('data-verify-url=""', false);
         $settings->assertSee('data-test-url=""', false);
 
         $settings->assertDontSee('Save connection');
@@ -2196,9 +2192,7 @@ class WorkspaceInteriorsTest extends TestCase
             route('ext.opencart.save'),
             route('ext.opencart.test'),
             route('ext.opencart.sync'),
-            route('ext.opencart.push'),
             route('ext.opencart.push_qty'),
-            route('ext.opencart.verify_password'),
             route('ext.opencart.fetch_oc_statuses'),
             route('ext.opencart.save_status_map'),
             route('ext.opencart.sync_date'),
@@ -2206,6 +2200,7 @@ class WorkspaceInteriorsTest extends TestCase
         ] as $url) {
             $settings->assertSee($url, false);
         }
+        $settings->assertDontSee('First import')->assertDontSee('data-import-steps', false)->assertDontSee('data-push-all', false);
     }
 
     public function test_the_opencart_write_routes_refuse_the_read_tier_on_their_own(): void

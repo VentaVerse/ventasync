@@ -7,7 +7,7 @@ return [
     ],
     'manage_opencart' => [
         'label'       => 'OpenCart',
-        'description' => 'OpenCart store integration and product sync',
+        'description' => 'OpenCart store integration: listing pushes and order pulls',
     ],
     'view_opencart_orders' => [
         'label'       => 'OpenCart Orders',

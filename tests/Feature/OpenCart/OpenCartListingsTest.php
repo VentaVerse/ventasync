@@ -33,6 +33,10 @@ class OpenCartListingsTest extends TestCase
 
     private int $bulkStatus = 200;
 
+    private array $remoteCategories = [];
+
+    private array $ignored = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -48,15 +52,16 @@ class OpenCartListingsTest extends TestCase
         Http::fake(function (HttpRequest $request) {
             $route = (string) ($this->query($request->url())['route'] ?? '');
             $body = $request->data();
-            $this->sent[] = ['route' => $route, 'body' => $body];
+            $this->sent[] = ['route' => $route, 'body' => $body, 'query' => $this->query($request->url())];
 
             return match ($route) {
                 'api/erp/ping' => Http::response(['success' => true]),
                 'api/erp/product_bulk_update' => $this->bulkStatus !== 200
                     ? Http::response(['error' => 'Gateway timeout'], $this->bulkStatus)
-                    : Http::response(['success' => true, 'data' => array_map(fn ($p) => ['product_id' => $p['product_id'], 'success' => true], (array) ($body['products'] ?? []))]),
+                    : Http::response(['success' => true, 'data' => array_map(fn ($p) => ['product_id' => $p['product_id'], 'success' => true, 'ignored_category_ids' => $this->ignored], (array) ($body['products'] ?? []))]),
                 'api/erp/products' => Http::response(['success' => true, 'data' => $this->remote, 'pagination' => ['total_pages' => 1]]),
-                'api/erp/product_create' => Http::response(['success' => true, 'data' => ['product_id' => ++$this->nextId]]),
+                'api/erp/product_create' => Http::response(['success' => true, 'data' => ['product_id' => ++$this->nextId, 'ignored_category_ids' => $this->ignored]]),
+                'api/erp/categories' => Http::response(['success' => true, 'data' => $this->remoteCategories, 'total' => count($this->remoteCategories)]),
                 default => Http::response(['error' => 'unknown route'], 404),
             };
         });
@@ -72,7 +77,7 @@ class OpenCartListingsTest extends TestCase
     private function user(bool $manage = true): User
     {
         $group = UserGroup::create(['name' => 'OpenCart desk ' . uniqid()]);
-        $keys = $manage ? ['view_opencart/listing', 'manage_opencart/listing', 'view_opencart/settings', 'view_opencart/product_group', 'manage_opencart/product_group'] : ['view_opencart/listing'];
+        $keys = $manage ? ['view_opencart/listing', 'manage_opencart/listing', 'view_opencart/settings', 'view_opencart/product_group', 'manage_opencart/product_group', 'view_opencart/category', 'manage_opencart/category'] : ['view_opencart/listing'];
         $group->permissions()->attach(Permission::whereIn('key', $keys)->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -166,7 +171,7 @@ class OpenCartListingsTest extends TestCase
 
         $edit = $this->actingAs($user)->get(route('ext.opencart.listings.edit', ['store' => $this->store->id, 'productId' => $listed]))->assertOk();
         $edit->assertSee('Save and push to Gear Shop')->assertSee('Description prefix')->assertSee('Description suffix')
-            ->assertDontSee('Fill from template')->assertDontSee('name="opencart_category_id"', false);
+            ->assertDontSee('Fill from template')->assertSee('Category on Gear Shop')->assertSee('name="opencart_category_id"', false);
 
         $this->actingAs($user)->get(route('ext.opencart.listings.edit', ['store' => $this->store->id, 'productId' => $stranger]))
             ->assertRedirect($this->index(['add' => 1]));
@@ -281,49 +286,6 @@ class OpenCartListingsTest extends TestCase
         $this->assertSame([601], array_keys($this->bulkRows()), 'a step for a product with no listing sends nothing for it');
     }
 
-    private function catalog(int $pid): array
-    {
-        $p = DB::table('products')->where('product_id', $pid)->first();
-        $d = DB::table('product_descriptions')->where('product_id', $pid)->first();
-
-        return [(float) $p->price, (string) $d->name, (string) $d->description];
-    }
-
-    private function remoteRow(int $ocId, string $sku, array $sent): array
-    {
-        return [
-            'product_id' => $ocId, 'sku' => $sku, 'model' => $sku, 'quantity' => 7, 'status' => 1, 'image' => '',
-            'price' => $sent['price'], 'weight' => 0.5, 'length' => 10, 'width' => 10, 'height' => 5, 'subtract' => 1,
-            'name' => $sent['name'], 'description' => $sent['description'], 'meta_title' => '', 'meta_description' => '', 'tag' => '',
-            'date_modified' => now()->toDateTimeString(),
-        ];
-    }
-
-    public function test_a_pull_never_rewrites_the_catalog_from_a_pushed_listing(): void
-    {
-        $pid = $this->product('Rat Distortion', 100);
-        $prefix = (int) DescriptionTemplate::query()->create(['channel' => 'opencart', 'store_id' => (int) $this->store->id, 'name' => 'Warranty', 'body' => 'One year warranty.'])->id;
-        $this->listing($pid, ['markup_percent' => 20, 'name' => 'Rat Own Title', 'description_prefix_id' => $prefix]);
-        $this->link($pid, 801);
-        $before = $this->catalog($pid);
-
-        $this->actingAs($this->user())->from($this->index())
-            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$pid]]);
-        $first = $this->bulkRows()[801];
-        $this->assertEqualsWithDelta(120.0, (float) $first['price'], 0.001);
-
-        $this->remote = [$this->remoteRow(801, 'RAT-DISTORTION', $first)];
-        $log = (new \Extensions\OpenCart\Services\OpenCart\OpenCartProductSync(new \Extensions\OpenCart\Services\OpenCart\OpenCartClient($this->store), $this->store))->pull(null, true);
-        $this->assertSame('completed', $log->status);
-        $this->assertSame($before, $this->catalog($pid), 'a pull leaves the Master Catalog price, name and description as they were');
-
-        $this->sent = [];
-        $this->actingAs($this->user())->from($this->index())
-            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$pid]]);
-        $second = $this->bulkRows()[801];
-        $this->assertSame([$first['price'], $first['name'], $first['description']], [$second['price'], $second['name'], $second['description']], 'the next push sends the same figures');
-    }
-
     public function test_remove_then_add_then_send_restores_the_link_and_never_creates(): void
     {
         $pid = $this->product('Phase 90', 100);
@@ -339,14 +301,6 @@ class OpenCartListingsTest extends TestCase
         $this->artisan('opencart:push-qty', ['--store' => $this->store->id])->assertExitCode(0);
         $this->assertSame([], $this->bulkRows(), 'an unlinked product gets no stock push');
         $this->actingAs($user)->get($this->index())->assertOk()->assertDontSee('Phase 90');
-
-        $this->remote = [$this->remoteRow(811, 'PHASE-90', ['price' => 110, 'name' => 'Phase 90', 'description' => ''])];
-        (new \Extensions\OpenCart\Services\OpenCart\OpenCartProductSync(new \Extensions\OpenCart\Services\OpenCart\OpenCartClient($this->store), $this->store))->pull(null, true);
-        $this->assertFalse(OpenCartListing::query()->where('product_id', $pid)->exists(), 'a pull does not list a removed product again');
-        $this->remote[0]['quantity'] = 99;
-        $this->remote[] = ['product_id' => 977, 'sku' => 'PHASE-90', 'quantity' => 98];
-        $this->artisan('opencart:pull-qty', ['--store' => $this->store->id])->assertExitCode(0);
-        $this->assertSame(7, (int) DB::table('products')->where('product_id', $pid)->value('quantity'), 'pull-qty leaves a removed product\'s stock alone, even by SKU');
 
         $this->actingAs($user)->post(route('ext.opencart.products.add_to_store', ['store' => $this->store->id]), ['product_ids' => [$pid]])->assertRedirect();
         $this->sent = [];
@@ -499,7 +453,8 @@ class OpenCartListingsTest extends TestCase
         $this->assertStringNotContainsString('OneGroupRule', $controller);
         $this->assertStringContainsString('Save and push to', $edit);
         $this->assertStringNotContainsString('partials.listing-template-fill', $edit);
-        $this->assertStringNotContainsString('category', strtolower($edit), 'OpenCart has no category field');
+        $this->assertStringContainsString("'name' => 'opencart_category_id'", $edit, 'the listing page picks the store category');
+        $this->assertStringContainsString("'list' => 'categories'", $edit, 'the category picker has a Refresh');
 
         $parity = $read('tests/Feature/ChannelParityTest.php');
         $this->assertStringContainsString("'opencart' => ['extensions/opencart/views/listings/index.blade.php', 'extensions/opencart/Controllers/OpenCartListingController.php']", $parity, 'ChannelParityTest holds OpenCart in its Products page maps');
@@ -513,5 +468,165 @@ class OpenCartListingsTest extends TestCase
         }
         $this->assertStringContainsString('closes #106', $contract);
         $this->assertMatchesRegularExpression('/\| Listings workbench \+ Add products slide-over \| Y \| Y \| Y \| Y \| Y \|/', $contract);
+    }
+
+    private function category(int $ocId, string $name, int $parent = 0, ?int $storeId = null): void
+    {
+        DB::table('ch_opencart_categories')->insert([
+            'store_id' => $storeId ?? $this->store->id, 'opencart_category_id' => $ocId, 'name' => $name, 'parent_id' => $parent,
+            'enabled' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function test_refresh_keeps_only_this_stores_active_categories(): void
+    {
+        $other = OpenCartStore::query()->create(['store_name' => 'Other Shop', 'enabled' => true, 'base_url' => 'https://two.oc.test', 'api_key' => 'k2']);
+        $this->category(5, 'Old on this store');
+        $this->category(5, 'Kept on the other store', 0, (int) $other->id);
+        $this->remoteCategories = [
+            ['category_id' => 1, 'parent_id' => 0, 'name' => 'Pedals &amp; Effects', 'status' => '1'],
+            ['category_id' => 2, 'parent_id' => 1, 'name' => 'Fuzz', 'status' => '1'],
+            ['category_id' => 3, 'parent_id' => 0, 'name' => 'Hidden', 'status' => '0'],
+            ['category_id' => 4, 'parent_id' => 3, 'name' => 'Under hidden', 'status' => '1'],
+        ];
+
+        $this->actingAs($this->user())->post(route('ext.opencart.categories.fetch', ['store' => $this->store->id]))
+            ->assertRedirect(route('ext.opencart.categories.index', ['store' => $this->store->id]))
+            ->assertSessionHas('status', '3 categories fetched.');
+
+        $asked = $this->sentTo('api/erp/categories');
+        $this->assertCount(1, $asked);
+        $this->assertSame('1', (string) ($asked[0]['query']['active_only'] ?? ''), 'the refresh asks for active categories only');
+        $rows = DB::table('ch_opencart_categories')->where('store_id', $this->store->id)->orderBy('opencart_category_id')->get();
+        $this->assertSame([1, 2, 4], $rows->pluck('opencart_category_id')->map(fn ($v) => (int) $v)->all(), 'a disabled category is not kept');
+        $this->assertSame('Pedals & Effects', $rows[0]->name, 'OpenCart names are decoded');
+        $this->assertSame([0, 1, 0], $rows->pluck('parent_id')->map(fn ($v) => (int) $v)->all(), 'a category under a disabled one sits at the top');
+        $this->assertSame('Kept on the other store', DB::table('ch_opencart_categories')->where('store_id', $other->id)->value('name'), 'another store keeps its own list');
+        $this->assertNotNull($this->store->fresh()->last_category_sync_at);
+
+        $this->actingAs($this->user())->get(route('ext.opencart.categories.index', ['store' => $this->store->id]))->assertOk()->assertSee('Fuzz');
+        $this->actingAs($this->user())->postJson(route('ext.opencart.listings.refresh_list', ['store' => $this->store->id, 'list' => 'categories']))
+            ->assertOk()->assertJson(['ok' => true, 'count' => 3]);
+        $this->actingAs($this->user(false))->postJson(route('ext.opencart.listings.refresh_list', ['store' => $this->store->id, 'list' => 'categories']))
+            ->assertForbidden();
+
+        $this->actingAs($this->user())->getJson(route('ext.opencart.listings.category_search', ['store' => $this->store->id, 'q' => 'Fuzz']))
+            ->assertOk()->assertJsonPath('items.0.id', 2)->assertJsonPath('items.0.path', 'Pedals & Effects / Fuzz');
+    }
+
+    public function test_the_listing_picks_a_store_category_and_the_push_sends_exactly_that_id(): void
+    {
+        $other = OpenCartStore::query()->create(['store_name' => 'Other Shop', 'enabled' => true, 'base_url' => 'https://two.oc.test', 'api_key' => 'k2']);
+        $this->category(12, 'Fuzz');
+        $this->category(77, 'Not here', 0, (int) $other->id);
+        $linked = $this->product('Tone Bender', 100);
+        $fresh = $this->product('Fuzz Factory', 100);
+        $this->listing($linked);
+        $this->listing($fresh);
+        $this->link($linked, 601);
+        $user = $this->user();
+        $update = fn (int $pid) => route('ext.opencart.listings.update', ['store' => $this->store->id, 'productId' => $pid]);
+
+        $this->actingAs($user)->from($this->index())->put($update($linked), ['opencart_category_id' => 77])
+            ->assertSessionHasErrors('opencart_category_id');
+        $this->assertNull(OpenCartListing::query()->where('product_id', $linked)->value('opencart_category_id'), 'another store\'s category is refused');
+
+        foreach ([$linked, $fresh] as $pid) {
+            $this->actingAs($user)->put($update($pid), ['opencart_category_id' => 12])->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertSame(12, (int) OpenCartListing::query()->where('product_id', $pid)->value('opencart_category_id'));
+        }
+        $this->actingAs($user)->put($update($linked), ['markup_percent' => 5])->assertRedirect();
+        $this->assertSame(12, (int) OpenCartListing::query()->where('product_id', $linked)->value('opencart_category_id'), 'a save without the field keeps the category');
+
+        $this->actingAs($user)->from($this->index())
+            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$linked, $fresh]])->assertRedirect();
+        $this->assertSame([12], $this->bulkRows()[601]['category_ids'] ?? null, 'the update sends the picked id');
+        $created = $this->sentTo('api/erp/product_create');
+        $this->assertCount(1, $created);
+        $this->assertSame([12], $created[0]['body']['category_ids'] ?? null, 'the create sends the picked id');
+        $this->assertArrayNotHasKey('category_names', $created[0]['body']);
+
+        $this->ignored = [12];
+        $this->actingAs($user)->from($this->index())
+            ->post(route('ext.opencart.listings.push', ['store' => $this->store->id, 'productId' => $linked]))
+            ->assertRedirect()->assertSessionHas('warning', 'Updated on Gear Shop. Category 12 is no longer on this OpenCart store. Refresh categories.');
+
+        $this->actingAs($user)->put($update($linked), ['opencart_category_id' => ''])->assertRedirect();
+        $this->assertNull(OpenCartListing::query()->where('product_id', $linked)->value('opencart_category_id'), 'a blank pick clears it');
+    }
+
+    public function test_a_blank_category_sends_no_category_key(): void
+    {
+        $linked = $this->product('Klon', 100);
+        $fresh = $this->product('Centaur', 100);
+        $this->listing($linked);
+        $this->listing($fresh, ['opencart_category_id' => 0]);
+        $this->link($linked, 611);
+
+        $this->actingAs($this->user())->from($this->index())
+            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$linked, $fresh]])->assertRedirect();
+
+        $this->assertArrayNotHasKey('category_ids', $this->bulkRows()[611]);
+        $created = $this->sentTo('api/erp/product_create');
+        $this->assertCount(1, $created);
+        $this->assertArrayNotHasKey('category_ids', $created[0]['body']);
+        $this->assertArrayNotHasKey('category_names', $created[0]['body']);
+        $this->assertArrayNotHasKey('manufacturer_name', $created[0]['body'], 'a product with no brand sends no brand');
+    }
+
+    public function test_a_push_never_writes_the_master_catalog_categories_or_brands(): void
+    {
+        $langId = (int) config('catalog.default_language_id');
+        $brand = (int) DB::table('brands')->insertGetId(['name' => 'Electro-Harmonix', 'sort_order' => 0]);
+        $catalogCategory = (int) DB::table('categories')->insertGetId(['parent_id' => 0, 'status' => 1, 'date_added' => now(), 'date_modified' => now()]);
+        DB::table('category_descriptions')->insert(['category_id' => $catalogCategory, 'language_id' => $langId, 'name' => 'Effects', 'description' => '', 'meta_title' => '', 'meta_description' => '', 'meta_keyword' => '', 'seo_keyword' => '', 'seo_h1' => '', 'seo_h2' => '', 'seo_h3' => '']);
+        $linked = $this->product('Memory Man', 100);
+        $fresh = $this->product('Holy Grail', 100);
+        foreach ([$linked, $fresh] as $pid) {
+            DB::table('products')->where('product_id', $pid)->update(['brand_id' => $brand]);
+            DB::table('product_categories')->insert(['product_id' => $pid, 'category_id' => $catalogCategory]);
+            $this->listing($pid);
+        }
+        $this->link($linked, 621);
+        $count = fn () => array_map(fn ($t) => DB::table($t)->count(), ['categories', 'category_descriptions', 'product_categories', 'brands']);
+        $before = $count();
+
+        $this->actingAs($this->user())->from($this->index())
+            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$linked, $fresh]])->assertRedirect();
+
+        $this->assertSame($before, $count(), 'a push leaves the Master Catalog categories and brands as they were');
+        $this->assertSame('Electro-Harmonix', $this->bulkRows()[621]['manufacturer_name'] ?? null, 'the update sends the brand by name');
+        $created = $this->sentTo('api/erp/product_create');
+        $this->assertSame('Electro-Harmonix', $created[0]['body']['manufacturer_name'] ?? null, 'the create sends the brand by name');
+        $this->assertArrayNotHasKey('category_names', $created[0]['body'], 'the Master Catalog category is never sent');
+        $this->assertArrayNotHasKey('category_ids', $created[0]['body']);
+    }
+
+    public function test_the_retired_pulls_are_gone(): void
+    {
+        $this->assertArrayNotHasKey('opencart:pull-qty', \Illuminate\Support\Facades\Artisan::all());
+        foreach (['products', 'categories', 'brands', 'variations', 'all'] as $entity) {
+            $this->artisan('opencart:sync', ['entity' => $entity, '--store' => $this->store->id])->assertExitCode(1);
+        }
+        $this->assertSame([], $this->sent, 'a refused entity never calls the store');
+
+        $group = UserGroup::create(['name' => 'OpenCart settings ' . uniqid()]);
+        $group->permissions()->attach(Permission::whereIn('key', ['view_opencart/settings', 'manage_opencart/settings'])->pluck('id')->all());
+        $admin = User::factory()->create(['user_group_id' => $group->id]);
+        $this->actingAs($admin)->postJson(route('ext.opencart.sync'), ['store_id' => $this->store->id, 'entity' => 'products'])
+            ->assertJson(['error' => 'Invalid sync entity.']);
+        $this->assertSame([], $this->sent);
+
+        foreach (['opencart:pull-qty', 'opencart:pull-qty --store=1', 'opencart:sync products', 'opencart:sync all --full', 'opencart:sync orders', 'opencart:push-qty'] as $command) {
+            DB::table('scheduled_jobs')->insert(['command' => $command, 'display_name' => $command, 'extension' => 'opencart', 'store_id' => $this->store->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        (require base_path('extensions/opencart/migrations/2026_11_25_000005_opencart_retired_scheduled_jobs.php'))->up();
+        $left = DB::table('scheduled_jobs')->where('extension', 'opencart')->where('store_id', $this->store->id)->pluck('command')->all();
+        $this->assertNotContains('opencart:pull-qty', $left);
+        $this->assertNotContains('opencart:pull-qty --store=1', $left);
+        $this->assertNotContains('opencart:sync products', $left);
+        $this->assertNotContains('opencart:sync all --full', $left);
+        $this->assertContains('opencart:sync orders', $left);
+        $this->assertContains('opencart:push-qty', $left);
     }
 }
