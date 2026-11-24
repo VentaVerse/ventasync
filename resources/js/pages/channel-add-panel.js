@@ -41,6 +41,8 @@ export function initAddPanel() {
     const showAll = panel.querySelector('[data-add-panel-show-all]');
     const list = panel.querySelector('[data-add-panel-list]');
     const meta = panel.querySelector('[data-add-panel-meta]');
+    const allWrap = panel.querySelector('[data-add-panel-all-wrap]');
+    const allBox = panel.querySelector('[data-add-panel-all]');
     const pickedEl = panel.querySelector('[data-add-panel-picked]');
     const form = panel.querySelector('[data-add-panel-form]');
     const idsInput = panel.querySelector('[data-add-panel-ids]');
@@ -60,6 +62,18 @@ export function initAddPanel() {
         submit.disabled = sending || n === 0 || n > max;
         submit.textContent = n > 0 ? 'Add ' + n.toLocaleString() + ' to store' : 'Add to store';
         idsInput.value = Array.from(picked).join(',');
+    }
+
+    function pickableBoxes() {
+        return Array.from(list.querySelectorAll('input.cc-check'));
+    }
+
+    function syncAll() {
+        const boxes = pickableBoxes();
+        allWrap.hidden = boxes.length === 0;
+        const ticked = boxes.filter(function (b) { return b.checked; }).length;
+        allBox.checked = ticked > 0 && ticked === boxes.length;
+        allBox.indeterminate = ticked > 0 && ticked < boxes.length;
     }
 
     function open(trigger) {
@@ -98,6 +112,7 @@ export function initAddPanel() {
                 if (box.checked) picked.add(id); else picked.delete(id);
                 li.classList.toggle('is-picked', box.checked);
                 syncPicked();
+                syncAll();
             });
             li.classList.toggle('is-picked', box.checked);
             holder.appendChild(box);
@@ -137,9 +152,11 @@ export function initAddPanel() {
                     ? 'Nothing matches. Try another name or SKU.'
                     : (showAll && showAll.checked ? 'Your Master Catalog has no enabled products.' : 'Every enabled product is already on this store.')));
             setMeta('');
+            syncAll();
             return;
         }
         data.items.forEach(function (item) { list.appendChild(row(item)); });
+        syncAll();
         if (data.total > data.shown) {
             setMeta('Showing ' + data.shown + ' of ' + data.total + '. Search to narrow.');
         } else {
@@ -165,6 +182,18 @@ export function initAddPanel() {
             setMeta('Could not load the products. Try again.');
         }
     }
+
+    allBox.addEventListener('change', function () {
+        const on = allBox.checked;
+        pickableBoxes().forEach(function (b) {
+            b.checked = on;
+            if (on) picked.add(b.value); else picked.delete(b.value);
+            const li = b.closest('li');
+            if (li) li.classList.toggle('is-picked', on);
+        });
+        syncPicked();
+        syncAll();
+    });
 
     form.addEventListener('submit', function (e) {
         if (sending || picked.size === 0) {

@@ -49,7 +49,13 @@
             @endif
         </section>
 
-        <div class="cc-addpanel__meta" data-add-panel-meta aria-live="polite"></div>
+        <div class="cc-addpanel__meta">
+            <label class="cc-addpanel__all" data-add-panel-all-wrap hidden>
+                <input type="checkbox" class="cc-check" data-add-panel-all aria-label="Select all shown">
+                Select all shown
+            </label>
+            <span class="cc-addpanel__count" data-add-panel-meta aria-live="polite"></span>
+        </div>
         <ul class="cc-addpanel__list" data-add-panel-list aria-label="Master Catalog products"></ul>
 
         <form method="POST" action="{{ $panel['addUrl'] }}" class="cc-addpanel__foot" data-add-panel-form>
