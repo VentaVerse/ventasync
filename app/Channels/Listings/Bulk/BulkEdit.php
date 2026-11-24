@@ -233,9 +233,21 @@ final class BulkEdit
             $this->refuse('changes', 'Pick at least one field to change.');
         }
 
-        if (isset($out[BulkField::BRAND]) && ! isset($out[BulkField::CATEGORY]) && $f->brandNeedsCategory()
-            && count($f->categories($productIds)) > 1) {
-            $this->refuse(BulkField::BRAND, 'These listings are in different categories. Set the brand together with a category, or leave it as is.');
+        if (isset($out[BulkField::BRAND]) && $f->brandNeedsCategory()) {
+            if (isset($out[BulkField::CATEGORY])) {
+                $category = $out[BulkField::CATEGORY]->value;
+                $category = $category === null ? null : (string) $category;
+            } else {
+                $categories = $f->categories($productIds);
+                if (count($categories) > 1) {
+                    $this->refuse(BulkField::BRAND, 'These listings are in different categories. Set the brand together with a category, or leave it as is.');
+                }
+                $category = $categories === [] || (string) $categories[0] === '' ? null : (string) $categories[0];
+            }
+            $brand = $out[BulkField::BRAND];
+            if ($brand->op === BulkChange::SET && $brand->value !== null && ! $f->brandAccepts($brand->value, $category)) {
+                $this->refuse(BulkField::BRAND, 'That brand is not offered in the listings\' category.');
+            }
         }
 
         return $out;
@@ -390,6 +402,8 @@ final class BulkEdit
 
     private static function cost(float $amount, float $percent, float $price, float $additional, float $stored): float
     {
-        return $amount > 0 ? round($amount + ($percent / 100 * $price) + $additional, 4) : max(0.0, $stored);
+        return $amount > 0 || $percent > 0 || $additional > 0
+            ? round($amount + ($percent / 100 * $price) + $additional, 4)
+            : max(0.0, $stored);
     }
 }

@@ -119,6 +119,11 @@ abstract class ChannelListingFields implements ListingFields
         return false;
     }
 
+    public function brandAccepts(mixed $value, ?string $categoryId): bool
+    {
+        return true;
+    }
+
     public function catalogBrand(Model $listing, string $brandName): mixed
     {
         return null;

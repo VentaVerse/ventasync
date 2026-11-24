@@ -35,7 +35,7 @@ final class TikTokListingFields extends ChannelListingFields
         return [
             $this->categoryField('tiktok_category_id',
                 fn ($v) => TikTokCategory::query()->whereKey((string) $v)->value('name'),
-                fn ($v) => is_scalar($v) && trim((string) $v) !== '' && TikTokCategory::query()->whereKey((string) $v)->exists()),
+                fn ($v) => is_scalar($v) && trim((string) $v) !== '' && TikTokCategory::query()->whereKey((string) $v)->where('is_leaf', 1)->exists()),
             new BulkField(
                 BulkField::BRAND,
                 'Brand',

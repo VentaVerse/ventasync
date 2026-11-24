@@ -37,7 +37,7 @@ final class ShopeeListingFields extends ChannelListingFields
         return [
             $this->categoryField('shopee_category_id',
                 fn ($v) => ShopeeCategory::query()->where('category_id', (int) $v)->value('name'),
-                fn ($v) => is_numeric($v) && (int) $v > 0 && ShopeeCategory::query()->where('category_id', (int) $v)->exists()),
+                fn ($v) => is_numeric($v) && (int) $v > 0 && ShopeeCategory::query()->where('category_id', (int) $v)->where('leaf', 1)->exists()),
             BulkField::column(BulkField::BRAND, 'Brand', 'shopee_brand_id',
                 fn ($v) => (string) (ShopeeBrand::query()->where('brand_id', (int) $v)->value('name') ?? 'Brand ' . $v),
                 fn ($v) => is_numeric($v) && (int) $v > 0 && ShopeeBrand::query()->where('brand_id', (int) $v)->exists()),
@@ -65,6 +65,12 @@ final class ShopeeListingFields extends ChannelListingFields
     public function brandNeedsCategory(): bool
     {
         return true;
+    }
+
+    public function brandAccepts(mixed $value, ?string $categoryId): bool
+    {
+        return $categoryId !== null && (int) $categoryId > 0
+            && ShopeeBrand::query()->where('category_id', (int) $categoryId)->where('brand_id', (int) $value)->exists();
     }
 
     public function categoryAttributeKeys(string $categoryId): ?array

@@ -30,6 +30,8 @@ interface ListingFields
 
     public function brandNeedsCategory(): bool;
 
+    public function brandAccepts(mixed $value, ?string $categoryId): bool;
+
     public function catalogBrand(Model $listing, string $brandName): mixed;
 
     public function itemPrice(Model $listing, float $catalogPrice, bool $hasVariations): float;

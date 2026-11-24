@@ -12,6 +12,8 @@ final class BulkField
 
     public const BRAND = 'brand';
 
+    private array $shown = [];
+
     public function __construct(
         public readonly string $key,
         public readonly string $label,
@@ -20,6 +22,7 @@ final class BulkField
         private readonly \Closure $show,
         private readonly bool $ordered = false,
         private readonly ?\Closure $accepts = null,
+        private readonly bool $decimal = false,
     ) {
     }
 
@@ -74,6 +77,8 @@ final class BulkField
                 return $parts === [] ? 'No markup' : implode(' ', $parts);
             },
             true,
+            null,
+            true,
         );
     }
 
@@ -106,7 +111,12 @@ final class BulkField
 
     public function show(mixed $value): string
     {
-        return $value === null ? 'Not set' : ($this->show)($value);
+        if ($value === null) {
+            return 'Not set';
+        }
+        $memo = is_array($value) ? json_encode($value) : gettype($value) . ':' . $value;
+
+        return $this->shown[$memo] ??= ($this->show)($value);
     }
 
     public function accepts(mixed $value): bool
@@ -120,17 +130,29 @@ final class BulkField
             return $a === $b;
         }
         if (is_array($a) || is_array($b)) {
-            $a = array_map(fn ($v) => is_numeric($v) ? (string) (float) $v : (string) $v, (array) $a);
-            $b = array_map(fn ($v) => is_numeric($v) ? (string) (float) $v : (string) $v, (array) $b);
+            $a = array_map(fn ($v) => $this->text($v), (array) $a);
+            $b = array_map(fn ($v) => $this->text($v), (array) $b);
             if (! $this->ordered) {
-                sort($a);
-                sort($b);
+                sort($a, SORT_STRING);
+                sort($b, SORT_STRING);
             }
 
             return $a === $b;
         }
 
-        return is_numeric($a) && is_numeric($b) ? (float) $a == (float) $b : trim((string) $a) === trim((string) $b);
+        return $this->text($a) === $this->text($b);
+    }
+
+    private function text(mixed $v): string
+    {
+        if ($v === null) {
+            return '';
+        }
+        if ($this->decimal && is_numeric($v)) {
+            return number_format((float) $v, 4, '.', '');
+        }
+
+        return trim((string) $v);
     }
 
     public static function blank(mixed $value): bool

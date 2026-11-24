@@ -42,7 +42,7 @@ final class LazadaListingFields extends ChannelListingFields
         return [
             $this->categoryField('primary_category_id',
                 fn ($v) => LazadaCategory::query()->where('category_id', (int) $v)->value('name'),
-                fn ($v) => is_numeric($v) && (int) $v > 0 && LazadaCategory::query()->where('category_id', (int) $v)->exists()),
+                fn ($v) => is_numeric($v) && (int) $v > 0 && LazadaCategory::query()->where('category_id', (int) $v)->where('leaf', 1)->exists()),
             new BulkField(
                 BulkField::BRAND,
                 'Brand',
