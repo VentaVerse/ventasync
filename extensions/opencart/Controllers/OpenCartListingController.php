@@ -187,7 +187,8 @@ class OpenCartListingController extends Controller
             'setting' => $store, 'product' => $product, 'sku' => trim((string) ($product->sku ?? '')),
             'listing' => $listing, 'link' => $link,
             'hasVariations' => $hasVariations,
-            'shownCategoryId' => OpenCartListing::categoryFor($listing),
+            'shownCategoryId' => ($shown = OpenCartListing::categoryFor($listing)) !== null
+                && \Extensions\OpenCart\Models\OpenCartCategory::query()->where('store_id', $store->id)->where('opencart_category_id', $shown)->exists() ? $shown : null,
             'pushPrice' => $listing->itemPriceFor((float) $product->price, $hasVariations),
             'descriptionTemplates' => \App\Models\DescriptionTemplate::forStore('opencart', (int) $store->id),
         ]);

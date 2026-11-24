@@ -555,6 +555,39 @@ class OpenCartListingsTest extends TestCase
         $this->assertNull(OpenCartListing::query()->where('product_id', $linked)->value('opencart_category_id'), 'a blank pick clears it');
     }
 
+    public function test_a_refresh_that_drops_a_category_clears_it_on_the_listings(): void
+    {
+        $other = OpenCartStore::query()->create(['store_name' => 'Other Shop', 'enabled' => true, 'base_url' => 'https://two.oc.test', 'api_key' => 'k2']);
+        $this->category(12, 'Fuzz');
+        $this->category(13, 'Delay');
+        $this->category(12, 'Fuzz there', 0, (int) $other->id);
+        $gone = $this->product('Tone Bender', 100);
+        $kept = $this->product('Memory Boy', 100);
+        $this->listing($gone, ['opencart_category_id' => 12]);
+        $this->listing($kept, ['opencart_category_id' => 13]);
+        $elsewhere = OpenCartListing::query()->create(['store_id' => $other->id, 'product_id' => $gone]);
+        $elsewhere->forceFill(['opencart_category_id' => 12])->save();
+        $this->link($gone, 631);
+        $this->remoteCategories = [['category_id' => 12, 'parent_id' => 0, 'name' => 'Fuzz', 'status' => '0'], ['category_id' => 13, 'parent_id' => 0, 'name' => 'Delay', 'status' => '1']];
+        $user = $this->user();
+
+        $this->actingAs($user)->post(route('ext.opencart.categories.fetch', ['store' => $this->store->id]))->assertSessionHas('status', '1 category fetched.');
+
+        $this->assertNull(OpenCartListing::query()->where('store_id', $this->store->id)->where('product_id', $gone)->value('opencart_category_id'), 'a dropped category is cleared on the listing');
+        $this->assertSame(13, (int) OpenCartListing::query()->where('store_id', $this->store->id)->where('product_id', $kept)->value('opencart_category_id'), 'a category still on the store stays');
+        $this->assertSame(12, (int) $elsewhere->fresh()->opencart_category_id, 'another store keeps its pick');
+
+        $this->actingAs($user)->get(route('ext.opencart.listings.edit', ['store' => $this->store->id, 'productId' => $gone]))->assertOk()
+            ->assertDontSee('data-chosen="12"', false);
+        $this->actingAs($user)->from($this->index())->put(route('ext.opencart.listings.update', ['store' => $this->store->id, 'productId' => $gone]), ['markup_percent' => 5, 'opencart_category_id' => ''])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(5.0, (float) OpenCartListing::query()->where('store_id', $this->store->id)->where('product_id', $gone)->value('markup_percent'));
+
+        $this->actingAs($user)->from($this->index())
+            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$gone]])->assertRedirect();
+        $this->assertArrayNotHasKey('category_ids', $this->bulkRows()[631], 'the next push sends no category');
+    }
+
     public function test_a_blank_category_sends_no_category_key(): void
     {
         $linked = $this->product('Klon', 100);

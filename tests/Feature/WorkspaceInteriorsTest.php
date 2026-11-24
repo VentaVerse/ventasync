@@ -2214,9 +2214,7 @@ class WorkspaceInteriorsTest extends TestCase
         $this->assertDenied($this->actingAs($user)->delete(route('ext.opencart.destroy', $one)), 'destroy');
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.test'), ['store_id' => $one]), 'test');
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.sync'), ['store_id' => $one, 'entity' => 'orders']), 'sync');
-        $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.push'), ['store_id' => $one]), 'push');
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.push_qty'), ['store_id' => $one]), 'push_qty');
-        $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.verify_password'), ['password' => 'x']), 'verify_password');
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.fetch_oc_statuses'), ['store_id' => $one]), 'fetch_oc_statuses');
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.save_status_map'), ['store_id' => $one]), 'save_status_map');
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.sync_date'), ['store_id' => $one]), 'sync_date');

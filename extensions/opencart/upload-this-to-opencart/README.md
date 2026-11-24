@@ -101,7 +101,7 @@ Module 2.0.0 sets each product's category from the category picked on its VentaS
 
 - An older module ignores the category a listing sends, so the product keeps whatever categories it has on the store.
 - The module never creates a category. Pick categories that already exist on the store. If one was deleted on the store after you fetched the list, VentaSync says so after the push: open Categories under the store and press Fetch categories.
-- When a listing has a category, a push replaces the product's categories on the store with that one. A listing with no category leaves the store's categories alone.
+- When a listing has a category, a push replaces the product's categories on the store with that one. A listing with no category leaves the store's categories alone, and so does a push whose category is no longer on the store.
 - The connection test reports the module version as `module_version` (missing on modules older than 2.0.0).
 
 ## Troubleshooting

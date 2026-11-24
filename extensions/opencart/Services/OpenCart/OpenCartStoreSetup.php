@@ -3,6 +3,7 @@
 namespace Extensions\OpenCart\Services\OpenCart;
 
 use Extensions\OpenCart\Models\OpenCartCategory;
+use Extensions\OpenCart\Models\OpenCartListing;
 use Extensions\OpenCart\Models\OpenCartStore;
 use Illuminate\Support\Facades\DB;
 
@@ -42,6 +43,9 @@ class OpenCartStoreSetup
                     'enabled' => true,
                 ]);
             }
+            OpenCartListing::query()->where('store_id', $store->id)->whereNotNull('opencart_category_id')
+                ->whereNotIn('opencart_category_id', array_keys($rows) ?: [0])
+                ->update(['opencart_category_id' => null]);
             $store->forceFill(['last_category_sync_at' => now()])->save();
         });
         $n = count($rows);

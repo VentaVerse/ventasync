@@ -412,7 +412,7 @@ class ModelApiErp extends Model
                 store_id = '0'"
         );
 
-        if (array_key_exists('category_ids', $data)) {
+        if (isset($data['category_ids']) && is_array($data['category_ids'])) {
             $this->setProductCategories($productId, $data['category_ids']);
         }
 
@@ -619,7 +619,7 @@ class ModelApiErp extends Model
     {
         $this->ignoredCategoryIds = [];
         $wanted = [];
-        foreach (is_array($categoryIds) ? $categoryIds : [] as $id) {
+        foreach ($categoryIds as $id) {
             $id = (int)$id;
             if ($id > 0) {
                 $wanted[$id] = $id;
@@ -637,6 +637,9 @@ class ModelApiErp extends Model
             }
         }
         $this->ignoredCategoryIds = array_values(array_diff($wanted, $valid));
+        if (!empty($wanted) && empty($valid)) {
+            return;
+        }
 
         $this->db->query(
             "DELETE FROM " . DB_PREFIX . "product_to_category
@@ -797,7 +800,7 @@ class ModelApiErp extends Model
             );
         }
 
-        if (array_key_exists('category_ids', $data)) {
+        if (isset($data['category_ids']) && is_array($data['category_ids'])) {
             $this->setProductCategories($product_id, $data['category_ids']);
         }
 

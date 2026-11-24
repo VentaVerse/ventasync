@@ -14,7 +14,6 @@ use Extensions\OpenCart\Services\OpenCart\OpenCartProductPush;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class OpenCartController extends Controller
 {
@@ -324,73 +323,6 @@ class OpenCartController extends Controller
         }
     }
 
-    public function pushNow(Request $request)
-    {
-        $storeId = $request->input('store_id');
-        $wantsJson = $request->expectsJson();
-
-        if (!$storeId) {
-            return $wantsJson
-                ? response()->json(['error' => 'Store ID is required.'])
-                : back()->with('error', 'Store ID is required.');
-        }
-
-        $store = OpenCartStore::where('id', (int) $storeId)->where('enabled', true)->first();
-
-        if (!$store) {
-            $msg = "Store #{$storeId} not found or disabled.";
-            return $wantsJson
-                ? response()->json(['error' => $msg])
-                : back()->with('error', $msg);
-        }
-
-        try {
-            $before = now();
-
-            Artisan::call('opencart:push', [
-                '--store' => (int) $storeId,
-                '--all'   => true,
-            ]);
-
-            $logs = OpenCartSyncLog::where('store_id', (int) $storeId)
-                ->where('created_at', '>=', $before)
-                ->orderBy('id')
-                ->get();
-
-            if ($logs->isEmpty()) {
-                return $wantsJson
-                    ? response()->json(['status' => 'Push completed.'])
-                    : back()->with('status', 'Push completed.');
-            }
-
-            $parts = [];
-            foreach ($logs as $log) {
-                $label = ucfirst($log->entity_type ?? 'unknown');
-                $counts = [];
-                if ($log->records_created > 0) $counts[] = "{$log->records_created} created";
-                if ($log->records_updated > 0) $counts[] = "{$log->records_updated} updated";
-                if ($log->records_failed > 0)  $counts[] = "{$log->records_failed} failed";
-                if (empty($counts) && $log->records_processed > 0) {
-                    $counts[] = "{$log->records_processed} processed";
-                } elseif (empty($counts)) {
-                    $counts[] = "0 records";
-                }
-                $parts[] = "{$label}: " . implode(', ', $counts);
-            }
-
-            $msg = "Push completed: " . implode(' | ', $parts);
-
-            return $wantsJson
-                ? response()->json(['status' => $msg])
-                : back()->with('status', $msg);
-        } catch (\Throwable $e) {
-            $msg = 'Push failed: ' . $e->getMessage();
-            return $wantsJson
-                ? response()->json(['error' => $msg], 500)
-                : back()->with('error', $msg);
-        }
-    }
-
     public function pushQtyNow(Request $request)
     {
         $storeId = $request->input('store_id');
@@ -441,19 +373,6 @@ class OpenCartController extends Controller
                 ? response()->json(['error' => $msg], 500)
                 : back()->with('error', $msg);
         }
-    }
-
-    public function verifyPassword(Request $request)
-    {
-        $request->validate(['password' => 'required|string']);
-
-        $user = $request->user();
-
-        if (!$user || !Hash::check($request->input('password'), $user->password)) {
-            return response()->json(['ok' => false, 'error' => 'Incorrect password.']);
-        }
-
-        return response()->json(['ok' => true]);
     }
 
     public function fetchOcStatuses(Request $request)
