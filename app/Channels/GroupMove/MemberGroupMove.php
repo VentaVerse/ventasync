@@ -352,15 +352,64 @@ abstract class MemberGroupMove implements GroupMoveChannel
             ->whereNull('l.id')
             ->whereNotNull('mr.store_id');
 
-        return $this->ordered($query)
-            ->get(['mr.store_id', 'mr.product_id', 'mr.group_id', 'mr.group_name', 'mr.member_id'])
-            ->map(fn ($r) => [
+        $links = $this->linksWithoutListing();
+
+        $out = [];
+        $members = [];
+        foreach ($this->ordered($query)->get(['mr.store_id', 'mr.product_id', 'mr.group_id', 'mr.group_name', 'mr.member_id']) as $r) {
+            $key = $r->store_id . ':' . $r->product_id;
+            $members[$key] = true;
+            $out[] = [
+                'source' => isset($links[$key]) ? 'both' : 'member',
                 'store_id' => self::int($r->store_id),
                 'product_id' => self::int($r->product_id),
                 'group_id' => self::int($r->group_id),
                 'group_name' => $r->group_name,
                 'member_id' => self::int($r->member_id),
-            ])->all();
+                'link_ids' => $links[$key] ?? null,
+            ];
+        }
+
+        foreach ($links as $key => $ids) {
+            if (isset($members[$key])) {
+                continue;
+            }
+            [$store, $product] = explode(':', $key);
+            $out[] = [
+                'source' => 'link',
+                'store_id' => (int) $store,
+                'product_id' => (int) $product,
+                'group_id' => null,
+                'group_name' => null,
+                'member_id' => null,
+                'link_ids' => $ids,
+            ];
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, string> link ids per "store:product" that has a link and no listing */
+    private function linksWithoutListing(): array
+    {
+        if ($this->linkTable() === null || ! Schema::hasTable($this->linkTable())) {
+            return [];
+        }
+
+        $rows = DB::table($this->linkTable() . ' as k')
+            ->whereNotNull('k.store_id')->whereNotNull('k.product_id')
+            ->whereNotExists(fn (Builder $q) => $q->selectRaw('1')->from($this->listingTable() . ' as l')
+                ->whereColumn('l.store_id', 'k.store_id')->whereColumn('l.product_id', 'k.product_id'))
+            ->orderBy('k.store_id')->orderBy('k.product_id')->orderBy('k.id')
+            ->get(['k.id', 'k.store_id', 'k.product_id']);
+
+        $out = [];
+        foreach ($rows as $r) {
+            $key = (int) $r->store_id . ':' . (int) $r->product_id;
+            $out[$key] = isset($out[$key]) ? $out[$key] . ', ' . $r->id : (string) $r->id;
+        }
+
+        return $out;
     }
 
     protected function tiktokIds(): array

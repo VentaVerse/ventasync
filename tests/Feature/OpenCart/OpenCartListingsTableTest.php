@@ -135,7 +135,7 @@ class OpenCartListingsTableTest extends TestCase
 
         $report = app(GroupMoveRegistry::class)->channel('opencart')->report();
         $this->assertSame(
-            [[$one, $belt, 'member'], [$one, $cap, 'member'], [$one, $belt, 'link'], [$two, $mug, 'link']],
+            [[$one, $belt, 'both'], [$one, $cap, 'member'], [$two, $mug, 'link']],
             array_map(fn ($r) => [$r['store_id'], $r['product_id'], $r['source']], $report['missing_listing']),
             'a pair that already has a listing is not missing'
         );
