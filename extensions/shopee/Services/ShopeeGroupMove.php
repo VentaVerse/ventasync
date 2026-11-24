@@ -36,6 +36,11 @@ class ShopeeGroupMove extends MemberGroupMove
         return 'ch_shopee_listing_links';
     }
 
+    protected function copyColumns(): array
+    {
+        return ['title' => 'item_name', 'description' => 'description', 'images' => 'image_order'];
+    }
+
     protected function memberItemColumn(): ?string
     {
         return 'shopee_item_id';

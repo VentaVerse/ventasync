@@ -14,7 +14,7 @@ class GroupMoveCommand extends Command
         {--run : Move the group rows onto listings}
         {--dry-run : Show what --run would move, and change nothing}';
 
-    protected $description = 'Report what product group rows still hold, per channel, before groups are removed';
+    protected $description = 'Report what product group rows still hold, per channel, and with --run copy them onto listings before groups are removed';
 
     public function handle(GroupMoveRegistry $registry): int
     {
@@ -77,21 +77,16 @@ class GroupMoveCommand extends Command
     private function move(array $channels, bool $dryRun): int
     {
         foreach ($channels as $id => $channel) {
-            try {
-                $result = $channel->move($dryRun);
-            } catch (\LogicException $e) {
-                $this->error($e->getMessage());
-
-                return self::FAILURE;
-            }
+            $result = $channel->move($dryRun);
             $this->newLine();
             $this->info($id . ($dryRun ? ' (dry run)' : ''));
-            foreach ($result as $key => $rows) {
-                $rows = is_array($rows) ? $rows : [];
-                $this->line("  {$key}: " . count($rows));
-                $this->rows($rows);
+            foreach ($result as $key => $count) {
+                $this->line("  {$key}: " . (int) $count);
             }
         }
+
+        $this->newLine();
+        $this->line($dryRun ? 'Dry run: nothing was changed.' : 'Done. Run without --run to see what is left.');
 
         return self::SUCCESS;
     }

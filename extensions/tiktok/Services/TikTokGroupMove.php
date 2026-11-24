@@ -38,6 +38,11 @@ class TikTokGroupMove extends MemberGroupMove
         return null;
     }
 
+    protected function copyColumns(): array
+    {
+        return ['title' => 'title', 'description' => 'description', 'images' => 'image_order'];
+    }
+
     public function report(): array
     {
         $this->tiktokRows = null;

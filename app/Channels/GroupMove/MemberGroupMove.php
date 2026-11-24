@@ -2,6 +2,7 @@
 
 namespace App\Channels\GroupMove;
 
+use App\Channels\Listings\CatalogCopy;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Schema;
 
 abstract class MemberGroupMove implements GroupMoveChannel
 {
+    protected const REPORT_ONLY = ['tiktok_conflicts', 'null_store', 'duplicate_listings', 'id_without_link', 'stale_member_link'];
+
     abstract public function channel(): string;
 
     abstract protected function groupTable(): string;
@@ -43,6 +46,8 @@ abstract class MemberGroupMove implements GroupMoveChannel
 
     public function report(): array
     {
+        $this->newestMember = [];
+
         return [
             'missing_listing' => $this->missingListing(),
             'tiktok_ids' => $this->tiktokIds(),
@@ -58,7 +63,250 @@ abstract class MemberGroupMove implements GroupMoveChannel
 
     public function move(bool $dryRun): array
     {
-        throw new \LogicException('Moving ' . $this->channel() . ' group rows is not built yet. Run without --run for the report.');
+        $report = $this->report();
+        $counts = ['listings_created' => 0, 'tiktok_ids_copied' => 0, 'history_copied' => 0, 'conflicts_skipped' => 0];
+        foreach (self::REPORT_ONLY as $key) {
+            $counts['conflicts_skipped'] += count($report[$key] ?? []);
+        }
+
+        if ($this->listingTable() === null) {
+            return $counts + ['no_listing_table' => count($report['missing_listing'])];
+        }
+
+        $skipped = 0;
+        $plan = $this->plan($report, $skipped);
+        $counts['conflicts_skipped'] += $skipped;
+
+        foreach ($plan as $storeId => $pairs) {
+            $apply = function () use ($storeId, $pairs, $dryRun): array {
+                $done = ['listings_created' => 0, 'tiktok_ids_copied' => 0, 'history_copied' => 0];
+                foreach ($pairs as $productId => $step) {
+                    if ($step['create'] && ($dryRun || $this->create((int) $storeId, (int) $productId))) {
+                        $done['listings_created']++;
+                    }
+                    if ($step['tiktok'] !== [] && ($dryRun || $this->copyTikTok((int) $storeId, (int) $productId, $step['tiktok']))) {
+                        $done['tiktok_ids_copied']++;
+                    }
+                    if ($step['history'] !== [] && ($dryRun || $this->copyHistory((int) $storeId, (int) $productId, $step['history']))) {
+                        $done['history_copied']++;
+                    }
+                }
+
+                return $done;
+            };
+
+            foreach ($dryRun ? $apply() : DB::transaction($apply) as $key => $n) {
+                $counts[$key] += $n;
+            }
+        }
+
+        return $counts;
+    }
+
+    /** @var array<string, int> newest member per store and product, from the two memberships query */
+    private array $newestMember = [];
+
+    protected function copyColumns(): array
+    {
+        return ['title' => 'name', 'description' => 'description', 'images' => 'image_order'];
+    }
+
+    protected function storeTable(): string
+    {
+        return 'ch_' . $this->channel() . '_stores';
+    }
+
+    /** @param list<int> $memberIds @return list<int> members whose own row does not say which product they hold */
+    protected function membersWithoutOwnProduct(array $memberIds): array
+    {
+        return [];
+    }
+
+    /** @return array<int, array<int, array{create: bool, tiktok: array<string, string>, history: array<string, mixed>}>> */
+    private function plan(array $report, int &$skipped): array
+    {
+        $duplicates = [];
+        foreach ($report['duplicate_listings'] as $r) {
+            $duplicates[$r['store_id'] . ':' . $r['product_id']] = true;
+        }
+
+        $missing = $report['missing_listing'];
+        $stores = $this->existing($this->storeTable(), 'id', array_column($missing, 'store_id'));
+        $products = $this->existing('products', 'product_id', array_column($missing, 'product_id'));
+        $refused = array_flip($this->membersWithoutOwnProduct(array_values(array_filter(array_column($missing, 'member_id')))));
+
+        $plan = [];
+        $step = fn () => ['create' => false, 'tiktok' => [], 'history' => []];
+        foreach ($missing as $r) {
+            $store = $r['store_id'];
+            $product = $r['product_id'];
+            if ($store === null || $product === null || isset($refused[(int) ($r['member_id'] ?? 0)])
+                || ! isset($stores[$store]) || ! isset($products[$product])) {
+                $skipped++;
+
+                continue;
+            }
+            $plan[$store][$product] ??= $step();
+            $plan[$store][$product]['create'] = true;
+        }
+
+        $target = function (array $r) use (&$plan, $duplicates, $step): bool {
+            $store = $r['store_id'];
+            $product = $r['product_id'];
+            if ($store === null || $product === null || isset($duplicates[$store . ':' . $product])) {
+                return false;
+            }
+            if ($r['listing_id'] === null && ! ($plan[$store][$product]['create'] ?? false)) {
+                return false;
+            }
+            $plan[$store][$product] ??= $step();
+
+            return true;
+        };
+
+        foreach ($report['tiktok_ids'] as $r) {
+            if (! $target($r)) {
+                $skipped++;
+
+                continue;
+            }
+            $copy = &$plan[$r['store_id']][$r['product_id']]['tiktok'];
+            $copies = explode(', ', (string) $r['copies']);
+            if (in_array('tiktok_product_id', $copies, true) && $r['member_tiktok_product_id'] !== null) {
+                $copy['tiktok_product_id'] ??= (string) $r['member_tiktok_product_id'];
+            }
+            if (in_array('tiktok_sku_id', $copies, true) && $r['member_tiktok_sku_id'] !== null) {
+                $copy['tiktok_sku_id'] ??= (string) $r['member_tiktok_sku_id'];
+            }
+            unset($copy);
+        }
+
+        foreach ($report['history_only_on_member'] as $r) {
+            if (! $target($r)) {
+                $skipped++;
+
+                continue;
+            }
+            $key = $r['store_id'] . ':' . $r['product_id'];
+            $copy = &$plan[$r['store_id']][$r['product_id']]['history'];
+            $copies = explode(', ', (string) $r['copies']);
+            $used = false;
+            if (in_array('last_pushed_at', $copies, true) && $r['member_last_pushed_at'] !== null) {
+                $at = (string) $r['member_last_pushed_at'];
+                if (! isset($copy['last_pushed_at']) || strcmp($at, $copy['last_pushed_at']) > 0) {
+                    $copy['last_pushed_at'] = $at;
+                }
+                $used = true;
+            }
+            if (in_array('push_error', $copies, true)) {
+                $newest = $this->newestMember[$key] ?? null;
+                if (($newest === null || $newest === $r['member_id']) && ! isset($copy['last_push_error'])) {
+                    $copy['last_push_error'] = mb_substr((string) $r['member_push_error'], 0, 480);
+                    $copy['last_push_failed_at'] = $r['member_last_pushed_at'];
+                    $used = true;
+                } elseif (! $used) {
+                    $skipped++;
+                }
+            }
+            unset($copy);
+        }
+
+        foreach ($plan as $store => $pairs) {
+            foreach ($pairs as $product => $s) {
+                if (! $s['create'] && $s['tiktok'] === [] && $s['history'] === []) {
+                    unset($plan[$store][$product]);
+                }
+            }
+        }
+        ksort($plan);
+
+        return array_filter($plan);
+    }
+
+    /** @return array<int, true> */
+    private function existing(string $table, string $key, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter($ids, fn ($v) => $v !== null)));
+        if ($ids === []) {
+            return [];
+        }
+        if (! Schema::hasTable($table)) {
+            return array_fill_keys($ids, true);
+        }
+        $out = [];
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            foreach (DB::table($table)->whereIn($key, $chunk)->pluck($key) as $id) {
+                $out[(int) $id] = true;
+            }
+        }
+
+        return $out;
+    }
+
+    private function listingQuery(int $storeId, int $productId): Builder
+    {
+        return DB::table($this->listingTable())->where('store_id', $storeId)->where('product_id', $productId);
+    }
+
+    private function create(int $storeId, int $productId): bool
+    {
+        if ($this->listingQuery($storeId, $productId)->exists()) {
+            return false;
+        }
+
+        $cols = $this->copyColumns();
+        $row = (object) ['product_id' => $productId, $cols['title'] => null, $cols['description'] => null, $cols['images'] => null];
+        CatalogCopy::fill($row, $cols);
+        $images = $row->{$cols['images']};
+        $now = now();
+
+        return DB::table($this->listingTable())->insertOrIgnore([
+            'store_id' => $storeId,
+            'product_id' => $productId,
+            $cols['title'] => $row->{$cols['title']},
+            $cols['description'] => $row->{$cols['description']},
+            $cols['images'] => is_array($images) ? json_encode($images) : $images,
+            'catalog_seen_at' => $row->catalog_seen_at ?? $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]) > 0;
+    }
+
+    private function copyTikTok(int $storeId, int $productId, array $copy): bool
+    {
+        $changed = false;
+        if (isset($copy['tiktok_product_id'])) {
+            $changed = $this->listingQuery($storeId, $productId)
+                ->where(fn (Builder $q) => $q->whereNull('tiktok_product_id')->orWhereRaw("TRIM(tiktok_product_id) = ''"))
+                ->update(['tiktok_product_id' => $copy['tiktok_product_id'], 'updated_at' => now()]) > 0;
+        }
+        if (isset($copy['tiktok_sku_id'])) {
+            $changed = $this->listingQuery($storeId, $productId)
+                ->where(fn (Builder $q) => $q->whereNull('tiktok_sku_id')->orWhereRaw("TRIM(tiktok_sku_id) IN ('', 'null', '[]', '{}')"))
+                ->update(['tiktok_sku_id' => $copy['tiktok_sku_id'], 'updated_at' => now()]) > 0 || $changed;
+        }
+
+        return $changed;
+    }
+
+    private function copyHistory(int $storeId, int $productId, array $copy): bool
+    {
+        $changed = false;
+        if (isset($copy['last_pushed_at'])) {
+            $changed = $this->listingQuery($storeId, $productId)->whereNull('last_pushed_at')
+                ->update(['last_pushed_at' => $copy['last_pushed_at'], 'updated_at' => now()]) > 0;
+        }
+        if (isset($copy['last_push_error'])) {
+            $changed = $this->listingQuery($storeId, $productId)
+                ->where(fn (Builder $q) => $q->whereNull('last_push_error')->orWhereRaw("TRIM(last_push_error) = ''"))
+                ->update([
+                    'last_push_error' => $copy['last_push_error'],
+                    'last_push_failed_at' => $copy['last_push_failed_at'] ?? now(),
+                    'updated_at' => now(),
+                ]) > 0 || $changed;
+        }
+
+        return $changed;
     }
 
     protected function memberColumns(): array
@@ -148,6 +396,7 @@ abstract class MemberGroupMove implements GroupMoveChannel
         foreach ($this->ordered($query)->get() as $r) {
             $key = $r->store_id . ':' . $r->product_id;
             if (! isset($out[$key])) {
+                $this->newestMember[$key] = (int) $r->member_id;
                 $out[$key] = [
                     'store_id' => self::int($r->store_id),
                     'product_id' => self::int($r->product_id),

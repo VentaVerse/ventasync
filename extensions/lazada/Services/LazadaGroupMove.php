@@ -38,6 +38,23 @@ class LazadaGroupMove extends MemberGroupMove
         return null;
     }
 
+    protected function copyColumns(): array
+    {
+        return ['title' => 'item_name', 'description' => 'description', 'images' => 'image_order'];
+    }
+
+    protected function membersWithoutOwnProduct(array $memberIds): array
+    {
+        $out = [];
+        foreach (array_chunk($memberIds, 1000) as $chunk) {
+            foreach (DB::table('ch_lazada_product_group_products')->whereIn('id', $chunk)->whereNull('product_id')->pluck('id') as $id) {
+                $out[] = (int) $id;
+            }
+        }
+
+        return $out;
+    }
+
     protected function memberRows(): Builder
     {
         return DB::table('ch_lazada_product_group_products as m')
