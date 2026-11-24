@@ -6,7 +6,6 @@ use Extensions\Shopee\Models\ShopeeApiLog;
 use Extensions\Shopee\Models\ShopeeListing;
 use Extensions\Shopee\Models\ShopeeListingLink;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class ShopeeLinkCheck
 {
@@ -41,14 +40,6 @@ class ShopeeLinkCheck
         return $this->actingStore > 0
             ? $query->withoutGlobalScope('shopeeStore')->where($query->qualifyColumn('store_id'), $this->actingStore)
             : $query;
-    }
-
-    private function myGroupIds(): ?array
-    {
-        return $this->actingStore > 0
-            ? \Extensions\Shopee\Models\ShopeeProductGroup::query()->withoutGlobalScope('shopeeStore')
-                ->where('store_id', $this->actingStore)->pluck('id')->map(fn ($v) => (int) $v)->all()
-            : null;
     }
 
     public function run(ShopeeClient $client, array $auth, array $productIds): array
@@ -129,26 +120,7 @@ class ShopeeLinkCheck
 
             if ($state === 'taken') {
                 $problems[] = "#{$productId}: {$verdict['message']}";
-                $this->writeProductStatus((int) $productId, [
-                    'sync_status' => 'error',
-                    'push_error' => Str::limit((string) $verdict['message'], 480),
-                ]);
-                continue;
             }
-
-            if ($state === 'lost' || $state === 'new') {
-                $this->writeProductStatus((int) $productId, [
-                    'sync_status' => 'pending',
-                    'push_error' => null,
-                ]);
-                continue;
-            }
-
-            $this->writeProductStatus((int) $productId, [
-                'sync_status' => 'pushed',
-                'shopee_item_id' => $verdict['item_id'] ? (string) $verdict['item_id'] : null,
-                'push_error' => null,
-            ]);
         }
 
         $checked = count($productIds) - ($verdicts['unreachable'] ?? 0);
@@ -465,11 +437,6 @@ class ShopeeLinkCheck
 
                 ShopeeListingLink::unlinkProduct($productId, (int) ($auth['store_id'] ?? 0));
 
-                $this->writeProductStatus($productId, [
-                    'sync_status' => 'pending',
-                    'push_error' => null,
-                ]);
-
                 $gone = "Shopee item {$knownId} is no longer on Shopee.";
                 $this->recordFailure($productId, $gone);
 
@@ -511,16 +478,5 @@ class ShopeeLinkCheck
     private function recordFailure(int $productId, string $message): void
     {
         app(ShopeeListingStates::class)->forStore($this->actingStore)->recordOutcome($productId, $message);
-    }
-
-    private function writeProductStatus(int $productId, array $attributes): void
-    {
-        \App\Support\ChannelProductStatus::write(
-            'ch_shopee_product_group_products',
-            'shopee_product_group_id',
-            $this->myGroupIds(),
-            $productId,
-            $attributes
-        );
     }
 }

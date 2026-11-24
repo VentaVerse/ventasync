@@ -5,7 +5,6 @@ namespace Extensions\TikTok\Services\TikTok;
 use App\Channels\Push\PushLedger;
 use Extensions\TikTok\Models\TikTokApiLog;
 use Extensions\TikTok\Models\TikTokProductGroup;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 
 class TikTokStockPricePush
 {
@@ -176,12 +175,6 @@ class TikTokStockPricePush
 
         foreach ($outcomes as $pid => $outcome) {
             $failure = $outcome['ok'] ? null : ($kind === 'price' ? 'Price push: ' : 'Stock push: ') . (string) $outcome['error'];
-            TikTokProductGroupProduct::query()->onStore($store)
-                ->where('product_id', (int) $pid)
-                ->where(fn ($q) => $q->whereNull('sync_status')->orWhere('sync_status', '!=', 'unlinked'))
-                ->update($failure === null
-                    ? ['sync_status' => 'pushed', 'push_error' => null, 'last_pushed_at' => now()]
-                    : ['sync_status' => 'error', 'push_error' => mb_substr($failure, 0, 255)]);
             $states->recordOutcome((int) $pid, $failure);
         }
     }

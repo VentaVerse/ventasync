@@ -300,7 +300,7 @@ class MagentoStockPriceTest extends TestCase
             ->assertRedirect();
 
         $this->assertNull($states->errors([$pid])[$pid]);
-        $this->assertDatabaseHas('ch_magento_product_group_products', ['product_id' => $pid, 'sync_status' => 'pending', 'push_error' => null]);
+        $this->assertDatabaseHas('ch_magento_product_group_products', ['product_id' => $pid, 'sync_status' => 'error', 'push_error' => 'Old refusal']);
         $this->assertSame([], $states->erroredProductIds());
     }
 

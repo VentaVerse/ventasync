@@ -207,7 +207,8 @@ class TikTokStockPushTest extends TestCase
         $this->assertCount(1, $calls);
         $byId = collect($calls[0]['body']['skus'])->keyBy('id')->map(fn ($s) => $s['inventory'][0]['quantity']);
         $this->assertSame(['s1' => 1, 's2' => 2, 's3' => 3, 's4' => 4], $byId->all());
-        $this->assertSame(['TTV-Red-S' => 's1', 'TTV-Red-M' => 's2', 'TTV-Black-S' => 's3', 'TTV-Black-M' => 's4'], json_decode((string) $pivot->fresh()->tiktok_sku_id, true));
+        $this->assertSame(['TTV-Red-S' => 's1', 'TTV-Red-M' => 's2', 'TTV-Black-S' => 's3', 'TTV-Black-M' => 's4'], json_decode((string) \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $productId)->value('tiktok_sku_id'), true));
+        $this->assertSame('pushed', $pivot->fresh()->sync_status, 'the group member row is left alone');
     }
 
     public function test_the_products_page_pushes_stock_through_the_same_resolver(): void
@@ -266,11 +267,11 @@ class TikTokStockPushTest extends TestCase
         $this->assertArrayNotHasKey('sku_img', $skus[0]['sales_attributes'][1]);
         $this->assertArrayNotHasKey('sku_img', $skus[2]['sales_attributes'][0], 'Black has none.');
 
-        $pivot = TikTokProductGroupProduct::where('product_id', $productId)->first();
-        $this->assertSame('tt-new', $pivot->tiktok_product_id);
+        $listing = \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $productId)->first();
+        $this->assertSame('tt-new', $listing->tiktok_product_id);
         $this->assertSame(
             ['TTV-Red-S' => 'new-1', 'TTV-Red-M' => 'new-2', 'TTV-Black-S' => 'new-3', 'TTV-Black-M' => 'new-4'],
-            json_decode($pivot->tiktok_sku_id, true)
+            json_decode($listing->tiktok_sku_id, true)
         );
     }
 
@@ -618,7 +619,8 @@ class TikTokStockPushTest extends TestCase
             $this->assertSame(['Color', 'Size'], array_column($sku['sales_attributes'], 'name'));
         }
         $this->assertSame([], array_filter($this->sentCalls, fn ($c) => $c['method'] === 'GET' && str_starts_with($c['path'], '/product/202309/products/')));
-        $this->assertSame(self::SKU_IDS, json_decode((string) TikTokProductGroupProduct::where('product_id', $productId)->value('tiktok_sku_id'), true));
+        $this->assertSame(self::SKU_IDS, json_decode((string) \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $productId)->value('tiktok_sku_id'), true));
+        $this->assertNull(TikTokProductGroupProduct::where('product_id', $productId)->value('tiktok_sku_id'), 'the group member row is left alone');
     }
 
     public function test_the_heal_keeps_a_sku_map_longer_than_255_characters_on_the_group_pivot(): void
@@ -638,14 +640,14 @@ class TikTokStockPushTest extends TestCase
 
         $this->artisan('tiktok:push-stock')->assertExitCode(0);
 
-        $stored = (string) $pivot->fresh()->tiktok_sku_id;
+        $stored = (string) \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $productId)->value('tiktok_sku_id');
+        $this->assertNull($pivot->fresh()->tiktok_sku_id, 'the group member row is left alone');
         $this->assertGreaterThan(255, strlen($stored), 'the whole map is kept, not a truncated prefix');
         $map = json_decode($stored, true);
         $this->assertIsArray($map, 'the stored map still parses');
         $this->assertCount(12, $map);
         $this->assertSame('1729000000000000001', $map['TTV-Red-S']);
         $this->assertSame('1729000000000000012', $map['TTV-Blue-XL']);
-        $this->assertSame($map, json_decode((string) \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $productId)->value('tiktok_sku_id'), true), 'the listing keeps the same whole map');
 
         $this->assertCount(1, $this->callsFor('POST', '/product/202309/products/tt-7/inventory/update'), 'the catalog\'s four go up');
         $this->assertNotSame('error', $pivot->fresh()->sync_status);

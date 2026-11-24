@@ -239,13 +239,11 @@
             $link = $linksByProductId->get($pid);
             $listing = $listingsByProductId->get($pid);
             $listed = (bool) ($link?->ventacart_product_id);
-            $attempt = $lastAttempts->get($pid);
             $pGroups = $groupsByProductId->get($pid, []);
             $optRows = $variationRowsByProductId->get($pid);
             $img = trim((string) ($p->image ?? ''));
             $thumbSrc = $marks->thumb((int) $p->product_id, $img) ?? '';
             $rowLiveStatus = $listed ? ($listing?->live_status) : null;
-            $attemptFailed = $attempt && in_array($attempt->sync_status, ['error', 'failed'], true);
             $listingUrl = route('ext.ventacart.listings.edit', [$setting->id, $pid, 'back' => request()->getRequestUri()]);
         @endphp
         @include('partials.channel-error-row', ['error' => $rowErrors[$pid] ?? null, 'cols' => $colCount])

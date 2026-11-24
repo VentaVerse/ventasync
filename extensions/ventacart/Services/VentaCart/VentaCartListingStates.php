@@ -5,8 +5,6 @@ namespace Extensions\VentaCart\Services\VentaCart;
 use App\Channels\Listings\ListingState;
 use App\Channels\Listings\ListingVariations;
 use Extensions\VentaCart\Models\VentaCartListing;
-use Extensions\VentaCart\Models\VentaCartProductGroup;
-use Extensions\VentaCart\Models\VentaCartProductGroupProduct;
 use Extensions\VentaCart\Models\VentaCartListingLink;
 use Extensions\VentaCart\Models\VentaCartStore;
 use Illuminate\Support\Carbon;
@@ -73,7 +71,6 @@ class VentaCartListingStates
         $links =VentaCartListingLink::query()->where('store_id', $this->storeId)->whereIn('product_id', $productIds)->whereNotNull('ventacart_product_id')->get()->keyBy(fn ($l) => (int) $l->product_id);
         $listings = VentaCartListing::query()->where('store_id', $this->storeId)->whereIn('product_id', $productIds)->get()->keyBy(fn ($l) => (int) $l->product_id);
         $catalogChanges = \App\Channels\Listings\CatalogCopy::pending($listings->values(), 'ch_ventacart_listings', VentaCartListing::copyColumns());
-        $attempts = $this->latestAttempts($productIds);
         $readiness = VentaCartListingReadiness::forProducts($productIds);
 
         $out = [];
@@ -81,12 +78,11 @@ class VentaCartListingStates
             $link = $links->get($pid);
             $listing = $listings->get($pid);
             $inSync = $listing ? ! isset($catalogChanges[$pid]) : null;
-            $attempt = $attempts->get($pid);
-            $pushedAt = $listing?->last_pushed_at ? Carbon::parse($listing->last_pushed_at) : ($attempt?->last_pushed_at ? Carbon::parse($attempt->last_pushed_at) : null);
+            $pushedAt = $listing?->last_pushed_at ? Carbon::parse($listing->last_pushed_at) : null;
             $failure = [];
-            if ($attempt && in_array((string) $attempt->sync_status, ['error', 'failed'], true) && trim((string) ($attempt->push_error ?? '')) !== '') {
-                $failedAt = $attempt->last_pushed_at ? Carbon::parse($attempt->last_pushed_at) : null;
-                $failure[] = 'Last push' . ($failedAt ? ' ' . $failedAt->diffForHumans() : '') . ' failed: ' . trim((string) $attempt->push_error);
+            if ($listing && trim((string) ($listing->last_push_error ?? '')) !== '') {
+                $failedAt = $listing->last_push_failed_at ? Carbon::parse($listing->last_push_failed_at) : null;
+                $failure[] = 'Last push' . ($failedAt ? ' ' . $failedAt->diffForHumans() : '') . ' failed: ' . trim((string) $listing->last_push_error);
             }
             $r = $readiness[$pid] ?? ['ready' => false, 'gaps' => []];
             if (! $link) {
@@ -118,21 +114,15 @@ class VentaCartListingStates
             return [];
         }
         $listings = VentaCartListing::query()->where('store_id', $this->storeId)->whereIn('product_id', $productIds)->get()->keyBy(fn ($l) => (int) $l->product_id);
-        $attempts = $this->latestAttempts($productIds);
         $missing = ListingVariations::missing('ventacart', $this->storeId, $productIds);
         $storeName = $missing !== [] ? (string) VentaCartStore::query()->whereKey($this->storeId)->value('store_name') : '';
 
         $out = [];
         foreach ($productIds as $pid) {
             $l = $listings->get($pid);
-            $a = $attempts->get($pid);
             $found = [];
             if ($l && trim((string) ($l->last_push_error ?? '')) !== '') {
                 $found[] = [$l->last_push_failed_at ? Carbon::parse($l->last_push_failed_at) : Carbon::createFromTimestamp(0), trim((string) $l->last_push_error)];
-            }
-            if ($a && in_array((string) $a->sync_status, ['error', 'failed'], true)) {
-                $found[] = [$a->last_pushed_at ? Carbon::parse($a->last_pushed_at) : Carbon::createFromTimestamp(0),
-                    trim((string) ($a->push_error ?? '')) ?: \App\Channels\Push\PushLedger::NO_REASON];
             }
             usort($found, fn ($x, $y) => $y[0] <=> $x[0]);
             $out[$pid] = ListingVariations::withMissing($found === [] ? null : $found[0][1], isset($missing[$pid]) ? ListingVariations::missingMessage($storeName, $missing[$pid]) : null);
@@ -163,33 +153,14 @@ class VentaCartListingStates
         VentaCartListing::query()->where('store_id', $this->storeId)->whereIn('product_id', $ids)
             ->where(fn ($q) => $q->whereNotNull('last_push_error')->orWhereNotNull('last_push_failed_at'))
             ->update(['last_push_error' => null, 'last_push_failed_at' => null]);
-
-        $groupIds = VentaCartProductGroup::query()->where('store_id', $this->storeId)->pluck('id')->all();
-        if ($groupIds === []) {
-            return;
-        }
-        $linked = VentaCartListingLink::query()->where('store_id', $this->storeId)->whereIn('product_id', $ids)
-            ->whereNotNull('ventacart_product_id')->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-        $rows = fn () => VentaCartProductGroupProduct::query()->whereIn('ventacart_product_group_id', $groupIds);
-
-        $rows()->whereIn('product_id', $linked ?: [0])->whereIn('sync_status', ['error', 'failed'])
-            ->update(['sync_status' => 'pushed', 'push_error' => null]);
-        $rows()->whereIn('product_id', array_values(array_diff($ids, $linked)) ?: [0])->whereIn('sync_status', ['error', 'failed'])
-            ->update(['sync_status' => 'pending', 'push_error' => null]);
-        $rows()->whereIn('product_id', $ids)->whereNotNull('push_error')
-            ->where(fn ($q) => $q->whereNull('sync_status')->orWhereNotIn('sync_status', ['unlinked']))
-            ->update(['push_error' => null]);
     }
 
     public function erroredProductIds(): array
     {
-        $groupIds = VentaCartProductGroup::query()->where('store_id', $this->storeId)->pluck('id')->all();
         $candidates = array_merge(
             VentaCartListing::query()->where('store_id', $this->storeId)
                 ->whereNotNull('last_push_error')->where('last_push_error', '!=', '')
                 ->pluck('product_id')->all(),
-            $groupIds === [] ? [] : VentaCartProductGroupProduct::query()->whereIn('ventacart_product_group_id', $groupIds)
-                ->whereIn('sync_status', ['error', 'failed'])->pluck('product_id')->all(),
             ListingVariations::readProducts('ventacart', $this->storeId),
         );
         $candidates = array_values(array_unique(array_filter(array_map('intval', $candidates), fn ($v) => $v > 0)));
@@ -205,16 +176,5 @@ class VentaCartListingStates
         }
 
         return $out;
-    }
-
-    private function latestAttempts(array $productIds): \Illuminate\Support\Collection
-    {
-        $groupIds = VentaCartProductGroup::query()->where('store_id', $this->storeId)->pluck('id')->all();
-
-        return VentaCartProductGroupProduct::query()
-            ->whereIn('ventacart_product_group_id', $groupIds ?: [0])
-            ->whereIn('product_id', $productIds)
-            ->orderByDesc('last_pushed_at')->get()
-            ->groupBy(fn ($p) => (int) $p->product_id)->map(fn ($rows) => $rows->first());
     }
 }

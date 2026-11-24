@@ -204,11 +204,11 @@ class ShopeeReconcileTest extends TestCase
         $body = $this->methodBody('reconcile');
 
         $this->assertMatchesRegularExpression(
-            "/unlinkProduct\(\\\$productId,.*?\);(?:(?!return).)*'sync_status' => 'pending'/s",
+            "/unlinkProduct\(\\\$productId,.*?\);(?:(?!return).)*recordFailure\(\\\$productId/s",
             $body,
-            'A product Shopee lost is left marked unlinked, which reads as a deliberate act and '
-            .'stops Send offering to recreate it.'
+            'A product Shopee lost must say so on its listing.'
         );
+        $this->assertStringNotContainsString("'sync_status'", $body, 'The check is writing the group member row again.');
     }
 
     public function test_the_check_records_when_it_asked(): void

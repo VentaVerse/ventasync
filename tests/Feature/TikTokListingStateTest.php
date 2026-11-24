@@ -405,8 +405,8 @@ class TikTokListingStateTest extends TestCase
 
         $this->assertNull($this->engine()->errors([$pid])[$pid]);
         $pivot = TikTokProductGroupProduct::query()->where('product_id', $pid)->first();
-        $this->assertSame('unlinked', $pivot->sync_status, 'unlinked is kept');
-        $this->assertNull($pivot->push_error);
+        $this->assertSame('error', $pivot->sync_status, 'the group member row is left alone');
+        $this->assertSame('Category attribute missing.', $pivot->push_error);
         $this->assertNull(TikTokListing::query()->where('product_id', $pid)->value('last_push_error'));
     }
 

@@ -3,7 +3,6 @@
 namespace Extensions\TikTok\Services\TikTok;
 
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 
 class TikTokSkuMapRepair
 {
@@ -38,9 +37,6 @@ class TikTokSkuMapRepair
 
         $encoded = json_encode($map);
         TikTokListing::query()->where('product_id', $productId)
-            ->update(['tiktok_sku_id' => $encoded]);
-        TikTokProductGroupProduct::query()->onStore($c['setting'] ?? null)->where('product_id', $productId)
-            ->whereNotNull('tiktok_product_id')
             ->update(['tiktok_sku_id' => $encoded]);
         TikTokListingStates::rememberHeld(
             is_object($c['setting'] ?? null) ? (int) $c['setting']->id : (int) (\Extensions\TikTok\Models\TikTokStore::defaultStore()?->id ?? 0),

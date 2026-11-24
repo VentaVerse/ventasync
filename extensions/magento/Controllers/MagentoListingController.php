@@ -657,9 +657,6 @@ class MagentoListingController extends Controller
         $store = app('magento.route-store');
         $removed = MagentoListingLink::query()->where('store_id', $store->id)->where('product_id', $productId)->delete();
         MagentoListing::query()->where('store_id', $store->id)->where('product_id', $productId)->update(['live_status' => null, 'live_checked_at' => null]);
-        \App\Support\ChannelProductStatus::write('ch_magento_product_group_products', 'magento_product_group_id',
-            MagentoProductGroup::query()->where('store_id', $store->id)->pluck('id')->all(), $productId,
-            ['sync_status' => 'pending', 'magento_product_id' => null, 'push_error' => null]);
         MagentoListingStates::for((int) $store->id)->clearErrors([$productId]);
 
         return redirect()->back()->with('status', $removed > 0
@@ -690,7 +687,6 @@ class MagentoListingController extends Controller
         $deleted = 0;
         $skipped = 0;
         $errors = [];
-        $groupIds = MagentoProductGroup::query()->where('store_id', $store->id)->pluck('id')->all();
         $states = MagentoListingStates::for((int) $store->id);
         foreach ($ids as $pid) {
             $link = MagentoListingLink::query()->where('store_id', $store->id)->where('product_id', $pid)->whereNull('product_variation_value_id')->first();
@@ -706,8 +702,6 @@ class MagentoListingController extends Controller
             }
             MagentoListingLink::query()->where('store_id', $store->id)->where('product_id', $pid)->delete();
             MagentoListing::query()->where('store_id', $store->id)->where('product_id', $pid)->update(['live_status' => null, 'live_checked_at' => null]);
-            \App\Support\ChannelProductStatus::write('ch_magento_product_group_products', 'magento_product_group_id', $groupIds, $pid,
-                ['sync_status' => 'pending', 'magento_product_id' => null, 'push_error' => null, 'last_pushed_at' => null]);
             $states->clearErrors([(int) $pid]);
             $deleted++;
         }
@@ -999,9 +993,6 @@ class MagentoListingController extends Controller
             'last_push_settings' => ['state' => $outcome['state'], 'price' => $payload['price'] ?? null, 'markup_percent' => $listing->markup_percent, 'markup_fixed' => $listing->markup_fixed, 'overrides' => array_keys($listing->overrides()), 'variations' => $outcome['variations'], 'category' => $categoryId ?: null, 'images' => count($outcome['payload']['images'] ?? [])],
         ])->save();
         $listing->mirror(MagentoProductPush::statusWord($payload['status'] ?? 1));
-        \App\Support\ChannelProductStatus::write('ch_magento_product_group_products', 'magento_product_group_id',
-            MagentoProductGroup::query()->where('store_id', $store->id)->pluck('id')->all(), $productId,
-            ['sync_status' => 'pushed', 'magento_product_id' => $outcome['magento_id'], 'push_error' => null, 'last_pushed_at' => now()]);
         $states->recordOutcome($productId, null);
         ActivityLogger::log('pushed', 'MagentoListing', (int) $listing->id, ucfirst($outcome['state']) . ' product #' . $productId . ' on ' . $store->store_name, ['magento_id' => $outcome['magento_id'], 'settings' => $listing->last_push_settings]);
 

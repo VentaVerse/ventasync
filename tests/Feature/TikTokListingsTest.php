@@ -315,7 +315,7 @@ class TikTokListingsTest extends TestCase
         $listing = TikTokListing::where('product_id', $productId)->first();
         $this->assertSame('tt-new', $listing->tiktok_product_id);
         $this->assertSame('listing', $listing->last_push_source);
-        $this->assertSame('tt-new', TikTokProductGroupProduct::where('product_id', $productId)->value('tiktok_product_id'), 'The group pivot learns the truth too.');
+        $this->assertNull(TikTokProductGroupProduct::where('product_id', $productId)->value('tiktok_product_id'), 'The group member row is left alone.');
     }
 
     public function test_a_push_never_lists_again_a_product_tiktok_shop_already_holds(): void

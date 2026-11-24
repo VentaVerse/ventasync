@@ -6,7 +6,6 @@ use App\Channels\Listings\ListingState;
 use App\Channels\Listings\ListingVariations;
 use App\Channels\Push\PushLedger;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -72,14 +71,6 @@ class TikTokListingStates
             $this->listingsOnStore()->whereIn('product_id', $chunk)
                 ->where(fn ($q) => $q->whereNotNull('last_push_error')->orWhereNotNull('last_push_failed_at'))
                 ->update(['last_push_error' => null, 'last_push_failed_at' => null]);
-
-            $pivots = fn () => TikTokProductGroupProduct::query()->onStore($storeId)->whereIn('product_id', $chunk);
-            $pivots()->whereIn('sync_status', ['error', 'failed'])
-                ->whereNotNull('tiktok_product_id')->where('tiktok_product_id', '!=', '')
-                ->update(['sync_status' => 'pushed', 'push_error' => null]);
-            $pivots()->whereIn('sync_status', ['error', 'failed'])
-                ->update(['sync_status' => 'pending', 'push_error' => null]);
-            $pivots()->whereNotNull('push_error')->update(['push_error' => null]);
         }
     }
 
@@ -93,10 +84,6 @@ class TikTokListingStates
         $candidates = $this->listingsOnStore()
             ->whereNotNull('last_push_error')->where('last_push_error', '!=', '')
             ->pluck('product_id')
-            ->merge(TikTokProductGroupProduct::query()->onStore($storeId)
-                ->where(fn ($q) => $q->whereIn('sync_status', ['error', 'failed'])
-                    ->orWhere(fn ($w) => $w->whereNotNull('push_error')->where('push_error', '!=', '')))
-                ->pluck('product_id'))
             ->merge(ListingVariations::readProducts('tiktok', $storeId))
             ->map(fn ($v) => (int) $v)->filter(fn ($v) => $v > 0)
             ->unique()->sort()->values()->all();
@@ -247,7 +234,6 @@ class TikTokListingStates
         }
         $storeId = $this->storeId();
         $listings = $this->listingsOnStore()->whereIn('product_id', $productIds)->get()->keyBy(fn ($l) => (int) $l->product_id);
-        $pivots = TikTokProductGroupProduct::query()->onStore($storeId)->whereIn('product_id', $productIds)->get()->groupBy('product_id');
         $missing = ListingVariations::missing('tiktok', $storeId, $productIds);
 
         $out = [];
@@ -256,13 +242,6 @@ class TikTokListingStates
             $found = [];
             if ($listing && trim((string) ($listing->last_push_error ?? '')) !== '') {
                 $found[] = [$listing->last_push_failed_at ? Carbon::parse($listing->last_push_failed_at) : Carbon::createFromTimestamp(0), trim((string) $listing->last_push_error)];
-            }
-            $failed = ($pivots->get($pid) ?? collect())
-                ->filter(fn ($r) => in_array((string) $r->sync_status, ['error', 'failed'], true) || trim((string) ($r->push_error ?? '')) !== '')
-                ->sortByDesc('last_pushed_at')->first();
-            if ($failed) {
-                $found[] = [$failed->last_pushed_at ? Carbon::parse($failed->last_pushed_at) : Carbon::createFromTimestamp(0),
-                    trim((string) $failed->push_error) ?: \App\Channels\Push\PushLedger::NO_REASON];
             }
             usort($found, fn ($a, $b) => $b[0] <=> $a[0]);
             $linked = $listing && !empty($listing->tiktok_product_id);

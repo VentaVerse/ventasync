@@ -114,8 +114,6 @@ class TikTokProductController extends Controller
             $query->where(function ($sub) {
                 $sub->where('p.status', 1)
                     ->orWhereIn('p.product_id', TikTokListing::query()
-                        ->whereNotNull('tiktok_product_id')->select('product_id'))
-                    ->orWhereIn('p.product_id', \Extensions\TikTok\Models\TikTokProductGroupProduct::query()->onStore()
                         ->whereNotNull('tiktok_product_id')->select('product_id'));
             });
         }
@@ -263,9 +261,6 @@ class TikTokProductController extends Controller
         $pageIds = $products->pluck('product_id')->map(fn ($v) => (int) $v)->all();
         $listingsByProductId = TikTokListing::query()->forStore(TikTokStore::defaultStore())->whereIn('product_id', $pageIds ?: [0])->get()->keyBy(fn ($l) => (int) $l->product_id);
         $rowTitles = \App\Channels\Listings\ListingContent::rowTitles($products, $listingsByProductId);
-        $lastAttempts = TikTokProductGroupProduct::query()->onStore()
-            ->whereIn('product_id', $pageIds ?: [0])->orderByDesc('last_pushed_at')->get()
-            ->groupBy(fn ($p) => (int) $p->product_id)->map(fn ($rows) => $rows->first());
 
         $unlistedPageIds = array_values(array_filter($pageIds, function ($id) use ($listingsByProductId) {
             return ! $listingsByProductId->get($id)?->tiktok_product_id;
@@ -325,7 +320,6 @@ class TikTokProductController extends Controller
             'groupsByProductId' => $groupsByProductId,
             'variationRowsByProductId' => \App\Support\VariationRows::forListing($pageIds, 'tiktok', (int) (TikTokStore::defaultStore()?->id ?? 0)),
             'listingsByProductId' => $listingsByProductId,
-            'lastAttempts' => $lastAttempts,
             'tiktokTab' => $tiktokTab,
             'liveCounts' => $liveCounts,
             'liveTabError' => $liveTabError,
@@ -565,11 +559,7 @@ class TikTokProductController extends Controller
 
         $ttIds = collect([
             TikTokListing::query()->where('product_id', $productId)->value('tiktok_product_id'),
-        ])->merge(
-            TikTokProductGroupProduct::query()->where('product_id', $productId)
-                ->whereIn('tiktok_product_group_id', TikTokProductGroup::query()->select('id'))
-                ->pluck('tiktok_product_id')
-        )->filter()->unique()->values();
+        ])->filter()->unique()->values();
 
         TikTokProductGroupProduct::query()
             ->where('product_id', $productId)
@@ -700,10 +690,6 @@ class TikTokProductController extends Controller
             return ['ok' => false, 'message' => (string) $outcome['message']];
         }
         TikTokListing::recordPush($productId, $outcome['product_id'], $outcome['sku_ids'], 'listing');
-        TikTokProductGroupProduct::query()->onStore($c['setting'] ?? null)->where('product_id', $productId)->update([
-            'tiktok_product_id' => $outcome['product_id'], 'tiktok_sku_id' => $outcome['sku_ids'],
-            'sync_status' => 'pushed', 'last_pushed_at' => now(), 'push_error' => null,
-        ]);
         $pictures = $outcome['pictures'] ?? null;
         $this->states($c['setting'] ?? null)->recordOutcome($productId, null);
 
@@ -983,7 +969,6 @@ class TikTokProductController extends Controller
                 continue;
             }
             TikTokListing::query()->where('product_id', $pid)->update(['tiktok_product_id' => null, 'tiktok_sku_id' => null, 'live_status' => null, 'live_checked_at' => null]);
-            TikTokProductGroupProduct::query()->onStore($c['setting'] ?? null)->where('product_id', $pid)->update(['tiktok_product_id' => null, 'tiktok_sku_id' => null, 'sync_status' => 'pending']);
             $this->states($c['setting'] ?? null)->clearErrors([$pid]);
             $deleted++;
         }
@@ -1046,7 +1031,6 @@ class TikTokProductController extends Controller
     public function unlink(int $productId)
     {
         TikTokListing::query()->where('product_id', $productId)->update(['tiktok_product_id' => null, 'tiktok_sku_id' => null, 'live_status' => null, 'live_checked_at' => null]);
-        TikTokProductGroupProduct::query()->onStore()->where('product_id', $productId)->update(['tiktok_product_id' => null, 'tiktok_sku_id' => null, 'sync_status' => 'unlinked']);
         $this->states()->clearErrors([$productId]);
 
         return redirect()->back()->with('status', 'Unlinked. The TikTok Shop product stays up and can be matched again later.');
@@ -1071,7 +1055,6 @@ class TikTokProductController extends Controller
             return redirect()->back()->with('error', 'Delete failed: ' . $this->message($result));
         }
         TikTokListing::query()->where('product_id', $productId)->update(['tiktok_product_id' => null, 'tiktok_sku_id' => null, 'live_status' => null, 'live_checked_at' => null]);
-        TikTokProductGroupProduct::query()->onStore($c['setting'] ?? null)->where('product_id', $productId)->update(['tiktok_product_id' => null, 'tiktok_sku_id' => null, 'sync_status' => 'pending']);
         $this->states($c['setting'] ?? null)->clearErrors([$productId]);
 
         return redirect()->back()->with('status', 'Deleted from TikTok Shop.');

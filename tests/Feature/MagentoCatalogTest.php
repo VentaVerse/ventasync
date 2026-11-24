@@ -173,7 +173,7 @@ class MagentoCatalogTest extends TestCase
         $this->assertSame(110.0, (float) $listing->last_push_settings['price']);
         $this->assertSame(1, $listing->last_push_settings['images']);
         $this->assertSame('created', $listing->last_push_settings['state']);
-        $this->assertDatabaseHas('ch_magento_product_group_products', ['product_id' => $pid, 'sync_status' => 'pushed', 'magento_product_id' => 501]);
+        $this->assertDatabaseHas('ch_magento_product_group_products', ['product_id' => $pid, 'sync_status' => 'pending', 'magento_product_id' => null]);
     }
 
     public function test_a_push_sends_the_listings_own_category_over_the_groups(): void

@@ -48,7 +48,7 @@ class ShopeeListingLink extends Model
         return $out;
     }
 
-    // Clear the link, the group pivot and the item cache together, for this store only.
+    // Clear the link and the item cache together, for this store only.
     // A stale id in any of them re-attaches the product; another store's link must survive.
     public static function unlinkProduct(int $productId, int $storeId): int
     {
@@ -63,16 +63,6 @@ class ShopeeListingLink extends Model
         }
 
         $removed = $mine()->delete();
-
-        ShopeeProductGroupProduct::query()
-            ->where('product_id', $productId)
-            ->whereIn('shopee_product_group_id', ShopeeProductGroup::query()
-                ->withoutGlobalScope('shopeeStore')->where('store_id', $storeId)->select('id'))
-            ->update([
-                'shopee_item_id' => null,
-                'sync_status' => 'unlinked',
-                'push_error' => null,
-            ]);
 
         app(\Extensions\Shopee\Services\Shopee\ShopeeListingStates::class)->forStore($storeId)->clearErrors([$productId]);
 

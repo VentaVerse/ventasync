@@ -3,7 +3,6 @@
 namespace Extensions\TikTok\Services\TikTok;
 
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 
 final class TikTokVariationForgetter
 {
@@ -14,9 +13,6 @@ final class TikTokVariationForgetter
             return;
         }
         foreach (TikTokListing::query()->where('product_id', $productId)->get() as $row) {
-            self::prune($row, $lower);
-        }
-        foreach (TikTokProductGroupProduct::query()->where('product_id', $productId)->get() as $row) {
             self::prune($row, $lower);
         }
     }

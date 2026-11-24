@@ -3,8 +3,6 @@
 namespace Extensions\Lazada\Services\Lazada;
 
 use Extensions\Lazada\Models\LazadaListing;
-use Extensions\Lazada\Models\LazadaProductGroup;
-use Extensions\Lazada\Models\LazadaProductGroupProduct;
 use Illuminate\Support\Facades\DB;
 
 class LazadaLinkCheck
@@ -22,7 +20,7 @@ class LazadaLinkCheck
         return $linked !== [] ? $this->run($store, $creds, $linked) : null;
     }
 
-    public function run(object $store, array $creds, array $productIds, ?LazadaProductGroup $group = null): array
+    public function run(object $store, array $creds, array $productIds): array
     {
         $limit = 200;
         $skippedForSize = max(0, count($productIds) - $limit);
@@ -35,28 +33,12 @@ class LazadaLinkCheck
             return ['tone' => 'error', 'summary' => 'Check against Lazada: ' . $e->getMessage()];
         }
 
-        $pivotQuery = LazadaProductGroupProduct::query()->whereIn('product_id', $productIds);
-        if ($group !== null) {
-            $pivotQuery->where('lazada_product_group_id', $group->id);
-        } else {
-            $pivotQuery->whereIn('lazada_product_group_id', LazadaProductGroup::query()
-                ->withoutGlobalScope('lazadaStore')->where('store_id', (int) $store->id)->select('id'));
-        }
-        $pivotsByProduct = $pivotQuery->get()->groupBy('product_id');
-
         $verdicts = ['confirmed' => 0, 'linked' => 0, 'lost' => 0, 'taken' => 0, 'not_on_lazada' => 0, 'unsure' => 0];
         $problems = [];
         $states = LazadaListingStates::on($store);
 
         foreach ($productIds as $productId) {
-            $pivots = $pivotsByProduct->get($productId) ?? collect();
-            $listing = null;
-            foreach ($pivots as $p) {
-                if ($p->lazada_listing_id && ($listing = LazadaListing::find($p->lazada_listing_id))) {
-                    break;
-                }
-            }
-            $listing ??= LazadaListing::query()
+            $listing = LazadaListing::query()
                 ->withoutGlobalScope('lazadaStore')->where('store_id', (int) $store->id)
                 ->where('product_id', $productId)->first();
             $hits = [];
@@ -76,7 +58,6 @@ class LazadaLinkCheck
             if ($listing && $listing->lazada_item_id && !$listing->lazada_deleted_at) {
                 if ($hitItemId !== null && in_array((string) $listing->lazada_item_id, $hits, true)) {
                     $listing->forceFill($hitMirror + $this->checkedStamp($listing))->save();
-                    $this->markPushed($pivots);
                     $verdicts['confirmed']++;
                 } elseif ($hitItemId !== null && ($holder = $this->holderOf($store, $hitItemId, (int) $productId)) !== null) {
                     $line = "Lazada item {$hitItemId} holds this product's SKU but is linked to Master Catalog product #{$holder}.";
@@ -85,7 +66,6 @@ class LazadaLinkCheck
                     $verdicts['taken']++;
                 } elseif ($hitItemId !== null) {
                     $listing->forceFill($hitMirror + ['lazada_item_id' => $hitItemId, 'lazada_deleted_at' => null] + $this->checkedStamp($listing))->save();
-                    $this->markPushed($pivots);
                     $verdicts['linked']++;
                 } else {
                     // The SKU search once answered "none" for live listings, so a miss alone never drops a link:
@@ -113,7 +93,6 @@ class LazadaLinkCheck
                         (int) $store->id, $skusByProduct[$productId] ?? [], count($found)
                     );
                     $listing->forceFill(['lazada_deleted_at' => now(), 'live_status' => 'missing', 'live_checked_at' => now(), 'last_synced_at' => now(), 'last_sync_action' => 'check', 'last_sync_ok' => false, 'last_sync_error_message' => 'Not found on Lazada'])->save();
-                    foreach ($pivots as $p) $p->update(['sync_status' => 'error']);
                     $problems[] = "#{$productId}: not found on Lazada; the link was dropped";
                     $verdicts['lost']++;
                 }
@@ -132,13 +111,6 @@ class LazadaLinkCheck
                     $listing = LazadaListing::create(['product_id' => $productId]);
                 }
                 $listing->forceFill($hitMirror + ['lazada_item_id' => $hitItemId, 'lazada_deleted_at' => null, 'unlinked_at' => null] + $this->checkedStamp($listing))->save();
-                if ($pivots->isNotEmpty()) {
-                    foreach ($pivots as $p) {
-                        $p->update(['lazada_listing_id' => $listing->id] + (in_array($p->sync_status, ['error', 'failed'], true) ? [] : ['sync_status' => 'pushed']));
-                    }
-                } elseif ($group !== null && \App\Channels\OneGroupRule::claim('ch_lazada_product_group_products', 'lazada_product_group_id', 'ch_lazada_product_groups', 'store_id', $group->id, [(int) $productId])['free'] !== []) {
-                    LazadaProductGroupProduct::create(['lazada_product_group_id' => $group->id, 'product_id' => $productId, 'lazada_listing_id' => $listing->id, 'sync_status' => 'pushed']);
-                }
                 $verdicts['linked']++;
             } else {
                 $verdicts['not_on_lazada']++;
@@ -174,15 +146,6 @@ class LazadaLinkCheck
         return $listing->last_sync_ok !== null && ! $listing->last_sync_ok
             ? []
             : ['last_synced_at' => now(), 'last_sync_action' => 'check', 'last_sync_ok' => true];
-    }
-
-    private function markPushed($pivots): void
-    {
-        foreach ($pivots as $p) {
-            if (! in_array($p->sync_status, ['error', 'failed'], true)) {
-                $p->update(['sync_status' => 'pushed']);
-            }
-        }
     }
 
     private function holderOf(object $store, string $itemId, int $productId): ?int

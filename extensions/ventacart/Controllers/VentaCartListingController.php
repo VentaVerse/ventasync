@@ -269,7 +269,6 @@ class VentaCartListingController extends Controller
 
         $liveTabError = ($setting->enabled && $setting->isConnected()) ? null : 'Missing ' . $setting->store_name . ' settings.';
 
-        $groupIds = VentaCartProductGroup::where('store_id', $store)->pluck('id')->all();
         $linkedProductIds = VentaCartListingLink::where('store_id', $store)->whereNotNull('ventacart_product_id')
             ->pluck('product_id')->map(fn ($v) => (int) $v)->all();
         $scopeIds = \Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::ids($store);
@@ -465,11 +464,6 @@ class VentaCartListingController extends Controller
         $listingsByProductId = VentaCartListing::query()->where('store_id', $store)
             ->whereIn('product_id', $pageIds ?: [0])->get()->keyBy(fn ($l) => (int) $l->product_id);
         $rowTitles = \App\Channels\Listings\ListingContent::rowTitles($products, $listingsByProductId);
-        $lastAttempts = VentaCartProductGroupProduct::query()
-            ->whereIn('ventacart_product_group_id', $groupIds ?: [0])
-            ->whereIn('product_id', $pageIds ?: [0])
-            ->orderByDesc('last_pushed_at')->get()
-            ->groupBy(fn ($p) => (int) $p->product_id)->map(fn ($rows) => $rows->first());
 
         return view('ext-ventacart::listings.index', [
             'setting' => $setting,
@@ -483,7 +477,6 @@ class VentaCartListingController extends Controller
             'variationRowsByProductId' => \App\Support\VariationRows::forListing($pageIds, 'ventacart', $store),
             'linksByProductId' => $linksByProductId,
             'listingsByProductId' => $listingsByProductId,
-            'lastAttempts' => $lastAttempts,
             'listingStates' => $states->forProducts($pageIds),
             'rowErrors' => $states->errors($pageIds),
             'ventaCartTab' => $tab,
@@ -708,9 +701,6 @@ class VentaCartListingController extends Controller
         VentaCartStore::findOrFail($store);
         $removed = VentaCartListingLink::query()->where('store_id', $store)->where('product_id', $productId)->delete();
         VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->update(['live_status' => null, 'live_checked_at' => null]);
-        VentaCartProductGroupProduct::query()->where('product_id', $productId)
-            ->whereIn('ventacart_product_group_id', VentaCartProductGroup::query()->where('store_id', $store)->select('id'))
-            ->update(['sync_status' => 'pending', 'push_error' => null]);
         \Extensions\VentaCart\Services\VentaCart\VentaCartListingStates::for($store)->clearErrors([$productId]);
 
         return redirect()->back()->with('status', $removed > 0

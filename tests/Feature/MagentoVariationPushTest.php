@@ -729,6 +729,7 @@ class MagentoVariationPushTest extends TestCase
             ->assertRedirect()->assertSessionHas('status');
         $this->assertStringContainsString('Tee: Switched back on at Gear Depot: Red / M (TEE-1-RED-M).', (string) session('status'));
         $this->assertSame(1, $this->child('TEE-1-RED-M')['status']);
-        $this->assertDatabaseHas('ch_magento_product_group_products', ['product_id' => $pid, 'sync_status' => 'pushed', 'magento_product_id' => 501]);
+        $this->assertDatabaseHas('ch_magento_listing_links', ['product_id' => $pid, 'magento_product_id' => 501, 'magento_variation_id' => null]);
+        $this->assertDatabaseHas('ch_magento_product_group_products', ['product_id' => $pid, 'sync_status' => 'pending', 'magento_product_id' => null]);
     }
 }

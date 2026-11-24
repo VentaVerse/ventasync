@@ -100,27 +100,16 @@ class ShopeeUnlinkTest extends TestCase
         $this->assertDatabaseHas('ch_shopee_item_cache', ['shopee_item_id' => 88888888]);
     }
 
-    public function test_unlinking_clears_the_group_pivot_copy_of_the_id(): void
+    public function test_unlinking_leaves_the_group_member_row_alone(): void
     {
         $this->link();
         $this->pivot(['shopee_item_id' => (string) self::ITEM, 'sync_status' => 'pushed']);
+        $before = (array) \DB::table('ch_shopee_product_group_products')->where('product_id', self::PRODUCT)->first();
 
         ShopeeListingLink::unlinkProduct(self::PRODUCT, $this->storeId());
 
-        $row = \DB::table('ch_shopee_product_group_products')->where('product_id', self::PRODUCT)->first();
-
-        $this->assertNull($row->shopee_item_id, 'The pivot kept a Shopee id after the product was unlinked.');
-        $this->assertSame('unlinked', $row->sync_status);
-    }
-
-    public function test_a_pivot_id_is_cleared_even_when_the_link_is_already_gone(): void
-    {
-        $this->pivot(['shopee_item_id' => (string) self::ITEM, 'sync_status' => 'error']);
-
-        $this->assertSame(0, ShopeeListingLink::unlinkProduct(self::PRODUCT, $this->storeId()));
-
-        $row = \DB::table('ch_shopee_product_group_products')->where('product_id', self::PRODUCT)->first();
-        $this->assertNull($row->shopee_item_id, 'An orphaned pivot id survived an unlink.');
+        $this->assertDatabaseMissing('ch_shopee_listing_links', ['product_id' => self::PRODUCT]);
+        $this->assertSame($before, (array) \DB::table('ch_shopee_product_group_products')->where('product_id', self::PRODUCT)->first());
     }
 
     public function test_unlinking_something_never_linked_reports_nothing_removed(): void

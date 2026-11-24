@@ -2,9 +2,7 @@
 
 namespace Extensions\VentaCart\Services\VentaCart;
 
-use Extensions\VentaCart\Models\VentaCartProductGroup;
 use Extensions\VentaCart\Models\VentaCartStore;
-use Illuminate\Support\Facades\DB;
 
 class VentaCartLinkCheck
 {
@@ -48,42 +46,13 @@ class VentaCartLinkCheck
 
             if ($state === 'blocked') {
                 $clashes[] = "#{$pid}: {$verdict['message']}";
-                $this->writeProductStatus($storeId, $pid, [
-                    'sync_status' => 'error',
-                    'push_error' => $verdict['message'],
-                    'last_confirmed_at' => now(),
-                ]);
                 $states->recordOutcome($pid, (string) $verdict['message']);
                 continue;
             }
 
             if ($state === 'lost') {
-                $this->writeProductStatus($storeId, $pid, [
-                    'sync_status' => 'pending',
-                    'push_error' => null,
-                    'ventacart_sku' => null,
-                    'last_pushed_at' => null,
-                    'last_confirmed_at' => now(),
-                ]);
                 $states->recordOutcome($pid, 'No longer on ' . $storeName . ', so its link was removed.');
-                continue;
             }
-
-            if ($state === 'new') {
-                $this->writeProductStatus($storeId, $pid, [
-                    'sync_status' => 'pending',
-                    'push_error' => null,
-                    'last_confirmed_at' => now(),
-                ]);
-                continue;
-            }
-
-            $this->writeProductStatus($storeId, $pid, [
-                'sync_status' => 'pushed',
-                'ventacart_sku' => $verdict['sku'],
-                'push_error' => null,
-                'last_confirmed_at' => now(),
-            ]);
         }
 
         $checked = count($ids) - ($verdicts['unreachable'] ?? 0);
@@ -129,16 +98,5 @@ class VentaCartLinkCheck
         $tone = $problems === 0 ? 'status' : ($checked > 0 ? 'warning' : 'error');
 
         return ['tone' => $tone, 'summary' => $msg];
-    }
-
-    private function writeProductStatus(int $storeId, int $productId, array $attributes): void
-    {
-        \App\Support\ChannelProductStatus::write(
-            'ch_ventacart_product_group_products',
-            'ventacart_product_group_id',
-            VentaCartProductGroup::where('store_id', $storeId)->pluck('id')->all(),
-            $productId,
-            $attributes
-        );
     }
 }

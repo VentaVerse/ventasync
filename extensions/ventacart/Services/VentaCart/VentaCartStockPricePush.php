@@ -160,17 +160,8 @@ final class VentaCartStockPricePush
         if ($outcomes === []) {
             return;
         }
-        $groupIds = DB::table('ch_ventacart_product_groups')->where('store_id', $storeId)->pluck('id');
         $states = VentaCartListingStates::for($storeId);
         foreach ($outcomes as $productId => $failure) {
-            if ($groupIds->isNotEmpty()) {
-                DB::table('ch_ventacart_product_group_products')->whereIn('ventacart_product_group_id', $groupIds)->where('product_id', (int) $productId)
-                    ->update([
-                        'sync_status' => $failure === null ? 'pushed' : 'error',
-                        'push_error' => $failure === null ? null : \Illuminate\Support\Str::limit($failure, 480),
-                        'last_pushed_at' => now(),
-                    ]);
-            }
             $states->recordOutcome((int) $productId, $failure);
         }
     }

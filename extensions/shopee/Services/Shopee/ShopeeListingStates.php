@@ -6,7 +6,6 @@ use App\Channels\Listings\ListingState;
 use App\Channels\Listings\ListingVariations;
 use App\Channels\Push\PushLedger;
 use Extensions\Shopee\Models\ShopeeListing;
-use Extensions\Shopee\Models\ShopeeProductGroup;
 use Extensions\Shopee\Models\ShopeeListingLink;
 use Extensions\Shopee\Models\ShopeeStore;
 use Illuminate\Support\Carbon;
@@ -77,9 +76,6 @@ class ShopeeListingStates
             return;
         }
 
-        $groupIds = ShopeeProductGroup::query()->withoutGlobalScope('shopeeStore')
-            ->where('store_id', $storeId)->pluck('id')->map(fn ($v) => (int) $v)->all();
-
         foreach (array_chunk($productIds, 500) as $chunk) {
             $this->mine(ShopeeListing::class)->whereIn('product_id', $chunk)
                 ->where(fn ($q) => $q->whereNotNull('last_push_error')->orWhereNotNull('last_push_failed_at'))
@@ -88,24 +84,6 @@ class ShopeeListingStates
             $this->mine(ShopeeListingLink::class)->whereIn('product_id', $chunk)
                 ->where('last_sync_ok', false)
                 ->update(['last_sync_ok' => true, 'last_sync_error_code' => null, 'last_sync_error_message' => null]);
-
-            if ($groupIds === []) {
-                continue;
-            }
-
-            $linked = $this->mine(ShopeeListingLink::class)->whereIn('product_id', $chunk)
-                ->whereNotNull('shopee_item_id')->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-            $pivot = fn () => DB::table('ch_shopee_product_group_products')
-                ->whereIn('shopee_product_group_id', $groupIds)
-                ->whereIn('product_id', $chunk);
-
-            $pivot()->whereIn('sync_status', ['error', 'failed'])->whereIn('product_id', $linked ?: [0])
-                ->update(['sync_status' => 'pushed', 'push_error' => null]);
-            $pivot()->whereIn('sync_status', ['error', 'failed'])->whereNotIn('product_id', $linked ?: [0])
-                ->update(['sync_status' => 'pending', 'push_error' => null]);
-            $pivot()->whereNotNull('push_error')
-                ->where(fn ($q) => $q->whereNull('sync_status')->orWhere('sync_status', '!=', 'unlinked'))
-                ->update(['push_error' => null]);
         }
     }
 

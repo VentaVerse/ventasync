@@ -152,11 +152,6 @@ class LazadaLiveListing
                 $listing->forceFill(['lazada_deleted_at' => null] + ($wasDropped
                     ? ['last_sync_ok' => true, 'last_sync_error_code' => null, 'last_sync_error_message' => null]
                     : []))->save();
-                if ($wasDropped) {
-                    \Extensions\Lazada\Models\LazadaProductGroupProduct::query()
-                        ->where('lazada_listing_id', $listing->id)->where('sync_status', 'error')
-                        ->update(['sync_status' => 'pushed']);
-                }
                 \App\Services\ActivityLogger::log(
                     'updated', 'Lazada Product', (int) $listing->product_id,
                     'Link to Lazada item ' . $listing->lazada_item_id . ' restored: the shop still lists it as ' . $status . '.',

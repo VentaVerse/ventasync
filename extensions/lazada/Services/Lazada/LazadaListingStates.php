@@ -6,7 +6,6 @@ use App\Channels\Listings\ListingState;
 use App\Channels\Listings\ListingVariations;
 use App\Channels\Push\PushLedger;
 use Extensions\Lazada\Models\LazadaListing;
-use Extensions\Lazada\Models\LazadaProductGroupProduct;
 use Extensions\Lazada\Models\LazadaStore;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -87,7 +86,6 @@ class LazadaListingStates
         if ($productIds === [] || $storeId <= 0) {
             return;
         }
-        $groupIds = LazadaProductGroupProduct::groupIdsOn($storeId);
 
         foreach (array_chunk($productIds, 500) as $chunk) {
             $this->storeRows()->whereIn('product_id', $chunk)
@@ -95,27 +93,6 @@ class LazadaListingStates
                 ->update(['last_push_error' => null, 'last_push_failed_at' => null]);
             $this->storeRows()->whereIn('product_id', $chunk)->where('last_sync_ok', false)
                 ->update(['last_sync_ok' => true, 'last_sync_error_code' => null, 'last_sync_error_message' => null]);
-
-            if ($groupIds === []) {
-                continue;
-            }
-            $linked = $this->storeRows()->whereIn('product_id', $chunk)
-                ->whereNotNull('lazada_item_id')->where('lazada_item_id', '!=', '')
-                ->whereNull('unlinked_at')->whereNull('lazada_deleted_at')
-                ->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
-            $pivots = fn () => DB::table('ch_lazada_product_group_products')
-                ->whereIn('lazada_product_group_id', $groupIds)->whereIn('product_id', $chunk);
-
-            $pivots()->whereNotNull('push_error')
-                ->where(fn ($q) => $q->whereNull('sync_status')->orWhere('sync_status', '!=', 'unlinked'))
-                ->update(['push_error' => null]);
-            if ($linked !== []) {
-                $pivots()->whereIn('sync_status', ['error', 'failed'])->whereIn('product_id', $linked)
-                    ->update(['sync_status' => 'pushed']);
-            }
-            $pivots()->whereIn('sync_status', ['error', 'failed'])
-                ->when($linked !== [], fn ($q) => $q->whereNotIn('product_id', $linked))
-                ->update(['sync_status' => 'pending']);
         }
     }
 

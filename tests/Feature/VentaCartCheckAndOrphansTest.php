@@ -79,10 +79,11 @@ class VentaCartCheckAndOrphansTest extends TestCase
         );
     }
 
-    public function test_the_check_records_when_it_asked(): void
+    public function test_the_check_writes_no_group_member_row(): void
     {
-        $this->assertStringContainsString("'last_confirmed_at' => now()", $this->methodBody('run', self::CHECK),
-            'Checking leaves no trace, so the operator cannot tell a fresh answer from an old belief.');
+        $body = $this->methodBody('run', self::CHECK);
+        $this->assertStringNotContainsString('last_confirmed_at', $body, 'The check is stamping the group member row again.');
+        $this->assertStringNotContainsString('writeProductStatus', $body);
     }
 
     public function test_checking_never_writes_to_ventacart(): void

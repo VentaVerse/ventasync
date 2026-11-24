@@ -3,7 +3,6 @@
 namespace Extensions\TikTok\Services\TikTok;
 
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Illuminate\Support\Facades\DB;
 
 class TikTokLinkCheck
@@ -25,7 +24,6 @@ class TikTokLinkCheck
     public function run(array $c, array $productIds, ?int $storeId = null): array
     {
         $storeId ??= isset($c['setting']) ? (int) $c['setting']->id : (int) (\Extensions\TikTok\Models\TikTokStore::defaultStore()?->id ?? 0);
-        $groupIds = TikTokProductGroupProduct::groupIdsOn($storeId);
         $states = app(TikTokListingStates::class)->forStore($storeId);
 
         $shop = $this->live->shop($c);
@@ -59,11 +57,9 @@ class TikTokLinkCheck
             if ($known) {
                 if (isset($shop['products'][(string) $known])) {
                     TikTokListing::query()->updateOrCreate(['product_id' => $productId], ['tiktok_product_id' => (string) $known, 'last_checked_at' => now()]);
-                    $this->writeProductStatus($groupIds, (int) $productId, ['tiktok_product_id' => (string) $known, 'sync_status' => 'pushed']);
                     $verdicts['confirmed']++;
                 } elseif ($hit !== null && $holder === null) {
                     TikTokListing::query()->updateOrCreate(['product_id' => $productId], ['tiktok_product_id' => $hit, 'tiktok_sku_id' => null, 'live_status' => null, 'live_checked_at' => null, 'last_checked_at' => now()]);
-                    $this->writeProductStatus($groupIds, (int) $productId, ['tiktok_product_id' => $hit, 'tiktok_sku_id' => null, 'sync_status' => 'pushed']);
                     $verdicts['linked']++;
                 } elseif (! empty($shop['truncated'])) {
                     // The shop read stopped before its end, so a product missing from it may simply be on a later page.
@@ -78,7 +74,6 @@ class TikTokLinkCheck
                         ->withoutGlobalScope('tiktokStore')->where('store_id', $storeId)
                         ->where('product_id', $productId)
                         ->update(['tiktok_product_id' => null, 'tiktok_sku_id' => null, 'live_status' => null, 'live_checked_at' => null, 'last_checked_at' => now()]);
-                    $this->writeProductStatus($groupIds, (int) $productId, ['tiktok_product_id' => null, 'tiktok_sku_id' => null, 'sync_status' => 'error', 'push_error' => self::DROPPED]);
                     $states->recordOutcome((int) $productId, self::DROPPED);
                     $problems[] = "#{$productId}: not found on TikTok Shop; the link was dropped";
                     $verdicts['lost']++;
@@ -88,7 +83,6 @@ class TikTokLinkCheck
 
             if ($hit !== null && $holder === null) {
                 TikTokListing::query()->updateOrCreate(['product_id' => $productId], ['tiktok_product_id' => $hit, 'live_status' => null, 'live_checked_at' => null, 'last_checked_at' => now()]);
-                $this->writeProductStatus($groupIds, (int) $productId, ['tiktok_product_id' => $hit, 'sync_status' => 'pushed']);
                 $verdicts['linked']++;
             } elseif ($hit !== null) {
                 $states->recordOutcome((int) $productId, 'TikTok Shop product ' . $hit . ' is already linked to Master Catalog product #' . $holder . '. Unlink that product first.');
@@ -139,16 +133,5 @@ class TikTokLinkCheck
             ->where('tiktok_product_id', $tiktokProductId)->where('product_id', '!=', $productId)->value('product_id');
 
         return $held ? (int) $held : null;
-    }
-
-    private function writeProductStatus(array $groupIds, int $productId, array $attributes): void
-    {
-        \App\Support\ChannelProductStatus::write(
-            'ch_tiktok_product_group_products',
-            'tiktok_product_group_id',
-            $groupIds,
-            $productId,
-            $attributes
-        );
     }
 }

@@ -9,7 +9,6 @@ use Extensions\Magento\Models\MagentoListing;
 use Extensions\Magento\Models\MagentoListingLink;
 use Extensions\Magento\Models\MagentoStore;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class MagentoListingStates
@@ -144,21 +143,10 @@ class MagentoListingStates
         if ($productIds === []) {
             return;
         }
-        $groupIds = DB::table('ch_magento_product_groups')->where('store_id', $this->storeId)->pluck('id')->all();
         foreach (array_chunk($productIds, 500) as $chunk) {
             MagentoListing::query()->where('store_id', $this->storeId)->whereIn('product_id', $chunk)
                 ->where(fn ($q) => $q->whereNotNull('last_push_error')->orWhereNotNull('last_push_failed_at'))
                 ->update(['last_push_error' => null, 'last_push_failed_at' => null]);
-            if ($groupIds === []) {
-                continue;
-            }
-            $linked = MagentoListingLink::query()->where('store_id', $this->storeId)->whereIn('product_id', $chunk)
-                ->whereNull('product_variation_value_id')->whereNotNull('magento_product_id')->pluck('product_id')->map(fn ($v) => (int) $v)->all();
-            $rows = fn () => DB::table('ch_magento_product_group_products')->whereIn('magento_product_group_id', $groupIds)->whereIn('product_id', $chunk)
-                ->where(fn ($q) => $q->whereNull('sync_status')->orWhere('sync_status', '!=', 'unlinked'));
-            $rows()->whereIn('sync_status', ['error', 'failed'])->whereIn('product_id', $linked ?: [0])->update(['sync_status' => 'pushed']);
-            $rows()->whereIn('sync_status', ['error', 'failed'])->update(['sync_status' => 'pending']);
-            $rows()->whereNotNull('push_error')->update(['push_error' => null]);
         }
     }
 

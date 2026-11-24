@@ -2,7 +2,6 @@
 
 namespace Extensions\Magento\Services\Magento;
 
-use Extensions\Magento\Models\MagentoProductGroup;
 use Extensions\Magento\Models\MagentoStore;
 
 class MagentoLinkCheck
@@ -35,18 +34,12 @@ class MagentoLinkCheck
             }
             if ($state === 'blocked') {
                 $clashes[] = "#{$pid}: {$verdict['message']}";
-                $this->writeProductStatus($store->id, $pid, ['sync_status' => 'error', 'push_error' => $verdict['message'], 'last_confirmed_at' => now()]);
                 $states->recordOutcome($pid, (string) $verdict['message']);
                 continue;
             }
-            if ($state === 'lost' || $state === 'new') {
-                $this->writeProductStatus($store->id, $pid, ['sync_status' => 'pending', 'push_error' => null, 'last_confirmed_at' => now()] + ($state === 'lost' ? ['magento_product_id' => null, 'last_pushed_at' => null] : []));
-                if ($state === 'lost') {
-                    $states->recordOutcome($pid, 'Not found on ' . $storeName . '.');
-                }
-                continue;
+            if ($state === 'lost') {
+                $states->recordOutcome($pid, 'Not found on ' . $storeName . '.');
             }
-            $this->writeProductStatus($store->id, $pid, ['sync_status' => 'pushed', 'magento_product_id' => $verdict['magento_id'], 'push_error' => null, 'last_confirmed_at' => now()]);
         }
         $checked = count($ids) - ($verdicts['unreachable'] ?? 0);
         $parts = [];
@@ -81,14 +74,5 @@ class MagentoLinkCheck
         $problems = count($clashes) + ($verdicts['unreachable'] ?? 0);
 
         return ['tone' => $problems === 0 ? 'status' : ($checked > 0 ? 'warning' : 'error'), 'summary' => $msg];
-    }
-
-    private function writeProductStatus(int $storeId, int $productId, array $attributes): void
-    {
-        \App\Support\ChannelProductStatus::write(
-            'ch_magento_product_group_products', 'magento_product_group_id',
-            MagentoProductGroup::query()->where('store_id', $storeId)->pluck('id')->all(),
-            $productId, $attributes
-        );
     }
 }

@@ -253,7 +253,6 @@
             $listing = $listingsByProductId->get($pid);
             $ttId = $listing?->tiktok_product_id;
             $listed = (bool) $ttId;
-            $attempt = $lastAttempts->get($pid);
             $pGroups = $groupsByProductId->get($pid, []);
             $optRows = $variationRowsByProductId->get($pid);
             $img = trim((string) ($p->image ?? ''));
@@ -264,7 +263,6 @@
             }
             $rowState = ($listingStates ?? [])[$pid] ?? null;
             $stateClass = \App\Channels\Listings\ListingState::class;
-            $attemptFailed = $attempt && $attempt->sync_status === 'error';
             $pName = (string) ($rowTitles[(int) $pid] ?? $p->name);
             $rowLabel = $pName !== '' ? $pName : (string) ($p->sku ?: 'product ' . $pid);
         @endphp

@@ -232,8 +232,7 @@ class VentaCartListingPageTest extends TestCase
         $this->assertNull(VentaCartListing::where('product_id', $pid)->value('last_push_error'));
         $this->assertNull(VentaCartListing::where('product_id', $pid)->value('last_push_failed_at'));
         $pivot = VentaCartProductGroupProduct::where('product_id', $pid)->first();
-        $this->assertNull($pivot->push_error);
-        $this->assertSame('pending', $pivot->sync_status);
+        $this->assertSame('Old refusal', $pivot->push_error, 'unlink leaves the group member row alone');
         $this->assertNull(\Extensions\VentaCart\Services\VentaCart\VentaCartListingStates::for($store->id)->errors([$pid])[$pid]);
         Http::assertNothingSent();
     }
