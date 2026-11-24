@@ -169,14 +169,6 @@ class TikTokListingStates
             ->get()
             ->keyBy(fn ($l) => (int) $l->product_id);
 
-        $pivotTruth = TikTokProductGroupProduct::query()->onStore()
-            ->whereIn('product_id', $productIds)
-            ->whereNotNull('tiktok_product_id')
-            ->orderByDesc('last_pushed_at')
-            ->get()
-            ->groupBy(fn ($p) => (int) $p->product_id)
-            ->map(fn ($rows) => $rows->first());
-
         $catalogChanges = \App\Channels\Listings\CatalogCopy::pending($listings->values(), 'ch_tiktok_listings', TikTokListing::copyColumns());
 
         $readiness = $this->readiness->forProducts($productIds);
@@ -184,8 +176,8 @@ class TikTokListingStates
         $out = [];
         foreach ($productIds as $productId) {
             $listing = $listings->get($productId);
-            $linked = (bool) ($listing?->tiktok_product_id) || $pivotTruth->has($productId);
-            $pushedAtRaw = $listing?->last_pushed_at ?? $pivotTruth->get($productId)?->last_pushed_at;
+            $linked = (bool) ($listing?->tiktok_product_id);
+            $pushedAtRaw = $listing?->last_pushed_at;
             $pushedAt = $pushedAtRaw ? Carbon::parse($pushedAtRaw) : null;
 
             $failure = [];
@@ -273,8 +265,7 @@ class TikTokListingStates
                     trim((string) $failed->push_error) ?: \App\Channels\Push\PushLedger::NO_REASON];
             }
             usort($found, fn ($a, $b) => $b[0] <=> $a[0]);
-            $linked = ($listing && !empty($listing->tiktok_product_id))
-                || ($pivots->get($pid) ?? collect())->contains(fn ($r) => !empty($r->tiktok_product_id));
+            $linked = $listing && !empty($listing->tiktok_product_id);
             $out[$pid] = ListingVariations::withMissing(
                 $found === [] ? null : $found[0][1],
                 isset($missing[$pid]) && $linked ? ListingVariations::missingMessage('TikTok Shop', $missing[$pid]) : null

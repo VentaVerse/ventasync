@@ -21,11 +21,8 @@ final class TikTokStoreDeleter
         return DB::transaction(function () use ($store) {
             $removed = [];
 
-            if (Schema::hasTable('ch_tiktok_listings') && Schema::hasTable('ch_tiktok_product_group_products')) {
+            if (Schema::hasTable('ch_tiktok_listings')) {
                 $productIds = DB::table('ch_tiktok_listings')->where('store_id', $store->id)->pluck('product_id')
-                    ->merge(DB::table('ch_tiktok_product_group_products as pv')
-                        ->join('ch_tiktok_product_groups as g', 'g.id', '=', 'pv.tiktok_product_group_id')
-                        ->where('g.store_id', $store->id)->pluck('pv.product_id'))
                     ->map(fn ($v) => (int) $v)->unique()->values()->all();
                 app(TikTokListingStates::class)->forStore($store)->clearErrors($productIds);
             }

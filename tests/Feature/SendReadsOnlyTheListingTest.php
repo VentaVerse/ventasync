@@ -26,8 +26,8 @@ class SendReadsOnlyTheListingTest extends TestCase
 
         $rows = TikTokLinkedRows::get();
 
-        $this->assertSame([11 => 'tt-11', 13 => 'tt-13'], $rows->mapWithKeys(fn ($r) => [(int) $r->product_id => (string) $r->tiktok_product_id])->sort()->all(),
-            'a linked listing outside any group is covered, a group-only link still is, and the listing wins over its group row');
+        $this->assertSame([11 => 'tt-11'], $rows->mapWithKeys(fn ($r) => [(int) $r->product_id => (string) $r->tiktok_product_id])->sort()->all(),
+            'a linked listing outside any group is covered, and a link kept only on a group member row is not read');
     }
 
     public function test_no_channel_reads_a_group_setting_at_send_time(): void

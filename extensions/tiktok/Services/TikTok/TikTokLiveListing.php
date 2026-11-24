@@ -182,29 +182,6 @@ class TikTokLiveListing
         $statuses = $answer['statuses'];
         $now = now();
 
-        $withRow = \Extensions\TikTok\Models\TikTokListing::query()->pluck('product_id')->map(fn ($v) => (int) $v)->all();
-        $pivots = \Extensions\TikTok\Models\TikTokProductGroupProduct::query()->onStore($c['setting'] ?? null)
-            ->whereNotNull('tiktok_product_id')
-            ->whereNotIn('product_id', $withRow ?: [0])
-            ->orderByDesc('last_pushed_at')
-            ->get()
-            ->unique('product_id');
-        foreach ($pivots as $pv) {
-            \Extensions\TikTok\Models\TikTokListing::query()->firstOrCreate(
-                ['product_id' => (int) $pv->product_id],
-                ['tiktok_product_id' => (string) $pv->tiktok_product_id, 'tiktok_sku_id' => $pv->tiktok_sku_id, 'last_pushed_at' => $pv->last_pushed_at, 'last_push_source' => 'group']
-            );
-        }
-        $blank = \Extensions\TikTok\Models\TikTokListing::query()->whereNull('tiktok_product_id')->get();
-        foreach ($blank as $row) {
-            $pv = \Extensions\TikTok\Models\TikTokProductGroupProduct::query()->onStore($c['setting'] ?? null)
-                ->where('product_id', $row->product_id)->whereNotNull('tiktok_product_id')
-                ->orderByDesc('last_pushed_at')->first();
-            if ($pv) {
-                $row->forceFill(['tiktok_product_id' => (string) $pv->tiktok_product_id])->save();
-            }
-        }
-
         $counts = [];
         $rows = \Extensions\TikTok\Models\TikTokListing::query()->whereNotNull('tiktok_product_id')->get(['id', 'tiktok_product_id']);
         foreach ($rows as $row) {

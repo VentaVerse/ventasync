@@ -3,7 +3,6 @@
 namespace Extensions\TikTok\Services\TikTok;
 
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 
 /**
  * Before a push creates a TikTok Shop product, TikTok Shop is asked whether one already carries
@@ -54,13 +53,12 @@ final class TikTokCreateGuard
     }
 
     /** Links the product to the TikTok Shop product that holds it, so the push updates it instead of listing it again. */
-    public static function adopt(int $productId, string $tiktokProductId, ?TikTokProductGroupProduct $pivot = null): string
+    public static function adopt(int $productId, string $tiktokProductId): string
     {
         TikTokListing::query()->updateOrCreate(['product_id' => $productId], [
             'tiktok_product_id' => $tiktokProductId, 'tiktok_sku_id' => null,
             'live_status' => null, 'live_checked_at' => null, 'last_checked_at' => now(),
         ]);
-        $pivot?->update(['tiktok_product_id' => $tiktokProductId, 'tiktok_sku_id' => null]);
         \App\Services\ActivityLogger::log(
             'updated', 'TikTok Listing', $productId,
             'Push found TikTok Shop product ' . $tiktokProductId . ' already holding this product, so it updated it instead of listing again.',

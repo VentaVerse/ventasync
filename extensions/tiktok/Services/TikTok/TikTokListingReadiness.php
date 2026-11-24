@@ -7,7 +7,6 @@ use App\Channels\Listings\ListingState;
 use Extensions\TikTok\Models\TikTokCategory;
 use Extensions\TikTok\Models\TikTokCategoryTemplate;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Illuminate\Support\Facades\DB;
 
 class TikTokListingReadiness
@@ -23,8 +22,7 @@ class TikTokListingReadiness
         }
 
         $listings = TikTokListing::query()->whereIn('product_id', $productIds)->get()->keyBy(fn ($l) => (int) $l->product_id);
-        $linked = $listings->filter(fn ($l) => trim((string) ($l->tiktok_product_id ?? '')) !== '')->keys()->flip()
-            ->union(TikTokProductGroupProduct::query()->onStore()->whereIn('product_id', $productIds)->whereNotNull('tiktok_product_id')->pluck('product_id')->map(fn ($v) => (int) $v)->flip());
+        $linked = $listings->filter(fn ($l) => trim((string) ($l->tiktok_product_id ?? '')) !== '')->keys()->flip();
         foreach ($productIds as $pid) {
             if (! $listings->has($pid)) {
                 $listings->put($pid, (new TikTokListing())->forceFill(['product_id' => $pid]));

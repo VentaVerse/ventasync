@@ -172,11 +172,11 @@ class TikTokStockPushTest extends TestCase
     {
         ['product_id' => $productId] = $this->seedTwoAxisProduct();
         $group = TikTokProductGroup::create(['name' => 'Stock group']);
-        TikTokProductGroupProduct::create([
+        self::onListing(TikTokProductGroupProduct::create([
             'tiktok_product_group_id' => $group->id, 'product_id' => $productId,
             'tiktok_product_id' => 'tt-1', 'sync_status' => 'pushed', 'last_pushed_at' => now(),
             'tiktok_sku_id' => json_encode(['TTV-Red-S' => 's1', 'TTV-Red-M' => 's2', 'TTV-Black-S' => 's3', 'TTV-Black-M' => 's4']),
-        ]);
+        ]));
 
         $this->artisan('tiktok:push-stock')->assertExitCode(0);
 
@@ -190,11 +190,11 @@ class TikTokStockPushTest extends TestCase
     {
         ['product_id' => $productId, 'ovIds' => $ovIds] = $this->seedTwoAxisProduct();
         $group = TikTokProductGroup::create(['name' => 'Legacy group']);
-        $pivot = TikTokProductGroupProduct::create([
+        $pivot = self::onListing(TikTokProductGroupProduct::create([
             'tiktok_product_group_id' => $group->id, 'product_id' => $productId,
             'tiktok_product_id' => 'tt-2', 'sync_status' => 'pushed', 'last_pushed_at' => now(),
             'tiktok_sku_id' => json_encode([$ovIds['Red'] => 'legacy-red', $ovIds['Black'] => 'legacy-black']),
-        ]);
+        ]));
         $this->callResponses['GET /product/202309/products/tt-2'] = ['ok' => true, 'status' => 200, 'body' => ['code' => 0, 'message' => 'Success', 'data' => [
             'id' => 'tt-2', 'status' => 'ACTIVATE', 'title' => 'Two axis',
             'skus' => array_map(fn ($sku, $id) => ['id' => $id, 'seller_sku' => $sku, 'price' => ['sale_price' => '1000'], 'inventory' => [['quantity' => 1]]],
@@ -214,11 +214,11 @@ class TikTokStockPushTest extends TestCase
     {
         ['product_id' => $productId] = $this->seedTwoAxisProduct();
         $group = TikTokProductGroup::create(['name' => 'Page group']);
-        TikTokProductGroupProduct::create([
+        self::onListing(TikTokProductGroupProduct::create([
             'tiktok_product_group_id' => $group->id, 'product_id' => $productId,
             'tiktok_product_id' => 'tt-3', 'sync_status' => 'pushed', 'last_pushed_at' => now(),
             'tiktok_sku_id' => json_encode(['TTV-Red-S' => 's1', 'TTV-Red-M' => 's2', 'TTV-Black-S' => 's3', 'TTV-Black-M' => 's4']),
-        ]);
+        ]));
 
         $this->actingAs($this->manager())
             ->post(route('ext.tiktok.products.bulk_push_stock'), ['product_ids' => [$productId]])
@@ -278,11 +278,11 @@ class TikTokStockPushTest extends TestCase
     {
         ['product_id' => $productId] = $this->seedTwoAxisProduct();
         $group = TikTokProductGroup::create(['name' => 'Price group']);
-        TikTokProductGroupProduct::create([
+        self::onListing(TikTokProductGroupProduct::create([
             'tiktok_product_group_id' => $group->id, 'product_id' => $productId,
             'tiktok_product_id' => 'tt-9', 'sync_status' => 'pushed', 'last_pushed_at' => now(),
             'tiktok_sku_id' => json_encode(['TTV-Red-S' => 's1', 'TTV-Red-M' => 's2', 'TTV-Black-S' => 's3', 'TTV-Black-M' => 's4']),
-        ]);
+        ]));
 
         $this->artisan('tiktok:push-price')->assertExitCode(0);
 
@@ -292,7 +292,7 @@ class TikTokStockPushTest extends TestCase
         $this->assertSame(['s1' => '1100', 's2' => '1200', 's3' => '1300', 's4' => '1400'], $byId->all(), 'no listing rule: the catalog prices, not the group\'s 10%');
         $this->assertSame([], $this->callsFor('POST', '/product/202309/products/tt-9/inventory/update'), 'the price row never sends stock');
 
-        (new \Extensions\TikTok\Models\TikTokListing())->forceFill(['product_id' => $productId, 'markup_percent' => 0, 'markup_fixed' => 50])->save();
+        \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $productId)->update(['markup_percent' => 0, 'markup_fixed' => 50]);
         $this->artisan('tiktok:push-price')->assertExitCode(0);
         $calls = $this->callsFor('POST', '/product/202309/products/tt-9/prices/update');
         $this->assertCount(2, $calls);
@@ -309,16 +309,16 @@ class TikTokStockPushTest extends TestCase
         ]);
         ['product_id' => $varied] = $this->seedTwoAxisProduct();
         $group = TikTokProductGroup::create(['name' => 'Own price group']);
-        TikTokProductGroupProduct::create([
+        self::onListing(TikTokProductGroupProduct::create([
             'tiktok_product_group_id' => $group->id, 'product_id' => $simple,
             'tiktok_product_id' => 'tt-s', 'tiktok_sku_id' => 'single-1', 'sync_status' => 'pushed', 'last_pushed_at' => now(),
-        ]);
-        TikTokProductGroupProduct::create([
+        ]));
+        self::onListing(TikTokProductGroupProduct::create([
             'tiktok_product_group_id' => $group->id, 'product_id' => $varied,
             'tiktok_product_id' => 'tt-9', 'tiktok_sku_id' => json_encode(self::SKU_IDS), 'sync_status' => 'pushed', 'last_pushed_at' => now(),
-        ]);
-        (new \Extensions\TikTok\Models\TikTokListing())->forceFill(['product_id' => $simple, 'price' => 500, 'markup_percent' => 10])->save();
-        (new \Extensions\TikTok\Models\TikTokListing())->forceFill(['product_id' => $varied, 'price' => 5, 'markup_percent' => 10])->save();
+        ]));
+        \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $simple)->update(['price' => 500, 'markup_percent' => 10]);
+        \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $varied)->update(['price' => 5, 'markup_percent' => 10]);
 
         $this->artisan('tiktok:push-price')->assertExitCode(0);
 
@@ -347,6 +347,15 @@ class TikTokStockPushTest extends TestCase
         $this->assertSame(1000.0, $rule(1000.0, (object) ['product_id' => $pid]), 'no group on this store: the catalog price');
         $this->app->forgetInstance('tiktok.route-store');
         $this->assertSame((int) $main->id, (int) TikTokStore::defaultStore()->id);
+    }
+
+    private static function onListing(TikTokProductGroupProduct $member): TikTokProductGroupProduct
+    {
+        \Extensions\TikTok\Models\TikTokListing::query()->updateOrCreate(['product_id' => $member->product_id], [
+            'tiktok_product_id' => $member->tiktok_product_id, 'tiktok_sku_id' => $member->tiktok_sku_id,
+        ]);
+
+        return $member;
     }
 
     private const SKU_IDS = ['TTV-Red-S' => 's1', 'TTV-Red-M' => 's2', 'TTV-Black-S' => 's3', 'TTV-Black-M' => 's4'];
@@ -616,11 +625,11 @@ class TikTokStockPushTest extends TestCase
     {
         ['product_id' => $productId] = $this->seedTwoAxisProduct();
         $group = TikTokProductGroup::create(['name' => 'Wide group']);
-        $pivot = TikTokProductGroupProduct::create([
+        $pivot = self::onListing(TikTokProductGroupProduct::create([
             'tiktok_product_group_id' => $group->id, 'product_id' => $productId,
             'tiktok_product_id' => 'tt-7', 'sync_status' => 'pushed', 'last_pushed_at' => now(),
             'tiktok_sku_id' => null,
-        ]);
+        ]));
         $skus = [];
         foreach (['TTV-Red-S', 'TTV-Red-M', 'TTV-Black-S', 'TTV-Black-M', 'TTV-Red-L', 'TTV-Red-XL', 'TTV-Black-L', 'TTV-Black-XL', 'TTV-Blue-S', 'TTV-Blue-M', 'TTV-Blue-L', 'TTV-Blue-XL'] as $i => $sellerSku) {
             $skus[] = ['id' => '17290000000000' . str_pad((string) ($i + 1), 5, '0', STR_PAD_LEFT), 'seller_sku' => $sellerSku, 'price' => ['sale_price' => '1000'], 'inventory' => [['quantity' => 1]]];
@@ -636,6 +645,7 @@ class TikTokStockPushTest extends TestCase
         $this->assertCount(12, $map);
         $this->assertSame('1729000000000000001', $map['TTV-Red-S']);
         $this->assertSame('1729000000000000012', $map['TTV-Blue-XL']);
+        $this->assertSame($map, json_decode((string) \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $productId)->value('tiktok_sku_id'), true), 'the listing keeps the same whole map');
 
         $this->assertCount(1, $this->callsFor('POST', '/product/202309/products/tt-7/inventory/update'), 'the catalog\'s four go up');
         $this->assertNotSame('error', $pivot->fresh()->sync_status);

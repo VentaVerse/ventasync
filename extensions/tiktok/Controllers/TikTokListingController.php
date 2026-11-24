@@ -88,9 +88,7 @@ class TikTokListingController extends Controller
             ->forProducts([$productId])[$productId] ?? null;
         $covStoreId = (int) (TikTokStore::defaultStore()?->id ?? 0);
         $covSkus = \App\Channels\Listings\ListingVariations::sold('tiktok', $covStoreId, [$productId])[$productId] ?? [];
-        $covRaw = \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $productId)->value('tiktok_sku_id')
-            ?? \Extensions\TikTok\Models\TikTokProductGroupProduct::query()->onStore($covStoreId)->where('product_id', $productId)
-                ->whereNotNull('tiktok_product_id')->orderByDesc('last_pushed_at')->value('tiktok_sku_id');
+        $covRaw = \Extensions\TikTok\Models\TikTokListing::query()->where('product_id', $productId)->value('tiktok_sku_id');
         $covMap = \Extensions\TikTok\Services\TikTok\TikTokVariationPush::existingIds($covRaw);
         $covKeys = array_change_key_case(array_flip(array_map('strval', array_keys($covMap))), CASE_LOWER);
         $coverage = [
@@ -414,23 +412,17 @@ class TikTokListingController extends Controller
     private function derivedTruth(int $productId): ?object
     {
         $listing = TikTokListing::query()->where('product_id', $productId)->first();
-        if ($listing && $listing->tiktok_product_id) {
-            return (object) [
-                'tiktok_product_id' => $listing->tiktok_product_id,
-                'tiktok_sku_id' => $listing->tiktok_sku_id,
-                'last_pushed_at' => $listing->last_pushed_at,
-                'group_name' => str_starts_with((string) $listing->last_push_source, 'group:') ? substr((string) $listing->last_push_source, 6) : null,
-                'source' => $listing->last_push_source,
-            ];
+        if (! $listing || ! $listing->tiktok_product_id) {
+            return null;
         }
 
-        return DB::table('ch_tiktok_product_group_products as tp')
-            ->join('ch_tiktok_product_groups as tg', 'tg.id', '=', 'tp.tiktok_product_group_id')
-            ->where('tg.store_id', (int) (TikTokStore::defaultStore()?->id ?? 0))
-            ->where('tp.product_id', $productId)
-            ->whereNotNull('tp.tiktok_product_id')
-            ->orderByDesc('tp.last_pushed_at')
-            ->first(['tp.tiktok_product_id', 'tp.tiktok_sku_id', 'tp.last_pushed_at', 'tg.name as group_name']);
+        return (object) [
+            'tiktok_product_id' => $listing->tiktok_product_id,
+            'tiktok_sku_id' => $listing->tiktok_sku_id,
+            'last_pushed_at' => $listing->last_pushed_at,
+            'group_name' => str_starts_with((string) $listing->last_push_source, 'group:') ? substr((string) $listing->last_push_source, 6) : null,
+            'source' => $listing->last_push_source,
+        ];
     }
 
     private function creds(): ?array

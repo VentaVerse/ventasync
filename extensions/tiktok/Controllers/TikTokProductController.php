@@ -263,15 +263,12 @@ class TikTokProductController extends Controller
         $pageIds = $products->pluck('product_id')->map(fn ($v) => (int) $v)->all();
         $listingsByProductId = TikTokListing::query()->forStore(TikTokStore::defaultStore())->whereIn('product_id', $pageIds ?: [0])->get()->keyBy(fn ($l) => (int) $l->product_id);
         $rowTitles = \App\Channels\Listings\ListingContent::rowTitles($products, $listingsByProductId);
-        $pivotTruth = TikTokProductGroupProduct::query()->onStore()
-            ->whereIn('product_id', $pageIds ?: [0])->whereNotNull('tiktok_product_id')
-            ->orderByDesc('last_pushed_at')->get()->groupBy(fn ($p) => (int) $p->product_id)->map(fn ($rows) => $rows->first());
         $lastAttempts = TikTokProductGroupProduct::query()->onStore()
             ->whereIn('product_id', $pageIds ?: [0])->orderByDesc('last_pushed_at')->get()
             ->groupBy(fn ($p) => (int) $p->product_id)->map(fn ($rows) => $rows->first());
 
-        $unlistedPageIds = array_values(array_filter($pageIds, function ($id) use ($listingsByProductId, $pivotTruth) {
-            return !(($listingsByProductId->get($id)?->tiktok_product_id) || $pivotTruth->has($id));
+        $unlistedPageIds = array_values(array_filter($pageIds, function ($id) use ($listingsByProductId) {
+            return ! $listingsByProductId->get($id)?->tiktok_product_id;
         }));
         $readinessByProductId = app(TikTokListingReadiness::class)->forProducts($unlistedPageIds);
 
@@ -328,7 +325,6 @@ class TikTokProductController extends Controller
             'groupsByProductId' => $groupsByProductId,
             'variationRowsByProductId' => \App\Support\VariationRows::forListing($pageIds, 'tiktok', (int) (TikTokStore::defaultStore()?->id ?? 0)),
             'listingsByProductId' => $listingsByProductId,
-            'pivotTruth' => $pivotTruth,
             'lastAttempts' => $lastAttempts,
             'tiktokTab' => $tiktokTab,
             'liveCounts' => $liveCounts,
@@ -742,8 +738,7 @@ class TikTokProductController extends Controller
 
         $productIds = array_map('intval', array_filter((array) $request->input('product_ids', [])));
         if (empty($productIds)) {
-            $productIds = TikTokListing::query()->whereNotNull('tiktok_product_id')->pluck('product_id')
-                ->merge(\Extensions\TikTok\Models\TikTokProductGroupProduct::query()->onStore($c['setting'] ?? null)->whereNotNull('tiktok_product_id')->pluck('product_id'))
+            $productIds = TikTokListing::query()->whereNotNull('tiktok_product_id')->where('tiktok_product_id', '!=', '')->pluck('product_id')
                 ->map(fn ($v) => (int) $v)->unique()->sort()->values()->all();
         }
         if (empty($productIds)) {
@@ -761,9 +756,6 @@ class TikTokProductController extends Controller
             $out = [];
             foreach (TikTokListing::query()->whereIn('product_id', $ids)->whereNotNull('tiktok_product_id')->get(['product_id', 'tiktok_product_id']) as $l) {
                 $out[(int) $l->product_id] = 'TikTok product ' . $l->tiktok_product_id;
-            }
-            foreach (TikTokProductGroupProduct::query()->onStore()->whereIn('product_id', $ids)->whereNotNull('tiktok_product_id')->get(['product_id', 'tiktok_product_id']) as $p) {
-                $out[(int) $p->product_id] ??= 'TikTok product ' . $p->tiktok_product_id;
             }
 
             return $out;
@@ -783,7 +775,6 @@ class TikTokProductController extends Controller
         }
 
         $linked = TikTokListing::query()->whereNotNull('tiktok_product_id')->pluck('tiktok_product_id')
-            ->merge(\Extensions\TikTok\Models\TikTokProductGroupProduct::query()->onStore($c['setting'] ?? null)->whereNotNull('tiktok_product_id')->pluck('tiktok_product_id'))
             ->map(fn ($v) => (string) $v)->flip();
         $catalogSkus = [];
         foreach (DB::table('products')->get(['sku']) as $p) {
@@ -900,13 +891,11 @@ class TikTokProductController extends Controller
             return redirect()->back()->with('error', 'Master Catalog product not found.');
         }
 
-        $held = TikTokListing::query()->where('product_id', $productId)->whereNotNull('tiktok_product_id')->value('tiktok_product_id')
-            ?: TikTokProductGroupProduct::query()->onStore()->where('product_id', $productId)->whereNotNull('tiktok_product_id')->value('tiktok_product_id');
+        $held = TikTokListing::query()->where('product_id', $productId)->whereNotNull('tiktok_product_id')->value('tiktok_product_id');
         if ($held && (string) $held !== (string) $data['ref']) {
             return redirect()->back()->with('error', 'Master Catalog product #' . $productId . ' is already linked to TikTok product ' . $held . '. Unlink it first.');
         }
-        $taken = TikTokListing::query()->where('tiktok_product_id', (string) $data['ref'])->where('product_id', '!=', $productId)->value('product_id')
-            ?: TikTokProductGroupProduct::query()->onStore()->where('tiktok_product_id', (string) $data['ref'])->where('product_id', '!=', $productId)->value('product_id');
+        $taken = TikTokListing::query()->where('tiktok_product_id', (string) $data['ref'])->where('product_id', '!=', $productId)->value('product_id');
         if ($taken) {
             return redirect()->back()->with('error', 'TikTok product ' . $data['ref'] . ' is already linked to Master Catalog product #' . $taken . '. Unlink that product first.');
         }
@@ -1145,12 +1134,10 @@ class TikTokProductController extends Controller
     private function truthFor(int $productId): ?object
     {
         $listing = TikTokListing::query()->where('product_id', $productId)->first();
-        if ($listing && $listing->tiktok_product_id) {
-            return (object) ['tiktok_product_id' => $listing->tiktok_product_id, 'tiktok_sku_id' => $listing->tiktok_sku_id];
-        }
-        $pivot = TikTokProductGroupProduct::query()->onStore()->where('product_id', $productId)->whereNotNull('tiktok_product_id')->orderByDesc('last_pushed_at')->first();
 
-        return $pivot ? (object) ['tiktok_product_id' => $pivot->tiktok_product_id, 'tiktok_sku_id' => $pivot->tiktok_sku_id] : null;
+        return $listing && $listing->tiktok_product_id
+            ? (object) ['tiktok_product_id' => $listing->tiktok_product_id, 'tiktok_sku_id' => $listing->tiktok_sku_id]
+            : null;
     }
 
     private function listingPushOptions(int $productId, array $c): array

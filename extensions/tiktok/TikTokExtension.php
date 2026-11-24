@@ -20,9 +20,10 @@ use App\Channels\MenuItem;
 use App\Channels\OrderTab;
 use Extensions\TikTok\Models\TikTokApiLog;
 use Extensions\TikTok\Models\TikTokOrder;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
+use Extensions\TikTok\Models\TikTokListing;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\Services\TikTok\TikTokClient;
+use Extensions\TikTok\Services\TikTok\TikTokVariationPush;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -276,31 +277,41 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
 
     public function pushSkuChanges(int $productId, array $skuChanges): ?string
     {
-        if (empty($skuChanges['product_sku']) || !Schema::hasTable('ch_tiktok_product_group_products')) {
+        if (empty($skuChanges['product_sku']) || !Schema::hasTable('ch_tiktok_listings')
+            || isset(TikTokVariationPush::withVariations([$productId])[$productId])) {
             return null;
         }
 
-        $newSku = $skuChanges['product_sku']['new'];
+        $oldSku = (string) ($skuChanges['product_sku']['old'] ?? '');
+        $newSku = (string) $skuChanges['product_sku']['new'];
 
-        $links = TikTokProductGroupProduct::query()->onStore()->where('product_id', $productId)
-            ->whereNotNull('tiktok_product_id')
-            ->whereNotNull('tiktok_sku_id')
-            ->get();
+        $store = TikTokStore::defaultStore();
+        $c = TikTokStore::credentials();
+        if (!$store || $c === null) {
+            return null;
+        }
+
+        $links = TikTokListing::query()->withoutGlobalScope('tiktokStore')->where('store_id', $store->id)
+            ->where('product_id', $productId)
+            ->whereNotNull('tiktok_product_id')->where('tiktok_product_id', '!=', '')
+            ->get()
+            ->map(function (TikTokListing $l) use ($oldSku) {
+                $map = TikTokVariationPush::existingIds($l->tiktok_sku_id);
+                $skuId = $map['__single__'] ?? ($oldSku !== '' ? ($map[$oldSku] ?? null) : null) ?? (count($map) === 1 ? reset($map) : null);
+
+                return $skuId ? (object) ['tiktok_product_id' => (string) $l->tiktok_product_id, 'tiktok_sku_id' => (string) $skuId] : null;
+            })
+            ->filter();
 
         if ($links->isEmpty()) {
             return null;
         }
 
-        $store = TikTokStore::defaultStore();
-        if (!$store || !$store->access_token || !$store->app_key) {
-            return null;
-        }
-
-        $client = new TikTokClient();
-        $appKey = (string) $store->app_key;
-        $appSecret = (string) $store->app_secret;
-        $token = (string) $store->access_token;
-        $shopCipher = (string) ($store->shop_cipher ?? '') ?: null;
+        $client = app(TikTokClient::class);
+        $appKey = $c['app_key'];
+        $appSecret = $c['app_secret'];
+        $token = $c['token'];
+        $shopCipher = $c['shop_cipher'] ?: null;
 
         $results = [];
         foreach ($links->groupBy('tiktok_product_id') as $tiktokProductId => $linksForProduct) {

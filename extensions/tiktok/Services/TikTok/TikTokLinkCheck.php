@@ -14,8 +14,8 @@ class TikTokLinkCheck
 
     public function runNext(array $c, int $storeId): ?array
     {
-        $linked = \Extensions\TikTok\Models\TikTokListing::query()->whereNotNull('tiktok_product_id')->pluck('product_id')
-            ->merge(\Extensions\TikTok\Models\TikTokProductGroupProduct::query()->onStore($storeId)->whereNotNull('tiktok_product_id')->pluck('product_id'))
+        $linked = TikTokListing::query()->withoutGlobalScope('tiktokStore')->where('store_id', $storeId)
+            ->whereNotNull('tiktok_product_id')->where('tiktok_product_id', '!=', '')->pluck('product_id')
             ->map(fn ($v) => (int) $v)->unique()->sort()->values()->all();
         $linked = \App\Channels\Support\LinkCheckCursor::rotate('tiktok:' . $storeId, $linked);
 
@@ -44,10 +44,8 @@ class TikTokLinkCheck
         $verdicts = ['confirmed' => 0, 'linked' => 0, 'lost' => 0, 'taken' => 0, 'not_on_tiktok' => 0, 'unsure' => 0];
         $problems = [];
         foreach ($productIds as $productId) {
-            $listing = TikTokListing::query()->where('product_id', $productId)->first();
-            $pivot = TikTokProductGroupProduct::query()->onStore($storeId)->where('product_id', $productId)
-                ->whereNotNull('tiktok_product_id')->orderByDesc('last_pushed_at')->first();
-            $known = $listing?->tiktok_product_id ?: ($pivot?->tiktok_product_id);
+            $known = TikTokListing::query()->withoutGlobalScope('tiktokStore')->where('store_id', $storeId)
+                ->where('product_id', $productId)->value('tiktok_product_id');
             $hit = null;
             foreach ($skusByProduct[$productId] ?? [] as $sku) {
                 if (isset($bySku[$sku])) {
@@ -138,9 +136,7 @@ class TikTokLinkCheck
     public function holder(string $tiktokProductId, int $productId, int $storeId): ?int
     {
         $held = TikTokListing::query()->withoutGlobalScope('tiktokStore')->where('store_id', $storeId)
-            ->where('tiktok_product_id', $tiktokProductId)->where('product_id', '!=', $productId)->value('product_id')
-            ?: TikTokProductGroupProduct::query()->onStore($storeId)
-                ->where('tiktok_product_id', $tiktokProductId)->where('product_id', '!=', $productId)->value('product_id');
+            ->where('tiktok_product_id', $tiktokProductId)->where('product_id', '!=', $productId)->value('product_id');
 
         return $held ? (int) $held : null;
     }

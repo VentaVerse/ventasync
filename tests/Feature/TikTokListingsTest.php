@@ -193,7 +193,7 @@ class TikTokListingsTest extends TestCase
         $gone = $this->seedProduct('G');
         TikTokListing::create(['product_id' => $gone, 'tiktok_product_id' => 'tt-gone', 'tiktok_category_id' => '900009']);
         $pivotOnly = $this->seedProduct('P');
-        TikTokProductGroupProduct::query()->where('product_id', $pivotOnly)->update(['tiktok_product_id' => 'tt-off', 'sync_status' => 'synced']);
+        TikTokListing::query()->updateOrCreate(['product_id' => $pivotOnly], ['tiktok_product_id' => 'tt-off']);
 
         $r = $this->actingAs($this->manager())->post(route('ext.tiktok.products.refresh_status'));
 
@@ -204,7 +204,7 @@ class TikTokListingsTest extends TestCase
         $this->assertSame('ACTIVATE', TikTokListing::where('tiktok_product_id', 'tt-live')->value('live_status'));
         $this->assertNull(TikTokListing::where('product_id', $gone)->value('tiktok_product_id'), 'the dead link was dropped by the check');
         $this->assertStringContainsString('1 no longer on TikTok Shop', (string) session('status'));
-        $this->assertSame('SELLER_DEACTIVATED', TikTokListing::where('product_id', $pivotOnly)->value('live_status'), 'the pivot-only product got a listing row and its status');
+        $this->assertSame('SELLER_DEACTIVATED', TikTokListing::where('product_id', $pivotOnly)->value('live_status'), 'a listing outside any group gets its status');
         $this->assertNotNull(TikTokListing::where('tiktok_product_id', 'tt-live')->value('live_checked_at'));
     }
 

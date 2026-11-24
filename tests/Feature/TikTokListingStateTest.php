@@ -130,7 +130,7 @@ class TikTokListingStateTest extends TestCase
         $this->assertContains(ListingState::GAP_IMAGE, $codes);
     }
 
-    public function test_a_pivot_only_product_counts_as_linked(): void
+    public function test_a_link_kept_only_on_a_group_member_row_is_not_listed(): void
     {
         $productId = $this->seedProduct('Pivot legacy', 'PV-1');
         $grp = TikTokProductGroup::create(['name' => 'Legacy group']);
@@ -141,8 +141,7 @@ class TikTokListingStateTest extends TestCase
 
         $s = $this->engine()->forProducts([$productId])[$productId];
 
-        $this->assertSame(ListingState::UNKNOWN, $s->state, 'linked through the pivot, mirror never read');
-        $this->assertSame('Not checked yet', $s->label());
+        $this->assertSame(ListingState::NOT_LISTED, $s->state, 'only the listing holds the link; the group move copies it there');
     }
 
     public function test_drift_true_false_and_null(): void

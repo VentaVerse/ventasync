@@ -251,7 +251,7 @@
         @php
             $pid = (int) $p->product_id;
             $listing = $listingsByProductId->get($pid);
-            $ttId = $listing?->tiktok_product_id ?: ($pivotTruth->get($pid)?->tiktok_product_id);
+            $ttId = $listing?->tiktok_product_id;
             $listed = (bool) $ttId;
             $attempt = $lastAttempts->get($pid);
             $pGroups = $groupsByProductId->get($pid, []);

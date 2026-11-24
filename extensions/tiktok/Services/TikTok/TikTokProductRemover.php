@@ -78,13 +78,6 @@ final class TikTokProductRemover
         foreach (TikTokListing::query()->whereIn('product_id', $productIds)->whereNotNull('tiktok_product_id')->get() as $l) {
             $add((int) $l->product_id, (int) $l->store_id, (string) $l->tiktok_product_id, $l->live_status);
         }
-        $pivots = DB::table('ch_tiktok_product_group_products as pv')
-            ->join('ch_tiktok_product_groups as g', 'g.id', '=', 'pv.tiktok_product_group_id')
-            ->whereIn('pv.product_id', $productIds)->whereNotNull('pv.tiktok_product_id')
-            ->get(['pv.product_id', 'pv.tiktok_product_id', 'g.store_id']);
-        foreach ($pivots as $p) {
-            $add((int) $p->product_id, (int) $p->store_id, (string) $p->tiktok_product_id, null);
-        }
 
         return $out;
     }

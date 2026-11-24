@@ -248,6 +248,7 @@ class TikTokStockPushHealTest extends TestCase
             'tiktok_product_group_id' => $grp->id, 'product_id' => $pid,
             'tiktok_product_id' => 'tt-9', 'tiktok_sku_id' => json_encode(['TP-1' => 's1']), 'sync_status' => 'pushed',
         ]);
+        \Extensions\TikTok\Models\TikTokListing::query()->create(['product_id' => $pid, 'tiktok_product_id' => 'tt-9', 'tiktok_sku_id' => json_encode(['TP-1' => 's1'])]);
 
         $this->actingAs($this->manager())->post(route('ext.tiktok.products.push_price', $pid))->assertRedirect();
 
