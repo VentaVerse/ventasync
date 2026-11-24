@@ -498,7 +498,7 @@ class TikTokProductController extends Controller
         abort_unless($exists, 404);
 
         $wasOn = TikTokStoreProducts::has($productId);
-        TikTokListing::firstOrCreate(['product_id' => $productId]);
+        \App\Channels\Listings\NewListingDefaults::fillCreated(TikTokStore::defaultStore(), TikTokListing::firstOrCreate(['product_id' => $productId]));
 
         $groupId = (int) $request->input('group', 0);
         if ($groupId > 0) {
@@ -580,11 +580,12 @@ class TikTokProductController extends Controller
         $ids = array_values(array_unique(array_map('intval', $data['product_ids'])));
 
         $valid = DB::table('products')->whereIn('product_id', $ids)->pluck('product_id')->all();
+        $defaultsStore = TikTokStore::defaultStore();
         $added = 0;
         foreach ($valid as $pid) {
             $pid = (int) $pid;
             $wasOn = TikTokStoreProducts::has($pid);
-            TikTokListing::firstOrCreate(['product_id' => $pid]);
+            \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, TikTokListing::firstOrCreate(['product_id' => $pid]));
             if (! $wasOn) {
                 $added++;
             }

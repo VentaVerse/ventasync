@@ -30,9 +30,19 @@ use Illuminate\Support\Facades\Schema;
 use App\Channels\Contracts\CredentialRevealer;
 use App\Channels\Concerns\RevealsCredentials;
 
-class VentaCartExtension extends ExtensionProvider implements \App\Channels\Contracts\ChannelFeeSource, ChannelProvider, SkuSyncContributor, DashboardContributor, ChannelOptionsProvider, CredentialRevealer, ProductActionContributor, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, ListingStateSource, \App\Channels\Contracts\SaleLinesSource, \App\Channels\GroupMove\ProvidesGroupMove
+class VentaCartExtension extends ExtensionProvider implements \App\Channels\Contracts\ChannelFeeSource, ChannelProvider, SkuSyncContributor, DashboardContributor, ChannelOptionsProvider, CredentialRevealer, ProductActionContributor, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, ListingStateSource, \App\Channels\Contracts\SaleLinesSource, \App\Channels\GroupMove\ProvidesGroupMove, \App\Channels\Listings\ProvidesListingFields
 {
     protected string $id = 'ventacart';
+
+    public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields
+    {
+        return new \Extensions\VentaCart\Services\VentaCart\VentaCartListingFields($storeId);
+    }
+
+    public static function storeModel(): string
+    {
+        return \Extensions\VentaCart\Models\VentaCartStore::class;
+    }
 
     public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
     {
@@ -67,6 +77,7 @@ class VentaCartExtension extends ExtensionProvider implements \App\Channels\Cont
                 menu: [
                     new MenuItem('Settings', 'ext.ventacart.settings.show', 'view_ventacart/settings', null, ['store' => $store->id], 'Channel', children: [
                         ['label' => 'Connection', 'section' => 'connection'],
+                        ['label' => 'New listings', 'section' => 'newlistings'],
                         ['label' => 'Status mapping', 'section' => 'status'],
                         ['label' => 'Automations', 'section' => 'automations'],
                         ['label' => 'API log', 'section' => 'logs'],

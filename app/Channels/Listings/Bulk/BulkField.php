@@ -12,6 +12,8 @@ final class BulkField
 
     public const BRAND = 'brand';
 
+    public const PARCEL = 'parcel';
+
     private array $shown = [];
 
     private string $blankText = 'Not set';
@@ -100,6 +102,45 @@ final class BulkField
     public static function descriptionSuffix(string $channel, int $storeId): self
     {
         return self::description('description_suffix', 'Description suffix', 'description_suffix_id', $channel, $storeId);
+    }
+
+    public static function parcel(): self
+    {
+        $columns = ['weight', 'package_length', 'package_width', 'package_height'];
+
+        return new self(
+            self::PARCEL,
+            'Parcel',
+            function (Model $m) use ($columns) {
+                $values = array_map(fn ($c) => self::blank($m->{$c}) ? null : (float) $m->{$c}, $columns);
+
+                return array_filter($values, fn ($v) => $v !== null) === [] ? null : $values;
+            },
+            function (Model $m, $value) use ($columns) {
+                foreach ($columns as $i => $column) {
+                    $m->{$column} = $value[$i] ?? null;
+                }
+            },
+            function ($v) {
+                $n = fn ($x) => $x === null ? '-' : rtrim(rtrim(number_format((float) $x, 3, '.', ''), '0'), '.');
+
+                return $n($v[0] ?? null) . ' kg, ' . $n($v[1] ?? null) . ' x ' . $n($v[2] ?? null) . ' x ' . $n($v[3] ?? null) . ' cm';
+            },
+            true,
+            function ($v) {
+                if (! is_array($v) || count($v) !== 4 || ! array_is_list($v)) {
+                    return false;
+                }
+                foreach ($v as $i => $x) {
+                    if ($x !== null && (! is_numeric($x) || (float) $x < 0.01 || (float) $x > ($i === 0 ? 99999.999 : 1000000))) {
+                        return false;
+                    }
+                }
+
+                return array_filter($v, fn ($x) => $x !== null) !== [];
+            },
+            true,
+        );
     }
 
     public function blankAs(string $text): self

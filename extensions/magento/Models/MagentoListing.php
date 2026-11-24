@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 class MagentoListing extends Model
 {
-    use Concerns\BelongsToMagentoStore, \App\Channels\Listings\KeepsItsOwnCopy;
+    use Concerns\BelongsToMagentoStore, \App\Channels\Listings\KeepsItsOwnCopy, \App\Channels\Listings\HasFilledFrom;
 
     public const STATUS_PUBLISH = 'publish';
     public const STATUS_DRAFT = 'draft';

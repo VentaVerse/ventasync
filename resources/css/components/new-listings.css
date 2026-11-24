@@ -1,0 +1,59 @@
+.nl-tab { display: flex; flex-direction: column; gap: var(--bl-space-4); }
+
+.nl-lead { margin: 0 0 var(--bl-space-3); font-size: .88rem; line-height: 1.5; color: var(--bl-ink-2); max-width: 68ch; }
+
+.nl-group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.nl-group + .nl-group { margin-top: var(--bl-space-5); }
+.nl-group > .fm-sub__title { padding: 0; margin-bottom: var(--bl-space-2); }
+.nl-group:disabled { opacity: .72; }
+
+.nl-parcel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--bl-space-3); }
+.nl-parcel .fm-field { margin: 0; }
+
+.nl-none { margin: 0; font-size: .86rem; color: var(--bl-ink-3); }
+
+.nl-offer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bl-space-3);
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--bl-brand) 40%, var(--bl-rule-2));
+    border-radius: var(--bl-r-ctrl);
+    background: color-mix(in srgb, var(--bl-brand) 6%, var(--bl-sheet));
+    box-shadow: var(--bl-lift);
+    animation: nl-offer-in 200ms cubic-bezier(.16, 1, .3, 1) both;
+}
+.nl-offer__text { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--bl-ink); }
+.nl-offer__list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.nl-offer__row {
+    display: grid;
+    grid-template-columns: auto minmax(7rem, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+    min-height: 44px;
+    padding: 4px 8px;
+    border-radius: var(--bl-r-ctrl);
+    cursor: pointer;
+}
+.nl-offer__row:hover { background: color-mix(in srgb, var(--bl-ink) 4%, transparent); }
+.nl-offer__key { font-weight: 600; font-size: .88rem; color: var(--bl-ink); }
+.nl-offer__change { font-size: .86rem; color: var(--bl-ink-2); overflow-wrap: anywhere; }
+.nl-offer__count { font-size: .82rem; font-variant-numeric: tabular-nums; color: var(--bl-ink-3); text-align: right; }
+.nl-offer__foot { display: flex; justify-content: flex-end; }
+
+@keyframes nl-offer-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nl-offer { animation: none; }
+}
+
+@media (max-width: 640px) {
+    .nl-parcel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .nl-picks.fm-fields--2 { grid-template-columns: minmax(0, 1fr); }
+    .nl-offer__row { grid-template-columns: auto minmax(0, 1fr); }
+    .nl-offer__change, .nl-offer__count { grid-column: 2; text-align: left; }
+    .nl-offer__foot .x-btn { width: 100%; justify-content: center; }
+}

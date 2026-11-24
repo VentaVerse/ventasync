@@ -27,7 +27,7 @@
 @endphp
 
 @php
-    $csKnown = ['connection', 'status', 'logs'];
+    $csKnown = ['connection', 'status', 'logs', 'newlistings'];
     if ($canManageShopee) { $csKnown[] = 'explorer'; $csKnown[] = 'automations'; }
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : 'connection';
     $resultTab = in_array(session('settings_tab'), $csKnown, true) ? session('settings_tab') : 'connection';
@@ -473,6 +473,10 @@
     </div>
     </div>
 
+</div>
+
+<div id="sp-tab-newlistings" class="cs-panel" @if($csSection !== 'newlistings') hidden @endif>
+    @include('channels.settings.new-listings', ['channel' => 'shopee'])
 </div>
 
 <div id="sp-tab-status" class="cs-panel" @if($csSection !== 'status') hidden @endif>

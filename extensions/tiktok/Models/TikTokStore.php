@@ -48,6 +48,7 @@ class TikTokStore extends Model
     ];
 
     protected $casts = [
+        'new_listing_defaults' => 'array',
         'enabled' => 'boolean',
         'order_tab_map' => 'array',
         'expires_at' => 'datetime',

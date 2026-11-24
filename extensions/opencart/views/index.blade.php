@@ -29,7 +29,7 @@
 @endphp
 
 @php
-    $csKnown = ['connection', 'orders', 'status', 'automations', 'sync'];
+    $csKnown = ['connection', 'orders', 'status', 'automations', 'sync', 'newlistings'];
     if ($canManageOpencart) { $csKnown[] = 'import'; }
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : ('connection');
 @endphp
@@ -283,6 +283,10 @@
             @endif
         </form>
     </section>
+</div>
+
+<div id="oc-tab-newlistings" class="cs-panel" @if($csSection !== 'newlistings') hidden @endif>
+    @include('channels.settings.new-listings', ['channel' => 'opencart'])
 </div>
 
 <div id="oc-tab-status" class="cs-panel" @if($csSection !== 'status') hidden @endif>

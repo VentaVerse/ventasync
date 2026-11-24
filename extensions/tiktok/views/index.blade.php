@@ -28,7 +28,7 @@
 @endphp
 
 @php
-    $csKnown = ['connection', 'status', 'logs'];
+    $csKnown = ['connection', 'status', 'logs', 'newlistings'];
     if ($canManageTiktok) { $csKnown[] = 'explorer'; $csKnown[] = 'automations'; }
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : 'connection';
     $resultTab = in_array(session('settings_tab'), $csKnown, true) ? session('settings_tab') : 'connection';
@@ -402,6 +402,10 @@
         </ol>
         </details>
     </section>
+</div>
+
+<div id="tt-tab-newlistings" class="cs-panel" @if($csSection !== 'newlistings') hidden @endif>
+    @include('channels.settings.new-listings', ['channel' => 'tiktok'])
 </div>
 
 <div id="tt-tab-status" class="cs-panel" @if($csSection !== 'status') hidden @endif>

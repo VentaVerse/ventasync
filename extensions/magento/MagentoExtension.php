@@ -32,11 +32,21 @@ use Extensions\Magento\Models\MagentoStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-class MagentoExtension extends ExtensionProvider implements ChannelProvider, CredentialRevealer, ChannelOptionsProvider, StoreOptionsProvider, DashboardContributor, OrderFeesContributor, ListingStateSource, SkuSyncContributor, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Contracts\ChannelFeeSource, \App\Channels\GroupMove\ProvidesGroupMove
+class MagentoExtension extends ExtensionProvider implements ChannelProvider, CredentialRevealer, ChannelOptionsProvider, StoreOptionsProvider, DashboardContributor, OrderFeesContributor, ListingStateSource, SkuSyncContributor, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Contracts\ChannelFeeSource, \App\Channels\GroupMove\ProvidesGroupMove, \App\Channels\Listings\ProvidesListingFields
 {
     protected string $id = 'magento';
 
     public const ACCENT = '#f26322';
+
+    public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields
+    {
+        return new \Extensions\Magento\Services\Magento\MagentoListingFields($storeId);
+    }
+
+    public static function storeModel(): string
+    {
+        return \Extensions\Magento\Models\MagentoStore::class;
+    }
 
     public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
     {
@@ -73,6 +83,7 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
                 menu: [
                     new MenuItem('Settings', 'ext.magento.settings.show', 'view_magento/settings', null, ['store' => $store->id], 'Channel', children: [
                         ['label' => 'Connection', 'section' => 'connection'],
+                        ['label' => 'New listings', 'section' => 'newlistings'],
                         ['label' => 'Status mapping', 'section' => 'status'],
                         ['label' => 'Automations', 'section' => 'automations'],
                         ['label' => 'API log', 'section' => 'logs'],

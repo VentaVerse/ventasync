@@ -7,7 +7,7 @@ use Extensions\TikTok\Models\Concerns\BelongsToTikTokStore;
 
 class TikTokListing extends Model
 {
-    use BelongsToTikTokStore, \App\Channels\Listings\KeepsItsOwnCopy;
+    use BelongsToTikTokStore, \App\Channels\Listings\KeepsItsOwnCopy, \App\Channels\Listings\HasFilledFrom;
 
     protected $table = 'ch_tiktok_listings';
 

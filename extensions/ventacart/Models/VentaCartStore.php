@@ -30,6 +30,7 @@ class VentaCartStore extends Model
     ];
 
     protected $casts = [
+        'new_listing_defaults' => 'array',
         'enabled'              => 'boolean',
         'sync_last_days'       => 'integer',
         'sync_orders_from'     => 'date',

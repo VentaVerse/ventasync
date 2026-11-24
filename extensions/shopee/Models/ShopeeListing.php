@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ShopeeListing extends Model
 {
-    use \Extensions\Shopee\Models\Concerns\BelongsToShopeeStore, \App\Channels\Listings\KeepsItsOwnCopy;
+    use \Extensions\Shopee\Models\Concerns\BelongsToShopeeStore, \App\Channels\Listings\KeepsItsOwnCopy, \App\Channels\Listings\HasFilledFrom;
 
     protected $table = 'ch_shopee_listings';
 

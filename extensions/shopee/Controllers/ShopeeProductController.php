@@ -562,7 +562,7 @@ class ShopeeProductController extends Controller
         abort_unless($exists, 404);
 
         $wasOn = ShopeeStoreProducts::has($productId);
-        ShopeeListing::firstOrCreate(['product_id' => $productId]);
+        \App\Channels\Listings\NewListingDefaults::fillCreated(ShopeeStore::defaultStore(), ShopeeListing::firstOrCreate(['product_id' => $productId]));
 
         $groupId = (int) $request->input('group', 0);
         if ($groupId > 0) {
@@ -661,11 +661,12 @@ class ShopeeProductController extends Controller
         $ids = array_values(array_unique(array_map('intval', $data['product_ids'])));
 
         $valid = DB::table('products')->whereIn('product_id', $ids)->pluck('product_id')->all();
+        $defaultsStore = ShopeeStore::defaultStore();
         $added = 0;
         foreach ($valid as $pid) {
             $pid = (int) $pid;
             $wasOn = ShopeeStoreProducts::has($pid);
-            ShopeeListing::firstOrCreate(['product_id' => $pid]);
+            \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, ShopeeListing::firstOrCreate(['product_id' => $pid]));
             if (! $wasOn) {
                 $added++;
             }

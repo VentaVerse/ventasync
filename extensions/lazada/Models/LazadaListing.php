@@ -7,7 +7,7 @@ use Extensions\Lazada\Models\Concerns\BelongsToLazadaStore;
 
 class LazadaListing extends Model
 {
-    use BelongsToLazadaStore, \App\Channels\Listings\KeepsItsOwnCopy;
+    use BelongsToLazadaStore, \App\Channels\Listings\KeepsItsOwnCopy, \App\Channels\Listings\HasFilledFrom;
 
     protected $table = 'ch_lazada_listings';
 

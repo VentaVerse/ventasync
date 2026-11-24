@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OpenCartListing extends Model
 {
-    use KeepsItsOwnCopy;
+    use KeepsItsOwnCopy, \App\Channels\Listings\HasFilledFrom;
 
     protected $table = 'ch_opencart_listings';
 

@@ -535,7 +535,7 @@ class MagentoListingController extends Controller
         $store = app('magento.route-store');
         abort_unless(DB::table('products')->where('product_id', $productId)->exists(), 404);
         $wasOn = MagentoStoreProducts::has((int) $store->id, $productId);
-        MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => $productId]);
+        \App\Channels\Listings\NewListingDefaults::fillCreated($store, MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => $productId]));
 
         $groupId = (int) $request->input('group', 0);
         if ($groupId > 0) {
@@ -556,7 +556,7 @@ class MagentoListingController extends Controller
         $added = 0;
         foreach ($valid as $pid) {
             $wasOn = MagentoStoreProducts::has((int) $store->id, (int) $pid);
-            MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => (int) $pid]);
+            \App\Channels\Listings\NewListingDefaults::fillCreated($store, MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => (int) $pid]));
             $added += $wasOn ? 0 : 1;
         }
 

@@ -29,9 +29,19 @@ use Illuminate\Support\Facades\Schema;
 use App\Channels\Contracts\CredentialRevealer;
 use App\Channels\Concerns\RevealsCredentials;
 
-class OpenCartExtension extends ExtensionProvider implements ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, ChannelOptionsProvider, CredentialRevealer, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\GroupMove\ProvidesGroupMove
+class OpenCartExtension extends ExtensionProvider implements ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, ChannelOptionsProvider, CredentialRevealer, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\GroupMove\ProvidesGroupMove, \App\Channels\Listings\ProvidesListingFields
 {
     protected string $id = 'opencart';
+
+    public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields
+    {
+        return new \Extensions\OpenCart\Services\OpenCart\OpenCartListingFields($storeId);
+    }
+
+    public static function storeModel(): string
+    {
+        return \Extensions\OpenCart\Models\OpenCartStore::class;
+    }
 
     public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
     {
@@ -67,6 +77,7 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
                 menu: [
                     new MenuItem('Settings', 'ext.opencart.settings.show', 'view_opencart/settings', null, ['store' => $store->id], 'Channel', children: [
                         ['label' => 'Connection', 'section' => 'connection'],
+                        ['label' => 'New listings', 'section' => 'newlistings'],
                         ['label' => 'Order sync', 'section' => 'orders'],
                         ['label' => 'Status mapping', 'section' => 'status'],
                         ['label' => 'Automations', 'section' => 'automations'],

@@ -29,6 +29,7 @@ class OpenCartStore extends Model
     ];
 
     protected $casts = [
+        'new_listing_defaults' => 'array',
         'enabled' => 'boolean',
         'last_product_sync_at' => 'datetime',
         'last_order_sync_at' => 'datetime',

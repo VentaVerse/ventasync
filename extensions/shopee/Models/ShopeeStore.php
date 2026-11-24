@@ -47,6 +47,7 @@ class ShopeeStore extends Model
     ];
 
     protected $casts = [
+        'new_listing_defaults' => 'array',
         'enabled' => 'boolean',
         'apply_order_pushes' => 'boolean',
         'expires_at' => 'datetime',

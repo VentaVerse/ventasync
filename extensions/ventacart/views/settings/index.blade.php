@@ -26,7 +26,7 @@
 @endphp
 
 @php
-    $csKnown = ['connection', 'status', 'automations', 'logs', 'sync'];
+    $csKnown = ['connection', 'status', 'automations', 'logs', 'sync', 'newlistings'];
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : ('connection');
 
     $csHasToken = \App\Support\Credentials::length($store->api_token ?? null) > 0 && trim((string) $store->base_url) !== '';
@@ -242,6 +242,10 @@
         'holds' => 'its listings, links, product groups, categories, brands, VentaCart orders and both logs',
     ])
     @endif
+</div>
+
+<div id="vt-tab-newlistings" class="cs-panel" @if($csSection !== 'newlistings') hidden @endif>
+    @include('channels.settings.new-listings', ['channel' => 'ventacart'])
 </div>
 
 <div id="vt-tab-status" class="cs-panel" @if($csSection !== 'status') hidden @endif>

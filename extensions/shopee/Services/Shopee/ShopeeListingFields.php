@@ -11,7 +11,7 @@ use Extensions\Shopee\Models\ShopeeListing;
 use Extensions\Shopee\Models\ShopeeLogistic;
 use Illuminate\Database\Eloquent\Model;
 
-final class ShopeeListingFields extends ChannelListingFields
+final class ShopeeListingFields extends ChannelListingFields implements \App\Channels\Listings\Bulk\HasCourierOptions
 {
     private array $brands = [];
 
@@ -99,6 +99,16 @@ final class ShopeeListingFields extends ChannelListingFields
         }
 
         return $this->brands[$memo];
+    }
+
+    public function courierOptions(): array
+    {
+        return ShopeeLogistic::query()->withoutGlobalScopes()->where('store_id', $this->storeId)
+            ->orderByDesc('enabled')->orderBy('logistics_channel_name')
+            ->get(['logistics_channel_id', 'logistics_channel_name'])
+            ->unique('logistics_channel_id')
+            ->map(fn ($l) => ['id' => (int) $l->logistics_channel_id, 'name' => (string) $l->logistics_channel_name])
+            ->values()->all();
     }
 
     private function couriersAccepted(mixed $value): bool

@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
-class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuResolver, SkuSyncContributor, DashboardContributor, OrderImagesContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, CredentialRevealer, ListingStateSource, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\VariationChangeListener, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\Contracts\SaleLinesSource, \App\Channels\GroupMove\ProvidesGroupMove
+class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuResolver, SkuSyncContributor, DashboardContributor, OrderImagesContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, CredentialRevealer, ListingStateSource, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\VariationChangeListener, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\Contracts\SaleLinesSource, \App\Channels\GroupMove\ProvidesGroupMove, \App\Channels\Listings\ProvidesListingFields
 {
     private const MOBILE_TAB_STATUS_MAP = [
         'UNPAID'              => ['unpaid'],
@@ -51,6 +51,16 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
     ];
 
     protected string $id = 'lazada';
+
+    public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields
+    {
+        return new \Extensions\Lazada\Services\Lazada\LazadaListingFields($storeId);
+    }
+
+    public static function storeModel(): string
+    {
+        return \Extensions\Lazada\Models\LazadaStore::class;
+    }
 
     public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
     {
@@ -129,6 +139,7 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
                     new MenuItem('Import', 'ext.lazada.products.import', 'view_lazada/product', null, $p, 'Catalog'),
                     new MenuItem('Settings', 'ext.lazada.index', 'view_lazada/settings', null, $p, 'Channel', children: [
                         ['label' => 'Connection', 'section' => 'connection'],
+                        ['label' => 'New listings', 'section' => 'newlistings'],
                         ['label' => 'Status mapping', 'section' => 'status'],
                         ['label' => 'API explorer', 'section' => 'explorer', 'permission' => 'manage_lazada/settings'],
                         ['label' => 'API log', 'section' => 'logs'],

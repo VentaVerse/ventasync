@@ -592,10 +592,10 @@ class VentaCartListingController extends Controller
 
     public function addToStore(Request $request, int $store, int $productId)
     {
-        VentaCartStore::findOrFail($store);
+        $defaultsStore = VentaCartStore::findOrFail($store);
         abort_unless(DB::table('products')->where('product_id', $productId)->exists(), 404);
         $wasOn = \Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::has($store, $productId);
-        VentaCartListing::query()->firstOrCreate(['store_id' => $store, 'product_id' => $productId]);
+        \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, VentaCartListing::query()->firstOrCreate(['store_id' => $store, 'product_id' => $productId]));
 
         $groupId = (int) $request->input('group', 0);
         if ($groupId > 0) {
@@ -610,13 +610,13 @@ class VentaCartListingController extends Controller
 
     public function addToStoreBulk(Request $request, int $store)
     {
-        VentaCartStore::findOrFail($store);
+        $defaultsStore = VentaCartStore::findOrFail($store);
         $data = $request->validate(['product_ids' => ['required', 'array'], 'product_ids.*' => ['integer']]);
         $valid = DB::table('products')->whereIn('product_id', array_map('intval', $data['product_ids']))->pluck('product_id')->all();
         $added = 0;
         foreach ($valid as $pid) {
             $wasOn = \Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::has($store, (int) $pid);
-            VentaCartListing::query()->firstOrCreate(['store_id' => $store, 'product_id' => (int) $pid]);
+            \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, VentaCartListing::query()->firstOrCreate(['store_id' => $store, 'product_id' => (int) $pid]));
             $added += $wasOn ? 0 : 1;
         }
 

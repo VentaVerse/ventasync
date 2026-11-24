@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Schema;
 use App\Channels\Contracts\CredentialRevealer;
 use App\Channels\Concerns\RevealsCredentials;
 
-class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, CredentialRevealer, \App\Channels\Contracts\ListingStateSource, \App\Channels\Contracts\WebhookReceiver, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\GroupMove\ProvidesGroupMove
+class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, CredentialRevealer, \App\Channels\Contracts\ListingStateSource, \App\Channels\Contracts\WebhookReceiver, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\GroupMove\ProvidesGroupMove, \App\Channels\Listings\ProvidesListingFields
 {
     private const MOBILE_TAB_STATUS_MAP = [
         'UNPAID'              => ['UNPAID'],
@@ -46,6 +46,16 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
     ];
 
     protected string $id = 'tiktok';
+
+    public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields
+    {
+        return new \Extensions\TikTok\Services\TikTok\TikTokListingFields($storeId);
+    }
+
+    public static function storeModel(): string
+    {
+        return \Extensions\TikTok\Models\TikTokStore::class;
+    }
 
     public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
     {
@@ -109,6 +119,7 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
                     new MenuItem('Import', 'ext.tiktok.products.import', 'view_tiktok/product', null, $p, 'Catalog'),
                     new MenuItem('Settings', 'ext.tiktok.index', 'view_tiktok/settings', null, $p, 'Channel', children: [
                         ['label' => 'Connection', 'section' => 'connection'],
+                        ['label' => 'New listings', 'section' => 'newlistings'],
                         ['label' => 'Status mapping', 'section' => 'status'],
                         ['label' => 'API explorer', 'section' => 'explorer', 'permission' => 'manage_tiktok/settings'],
                         ['label' => 'API log', 'section' => 'logs'],

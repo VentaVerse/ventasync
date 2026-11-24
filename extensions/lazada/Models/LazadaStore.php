@@ -43,6 +43,7 @@ class LazadaStore extends Model
     ];
 
     protected $casts = [
+        'new_listing_defaults' => 'array',
         'enabled' => 'boolean',
         'expires_at' => 'datetime',
         'refresh_expires_at' => 'datetime',

@@ -10,7 +10,7 @@
     $syncLevelLabel = $syncLevel
         ? \App\Support\LogRetention::LEVELS[$syncLevel]
         : \App\Support\LogRetention::LEVELS[\App\Support\LogRetention::level()] . ' (default)';
-    $csKnown = ['connection', 'status', 'automations', 'logs', 'sync', 'guide'];
+    $csKnown = ['connection', 'status', 'automations', 'logs', 'sync', 'guide', 'newlistings'];
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : 'connection';
 
     $steps = [
@@ -242,6 +242,10 @@
         'holds' => 'its listings, links, product groups, categories, Magento orders and both logs',
     ])
     @endif
+</div>
+
+<div id="wc-tab-newlistings" class="cs-panel" @if($csSection !== 'newlistings') hidden @endif>
+    @include('channels.settings.new-listings', ['channel' => 'magento'])
 </div>
 
 <div id="wc-tab-status" class="cs-panel" @if($csSection !== 'status') hidden @endif>

@@ -679,6 +679,7 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
         abort_unless($exists, 404);
 
         $row = LazadaListing::firstOrCreate(['product_id' => $productId]);
+        \App\Channels\Listings\NewListingDefaults::fillCreated(LazadaStore::defaultStore(), $row);
 
         $groupId = (int) $request->input('group', 0);
         if ($groupId > 0) {
@@ -811,9 +812,11 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
         $ids = array_values(array_unique(array_map('intval', $data['product_ids'])));
 
         $valid = DB::table('products')->whereIn('product_id', $ids)->pluck('product_id')->all();
+        $defaultsStore = LazadaStore::defaultStore();
         $added = 0;
         foreach ($valid as $pid) {
             $row = LazadaListing::firstOrCreate(['product_id' => (int) $pid]);
+            \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, $row);
             if ($row->wasRecentlyCreated) {
                 $added++;
             }

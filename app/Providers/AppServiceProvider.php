@@ -44,6 +44,11 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
+        View::composer('channels.settings.new-listings', function ($view) {
+            $channel = (string) ($view->getData()['channel'] ?? '');
+            $view->with(\App\Channels\Listings\NewListingsScreen::for($channel, \App\Channels\Listings\NewListingsScreen::storeFor($channel)) ?? ['nlMissing' => true]);
+        });
+
         View::composer(['layouts.channel', 'channels.workspace'], function ($view) {
             $payload = request()->attributes->get('channel-workspace.compose');
 
