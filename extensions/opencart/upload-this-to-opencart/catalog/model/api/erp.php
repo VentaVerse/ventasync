@@ -255,8 +255,15 @@ class ModelApiErp extends Model
                     ON c.category_id = cd.category_id
                     AND cd.language_id = '" . (int)$this->config->get('config_language_id') . "'";
 
+        $where = [];
         if (!empty($filter['modified_since'])) {
-            $sql .= " WHERE c.date_modified >= '" . $this->db->escape($filter['modified_since']) . "'";
+            $where[] = "c.date_modified >= '" . $this->db->escape($filter['modified_since']) . "'";
+        }
+        if (!empty($filter['active_only'])) {
+            $where[] = "c.status = '1'";
+        }
+        if (!empty($where)) {
+            $sql .= " WHERE " . implode(' AND ', $where);
         }
 
         $sql .= " ORDER BY c.sort_order ASC, cd.name ASC";
@@ -330,6 +337,7 @@ class ModelApiErp extends Model
 
     public function createProduct($data)
     {
+        $this->ignoredCategoryIds = [];
         $langId = (int)$this->config->get('config_language_id');
 
         $manufacturerId = 0;
@@ -404,17 +412,8 @@ class ModelApiErp extends Model
                 store_id = '0'"
         );
 
-        if (!empty($data['category_names']) && is_array($data['category_names'])) {
-            foreach ($data['category_names'] as $catPath) {
-                $categoryId = $this->resolveCategoryPath(trim($catPath), $langId);
-                if ($categoryId > 0) {
-                    $this->db->query(
-                        "INSERT INTO " . DB_PREFIX . "product_to_category SET
-                            product_id = '" . $productId . "',
-                            category_id = '" . (int)$categoryId . "'"
-                    );
-                }
-            }
+        if (array_key_exists('category_ids', $data)) {
+            $this->setProductCategories($productId, $data['category_ids']);
         }
 
         if (!empty($data['images']) && is_array($data['images'])) {
@@ -609,84 +608,47 @@ class ModelApiErp extends Model
         return $mfgId;
     }
 
-    private function resolveCategoryPath($path, $langId)
+    private $ignoredCategoryIds = [];
+
+    public function ignoredCategoryIds()
     {
-        $parts = array_map('trim', explode('>', $path));
-        $parentId = 0;
+        return $this->ignoredCategoryIds;
+    }
 
-        foreach ($parts as $level => $name) {
-            if ($name === '') continue;
-
-            $result = $this->db->query(
-                "SELECT c.category_id FROM " . DB_PREFIX . "category c
-                 INNER JOIN " . DB_PREFIX . "category_description cd
-                    ON c.category_id = cd.category_id AND cd.language_id = '" . (int)$langId . "'
-                 WHERE cd.name = '" . $this->db->escape($name) . "'
-                   AND c.parent_id = '" . (int)$parentId . "'
-                 LIMIT 1"
-            );
-
-            if ($result->num_rows) {
-                $parentId = (int)$result->row['category_id'];
-            } else {
-                $this->db->query(
-                    "INSERT INTO " . DB_PREFIX . "category SET
-                        parent_id = '" . (int)$parentId . "',
-                        `top` = '" . ($parentId == 0 ? 1 : 0) . "',
-                        `column` = '1',
-                        sort_order = '0',
-                        status = '1',
-                        image = '',
-                        date_added = NOW(),
-                        date_modified = NOW()"
-                );
-
-                $catId = (int)$this->db->getLastId();
-
-                $this->db->query(
-                    "INSERT INTO " . DB_PREFIX . "category_description SET
-                        category_id = '" . $catId . "',
-                        language_id = '" . (int)$langId . "',
-                        name = '" . $this->db->escape($name) . "',
-                        description = '',
-                        meta_title = '" . $this->db->escape($name) . "',
-                        meta_description = '',
-                        meta_keyword = ''"
-                );
-
-                $this->db->query(
-                    "INSERT INTO " . DB_PREFIX . "category_to_store SET
-                        category_id = '" . $catId . "',
-                        store_id = '0'"
-                );
-
-                $this->db->query(
-                    "INSERT INTO " . DB_PREFIX . "category_path (category_id, path_id, level)
-                     SELECT '" . $catId . "', path_id, level
-                     FROM " . DB_PREFIX . "category_path
-                     WHERE category_id = '" . (int)$parentId . "'"
-                );
-
-                $levelResult = $this->db->query(
-                    "SELECT MAX(level) AS max_level FROM " . DB_PREFIX . "category_path
-                     WHERE category_id = '" . $catId . "'"
-                );
-                $nextLevel = ($levelResult->row['max_level'] !== null)
-                    ? ((int)$levelResult->row['max_level'] + 1)
-                    : 0;
-
-                $this->db->query(
-                    "INSERT INTO " . DB_PREFIX . "category_path SET
-                        category_id = '" . $catId . "',
-                        path_id = '" . $catId . "',
-                        level = '" . $nextLevel . "'"
-                );
-
-                $parentId = $catId;
+    private function setProductCategories($productId, $categoryIds)
+    {
+        $this->ignoredCategoryIds = [];
+        $wanted = [];
+        foreach (is_array($categoryIds) ? $categoryIds : [] as $id) {
+            $id = (int)$id;
+            if ($id > 0) {
+                $wanted[$id] = $id;
             }
         }
 
-        return $parentId;
+        $valid = [];
+        if (!empty($wanted)) {
+            $found = $this->db->query(
+                "SELECT category_id FROM " . DB_PREFIX . "category
+                 WHERE category_id IN (" . implode(',', array_map('intval', $wanted)) . ")"
+            );
+            foreach ($found->rows as $row) {
+                $valid[(int)$row['category_id']] = (int)$row['category_id'];
+            }
+        }
+        $this->ignoredCategoryIds = array_values(array_diff($wanted, $valid));
+
+        $this->db->query(
+            "DELETE FROM " . DB_PREFIX . "product_to_category
+             WHERE product_id = '" . (int)$productId . "'"
+        );
+        foreach ($valid as $categoryId) {
+            $this->db->query(
+                "INSERT INTO " . DB_PREFIX . "product_to_category SET
+                    product_id = '" . (int)$productId . "',
+                    category_id = '" . (int)$categoryId . "'"
+            );
+        }
     }
 
     private function resolveOption($name, $type, $langId)
@@ -765,7 +727,12 @@ class ModelApiErp extends Model
             return false;
         }
 
+        $this->ignoredCategoryIds = [];
         $sets = [];
+
+        if (!empty($data['manufacturer_name'])) {
+            $sets[] = "manufacturer_id = '" . (int)$this->resolveManufacturer(trim($data['manufacturer_name'])) . "'";
+        }
 
         if (array_key_exists('quantity', $data)) {
             $sets[] = "quantity = '" . (int)$data['quantity'] . "'";
@@ -828,6 +795,10 @@ class ModelApiErp extends Model
                 "UPDATE " . DB_PREFIX . "product_description SET " . implode(', ', $descSets) .
                 " WHERE product_id = '" . (int)$product_id . "' AND language_id = '" . $langId . "'"
             );
+        }
+
+        if (array_key_exists('category_ids', $data)) {
+            $this->setProductCategories($product_id, $data['category_ids']);
         }
 
         if (isset($data['option_values']) && is_array($data['option_values'])) {

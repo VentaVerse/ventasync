@@ -1,6 +1,6 @@
 # How to Install the ERP Sync API on Your OpenCart Store
 
-This folder contains an OpenCart module that lets your VentaSync ERP communicate with your OpenCart store — pulling orders, pushing stock and price updates, and syncing product groups.
+This folder contains an OpenCart module that lets your VentaSync ERP talk to your OpenCart store: it pulls orders, pushes listings (with their category and brand), pushes stock and price updates, and pushes reviews.
 
 **Important:** This code is NOT installed in VentaSync. It's installed inside your OpenCart store.
 
@@ -94,6 +94,15 @@ Switch over to your VentaSync ERP admin:
 5. Click **Test Connection**
 
 If you see `Connected successfully` — you're done. The ERP will start syncing on its next scheduled run, or you can trigger a manual sync from the OpenCart store's detail page.
+
+## Updating to module 2.0.0
+
+Module 2.0.0 sets each product's category from the category picked on its VentaSync listing, and changes the brand of a product already on the store when its brand changes in the Master Catalog. Upload the new files to **every** OpenCart store you connect, the same way as Step 1 (overwrite the five files). Nothing needs reinstalling and your API key stays the same.
+
+- An older module ignores the category a listing sends, so the product keeps whatever categories it has on the store.
+- The module never creates a category. Pick categories that already exist on the store. If one was deleted on the store after you fetched the list, VentaSync says so after the push: open Categories under the store and press Fetch categories.
+- When a listing has a category, a push replaces the product's categories on the store with that one. A listing with no category leaves the store's categories alone.
+- The connection test reports the module version as `module_version` (missing on modules older than 2.0.0).
 
 ## Troubleshooting
 

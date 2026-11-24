@@ -1,6 +1,8 @@
 <?php
 class ControllerApiErp extends Controller
 {
+    const ERP_MODULE_VERSION = '2.0.0';
+
     private $moduleSettings = null;
 
     private function getModuleSettings()
@@ -127,6 +129,7 @@ class ControllerApiErp extends Controller
             'success' => true,
             'data'    => [
                 'version'   => VERSION,
+                'module_version' => self::ERP_MODULE_VERSION,
                 'store'     => $this->config->get('config_name'),
                 'timestamp' => date('c'),
             ],
@@ -217,6 +220,7 @@ class ControllerApiErp extends Controller
 
         $filter = [
             'modified_since' => $this->param('modified_since'),
+            'active_only'    => (bool)$this->param('active_only'),
         ];
 
         $data = $this->model_api_erp->getCategories($filter);
@@ -292,7 +296,10 @@ class ControllerApiErp extends Controller
         try {
             $productId = $this->model_api_erp->createProduct($input);
 
-            $this->sendJson(200, ['success' => true, 'data' => ['product_id' => $productId]]);
+            $this->sendJson(200, ['success' => true, 'data' => [
+                'product_id' => $productId,
+                'ignored_category_ids' => $this->model_api_erp->ignoredCategoryIds(),
+            ]]);
         } catch (Exception $e) {
             $this->debugLog('product_create FAILED sku=' . ($input['sku'] ?? '') . ': ' . $e->getMessage());
             $this->sendJson(500, ['success' => false, 'error' => $e->getMessage()]);
@@ -319,7 +326,10 @@ class ControllerApiErp extends Controller
         $result = $this->model_api_erp->updateProduct($productId, $input);
 
         if ($result) {
-            $this->sendJson(200, ['success' => true, 'data' => ['product_id' => $productId]]);
+            $this->sendJson(200, ['success' => true, 'data' => [
+                'product_id' => $productId,
+                'ignored_category_ids' => $this->model_api_erp->ignoredCategoryIds(),
+            ]]);
         } else {
             $this->debugLog('product_update id=' . $productId . ' NOT FOUND');
             $this->sendJson(404, ['success' => false, 'error' => 'Product not found']);
@@ -352,7 +362,11 @@ class ControllerApiErp extends Controller
             }
 
             $ok = $this->model_api_erp->updateProduct($pid, $item);
-            $results[] = ['product_id' => $pid, 'success' => $ok];
+            $results[] = [
+                'product_id' => $pid,
+                'success' => $ok,
+                'ignored_category_ids' => $ok ? $this->model_api_erp->ignoredCategoryIds() : [],
+            ];
         }
 
         $failed = array_filter($results, function($r) { return !$r['success']; });
