@@ -109,6 +109,7 @@ class MagentoListingController extends Controller
         $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
         $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
+        $onChannel = (int) $source->linked((clone $tabBase)->reorder())->distinct()->count('p.product_id');
         $liveCounts = $tabCounts($tabBase);
         $query = $applyTab(clone $tabBase);
         $storeId = \App\Channels\Listings\ListingStore::id('magento');
@@ -154,6 +155,7 @@ class MagentoListingController extends Controller
             'storeTab' => $tab,
             'tabDefs' => $this->storeTabDefs($liveCounts, $tab),
             'catalogTotal' => $catalogTotal,
+            'onChannel' => $onChannel,
             'liveCounts' => $liveCounts,
             'liveCheckedAt' => $liveCheckedAt,
             'liveTabError' => $liveTabError,

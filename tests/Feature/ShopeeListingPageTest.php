@@ -578,9 +578,9 @@ class ShopeeListingPageTest extends TestCase
         $r = $this->actingAs($this->manager())->get(route('ext.shopee.products.index'));
 
         $r->assertOk();
-        $r->assertSee('lss__label">All<', false);
+        $r->assertDontSee('class="lss"', false);
         $r->assertSee('class="x-segment-bar"', false);
-        $r->assertSee('<span>All</span>', false);
+        $r->assertSee('<span>All on Shopee</span>', false);
         $r->assertDontSee('x-segment-group__k', false);
         $r->assertDontSee('<span>All products</span>', false);
         $r->assertSee('as of 08:30, Aug 28');

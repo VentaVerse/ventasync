@@ -14,22 +14,30 @@
         @foreach($menu['flags'] as $flag)
             <a href="{{ $flag['url'] }}" class="lsm-item lsm-flag{{ $flag['on'] ? ' is-on' : '' }}" data-lsm-flag="{{ $flag['key'] }}"
                @if($flag['on']) aria-current="true" @endif>
-                <span class="lsm-item__label">{{ $flag['label'] }}<span class="x-sr">, {{ $flag['on'] ? 'on' : 'off' }}</span></span>
+                <span class="lsm-item__label" title="{{ $flag['label'] }}">{{ $flag['label'] }}<span class="x-sr">, {{ $flag['on'] ? 'on' : 'off' }}</span></span>
                 <span class="lsm-n{{ $flag['tone'] && $flag['count'] > 0 ? ' lsm-n--' . $flag['tone'] : '' }}">{{ number_format($flag['count']) }}</span>
             </a>
         @endforeach
     </div>
 
     @foreach($menu['picks'] ?? [] as $group)
-        <div class="lsm-group" role="group" aria-labelledby="lsm-{{ $group['key'] }}" data-lsm-pick="{{ $group['key'] }}">
+        @php
+            $folds = $group['key'] !== 'markup' && count($group['items']) > \App\Channels\Listings\StatusMenu::SHOWN_PICKS;
+        @endphp
+        <div class="lsm-group" role="group" aria-labelledby="lsm-{{ $group['key'] }}" data-lsm-pick="{{ $group['key'] }}"
+             @if($folds) x-data="{ all: false }" @endif>
             <span class="lsm-group__k" id="lsm-{{ $group['key'] }}">{{ $group['label'] }}</span>
-            @foreach($group['items'] as $item)
+            @foreach($group['items'] as $i => $item)
                 <a href="{{ $item['url'] }}" class="lsm-item{{ $item['on'] ? ' is-active' : '' }}"
+                   @if($folds && $i >= \App\Channels\Listings\StatusMenu::SHOWN_PICKS && ! $item['on']) x-show="all" x-cloak data-lsm-more @endif
                    @if($item['on']) aria-current="true" @endif>
-                    <span class="lsm-item__label">{{ $item['label'] }}</span>
+                    <span class="lsm-item__label" title="{{ $item['label'] }}">{{ $item['label'] }}</span>
                     <span class="lsm-n">{{ number_format($item['count']) }}</span>
                 </a>
             @endforeach
+            @if($folds)
+                <button type="button" class="lsm-more" x-show="!all" @click="all = true" data-lsm-show-all>Show all {{ number_format(count($group['items'])) }}</button>
+            @endif
         </div>
     @endforeach
 </nav>

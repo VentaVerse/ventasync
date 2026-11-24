@@ -9,19 +9,14 @@
     $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
 
     $q = $filters->q;
-    $syncStatus = $filters->stand;
     $catalogStatus = $filters->catalogStatus;
     $sort = (string) ($sort ?? 'id');
     $dir = (string) ($dir ?? 'desc');
 
     $hasFilters = $q !== ''
-        || $syncStatus !== \App\Channels\Listings\StatusMenu::DEFAULT
         || ($lazadaTab ?? 'all') !== 'all'
         || $filters->railActive()
         || $catalogStatus !== 'all';
-    $nothingLive = ! $hasFilters && $products->count() === 0 && $syncStatus === \App\Channels\Listings\StatusMenu::DEFAULT && ($statusMenu['everything']['count'] ?? 0) > 0
-        ? collect($statusMenu['stand'] ?? [])->firstWhere('key', 'not_uploaded')
-        : null;
 
     $toggleDir = function (string $col) use ($sort, $dir) {
         if ($sort !== $col) return 'asc';
@@ -88,8 +83,8 @@
                     <a href="{{ route('ext.lazada.products.index', $tabQuery) }}"
                        class="x-segment__item {{ ($lazadaTab ?? 'all') === 'all' ? 'is-active' : '' }}"
                        @if(($lazadaTab ?? 'all') === 'all') aria-current="true" @endif>
-                        <span>All</span>
-                        <span class="x-segment__count">{{ number_format((int) ($catalogTotal ?? $paginator->total())) }}</span>
+                        <span>All on Lazada</span>
+                        <span class="x-segment__count">{{ number_format((int) ($onChannel ?? 0)) }}</span>
                     </a>
                     @foreach($liveTabDefs as $tabKey => $tabLabel)
                         @php $isActive = ($lazadaTab ?? 'all') === $tabKey; @endphp
@@ -129,9 +124,6 @@
 @include('partials.listing-status-menu', ['menu' => $statusMenu])
 <div class="lsm-layout__main">
 
-@php
-@endphp
-@include('partials.listing-stand-segment', ['menu' => $statusMenu])
 
 <form method="GET" action="{{ route('ext.lazada.products.index') }}" class="x-filters" id="lazada-listings-filter">
     @if(($lazadaTab ?? 'all') !== 'all')
@@ -195,13 +187,7 @@
 @include('partials.channel-bulk-bar', ['bulk' => $bulk])
 @endif
 
-@if($nothingLive)
-    <x-ui.empty title="Nothing live on this store yet">
-        <x-slot:action>
-            <x-ui.button :href="$nothingLive['url']">{{ $nothingLive['label'] }}</x-ui.button>
-        </x-slot:action>
-    </x-ui.empty>
-@elseif($products->count() === 0)
+@if($products->count() === 0)
     <x-ui.empty title="{{ $hasFilters ? 'Nothing matches those filters' : (($lazadaTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
                 :description="$hasFilters
                     ? 'Try clearing the search, or the filters on the left.'
@@ -229,11 +215,11 @@
         <tr>
             @if($canManageLazada)
             <th scope="col" class="cc-col-check">
-                <input type="checkbox" class="cc-check"
+                <label class="cc-check-hit"><input type="checkbox" class="cc-check"
                        :checked="ids.length > 0 && selected.length === ids.length"
                        x-effect="$el.indeterminate = selected.length > 0 && selected.length < ids.length"
                        @change="selected = $event.target.checked ? ids.slice() : []"
-                       aria-label="Select every listing on this page">
+                       aria-label="Select every listing on this page"></label>
             </th>
             @endif
             <th scope="col" class="cc-col-id" @if($sort === 'id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
@@ -306,9 +292,9 @@
             @if($canManageLazada)
             <td class="cc-col-check">
                 @if($listing)
-                <input type="checkbox" class="cc-check" data-row-check value="{{ (string) $pid }}"
+                <label class="cc-check-hit"><input type="checkbox" class="cc-check" data-row-check value="{{ (string) $pid }}"
                        data-live="{{ $hasItemId ? (string) ($listing->live_status ?? '') : 'NOT_LISTED' }}"
-                       x-model="selected" aria-label="Select {{ $rowLabel }}">
+                       x-model="selected" aria-label="Select {{ $rowLabel }}"></label>
                 @endif
             </td>
             @endif

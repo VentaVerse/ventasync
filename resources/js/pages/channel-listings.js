@@ -295,20 +295,13 @@ function updateBulkVerbs() {
     const forms = Array.from(document.querySelectorAll('form[data-bulk-verb]'));
     if (!forms.length) return;
     const picked = Array.from(document.querySelectorAll('[data-row-check]')).filter((b) => b.checked);
-    let covered = 0;
     forms.forEach((form) => {
         const codes = (form.getAttribute('data-verb-codes') || '').split(',');
         const n = picked.filter((b) => codes.includes(b.getAttribute('data-live') || '')).length;
-        covered += n;
         const button = form.querySelector('button[type="submit"]');
         if (button) button.textContent = (form.getAttribute('data-verb-label') || ':n').replace(':n', n);
         form.hidden = n === 0;
     });
-    const note = document.querySelector('[data-bulk-skipped]');
-    if (note) {
-        const skipped = picked.length - covered;
-        note.textContent = picked.length > 0 && skipped > 0 ? skipped + ' cannot be changed here' : '';
-    }
 }
 
 function initBulkVerbs() {

@@ -298,6 +298,7 @@ class VentaCartListingController extends Controller
         $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
         $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
+        $onChannel = (int) $source->linked((clone $tabBase)->reorder())->distinct()->count('p.product_id');
         $liveCounts = $tabCounts($tabBase);
         $query = $applyTab(clone $tabBase);
 
@@ -353,6 +354,7 @@ class VentaCartListingController extends Controller
             'liveTabError' => $liveTabError,
             'troubleFilter' => $troubleFilter,
             'catalogTotal' => $catalogTotal,
+            'onChannel' => $onChannel,
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
                 'url' => fn (array $params) => route('ext.ventacart.listings.index', array_merge(['store' => $store], $params)),
                 'query' => $request->query(),

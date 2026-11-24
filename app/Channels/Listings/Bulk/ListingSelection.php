@@ -16,7 +16,8 @@ final class ListingSelection
     {
         $keys = self::UNSUPPORTED;
         if ($source !== null) {
-            $keys = array_merge($keys, array_diff(ProductsFilters::FLAGS, $source->offers()));
+            $missing = array_diff(ProductsFilters::FLAGS, $source->offers());
+            $keys = array_merge($keys, $missing, in_array('catalog_change', $missing, true) ? ['change'] : []);
         }
         foreach ($keys as $key) {
             $value = $input[$key] ?? null;
@@ -29,7 +30,7 @@ final class ListingSelection
 
     public static function ids(ProductsSource $source, array $input): array
     {
-        $ids = ProductsFilters::from($input, $source, 'all')->query($source)
+        $ids = ProductsFilters::from($input, $source)->query($source)
             ->reorder()->select('p.product_id')->distinct()->orderBy('p.product_id')
             ->limit(self::MAX + 1)->pluck('p.product_id')->map(fn ($v) => (int) $v)->all();
         if (count($ids) > self::MAX) {

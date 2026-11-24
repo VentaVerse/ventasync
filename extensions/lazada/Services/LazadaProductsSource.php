@@ -31,18 +31,23 @@ final class LazadaProductsSource extends ProductsSource
         return 'item_name';
     }
 
-    public function stands(): array
+    private function pick(): Builder
     {
-        return ['all', 'not_uploaded', 'uploaded', 'deleted'];
+        return DB::table('ch_lazada_listings')
+            ->selectRaw("product_id, COALESCE(MAX(CASE WHEN lazada_item_id IS NOT NULL AND lazada_item_id <> '' AND unlinked_at IS NULL THEN id END), MAX(id)) as pick_id")
+            ->whereNotNull('product_id')->where('store_id', $this->storeId)
+            ->groupBy('product_id');
+    }
+
+    public function pickedListings(): Builder
+    {
+        return $this->listings()->whereIn('id', DB::query()->fromSub($this->pick(), 'lpk')->select('lpk.pick_id'));
     }
 
     public function base(): Builder
     {
         $langId = (int) config('catalog.default_language_id');
-        $pick = DB::table('ch_lazada_listings')
-            ->selectRaw("product_id, COALESCE(MAX(CASE WHEN lazada_item_id IS NOT NULL AND lazada_item_id <> '' AND unlinked_at IS NULL THEN id END), MAX(id)) as pick_id")
-            ->whereNotNull('product_id')->where('store_id', $this->storeId)
-            ->groupBy('product_id');
+        $pick = $this->pick();
 
         return DB::table('products as p')
             ->leftJoin('product_descriptions as pd', function ($j) use ($langId) {
@@ -83,16 +88,6 @@ final class LazadaProductsSource extends ProductsSource
     public function notLinked(Builder $query): Builder
     {
         return $query->where(fn (Builder $w) => $w->whereNull('lp.lazada_item_id')->orWhere('lp.lazada_item_id', '=', ''));
-    }
-
-    public function stand(Builder $query, string $stand): Builder
-    {
-        return match ($stand) {
-            'uploaded' => $this->linked($query),
-            'not_uploaded' => $this->notLinked($query)->whereNull('lp.lazada_deleted_at'),
-            'deleted' => $query->whereNotNull('lp.lazada_deleted_at'),
-            default => $query,
-        };
     }
 
     public function anyStatus(Builder $query): Builder

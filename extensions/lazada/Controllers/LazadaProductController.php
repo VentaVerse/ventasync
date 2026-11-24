@@ -212,6 +212,7 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
         $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
         $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
+        $onChannel = (int) $source->linked((clone $tabBase)->reorder())->distinct()->count('p.product_id');
         if ($liveCounts !== null) {
             $liveCounts = $tabCounts($tabBase);
         }
@@ -327,6 +328,7 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             'liveTabError' => $liveTabError,
             'liveCheckedAt' => $liveCheckedAt,
             'catalogTotal' => $catalogTotal,
+            'onChannel' => $onChannel,
             'listedTotal' => $listedTotal,
             'listTab' => 'store',
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([

@@ -9,7 +9,7 @@ abstract class ProductsSource
 {
     private ?array $changed = null;
 
-    private ?array $notReady = null;
+    private bool $readinessFresh = false;
 
     private ?array $failed = null;
 
@@ -43,11 +43,6 @@ abstract class ProductsSource
     public function offers(): array
     {
         return ProductsFilters::FLAGS;
-    }
-
-    public function stands(): array
-    {
-        return ['all', 'not_uploaded', 'uploaded'];
     }
 
     public function listings(): Builder
@@ -88,15 +83,6 @@ abstract class ProductsSource
         return $query;
     }
 
-    public function stand(Builder $query, string $stand): Builder
-    {
-        return match ($stand) {
-            'uploaded' => $this->linked($query),
-            'not_uploaded' => $this->notLinked($query),
-            default => $query,
-        };
-    }
-
     public function changedIds(): array
     {
         return $this->changed ??= array_values(array_unique(array_map('intval', $this->catalogChanges())));
@@ -113,20 +99,34 @@ abstract class ProductsSource
         return $this->failed ??= array_values(array_unique(array_map('intval', $this->errored())));
     }
 
-    public function notReadyIds(): array
+    public const READINESS_CHUNK = 200;
+
+    public function pickedListings(): Builder
     {
-        if ($this->notReady !== null) {
-            return $this->notReady;
+        return $this->listings();
+    }
+
+    public function notReady(): Builder
+    {
+        return DB::table(ReadinessCache::TABLE)->where('channel', $this->channel())->where('store_id', $this->storeId)
+            ->where('ready', false)->select('product_id');
+    }
+
+    public function refreshReadiness(): void
+    {
+        if ($this->readinessFresh) {
+            return;
         }
+        $this->readinessFresh = true;
         $ids = $this->notLinked($this->base())->reorder()->select('p.product_id')
             ->distinct()->pluck('p.product_id')->map(fn ($v) => (int) $v)->all();
-        $answers = ReadinessCache::resolve(
-            $this->channel(), $this->storeId, $ids,
-            fn (array $x) => $this->readinessStamps($x),
-            fn (array $x) => $this->readinessCompute($x),
-        );
-
-        return $this->notReady = array_keys(array_filter($answers, fn (array $a) => ! $a['ready']));
+        foreach (array_chunk($ids, self::READINESS_CHUNK) as $chunk) {
+            ReadinessCache::resolve(
+                $this->channel(), $this->storeId, $chunk,
+                fn (array $x) => $this->readinessStamps($x),
+                fn (array $x) => $this->readinessCompute($x),
+            );
+        }
     }
 
     protected static function readinessAnswers(array $ids, array $answers, bool $missingIsReady = true): array
@@ -145,19 +145,21 @@ abstract class ProductsSource
 
     protected static function stamps(array $ids, ?Builder ...$tables): array
     {
-        $prod = DB::table('products')->whereIn('product_id', $ids)->pluck('date_modified', 'product_id');
-        $parts = [];
-        foreach ($tables as $table) {
-            $parts[] = $table === null ? [] : $table->whereIn('product_id', $ids)
-                ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
-        }
         $out = [];
-        foreach ($ids as $pid) {
-            $line = (string) ($prod[$pid] ?? '');
-            foreach ($parts as $part) {
-                $line .= '|' . ($part[$pid] ?? '');
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            $prod = DB::table('products')->whereIn('product_id', $chunk)->pluck('date_modified', 'product_id');
+            $parts = [];
+            foreach ($tables as $table) {
+                $parts[] = $table === null ? [] : (clone $table)->whereIn('product_id', $chunk)
+                    ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
             }
-            $out[(int) $pid] = md5($line);
+            foreach ($chunk as $pid) {
+                $line = (string) ($prod[$pid] ?? '');
+                foreach ($parts as $part) {
+                    $line .= '|' . ($part[$pid] ?? '');
+                }
+                $out[(int) $pid] = md5($line);
+            }
         }
 
         return $out;

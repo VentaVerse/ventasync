@@ -1,6 +1,6 @@
 {
   "resources/css/blotter.css": {
-    "file": "assets/blotter-BCpST1Jj.css",
+    "file": "assets/blotter-CjTnRHvz.css",
     "src": "resources/css/blotter.css",
     "isEntry": true,
     "name": "blotter",
@@ -27,7 +27,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-B1ZnEnnP.js",
+    "file": "assets/app-C267mt-M.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true

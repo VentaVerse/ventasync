@@ -18,7 +18,6 @@ final class ProductsFilters
     private function __construct(
         public readonly string $q,
         public readonly string $catalogStatus,
-        public readonly string $stand,
         public readonly array $flags,
         public readonly ?string $markup,
         public readonly ?int $category,
@@ -26,23 +25,17 @@ final class ProductsFilters
     ) {
     }
 
-    public static function from(array $input, ProductsSource $source, string $defaultStand = StatusMenu::DEFAULT): self
+    private const OLD_SYNC_STATUS = ['error' => 'failed', 'not_uploaded' => 'not_on_store', 'not_listed' => 'not_on_store', 'ready' => 'not_on_store', 'not_ready' => 'not_on_store'];
+
+    public static function from(array $input, ProductsSource $source): self
     {
         $q = is_string($input['q'] ?? null) ? mb_substr(trim($input['q']), 0, 200) : '';
         $status = in_array($input['catalog_status'] ?? null, ['enabled', 'disabled'], true) ? $input['catalog_status'] : 'all';
 
-        $raw = is_string($input['sync_status'] ?? null) ? trim($input['sync_status']) : '';
-        $raw = ['listed' => 'uploaded', 'not_listed' => 'not_uploaded'][$raw] ?? $raw;
         $flags = [];
-        if ($raw === 'error') {
-            $flags['failed'] = true;
-            $stand = 'all';
-        } elseif (in_array($raw, $source->stands(), true)) {
-            $stand = $raw;
-        } elseif ($raw === '') {
-            $stand = $defaultStand;
-        } else {
-            $stand = StatusMenu::stand($raw);
+        $old = is_string($input['sync_status'] ?? null) ? trim($input['sync_status']) : '';
+        if (isset(self::OLD_SYNC_STATUS[$old])) {
+            $flags[self::OLD_SYNC_STATUS[$old]] = true;
         }
 
         foreach (self::ALIASES as $old => $new) {
@@ -57,7 +50,7 @@ final class ProductsFilters
         }
         $flags = array_values(array_intersect(self::FLAGS, array_keys($flags), $source->offers()));
 
-        return new self($q, $status, $stand, $flags, self::markupKey($input['markup'] ?? null),
+        return new self($q, $status, $flags, self::markupKey($input['markup'] ?? null),
             self::id($input['catalog_category'] ?? null), self::id($input['brand'] ?? null));
     }
 
@@ -129,9 +122,6 @@ final class ProductsFilters
                 default => $source->anyStatus($query),
             };
         }
-        if (! isset($skip['stand'])) {
-            $source->stand($query, $this->stand);
-        }
         foreach ($this->flags as $flag) {
             if (! isset($skip[$flag])) {
                 $this->flag($query, $source, $flag);
@@ -153,8 +143,8 @@ final class ProductsFilters
     public function flag(Builder $query, ProductsSource $source, string $flag): Builder
     {
         return match ($flag) {
-            'not_ready' => $query->whereIn('p.product_id', $source->notReadyIds() ?: [0]),
-            'recent' => $query->whereIn('p.product_id', $source->listings()
+            'not_ready' => $source->notLinked($query->whereIn('p.product_id', $this->readiness($source))),
+            'recent' => $query->whereIn('p.product_id', $source->pickedListings()
                 ->where('created_at', '>=', now()->subDays(self::RECENT_DAYS))->select('product_id')),
             'catalog_change' => $query->whereIn('p.product_id', $source->changedIds() ?: [0]),
             'failed' => $query->whereIn('p.product_id', $source->failedIds() ?: [0]),
@@ -163,17 +153,29 @@ final class ProductsFilters
         };
     }
 
+    private function readiness(ProductsSource $source): Builder
+    {
+        if ($this->has('not_ready')) {
+            $source->refreshReadiness();
+        }
+
+        return $source->notReady();
+    }
+
     private function markupWhere(Builder $query, ProductsSource $source, string $key): void
     {
-        $listings = $source->listings();
+        $listings = $source->pickedListings();
         $blank = fn (string $column) => fn (Builder $w) => $w->whereNull($column)->orWhere($column, 0);
         if ($key === 'none') {
             $listings->where($blank('markup_percent'))->where($blank('markup_fixed'));
-        } else {
-            [$percent, $fixed] = array_map('floatval', explode(':', $key, 2));
-            foreach (['markup_percent' => $percent, 'markup_fixed' => $fixed] as $column => $value) {
-                $value == 0.0 ? $listings->where($blank($column)) : $listings->where($column, $value);
-            }
+            $query->where(fn (Builder $w) => $w->whereIn('p.product_id', $listings->select('product_id'))
+                ->orWhereNotIn('p.product_id', $source->listings()->select('product_id')));
+
+            return;
+        }
+        [$percent, $fixed] = array_map('floatval', explode(':', $key, 2));
+        foreach (['markup_percent' => $percent, 'markup_fixed' => $fixed] as $column => $value) {
+            $value == 0.0 ? $listings->where($blank($column)) : $listings->where($column, $value);
         }
         $query->whereIn('p.product_id', $listings->select('product_id'));
     }
@@ -183,22 +185,22 @@ final class ProductsFilters
         $count = fn (Builder $q) => (int) (clone $q)->reorder()->distinct()->count('p.product_id');
         $ids = fn (array $skip) => $this->apply($scope(), $source, $skip)->reorder()->select('p.product_id');
 
-        $out = ['store' => $count($this->apply($scope(), $source, array_merge(['stand'], self::FLAGS, self::PICKS)))];
-        foreach ($source->stands() as $stand) {
-            $out[$stand] = $count($source->stand($this->apply($scope(), $source, ['stand']), $stand));
-        }
+        $out = ['store' => $count($this->apply($scope(), $source, array_merge(self::FLAGS, self::PICKS)))];
         $out['flags'] = [];
         foreach ($source->offers() as $flag) {
-            $skip = $flag === 'not_on_store' ? [$flag, 'stand'] : [$flag];
-            $out['flags'][$flag] = $count($this->flag($this->apply($scope(), $source, $skip), $source, $flag));
+            $out['flags'][$flag] = $count($this->flag($this->apply($scope(), $source, [$flag]), $source, $flag));
         }
 
         $markups = [];
-        foreach ($source->listings()->whereIn('product_id', $ids(['markup']))
+        foreach ($source->pickedListings()->whereIn('product_id', $ids(['markup']))
             ->selectRaw('markup_percent as pc, markup_fixed as fx, COUNT(DISTINCT product_id) as n')
             ->groupBy('markup_percent', 'markup_fixed')->get() as $row) {
             $key = self::pair($row->pc === null ? null : (float) $row->pc, $row->fx === null ? null : (float) $row->fx);
             $markups[$key] = ($markups[$key] ?? 0) + (int) $row->n;
+        }
+        $bare = $count($this->apply($scope(), $source, ['markup'])->whereNotIn('p.product_id', $source->listings()->select('product_id')));
+        if ($bare > 0) {
+            $markups['none'] = ($markups['none'] ?? 0) + $bare;
         }
         if ($this->markup !== null && ! isset($markups[$this->markup])) {
             $markups[$this->markup] = 0;
@@ -234,12 +236,9 @@ final class ProductsFilters
         return $out;
     }
 
-    public function params(bool $explicitStand = false): array
+    public function params(): array
     {
         $out = [];
-        if ($explicitStand || $this->stand !== StatusMenu::DEFAULT) {
-            $out['sync_status'] = $this->stand;
-        }
         foreach ($this->flags as $flag) {
             $out[$flag] = 1;
         }
@@ -261,6 +260,6 @@ final class ProductsFilters
         return array_filter([
             'q' => $this->q,
             'catalog_status' => $this->catalogStatus === 'all' ? '' : $this->catalogStatus,
-        ], fn ($v) => $v !== '') + $this->params(true);
+        ], fn ($v) => $v !== '') + $this->params();
     }
 }

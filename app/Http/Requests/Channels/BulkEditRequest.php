@@ -31,7 +31,7 @@ class BulkEditRequest extends FormRequest
             'failed' => ['nullable', 'boolean'],
             'not_on_store' => ['nullable', 'boolean'],
             'change' => ['nullable', 'boolean'],
-            'sync_status' => ['nullable', 'string', 'in:all,uploaded,not_uploaded,deleted,error,listed,not_listed'],
+            'sync_status' => ['nullable', 'string', 'max:30'],
             'changes' => ['nullable', 'array'],
             'changes.*' => ['array'],
             'changes.*.on' => ['nullable', 'in:0,1'],

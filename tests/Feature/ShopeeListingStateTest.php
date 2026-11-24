@@ -642,12 +642,12 @@ class ShopeeListingStateTest extends TestCase
 
         $user = $this->operator();
         $page = $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'uploaded']))->assertOk();
-        $page->assertSee('LISTGAP')->assertSee('LISTOK')->assertDontSee('NOTPUSHED')
+        $page->assertSee('LISTGAP')->assertSee('LISTOK')->assertSee('NOTPUSHED')
             ->assertSee('Needs details')->assertSee('class="x-segment-bar"', false);
 
         foreach (['listed_not_ready', 'listed_ready'] as $retired) {
             $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => $retired]))->assertOk()
-                ->assertSee('LISTOK')->assertSee('LISTGAP')->assertDontSee('NOTPUSHED');
+                ->assertSee('LISTOK')->assertSee('LISTGAP')->assertSee('NOTPUSHED');
         }
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'uploaded', 'shopee_tab' => 'unlisted']))

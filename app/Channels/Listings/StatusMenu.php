@@ -6,13 +6,9 @@ use App\Channels\Listings\Bulk\BulkField;
 
 final class StatusMenu
 {
-    public const TREE = ['all' => 'All', 'uploaded' => 'Live on %s', 'not_uploaded' => 'Not live on %s'];
-
-    public const VALUES = ['all', 'not_uploaded', 'uploaded'];
-
-    public const DEFAULT = 'uploaded';
-
     public const EVERYTHING = 'All products';
+
+    public const SHOWN_PICKS = 8;
 
     public const FLAG_LABELS = [
         'not_ready' => 'Not ready',
@@ -25,21 +21,6 @@ final class StatusMenu
     private const FLAG_TONES = ['not_ready' => 'attn', 'catalog_change' => 'attn', 'failed' => 'bad'];
 
     private const DROPPED = ['page', 'group', 'gap', 'change', 'failed', 'sync_status', 'not_ready', 'recent', 'catalog_change', 'not_on_store', 'markup', 'catalog_category', 'brand'];
-
-    public const RETIRED = [
-        'ready' => 'not_uploaded',
-        'not_ready' => 'not_uploaded',
-        'listed_ready' => 'uploaded',
-        'listed_not_ready' => 'uploaded',
-    ];
-
-    public static function stand(?string $candidate): string
-    {
-        $value = is_string($candidate) ? trim($candidate) : '';
-        $value = self::RETIRED[$value] ?? $value;
-
-        return in_array($value, self::VALUES, true) ? $value : self::DEFAULT;
-    }
 
     public static function markupLabel(string $key): string
     {
@@ -90,19 +71,8 @@ final class StatusMenu
             'label' => self::EVERYTHING,
             'count' => (int) ($counts['store'] ?? 0),
             'active' => ! $filters->railActive(),
-            'url' => $to($clearRail + ['sync_status' => null]),
+            'url' => $to($clearRail),
         ];
-
-        $standing = [];
-        foreach (self::TREE as $key => $label) {
-            $standing[] = [
-                'key' => $key,
-                'label' => $key === 'all' ? $label : sprintf($label, $store),
-                'count' => (int) ($counts[$key] ?? 0),
-                'on' => $filters->stand === $key,
-                'url' => $to(['sync_status' => $key === self::DEFAULT ? null : $key]),
-            ];
-        }
 
         $flags = [];
         foreach (ProductsFilters::FLAGS as $key) {
@@ -111,9 +81,6 @@ final class StatusMenu
             }
             $on = $filters->has($key);
             $set = [$key => $on ? null : 1];
-            if ($key === 'not_on_store' && ! $on && $filters->stand !== 'all') {
-                $set['sync_status'] = 'all';
-            }
             $flags[] = [
                 'key' => $key,
                 'label' => $key === 'not_on_store' ? sprintf(self::FLAG_LABELS[$key], $store) : self::FLAG_LABELS[$key],
@@ -159,9 +126,6 @@ final class StatusMenu
         ];
 
         $parts = [];
-        if ($filters->stand !== 'all' && isset(self::TREE[$filters->stand])) {
-            $parts[] = sprintf(self::TREE[$filters->stand], $store);
-        }
         foreach ($flags as $flag) {
             if ($flag['on']) {
                 $parts[] = $flag['label'];
@@ -177,7 +141,6 @@ final class StatusMenu
 
         return [
             'everything' => $everything,
-            'stand' => $standing,
             'flags' => $flags,
             'picks' => array_values(array_filter($picks, fn ($g) => $g['items'] !== [])),
             'hidden' => $current,

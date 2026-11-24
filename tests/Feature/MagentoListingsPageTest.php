@@ -108,7 +108,7 @@ class MagentoListingsPageTest extends TestCase
             ->get(route('ext.magento.listings.index', ['store' => $store->id, 'store_tab' => 'draft']))
             ->assertOk();
         $html = $page->getContent();
-        foreach (['Published', 'Draft', 'Not on the store'] as $label) {
+        foreach (['Published', 'Draft', 'Missing'] as $label) {
             $this->assertMatchesRegularExpression('#<span>' . $label . '</span>\s*<span class="x-segment__count">1</span>#', $html);
         }
         $page->assertDontSee('Pending review')->assertDontSee('Private')
@@ -336,11 +336,11 @@ class MagentoListingsPageTest extends TestCase
             ->assertDontSee('<select name="sync_status"', false)->assertDontSee('Store ID');
 
         $this->actingAs($user)->get($index(['sync_status' => 'uploaded']))->assertOk()
-            ->assertSee('Alpha strap')->assertSee('Bravo strap')->assertDontSee('Charlie strap');
+            ->assertSee('Alpha strap')->assertSee('Bravo strap')->assertSee('Charlie strap');
 
-        $this->actingAs($user)->get($index(['sync_status' => 'uploaded', 'failed' => 1]))->assertOk()
+        $this->actingAs($user)->get($index(['failed' => 1]))->assertOk()
             ->assertSee('Bravo strap')->assertDontSee('Alpha strap')->assertDontSee('Charlie strap')
-            ->assertSee('Live on Gear Depot · Send failed');
+            ->assertSee('matches: Send failed');
 
         $this->actingAs($user)->get($index(['sync_status' => 'ready']))->assertOk()
             ->assertSee('Charlie strap')->assertDontSee('Alpha strap')->assertDontSee('Bravo strap');
@@ -367,7 +367,7 @@ class MagentoListingsPageTest extends TestCase
 
         foreach (['listed_not_ready', 'listed_ready'] as $retired) {
             $this->actingAs($user)->get($index(['sync_status' => $retired]))->assertOk()
-                ->assertSee('Delta strap')->assertSee('Echo strap')->assertDontSee('Foxtrot strap');
+                ->assertSee('Delta strap')->assertSee('Echo strap')->assertSee('Foxtrot strap');
         }
 
         $this->actingAs($user)->get($index(['sync_status' => 'uploaded']))->assertOk()

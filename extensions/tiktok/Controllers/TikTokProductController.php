@@ -102,6 +102,7 @@ class TikTokProductController extends Controller
         $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
         $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
+        $onChannel = (int) $source->linked((clone $tabBase)->reorder())->distinct()->count('p.product_id');
         if ($liveCounts !== null) {
             $liveCounts = $tabCounts($tabBase);
         }
@@ -189,6 +190,7 @@ class TikTokProductController extends Controller
             'liveStatuses' => $liveStatuses,
             'liveCheckedAt' => $liveCheckedAt,
             'catalogTotal' => $catalogTotal,
+            'onChannel' => $onChannel,
             'readinessByProductId' => $readinessByProductId,
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
                 'url' => fn (array $params) => route('ext.tiktok.products.index', $params),

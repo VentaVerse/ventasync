@@ -122,6 +122,7 @@ class ShopeeProductController extends Controller
         $menuCounts = $filters->counts($source, fn () => $applyTrouble($applyTab($source->base())));
         $tabBase = $applyTrouble($filters->query($source));
         $catalogTotal = (clone $tabBase)->count();
+        $onChannel = (int) $source->linked((clone $tabBase)->reorder())->distinct()->count('p.product_id');
         if ($liveCounts !== null) {
             $liveCounts = $tabCounts($tabBase);
         }
@@ -228,6 +229,7 @@ class ShopeeProductController extends Controller
             'listingStates' => $listingStates,
             'rowErrors' => app(\Extensions\Shopee\Services\Shopee\ShopeeListingStates::class)->errors(array_map('intval', $pageIds)),
             'catalogTotal' => $catalogTotal,
+            'onChannel' => $onChannel,
             'listedTotal' => $listedTotal,
             'liveCheckedAt' => $liveCheckedAt,
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
