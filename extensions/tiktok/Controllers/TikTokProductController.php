@@ -349,6 +349,9 @@ class TikTokProductController extends Controller
 
     private function pushOne(int $productId, array $c, TikTokClient $client): array
     {
+        if (! TikTokListing::query()->where('product_id', $productId)->exists()) {
+            return ['ok' => false, 'message' => \App\Channels\Listings\AddToStore::NOT_ON_STORE];
+        }
         if ($this->truthFor($productId)) {
             return app(TikTokListingController::class)->updateOne($productId, $client);
         }

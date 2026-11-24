@@ -672,6 +672,7 @@ class ShopeeListingStateTest extends TestCase
             'access_token' => 't', 'refresh_token' => 'r', 'mode' => 'production', 'store_name' => 'Second',
         ]);
         $pid = $this->product('TWOSTORE');
+        \Extensions\Shopee\Models\ShopeeListing::query()->withoutGlobalScopes()->forceCreate(['store_id' => $two->id, 'product_id' => $pid]);
         $states = app(ShopeeListingStates::class);
 
         $states->forStore($two)->recordOutcome($pid, 'Refused on the second shop.');

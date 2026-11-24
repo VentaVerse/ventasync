@@ -52,11 +52,7 @@ class TikTokListingStates
 
         $reason = trim($failure) !== '' ? trim($failure) : PushLedger::NO_REASON;
         $values = ['last_push_error' => Str::limit($reason, 477), 'last_push_failed_at' => now()];
-        if ($this->listingsOnStore()->where('product_id', $productId)->exists()) {
-            $this->listingsOnStore()->where('product_id', $productId)->update($values);
-        } else {
-            (new TikTokListing())->forceFill(['store_id' => $storeId, 'product_id' => $productId] + $values)->save();
-        }
+        $this->listingsOnStore()->where('product_id', $productId)->update($values);
     }
 
     public function clearErrors(array $productIds): void

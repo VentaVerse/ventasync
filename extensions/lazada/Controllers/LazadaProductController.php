@@ -712,7 +712,10 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
 
     private function pushOne(int $productId, LazadaClient $client): array
     {
-        $saved = $this->listingFor($productId);
+        $saved = $this->listingOrBlank($productId);
+        if (! $saved->exists) {
+            return ['ok' => false, 'message' => \App\Channels\Listings\AddToStore::NOT_ON_STORE, 'errors' => []];
+        }
         $listing = clone $saved;
 
         $store = LazadaStore::defaultStore()?->decrypted();
@@ -940,6 +943,9 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
 
     public function uploadToLazada(Request $request, int $productId, LazadaClient $client)
     {
+        if (! $this->listingOrBlank($productId)->exists) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
+        }
         $answer = $this->pushOne($productId, $client);
 
         if (! $answer['ok']) {

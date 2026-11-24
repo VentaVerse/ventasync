@@ -58,10 +58,10 @@ class ShopeeListingStates
         }
 
         $reason = trim($failure) !== '' ? trim($failure) : PushLedger::NO_REASON;
-        $listing = $this->mine(ShopeeListing::class)->firstOrCreate(
-            ['product_id' => $productId],
-            ['store_id' => $storeId]
-        );
+        $listing = $this->mine(ShopeeListing::class)->where('product_id', $productId)->first();
+        if ($listing === null) {
+            return;
+        }
         $listing->forceFill([
             'last_push_error' => Str::limit($reason, 477),
             'last_push_failed_at' => now(),

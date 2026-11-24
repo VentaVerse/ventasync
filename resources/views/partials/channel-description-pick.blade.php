@@ -1,4 +1,4 @@
-<x-ui.field :label="$label" :for="$id" :name="$name" wide data-filled-scope>
+<x-ui.field :label="$label" :for="$id" :name="$name" wide data-filled-scope="">
     <x-slot:mark><x-channel.filled-mark :listing="$listing ?? null" :key="str_replace('_id', '', $name)" /></x-slot:mark>
     <div class="dt-pick">
         <div class="x-select-wrap">

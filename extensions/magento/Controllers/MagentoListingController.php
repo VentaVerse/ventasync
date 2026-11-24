@@ -636,9 +636,7 @@ class MagentoListingController extends Controller
                 $liveError = $live['message'];
                 $live = null;
             } else {
-                $mirror = $listing ?? new MagentoListing(['store_id' => $store->id, 'product_id' => $productId]);
-                $mirror->mirror($live['status']);
-                $listing = $mirror;
+                $listing->mirror($live['status']);
                 if ($live['state'] === 'found' && $live['variations_read']) {
                     $push->rememberHeld($productId, array_column($live['variations'], 'sku'));
                 }
@@ -652,14 +650,13 @@ class MagentoListingController extends Controller
             'groups' => 'ch_magento_product_groups', 'storeFk' => 'store_id', 'storeId' => (int) $store->id,
         ], $productId, 'ext.magento.product-groups.edit', ['store' => $store->id], 'group');
 
-        $shownCategoryId = MagentoListing::categoryFor($listing instanceof MagentoListing ? $listing : null);
-        $markupPercent = $listing?->markup_percent;
-        $markupFixed = $listing?->markup_fixed;
+        $shownCategoryId = MagentoListing::categoryFor($listing);
+        $markupPercent = $listing->markup_percent;
+        $markupFixed = $listing->markup_fixed;
         $hasVariations = MagentoListing::catalogHasVariations($productId);
-        $ruleListing = $listing instanceof MagentoListing ? $listing : null;
-        $pushPrice = MagentoListing::ruleFor($ruleListing)(MagentoListing::startingPrice($ruleListing, (float) $product->price, $hasVariations));
+                $pushPrice = MagentoListing::ruleFor($listing)(MagentoListing::startingPrice($listing, (float) $product->price, $hasVariations));
 
-        return view('ext-magento::listings.edit', \App\Channels\Listings\ListingImages::cardData($productId, $listing->image_order ?? null, $listing ?? null, 'magento', \App\Channels\Listings\ListingStore::id('magento')) + [
+        return view('ext-magento::listings.edit', \App\Channels\Listings\ListingImages::cardData($productId, $listing->image_order, $listing, 'magento', \App\Channels\Listings\ListingStore::id('magento')) + [
             'readiness' => \Extensions\Magento\Services\Magento\MagentoListingReadiness::forProducts([$productId])[$productId] ?? null,
             'setting' => $store, 'product' => $product, 'sku' => MagentoProductPush::skuOf($product),
             'listing' => $listing, 'link' => $link, 'live' => $live, 'liveError' => $liveError,
@@ -740,9 +737,8 @@ class MagentoListingController extends Controller
             ]
         )->save();
 
-        $savedRow = MagentoListing::query()->where('store_id', $store->id)->where('product_id', $productId)->first();
-        if ($savedRow && $savedRow->magento_category_id !== null && (int) $savedRow->magento_category_id === 0) {
-            $savedRow->forceFill(['magento_category_id' => null])->save();
+        if ($current->magento_category_id !== null && (int) $current->magento_category_id === 0) {
+            $current->forceFill(['magento_category_id' => null])->save();
         }
 
         if (($sellHere = \App\Channels\Listings\ListingVariations::submitted($request)) !== null) {
@@ -764,6 +760,9 @@ class MagentoListingController extends Controller
 
     public function push(Request $request, int $productId)
     {
+        if (! MagentoListing::query()->where('store_id', app('magento.route-store')->id)->where('product_id', $productId)->exists()) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
+        }
         $store = app('magento.route-store');
         if (! $store->enabled || ! $store->isConnected()) {
             return redirect()->back()->with('error', 'That store is turned off or has no keys, so nothing was sent to it.');
@@ -783,7 +782,7 @@ class MagentoListingController extends Controller
     {
         $listing = MagentoListing::query()->where('store_id', $store->id)->where('product_id', $productId)->first();
         if ($listing === null) {
-            return ['ok' => false, 'message' => \App\Channels\Listings\AddToStore::NOT_ON_STORE, 'tone' => 'error'];
+            return ['ok' => false, 'message' => \App\Channels\Listings\AddToStore::NOT_ON_STORE];
         }
         $categoryId = MagentoListing::categoryFor($listing);
         $outcome = MagentoProductPush::for($store)->push($productId, $listing->overrides(), MagentoListing::ruleFor($listing), $categoryId);

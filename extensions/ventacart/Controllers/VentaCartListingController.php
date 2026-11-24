@@ -622,9 +622,7 @@ class VentaCartListingController extends Controller
                 $liveError = $live['message'];
                 $live = null;
             } else {
-                $mirror = $listing ?? new VentaCartListing(['store_id' => $store, 'product_id' => $productId]);
-                $mirror->mirror($live['status']);
-                $listing = $mirror;
+                $listing->mirror($live['status']);
                 if ($live['state'] === 'found') {
                     $push->rememberHeld($productId, array_column($live['variants'], 'sku'));
                 }
@@ -643,13 +641,13 @@ class VentaCartListingController extends Controller
         ], $productId, 'ext.ventacart.product-groups.edit', ['store' => $store], 'group');
         $num = fn ($v) => $v !== null ? (float) $v : null;
 
-        $shownCategoryId = VentaCartListing::categoryFor($listing instanceof VentaCartListing ? $listing : null);
-        $markupPercent = $num($listing?->markup_percent);
-        $markupFixed = $num($listing?->markup_fixed);
+        $shownCategoryId = VentaCartListing::categoryFor($listing);
+        $markupPercent = $num($listing->markup_percent);
+        $markupFixed = $num($listing->markup_fixed);
         $hasVariations = VentaCartListing::withVariations([$productId]) !== [];
         $pushPrice = VentaCartListing::ruleFor($listing)(VentaCartListing::startFor($listing, (float) $product->price, $hasVariations));
 
-        return view('ext-ventacart::listings.edit', \App\Channels\Listings\ListingImages::cardData($productId, $listing->image_order ?? null, $listing ?? null, 'ventacart', \App\Channels\Listings\ListingStore::id('ventacart')) + [
+        return view('ext-ventacart::listings.edit', \App\Channels\Listings\ListingImages::cardData($productId, $listing->image_order, $listing, 'ventacart', \App\Channels\Listings\ListingStore::id('ventacart')) + [
             'readiness' => \Extensions\VentaCart\Services\VentaCart\VentaCartListingReadiness::forProducts([$productId])[$productId] ?? null,
             'setting' => $setting,
             'product' => $product,
@@ -744,9 +742,8 @@ class VentaCartListingController extends Controller
             ]
         )->save();
 
-        $savedRow = VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->first();
-        if ($savedRow && $savedRow->ventacart_category_id !== null && (int) $savedRow->ventacart_category_id === 0) {
-            $savedRow->forceFill(['ventacart_category_id' => null])->save();
+        if ($current->ventacart_category_id !== null && (int) $current->ventacart_category_id === 0) {
+            $current->forceFill(['ventacart_category_id' => null])->save();
         }
 
         if (($sellHere = \App\Channels\Listings\ListingVariations::submitted($request)) !== null) {
@@ -768,6 +765,9 @@ class VentaCartListingController extends Controller
 
     public function push(Request $request, int $store, int $productId)
     {
+        if (! VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->exists()) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved($store));
+        }
         $setting = VentaCartStore::where('id', $store)->where('enabled', true)->first();
         if (! $setting) {
             return redirect()->back()->with('error', 'That VentaCart store is turned off, so nothing was sent to it. Enable it in its settings first.');
@@ -789,7 +789,7 @@ class VentaCartListingController extends Controller
         $store = (int) $setting->id;
         $listing = VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->first();
         if ($listing === null) {
-            return ['ok' => false, 'message' => \App\Channels\Listings\AddToStore::NOT_ON_STORE, 'tone' => 'error'];
+            return ['ok' => false, 'message' => \App\Channels\Listings\AddToStore::NOT_ON_STORE];
         }
 
         $priceFor = $listing->hasPriceRule() ? fn (float $base) => $listing->priceFor($base) : null;

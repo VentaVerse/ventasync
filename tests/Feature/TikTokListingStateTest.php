@@ -456,6 +456,7 @@ class TikTokListingStateTest extends TestCase
             'access_token' => 't2', 'refresh_token' => 'r2', 'shop_cipher' => 'c2', 'expires_at' => now()->addDays(3),
         ]);
         $pid = $this->linkedSingle('On two stores', 'TS-1', 'tt-301');
+        \Extensions\TikTok\Models\TikTokListing::query()->withoutGlobalScopes()->forceCreate(['store_id' => $two->id, 'product_id' => $pid]);
 
         $this->engine()->forStore($two)->recordOutcome($pid, 'Stock push: refused on the second store.');
 

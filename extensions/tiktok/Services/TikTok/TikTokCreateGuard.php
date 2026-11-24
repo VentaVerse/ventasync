@@ -55,7 +55,7 @@ final class TikTokCreateGuard
     /** Links the product to the TikTok Shop product that holds it, so the push updates it instead of listing it again. */
     public static function adopt(int $productId, string $tiktokProductId): string
     {
-        TikTokListing::query()->updateOrCreate(['product_id' => $productId], [
+        TikTokListing::query()->where('product_id', $productId)->update([
             'tiktok_product_id' => $tiktokProductId, 'tiktok_sku_id' => null,
             'live_status' => null, 'live_checked_at' => null, 'last_checked_at' => now(),
         ]);

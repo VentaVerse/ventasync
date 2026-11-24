@@ -750,6 +750,9 @@ class ShopeeProductController extends Controller
             $productIds,
             'Shopee',
             function (int $productId) use ($auth, $client) {
+                if (! ShopeeListing::query()->where('product_id', $productId)->exists()) {
+                    return ['ok' => false, 'message' => \App\Channels\Listings\AddToStore::NOT_ON_STORE];
+                }
                 if (ShopeeListingLink::query()->where('product_id', $productId)->exists()) {
                     $r = $this->performListingUpdate($productId, $client, $auth);
 
