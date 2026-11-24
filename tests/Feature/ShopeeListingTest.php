@@ -180,8 +180,8 @@ class ShopeeListingTest extends TestCase
         $this->assertCount(1, $adds, 'The ready product went up; the unready one did not.');
 
         $said = (string) session('status');
-        $this->assertStringContainsString('1 pushed to Shopee', $said);
-        $this->assertStringContainsString('1 not pushed', $said,
+        $this->assertStringContainsString('Listing test product pushed to Shopee.', $said);
+        $this->assertStringContainsString('Listing test product not pushed: ', $said,
             'A batch that half-succeeds must say so; one outcome for ten products is the thing this replaced.');
 
         $this->assertSame(1, ShopeeListingLink::query()->where('product_id', $ready)->count());

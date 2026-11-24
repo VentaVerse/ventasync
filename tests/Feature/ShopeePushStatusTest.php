@@ -15,14 +15,13 @@ class ShopeePushStatusTest extends TestCase
         return file_get_contents(base_path($file));
     }
 
-    public function test_unlinking_clears_the_pivot_item_id(): void
+    public function test_unlinking_removes_the_link_and_leaves_the_group_member_row_alone(): void
     {
-        $this->assertMatchesRegularExpression(
-            "/'shopee_item_id' => null,(?:.*\n)*?\s*'sync_status' => 'unlinked',/",
-            $this->source('extensions/shopee/Models/ShopeeListingLink.php'),
-            'Unlinking leaves the item id on the pivot, so a dead id keeps being displayed '
-            .'against a product that is no longer linked.'
-        );
+        $model = $this->source('extensions/shopee/Models/ShopeeListingLink.php');
+        $this->assertMatchesRegularExpression('/function unlinkProduct\(.*?\$removed = \$mine\(\)->delete\(\);/s', $model,
+            'Unlinking must delete this store\'s link rows, so a dead item id is never displayed against the product.');
+        $this->assertStringNotContainsString('ShopeeProductGroupProduct', $model,
+            'Unlinking is writing the group member row again; the link is the only place the item id lives.');
     }
 
     public function test_loading_the_page_writes_nothing(): void

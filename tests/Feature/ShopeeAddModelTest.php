@@ -704,7 +704,7 @@ class ShopeeAddModelTest extends TestCase
             ->assertSessionHas('status');
 
         $status = (string) session('status');
-        $this->assertStringStartsWith('1 pushed to Shopee.', $status);
+        $this->assertStringStartsWith('Variation product pushed to Shopee.', $status);
         $this->assertStringContainsString('Variation names were not changed: Shopee refused them', $status);
         $this->assertSame(1, collect($this->sentPosts)->where('path', '/api/v2/product/update_tier_variation')->count(), 'One attempt, never a second half.');
         $this->assertNotNull($this->postIndex('/api/v2/product/update_item'));
