@@ -25,6 +25,11 @@
             <x-ui.icon name="alert-triangle" size="14" />
             <span>{{ number_format($below) }} {{ $below === 1 ? 'listing would sell' : 'listings would sell' }} under cost at the new store price.</span>
         </div>
+        <label class="be-check be-check--below">
+            <input type="checkbox" class="cc-check" name="accept_below_cost" value="1" data-be-below-tick data-below="{{ $below }}">
+            <span>Save the {{ number_format($below) }} under cost too</span>
+        </label>
+        @error('accept_below_cost')<div class="fm-error">{{ $message }}</div>@enderror
     @endif
     @if($droppedTotal > 0)
         @php $hit = count($preview['answers_dropped']); @endphp
@@ -69,7 +74,7 @@
                                     <span class="be-rows__what">{{ $r['answers_dropped'] }} {{ $r['answers_dropped'] === 1 ? 'answer' : 'answers' }} dropped</span>
                                 @endif
                             </td>
-                            <td class="be-rows__n">
+                            <td class="be-rows__n be-rows__money">
                                 @if($r['price_before'] == $r['price_after'])
                                     <span class="be-rows__now">{{ $money($r['price_after']) }}</span>
                                 @else

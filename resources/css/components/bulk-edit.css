@@ -1,4 +1,5 @@
-.be-page__left-out { margin: 4px 0 0; font-size: .85rem; color: var(--bl-ink-2); }
+.be-page__lead { margin: 4px 0 0; font-size: .9rem; color: var(--bl-ink-2); }
+.be-page__left-out { margin: 4px 0 0; font-size: .85rem; color: var(--bl-attn); }
 
 .be-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: var(--bl-space-5); align-items: start; }
 
@@ -14,8 +15,8 @@
 .be-field:has(.be-field__tick:checked) .be-field__body { display: flex; }
 .be-field__body .fm-field { margin: 0; }
 
-.be-seg { flex-wrap: wrap; height: auto; max-width: 100%; padding: 0; overflow: visible; }
-.be-seg__item { position: relative; cursor: pointer; }
+.x-segment.be-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; height: auto; padding: 0; overflow: visible; }
+.x-segment__item.be-seg__item { position: relative; justify-content: center; min-width: 0; padding: 0 8px; white-space: normal; text-align: center; line-height: 1.2; cursor: pointer; }
 .be-seg__radio { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .be-seg__item:has(.be-seg__radio:checked) { background: var(--bl-ink); border-color: var(--bl-ink); color: var(--bl-paper); }
 .be-seg__item:has(.be-seg__radio:focus-visible) { outline: 2px solid var(--bl-brand); outline-offset: 1px; }
@@ -42,6 +43,9 @@
 
 .be-preview { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--bl-rule-2); border-radius: var(--bl-r-panel); background: var(--bl-sheet); box-shadow: var(--bl-lift); transition: opacity var(--bl-motion-base); }
 .be-preview[aria-busy="true"] { opacity: .6; }
+.be-preview.is-stale .be-rows-wrap,
+.be-preview.is-stale .be-preview__sum,
+.be-preview.is-stale .be-preview__note { opacity: .35; }
 .be-preview__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .be-preview__title { margin: 0; font-size: .95rem; font-weight: 650; color: var(--bl-ink); }
 .be-preview__sum { margin: 0; font-size: .88rem; font-weight: 600; color: var(--bl-ink); }
@@ -61,6 +65,7 @@
 .be-rows .be-rows__n { text-align: right; white-space: nowrap; padding-left: 12px; font-variant-numeric: tabular-nums; }
 .be-rows__was { display: block; color: var(--bl-ink-3); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--bl-ink-3) 60%, transparent); }
 .be-rows__now { display: block; font-weight: 600; }
+.be-rows__money { font-family: var(--font-mono); font-size: .78rem; }
 .be-rows__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .be-rows__what { display: block; margin-top: 2px; font-size: .76rem; color: var(--bl-ink-2); overflow-wrap: anywhere; }
 .be-rows tr.is-low td,
@@ -80,15 +85,25 @@
 .be-say { margin: 0; padding: 8px 10px; border-radius: var(--bl-r-ctrl); background: var(--bl-bad-wash); color: var(--bl-bad); font-size: .85rem; }
 .be-say[hidden] { display: none; }
 
+.be-dock { display: none; }
+
 @media (max-width: 1080px) {
     .be-layout { grid-template-columns: minmax(0, 1fr); }
     .be-side { position: static; }
+    .be-rows-wrap { max-height: none; overflow: visible; }
+    .be-dock { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: var(--bl-space-3); padding: 10px 16px; border-radius: var(--bl-r-ctrl) var(--bl-r-ctrl) 0 0; background: var(--bl-ink); color: var(--bl-paper); font-size: .85rem; font-weight: 600; text-decoration: none; box-shadow: var(--bl-lift-2); }
+    .be-dock__go { flex: none; text-decoration: underline; text-underline-offset: 3px; }
+    .be-dock:focus-visible { outline: 2px solid var(--bl-brand); outline-offset: 2px; }
 }
 
 @media (max-width: 640px) {
     .be-field__body { padding-left: 14px; }
     .be-field__now { margin-left: 30px; flex-basis: 100%; text-align: left; }
-    .be-actions .x-btn { flex: 1 1 auto; justify-content: center; }
+    .be-actions .x-btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+    .x-segment__item.be-seg__item { min-height: 44px; }
+    .be-row__control .x-input { height: 44px; }
+    .be-page .fm-back { min-height: 44px; display: inline-flex; align-items: center; }
+    .be-actions .fm-cancel { min-height: 44px; display: inline-flex; align-items: center; }
     .be-actions__spring { display: none; }
     .be-narrow { width: 120px; }
 }

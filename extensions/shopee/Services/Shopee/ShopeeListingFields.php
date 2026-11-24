@@ -40,8 +40,8 @@ final class ShopeeListingFields extends ChannelListingFields
                 fn ($v) => is_numeric($v) && (int) $v > 0 && ShopeeCategory::query()->where('category_id', (int) $v)->where('leaf', 1)->exists()),
             BulkField::column(BulkField::BRAND, 'Brand', 'shopee_brand_id',
                 fn ($v) => (string) (ShopeeBrand::query()->where('brand_id', (int) $v)->value('name') ?? 'Brand ' . $v),
-                fn ($v) => is_numeric($v) && (int) $v > 0 && ShopeeBrand::query()->where('brand_id', (int) $v)->exists()),
-            new BulkField('couriers', 'Delivery options',
+                fn ($v) => is_numeric($v) && (int) $v > 0 && ShopeeBrand::query()->where('brand_id', (int) $v)->exists())->blankAs('No brand'),
+            new BulkField('couriers', 'Couriers',
                 fn (Model $m) => BulkField::blank($m->logistic_ids) ? null : $m->logistic_ids,
                 function (Model $m, $v) {
                     $m->logistic_ids = $v === null ? null : array_values(array_unique(array_map('intval', (array) $v)));

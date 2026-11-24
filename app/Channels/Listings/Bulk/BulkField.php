@@ -14,6 +14,8 @@ final class BulkField
 
     private array $shown = [];
 
+    private string $blankText = 'Not set';
+
     public function __construct(
         public readonly string $key,
         public readonly string $label,
@@ -66,15 +68,16 @@ final class BulkField
                 [$m->markup_percent, $m->markup_fixed] = $value ?? [null, null];
             },
             function ($v) {
+                $trim = fn (float $n) => preg_replace('/\.00$/', '', number_format($n, 2));
                 $parts = [];
                 if ((float) ($v[0] ?? 0) != 0) {
-                    $parts[] = '+' . rtrim(rtrim(number_format((float) $v[0], 2), '0'), '.') . '%';
+                    $parts[] = rtrim(rtrim(number_format((float) $v[0], 2), '0'), '.') . '%';
                 }
                 if ((float) ($v[1] ?? 0) != 0) {
-                    $parts[] = '+₱' . number_format((float) $v[1], 2);
+                    $parts[] = \App\Support\Money::defaultSymbol() . $trim((float) $v[1]);
                 }
 
-                return $parts === [] ? 'No markup' : implode(' ', $parts);
+                return $parts === [] ? 'No markup' : implode(' + ', $parts);
             },
             true,
             null,
@@ -99,6 +102,13 @@ final class BulkField
         return self::description('description_suffix', 'Description suffix', 'description_suffix_id', $channel, $storeId);
     }
 
+    public function blankAs(string $text): self
+    {
+        $this->blankText = $text;
+
+        return $this;
+    }
+
     public function read(Model $listing): mixed
     {
         return ($this->read)($listing);
@@ -112,7 +122,7 @@ final class BulkField
     public function show(mixed $value): string
     {
         if ($value === null) {
-            return 'Not set';
+            return $this->blankText;
         }
         $memo = is_array($value) ? json_encode($value) : gettype($value) . ':' . $value;
 

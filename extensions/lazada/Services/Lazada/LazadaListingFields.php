@@ -43,7 +43,7 @@ final class LazadaListingFields extends ChannelListingFields
             $this->categoryField('primary_category_id',
                 fn ($v) => LazadaCategory::query()->where('category_id', (int) $v)->value('name'),
                 fn ($v) => is_numeric($v) && (int) $v > 0 && LazadaCategory::query()->where('category_id', (int) $v)->where('leaf', 1)->exists()),
-            new BulkField(
+            (new BulkField(
                 BulkField::BRAND,
                 'Brand',
                 fn (Model $m) => (int) ($m->brand_id ?? 0) > 0 || trim((string) ($m->brand_name_override ?? '')) !== ''
@@ -55,7 +55,7 @@ final class LazadaListingFields extends ChannelListingFields
                 fn ($v) => trim((string) ($v[1] ?? '')) !== '' ? (string) $v[1] : (string) (LazadaBrand::query()->where('brand_id', (int) ($v[0] ?? 0))->value('name') ?? 'Brand ' . ($v[0] ?? '')),
                 true,
                 fn ($v) => $this->brandAccepted($v),
-            ),
+            ))->blankAs('No brand'),
             BulkField::markup(),
             BulkField::watermark($this->channel(), $this->storeId),
             BulkField::descriptionPrefix($this->channel(), $this->storeId),

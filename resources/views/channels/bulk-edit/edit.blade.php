@@ -18,8 +18,9 @@
                 <x-ui.icon name="chevron-left" size="14" /> Products
             </a>
             <h1 class="fm-title">Edit {{ number_format($count) }} {{ $count === 1 ? 'listing' : 'listings' }} on {{ $storeName }}</h1>
+            <p class="be-page__lead">Tick what to change. Anything left unticked stays as each listing has it.</p>
             @if($missingCount > 0)
-                <p class="be-page__left-out">{{ number_format($missingCount) }} of the selected {{ $missingCount === 1 ? 'product is' : 'products are' }} not on this store and {{ $missingCount === 1 ? 'is' : 'are' }} left out.</p>
+                <p class="be-page__left-out">{{ number_format($missingCount) }} of the selected products {{ $missingCount === 1 ? 'is not on this store, so it is' : 'are not on this store, so they are' }} left out.</p>
             @endif
         </div>
     </div>
@@ -38,7 +39,7 @@
                     <section class="be-field" data-be-field="{{ $key }}">
                         <label class="be-field__head">
                             <input type="checkbox" class="cc-check be-field__tick" name="changes[{{ $key }}][on]" value="1"
-                                   aria-controls="be-body-{{ $key }}">
+                                   aria-controls="be-body-{{ $key }}" aria-expanded="false">
                             <span class="be-field__label">{{ $row['label'] }}</span>
                             <span class="be-field__now">{{ $row['now'] !== '' ? $row['now'] : 'Not set' }}</span>
                         </label>
@@ -57,7 +58,7 @@
                                             <span class="be-when be-when--set_fixed">Fixed amount becomes</span>
                                         </label>
                                         <div class="be-row__control">
-                                            <span class="be-unit be-when be-when--set_fixed" aria-hidden="true">₱</span>
+                                            <span class="be-unit be-when be-when--set_fixed" aria-hidden="true">{{ $currency }}</span>
                                             <input id="be-markup-value" type="number" step="0.01" inputmode="decimal"
                                                    name="changes[markup][value]" class="x-input fm-input--num be-narrow" autocomplete="off">
                                             <span class="be-unit be-when be-when--set be-when--add_points" aria-hidden="true">%</span>
@@ -118,7 +119,7 @@
                                             </div>
                                         @elseif($brand)
                                             <div class="be-brand__pick gf-combo" data-be-brand-pick hidden
-                                                 data-category-combo data-combo-mode="remote" data-combo-plain-label
+                                                 data-be-combo data-combo-mode="remote" data-combo-plain-label
                                                  data-combo-search-url="{{ $brand['searchUrl'] }}"
                                                  @if(! empty($brand['extraParam']))
                                                      data-combo-extra-param="{{ $brand['extraParam'] }}"
@@ -128,9 +129,6 @@
                                                  @if(! empty($brand['warm'])) data-combo-warm @endif>
                                                 <div class="gf-combo__field">
                                                     <input type="hidden" name="changes[brand][value]" data-combo-value value="">
-                                                    @if(! empty($brand['labelStore']))
-                                                        <input type="hidden" name="changes[brand][name]" value="" data-combo-label-store>
-                                                    @endif
                                                     <x-ui.input id="be-brand" type="search" autocomplete="off" data-combo-input
                                                                 placeholder="Type to search {{ $storeName }} brands" aria-label="{{ $storeName }} brand" />
                                                     <div class="gf-combo__results" data-combo-results role="listbox" aria-label="{{ $storeName }} brands" hidden></div>
@@ -180,32 +178,29 @@
             </div>
 
             <aside class="be-side" aria-label="Preview and save">
-                <div class="be-preview" data-be-preview aria-live="polite" aria-busy="false">
+                <div class="be-preview" id="be-preview" tabindex="-1" data-be-preview aria-live="polite" aria-busy="false">
                     @include('channels.bulk-edit._preview')
                 </div>
 
-                <label class="be-check be-check--below" data-be-below @if(empty($preview['below_cost'])) hidden @endif>
-                    <input type="checkbox" class="cc-check" name="accept_below_cost" value="1" data-be-below-tick>
-                    <span>Change those too</span>
-                </label>
-                @error('accept_below_cost')<div class="fm-error">{{ $message }}</div>@enderror
-
                 <label class="be-check{{ $connected ? '' : ' is-off' }}">
-                    <input type="checkbox" class="cc-check" name="send" value="1" data-be-send @disabled(! $connected)>
+                    <input type="checkbox" class="cc-check" name="send" value="1" data-be-send @checked($connected) @disabled(! $connected)>
                     <span>{{ $connected ? $sendLabel : $storeName . ' is not connected, so nothing is sent' }}</span>
                 </label>
 
                 <div class="be-actions">
                     <a class="fm-cancel" href="{{ $backUrl }}">Cancel</a>
                     <span class="be-actions__spring"></span>
-                    <button type="submit" name="save_only" value="1" class="x-btn x-btn--secondary x-btn--md" data-be-save-only hidden>Save only</button>
-                    <button type="submit" class="x-btn x-btn--primary x-btn--md" data-be-save>
-                        <span data-be-save-label>Save</span>
-                    </button>
+                    <button type="submit" name="save_only" value="1" class="x-btn x-btn--secondary x-btn--md">Save only</button>
+                    <button type="submit" class="x-btn x-btn--primary x-btn--md" data-be-save @disabled(! $connected)>Save and send</button>
                 </div>
                 <p class="be-say" role="alert" data-be-say hidden></p>
             </aside>
         </div>
+
+        <a class="be-dock" href="#be-preview" data-be-dock>
+            <span data-be-dock-text>{{ $dock }}</span>
+            <span class="be-dock__go">Preview</span>
+        </a>
     </form>
 
     <div class="modal-backdrop be-run" data-be-run>

@@ -124,7 +124,7 @@ function initFilterPicker(field) {
 
 let categoryComboSeq = 0;
 
-function initCategoryCombo(root) {
+export function initCategoryCombo(root) {
     const mode = root.getAttribute('data-combo-mode') || 'local';
     const searchUrl = root.getAttribute('data-combo-search-url');
     const lookupUrl = root.getAttribute('data-combo-lookup-url');

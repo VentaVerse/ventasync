@@ -141,6 +141,11 @@ abstract class ChannelListingFields implements ListingFields
 
     protected function categoryField(string $column, \Closure $name, \Closure $accepts): BulkField
     {
-        return BulkField::column(BulkField::CATEGORY, 'Category', $column, fn ($v) => $name($v) ?: 'Category ' . $v, $accepts);
+        return BulkField::column(BulkField::CATEGORY, 'Category', $column, function ($v) use ($name) {
+            $path = \App\Channels\Listings\CategoryTree::path($this->channel(), $this->storeId, (int) $v);
+            $names = array_values(array_filter(array_map(fn ($p) => (string) ($p['name'] ?? ''), $path)));
+
+            return $names !== [] ? implode(' > ', $names) : ((string) $name($v) ?: 'A category not in the saved list');
+        }, $accepts);
     }
 }

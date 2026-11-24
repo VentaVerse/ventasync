@@ -34,7 +34,21 @@ class BulkEditRequest extends FormRequest
             'changes.*.value.*' => ['nullable', 'integer', 'min:1'],
             'changes.*.name' => ['nullable', 'string', 'max:191'],
             'attributes' => ['nullable', 'array', 'max:200'],
-            'attributes.*' => ['nullable'],
+            'attributes.*' => ['nullable', function (string $attribute, mixed $value, \Closure $fail) {
+                $values = is_array($value) ? $value : [$value];
+                if (count($values) > 50) {
+                    $fail('An answer can hold up to 50 values.');
+
+                    return;
+                }
+                foreach ($values as $one) {
+                    if ($one !== null && (! is_scalar($one) || mb_strlen((string) $one) > 500)) {
+                        $fail('Each answer can be up to 500 characters.');
+
+                        return;
+                    }
+                }
+            }],
             'send' => ['nullable', 'boolean'],
             'accept_below_cost' => ['nullable', 'boolean'],
             '_return' => ['nullable', 'string', 'max:2000'],

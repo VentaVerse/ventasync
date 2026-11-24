@@ -36,7 +36,7 @@ final class TikTokListingFields extends ChannelListingFields
             $this->categoryField('tiktok_category_id',
                 fn ($v) => TikTokCategory::query()->whereKey((string) $v)->value('name'),
                 fn ($v) => is_scalar($v) && trim((string) $v) !== '' && TikTokCategory::query()->whereKey((string) $v)->where('is_leaf', 1)->exists()),
-            new BulkField(
+            (new BulkField(
                 BulkField::BRAND,
                 'Brand',
                 fn (Model $m) => trim((string) ($m->brand_id ?? '')) !== '' ? [(string) $m->brand_id, $m->brand_name] : null,
@@ -48,7 +48,7 @@ final class TikTokListingFields extends ChannelListingFields
                 fn ($v) => is_array($v) && count($v) === 2 && array_is_list($v)
                     && is_scalar($v[0]) && preg_match('/^[0-9A-Za-z_-]{1,64}$/', (string) $v[0]) === 1
                     && ($v[1] === null || (is_string($v[1]) && mb_strlen($v[1]) <= 191)),
-            ),
+            ))->blankAs('No brand'),
             BulkField::markup(),
             BulkField::watermark($this->channel(), $this->storeId),
             BulkField::descriptionPrefix($this->channel(), $this->storeId),

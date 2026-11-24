@@ -1,3 +1,5 @@
+import { initCategoryCombo } from './group-form';
+
 function csrf() {
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
 }
@@ -108,11 +110,9 @@ function initRun(root, form) {
 function init(form) {
     const root = form.closest('.be-page') || document;
     const box = form.querySelector('[data-be-preview]');
-    const below = form.querySelector('[data-be-below]');
-    const belowTick = form.querySelector('[data-be-below-tick]');
     const send = form.querySelector('[data-be-send]');
-    const saveOnly = form.querySelector('[data-be-save-only]');
-    const saveLabel = form.querySelector('[data-be-save-label]');
+    const saveSend = form.querySelector('[data-be-save]');
+    const dock = form.querySelector('[data-be-dock-text]');
     const say = form.querySelector('[data-be-say]');
     const buttons = Array.from(form.querySelectorAll('button[type="submit"]'));
     const previewUrl = form.getAttribute('data-preview-url');
@@ -120,22 +120,37 @@ function init(form) {
     let seq = 0;
     let timer = null;
     let sendTouched = false;
+    let sendAutoOff = false;
     let busy = false;
 
     function syncButtons() {
-        const sending = !!(send && send.checked && !send.disabled);
-        if (saveOnly) saveOnly.hidden = !sending;
-        if (saveLabel) saveLabel.textContent = sending ? 'Save and send' : 'Save';
+        if (saveSend) saveSend.disabled = busy || !(send && send.checked && !send.disabled);
     }
 
     function syncFields() {
+        let otherThanMarkup = false;
         form.querySelectorAll('[data-be-field]').forEach((section) => {
             const tick = section.querySelector('.be-field__tick');
-            section.classList.toggle('is-on', !!(tick && tick.checked));
+            const on = !!(tick && tick.checked);
+            section.classList.toggle('is-on', on);
+            if (tick) tick.setAttribute('aria-expanded', on ? 'true' : 'false');
+            if (on && section.getAttribute('data-be-field') !== 'markup') otherThanMarkup = true;
         });
+        if (otherThanMarkup && send && !send.disabled && !sendTouched && !sendAutoOff) {
+            sendAutoOff = true;
+            send.checked = false;
+        }
+        const brandOn = !!form.querySelector('[data-be-field="brand"] .be-field__tick:checked');
         const op = form.querySelector('[data-be-brand-op]');
         const pick = form.querySelector('[data-be-brand-pick]');
-        if (op && pick) pick.hidden = op.value !== 'set';
+        if (op && pick) {
+            pick.hidden = op.value !== 'set';
+            if (brandOn && op.value === 'set' && pick.hasAttribute('data-be-combo') && !pick.hasAttribute('data-category-combo')) {
+                pick.setAttribute('data-category-combo', '');
+                initCategoryCombo(pick);
+            }
+        }
+        syncButtons();
     }
 
     function refresh() {
@@ -146,21 +161,22 @@ function init(form) {
             if (run !== seq) return;
             box.setAttribute('aria-busy', 'false');
             if (!answer.ok || !answer.data || !answer.data.ok) {
+                box.classList.add('is-stale');
                 sayInPreview(box, firstError(answer.data));
                 return;
             }
+            const oldTick = box.querySelector('[data-be-below-tick]');
+            const keep = oldTick && oldTick.checked ? oldTick.getAttribute('data-below') : null;
+            box.classList.remove('is-stale');
             swapPreview(box, answer.data.html);
-            if (below) {
-                below.hidden = !(answer.data.below_cost > 0);
-                if (below.hidden && belowTick) belowTick.checked = false;
-            }
-            if (send && !send.disabled && !sendTouched) {
-                send.checked = !!answer.data.markup_only;
-            }
+            const newTick = box.querySelector('[data-be-below-tick]');
+            if (newTick && keep !== null && newTick.getAttribute('data-below') === keep) newTick.checked = true;
+            if (dock && answer.data.dock) dock.textContent = answer.data.dock;
             syncButtons();
         }, () => {
             if (run !== seq) return;
             box.setAttribute('aria-busy', 'false');
+            box.classList.add('is-stale');
             sayInPreview(box, 'Could not reach the server to refresh the preview.');
         });
     }
@@ -176,7 +192,7 @@ function init(form) {
             syncButtons();
             return;
         }
-        if (e.target === belowTick) return;
+        if (e.target.matches('[data-be-below-tick]')) return;
         syncFields();
         later();
     });
@@ -190,6 +206,7 @@ function init(form) {
         if (busy) return;
         busy = true;
         buttons.forEach((b) => { b.disabled = true; });
+        box.querySelectorAll('.be-warn--error').forEach((n) => n.remove());
         if (say) say.hidden = true;
         const body = new FormData(form);
         if (e.submitter && e.submitter.name) body.append(e.submitter.name, e.submitter.value);
@@ -197,6 +214,7 @@ function init(form) {
             if (!answer.ok || !answer.data || !answer.data.ok) {
                 busy = false;
                 buttons.forEach((b) => { b.disabled = false; });
+                syncButtons();
                 if (say) {
                     say.textContent = firstError(answer.data);
                     say.hidden = false;
@@ -211,6 +229,7 @@ function init(form) {
         }, () => {
             busy = false;
             buttons.forEach((b) => { b.disabled = false; });
+            syncButtons();
             if (say) {
                 say.textContent = 'Could not reach the server. Nothing was saved.';
                 say.hidden = false;
@@ -219,7 +238,6 @@ function init(form) {
     });
 
     syncFields();
-    syncButtons();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

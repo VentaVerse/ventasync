@@ -56,10 +56,14 @@ class TikTokListingBulkEditController extends ListingBulkEditController
         if ($op === 'none') {
             return null;
         }
-        $id = trim((string) ($input['value'] ?? ''));
-        $name = trim((string) ($input['name'] ?? ''));
+        $id = is_scalar($input['value'] ?? null) ? trim((string) $input['value']) : '';
+        if ($id === '') {
+            $this->refuse('brand', 'Pick a brand from the list.');
+        }
+        $name = TikTokListing::query()->withoutGlobalScopes()->where('brand_id', $id)
+            ->whereNotNull('brand_name')->where('brand_name', '!=', '')->orderByDesc('id')->value('brand_name');
 
-        return $id !== '' ? [$id, $name !== '' ? $name : null] : $this->refuse('brand', 'Pick a brand from the list.');
+        return [$id, $name !== null ? (string) $name : null];
     }
 
     protected function controls(): array
@@ -79,7 +83,6 @@ class TikTokListingBulkEditController extends ListingBulkEditController
                 'kind' => 'combo',
                 'searchUrl' => route('ext.tiktok.products.brandsSearch'),
                 'extraParam' => 'category_id',
-                'labelStore' => true,
             ],
         ];
     }

@@ -17,6 +17,7 @@ use App\Services\AutomationRunner;
 use App\Support\BackTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 abstract class ListingBulkEditController extends Controller
@@ -108,6 +109,7 @@ abstract class ListingBulkEditController extends Controller
                 'below_cost' => count($preview['below_cost'] ?? []),
                 'changes' => (int) ($preview['changes'] ?? 0),
                 'markup_only' => array_map(fn (BulkChange $c) => $c->field, $changes) === [BulkField::MARKUP],
+                'dock' => $data['dock'],
             ]);
         }
 
@@ -132,7 +134,7 @@ abstract class ListingBulkEditController extends Controller
         $preview = $edit->preview($fields, $changes, $productIds);
         if ($preview['below_cost'] !== [] && ! $request->boolean('accept_below_cost')) {
             $n = count($preview['below_cost']);
-            throw ValidationException::withMessages(['accept_below_cost' => $n . ' ' . ($n === 1 ? 'listing would sell' : 'listings would sell') . ' under cost. Tick Change those too to save them anyway.']);
+            throw ValidationException::withMessages(['accept_below_cost' => $n . ' ' . ($n === 1 ? 'listing would sell' : 'listings would sell') . ' under cost. Tick Save the ' . $n . ' under cost too to save ' . ($n === 1 ? 'it' : 'them') . ' anyway.']);
         }
 
         $result = $edit->apply($fields, $changes, $productIds, $this->channel());
@@ -191,11 +193,15 @@ abstract class ListingBulkEditController extends Controller
 
     public function sendStop(Request $request): JsonResponse
     {
-        $run = $this->ownRun($request);
-        if ($run->status === AutomationRun::RUNNING) {
-            app(AutomationRunner::class)->stop($run);
-            $this->finishFlash($run->refresh());
-        }
+        $run = DB::transaction(function () use ($request) {
+            $run = AutomationRun::query()->whereKey($this->ownRun($request)->id)->lockForUpdate()->firstOrFail();
+            if ($run->status === AutomationRun::RUNNING) {
+                app(AutomationRunner::class)->stop($run);
+                $this->finishFlash($run->refresh());
+            }
+
+            return $run;
+        });
 
         return $this->runJson($run);
     }
@@ -204,13 +210,17 @@ abstract class ListingBulkEditController extends Controller
     {
         $price = $run->subject === self::PRICE_SUBJECT;
         $storeId = (int) $run->store_id;
-        $run = app(AutomationRunner::class)->stepWith($run, function (array $units) use ($price, $storeId) {
-            if ($price) {
-                return $this->pricePush(array_map(fn ($pid) => $storeId . ':' . (int) $pid, $units));
-            }
+        $run = DB::transaction(function () use ($run, $price, $storeId) {
+            $locked = AutomationRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
 
-            return $this->sendUnits(array_map('intval', $units));
-        }, $price ? AutomationRunner::CHUNK : max(1, $this->sendChunk()));
+            return app(AutomationRunner::class)->stepWith($locked, function (array $units) use ($price, $storeId) {
+                if ($price) {
+                    return $this->pricePush(array_map(fn ($pid) => $storeId . ':' . (int) $pid, $units));
+                }
+
+                return $this->sendUnits(array_map('intval', $units));
+            }, $price ? AutomationRunner::CHUNK : max(1, $this->sendChunk()));
+        });
         if ($run->status !== AutomationRun::RUNNING) {
             $this->finishFlash($run);
         }
@@ -376,7 +386,7 @@ abstract class ListingBulkEditController extends Controller
                 'couriers' => new BulkChange($key, BulkChange::SET, is_array($value) && $value !== []
                     ? array_values(array_unique(array_map('intval', $value)))
                     : $this->refuse('couriers', 'Pick at least one courier.')),
-                default => new BulkChange($key, BulkChange::SET, is_scalar($value) && (int) $value > 0 ? (int) $value : null),
+                default => new BulkChange($key, BulkChange::SET, $this->templateId($key, $value)),
             };
         }
 
@@ -403,6 +413,18 @@ abstract class ListingBulkEditController extends Controller
         }
 
         return $out;
+    }
+
+    private function templateId(string $key, mixed $value): ?int
+    {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            return null;
+        }
+        if (! is_scalar($value) || ! preg_match('/^[1-9][0-9]{0,18}$/', trim((string) $value))) {
+            $this->refuse($key, 'That choice is not one this store has.');
+        }
+
+        return (int) $value;
     }
 
     private function markupChange(array $in): BulkChange
@@ -477,6 +499,7 @@ abstract class ListingBulkEditController extends Controller
 
         return [
             'preview' => $preview,
+            'dock' => $this->dock($preview),
             'previewRows' => $rows,
             'changedKeys' => array_values(array_filter($keys, fn ($k) => ! str_starts_with($k, 'attr:'))),
             'answerCount' => count(array_filter($keys, fn ($k) => str_starts_with($k, 'attr:'))),
@@ -484,6 +507,30 @@ abstract class ListingBulkEditController extends Controller
             'warnings' => $warnings,
             'droppedTotal' => array_sum($preview['answers_dropped'] ?? []),
         ];
+    }
+
+    private function dock(?array $preview): string
+    {
+        if ($preview === null) {
+            return 'Tick a field to see what changes';
+        }
+        $n = (int) $preview['changes'];
+        $text = number_format($n) . ' ' . ($n === 1 ? 'listing changes' : 'listings change');
+        $prices = [];
+        foreach ($preview['rows'] as $r) {
+            if ($r['changed']) {
+                $prices[] = (float) $r['price_after']['min'];
+                $prices[] = (float) $r['price_after']['max'];
+            }
+        }
+        if ($prices !== []) {
+            $low = min($prices);
+            $high = max($prices);
+            $text .= ', ' . \App\Support\Money::base($low) . (abs($high - $low) >= 0.005 ? ' to ' . \App\Support\Money::base($high) : '');
+        }
+        $below = count($preview['below_cost']);
+
+        return $text . ($below > 0 ? ', ' . number_format($below) . ' under cost' : '');
     }
 
     private function pageData(ListingFields $fields, array $productIds, string $back): array
@@ -522,6 +569,7 @@ abstract class ListingBulkEditController extends Controller
             'applyUrl' => $this->to('bulk_apply'),
             'backUrl' => $back,
             'hasAnswers' => $fields->hasAnswers(),
+            'currency' => \App\Support\Money::defaultSymbol(),
         ];
     }
 
@@ -546,12 +594,14 @@ abstract class ListingBulkEditController extends Controller
             arsort($counts);
             if (count($counts) === 1) {
                 $out[$key] = (string) array_key_first($counts);
+            } elseif ($key === BulkField::CATEGORY) {
+                $out[$key] = 'Mixed: ' . count($counts) . ' categories';
             } elseif (count($counts) === 2) {
                 $parts = [];
                 foreach ($counts as $shown => $n) {
                     $parts[] = $shown . ' on ' . number_format($n);
                 }
-                $out[$key] = implode(', ', $parts);
+                $out[$key] = implode('; ', $parts);
             } else {
                 $out[$key] = 'Mixed: ' . count($counts) . ' values';
             }
