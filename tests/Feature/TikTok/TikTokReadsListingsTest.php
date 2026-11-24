@@ -127,6 +127,50 @@ class TikTokReadsListingsTest extends TestCase
         $this->assertSame([], $this->callsFor('PUT', '/product/202309/products/tt-member'), 'a link kept only on a group member row is not read');
     }
 
+    public function test_a_sku_change_pushes_and_records_only_the_default_stores_listing(): void
+    {
+        \Extensions\TikTok\Models\TikTokCategory::create(['id' => '900009', 'name' => 'Guitar Accessories', 'parent_id' => null, 'is_leaf' => true]);
+        \Extensions\TikTok\Models\TikTokCategoryTemplate::create(['category_id' => '900009', 'attributes' => [], 'fetched_at' => now()]);
+        $outlet = TikTokStore::create([
+            'mode' => 'production', 'store_name' => 'Outlet', 'app_key' => 'k2', 'app_secret' => 's2',
+            'access_token' => 't2', 'refresh_token' => 'r2', 'shop_cipher' => 'c2', 'expires_at' => now()->addDays(3),
+        ]);
+        $pid = $this->product('BOTH-NEW');
+        TikTokListing::query()->create([
+            'store_id' => $outlet->id, 'product_id' => $pid, 'tiktok_product_id' => 'tt-outlet',
+            'tiktok_sku_id' => json_encode(['BOTH-OLD' => 'sku-outlet']), 'tiktok_category_id' => '900009', 'title' => 'Outlet store title that is long enough',
+        ]);
+        $this->listingLink($pid, 'tt-main', json_encode(['BOTH-OLD' => 'sku-main', 'X' => 'y']), ['tiktok_category_id' => '900009', 'title' => 'Main store title that is long enough']);
+
+        $line = (new TikTokExtension($this->app))->pushSkuChanges($pid, ['product_sku' => ['old' => 'BOTH-OLD', 'new' => 'BOTH-NEW'], 'variation_skus' => []]);
+
+        $this->assertSame('TikTok: Product tt-main: OK', $line);
+        $puts = $this->callsFor('PUT', '/product/202309/products/tt-main');
+        $this->assertCount(1, $puts);
+        $this->assertSame('Main store title that is long enough', $puts[0]['body']['title']);
+        $this->assertSame('sku-main', $puts[0]['body']['skus'][0]['id']);
+        $this->assertSame([], $this->callsFor('PUT', '/product/202309/products/tt-outlet'));
+
+        $rows = TikTokListing::query()->withoutGlobalScope('tiktokStore')->where('product_id', $pid)->get()->keyBy('store_id');
+        $this->assertNotNull($rows[$this->store->id]->last_pushed_at);
+        $this->assertSame('sku-main', \Extensions\TikTok\Services\TikTok\TikTokVariationPush::existingIds($rows[$this->store->id]->tiktok_sku_id)['__single__'] ?? null);
+        $this->assertNull($rows[$outlet->id]->last_pushed_at, 'the other store\'s listing is untouched');
+        $this->assertSame('tt-outlet', $rows[$outlet->id]->tiktok_product_id);
+        $this->assertSame(json_encode(['BOTH-OLD' => 'sku-outlet']), $rows[$outlet->id]->tiktok_sku_id);
+        $this->assertFalse($this->app->bound('tiktok.route-store'), 'the store binding is put back');
+    }
+
+    public function test_a_failed_sku_change_push_leaves_the_sku_map_as_it_was(): void
+    {
+        $listed = $this->product('NEW-4');
+        $map = json_encode(['OLD-4' => 'sku-4', 'X' => 'y']);
+        $this->listingLink($listed, 'tt-unready-4', $map);
+
+        (new TikTokExtension($this->app))->pushSkuChanges($listed, ['product_sku' => ['old' => 'OLD-4', 'new' => 'NEW-4'], 'variation_skus' => []]);
+
+        $this->assertSame($map, TikTokListing::query()->where('product_id', $listed)->value('tiktok_sku_id'));
+    }
+
     public function test_a_sku_change_on_an_unready_listing_sends_nothing_and_says_why(): void
     {
         $listed = $this->product('NEW-3');

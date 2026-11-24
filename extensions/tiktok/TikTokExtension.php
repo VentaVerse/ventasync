@@ -293,23 +293,41 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
             return null;
         }
 
-        if (!isset(TikTokVariationPush::withVariations([$productId])[$productId])) {
-            $map = TikTokVariationPush::existingIds($listing->tiktok_sku_id);
-            if (!isset($map['__single__'])) {
-                $byKey = array_change_key_case(array_map('strval', $map), CASE_LOWER);
-                $old = strtolower(trim((string) ($skuChanges['product_sku']['old'] ?? '')));
-                $skuId = ($old !== '' ? ($byKey[$old] ?? null) : null) ?? (count($map) === 1 ? reset($byKey) : null);
-                if ($skuId) {
-                    $listing->forceFill(['tiktok_sku_id' => (string) $skuId])->save();
+        $previous = app()->bound('tiktok.route-store') ? app('tiktok.route-store') : null;
+        $originalSkuIds = $listing->tiktok_sku_id;
+        $rekeyed = false;
+        try {
+            app()->instance('tiktok.route-store', $store);
+            if (!isset(TikTokVariationPush::withVariations([$productId])[$productId])) {
+                $map = TikTokVariationPush::existingIds($originalSkuIds);
+                if (!isset($map['__single__'])) {
+                    $byKey = array_change_key_case(array_map('strval', $map), CASE_LOWER);
+                    $old = strtolower(trim((string) ($skuChanges['product_sku']['old'] ?? '')));
+                    $skuId = ($old !== '' ? ($byKey[$old] ?? null) : null) ?? (count($map) === 1 ? reset($byKey) : null);
+                    if ($skuId) {
+                        $listing->forceFill(['tiktok_sku_id' => (string) $skuId])->save();
+                        $rekeyed = true;
+                    }
                 }
+            }
+            $answer = app(\Extensions\TikTok\Controllers\TikTokListingController::class)->updateOne($productId, app(TikTokClient::class));
+        } catch (\Throwable $e) {
+            Log::warning('TikTok SKU change push failed', ['product_id' => $productId, 'store_id' => $store->id, 'error' => $e->getMessage()]);
+            $answer = ['ok' => false, 'message' => 'TikTok Shop could not be reached'];
+        } finally {
+            if ($previous !== null) {
+                app()->instance('tiktok.route-store', $previous);
+            } else {
+                app()->forgetInstance('tiktok.route-store');
             }
         }
 
-        try {
-            $answer = app(\Extensions\TikTok\Controllers\TikTokListingController::class)->updateOne($productId, app(TikTokClient::class));
-        } catch (\Throwable $e) {
-            Log::warning('TikTok SKU change push failed', ['product_id' => $productId, 'error' => $e->getMessage()]);
-            $answer = ['ok' => false, 'message' => 'TikTok Shop could not be reached'];
+        if ($rekeyed && !$answer['ok']) {
+            try {
+                TikTokListing::query()->withoutGlobalScope('tiktokStore')->whereKey($listing->id)->update(['tiktok_sku_id' => $originalSkuIds]);
+            } catch (\Throwable $e) {
+                Log::warning('TikTok SKU map restore failed', ['listing_id' => $listing->id, 'error' => $e->getMessage()]);
+            }
         }
 
         return 'TikTok: Product ' . $listing->tiktok_product_id . ': ' . ($answer['ok'] ? 'OK' : 'Failed (' . $answer['message'] . ')');
