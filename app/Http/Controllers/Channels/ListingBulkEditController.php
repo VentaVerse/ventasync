@@ -17,7 +17,7 @@ use App\Services\AutomationRunner;
 use App\Support\BackTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
 abstract class ListingBulkEditController extends Controller
@@ -25,6 +25,8 @@ abstract class ListingBulkEditController extends Controller
     public const SHOWN_ROWS = 50;
 
     protected const INLINE_SECONDS = 20;
+
+    protected const LOCK_SECONDS = 600;
 
     private const PRICE_SUBJECT = 'listings:price';
 
@@ -171,7 +173,11 @@ abstract class ListingBulkEditController extends Controller
         if ($run !== null) {
             $started = microtime(true);
             while ($run->status === AutomationRun::RUNNING && microtime(true) - $started < static::INLINE_SECONDS) {
-                $run = $this->walk($run);
+                $walked = $this->walk($run);
+                if ($walked === null) {
+                    break;
+                }
+                $run = $walked;
             }
             if ($run->status === AutomationRun::RUNNING) {
                 app(AutomationRunner::class)->stop($run);
@@ -188,41 +194,61 @@ abstract class ListingBulkEditController extends Controller
     {
         $run = $this->walk($this->ownRun($request));
 
-        return $this->runJson($run);
+        return $run === null ? $this->busyJson() : $this->runJson($run);
     }
 
     public function sendStop(Request $request): JsonResponse
     {
-        $run = DB::transaction(function () use ($request) {
-            $run = AutomationRun::query()->whereKey($this->ownRun($request)->id)->lockForUpdate()->firstOrFail();
+        $run = $this->ownRun($request);
+        $lock = Cache::lock(self::lockKey((int) $run->id), static::LOCK_SECONDS);
+        if (! $lock->get()) {
+            return $this->busyJson();
+        }
+        try {
+            $run->refresh();
             if ($run->status === AutomationRun::RUNNING) {
                 app(AutomationRunner::class)->stop($run);
                 $this->finishFlash($run->refresh());
             }
-
-            return $run;
-        });
+        } finally {
+            $lock->release();
+        }
 
         return $this->runJson($run);
     }
 
-    private function walk(AutomationRun $run): AutomationRun
+    public static function lockKey(int $runId): string
     {
-        $price = $run->subject === self::PRICE_SUBJECT;
-        $storeId = (int) $run->store_id;
-        $run = DB::transaction(function () use ($run, $price, $storeId) {
-            $locked = AutomationRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
+        return 'bulk-send-run:' . $runId;
+    }
 
-            return app(AutomationRunner::class)->stepWith($locked, function (array $units) use ($price, $storeId) {
+    private function busyJson(): JsonResponse
+    {
+        return response()->json(['ok' => false, 'busy' => true, 'message' => 'The previous step is still sending.'], 423);
+    }
+
+    private function walk(AutomationRun $run): ?AutomationRun
+    {
+        $lock = Cache::lock(self::lockKey((int) $run->id), static::LOCK_SECONDS);
+        if (! $lock->get()) {
+            return null;
+        }
+        try {
+            $run->refresh();
+            $price = $run->subject === self::PRICE_SUBJECT;
+            $storeId = (int) $run->store_id;
+            $run = app(AutomationRunner::class)->stepWith($run, function (array $units) use ($price, $storeId) {
                 if ($price) {
                     return $this->pricePush(array_map(fn ($pid) => $storeId . ':' . (int) $pid, $units));
                 }
 
                 return $this->sendUnits(array_map('intval', $units));
             }, $price ? AutomationRunner::CHUNK : max(1, $this->sendChunk()));
-        });
-        if ($run->status !== AutomationRun::RUNNING) {
-            $this->finishFlash($run);
+            if ($run->status !== AutomationRun::RUNNING) {
+                $this->finishFlash($run);
+            }
+        } finally {
+            $lock->release();
         }
 
         return $run;

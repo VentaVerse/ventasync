@@ -80,9 +80,21 @@ function initRun(root, form) {
         return null;
     }
 
+    let waits = 0;
+
     function drive(stepUrl, stopUrl) {
         const url = stopAsked ? stopUrl : stepUrl;
         postForm(url, new FormData()).then((answer) => {
+            if (answer.status === 423 && answer.data && answer.data.busy) {
+                waits += 1;
+                if (waits <= 15) {
+                    window.setTimeout(() => drive(stepUrl, stopUrl), 2000);
+                    return;
+                }
+                draw('failed', 'The previous step is still sending. Saved values are kept; send the rest from the Products page.');
+                return;
+            }
+            waits = 0;
             const run = settle(answer);
             if (run) window.setTimeout(() => drive(stepUrl, stopUrl), 60);
         }, () => draw('failed', 'Could not reach the server. Saved values are kept; send the rest from the Products page.'));
@@ -101,6 +113,7 @@ function initRun(root, form) {
         runTitle = data.title || 'Sending';
         saved.textContent = data.message || '';
         stopAsked = false;
+        waits = 0;
         stop.disabled = false;
         draw('running', data.run.done + ' of ' + data.run.total + ' done');
         drive(data.step_url, data.stop_url);

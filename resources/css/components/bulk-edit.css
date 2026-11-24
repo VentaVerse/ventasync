@@ -101,6 +101,7 @@
     .be-field__now { margin-left: 30px; flex-basis: 100%; text-align: left; }
     .be-actions .x-btn { flex: 1 1 auto; justify-content: center; min-height: 44px; }
     .x-segment__item.be-seg__item { min-height: 44px; }
+    .be-check { min-height: 44px; }
     .be-row__control .x-input { height: 44px; }
     .be-page .fm-back { min-height: 44px; display: inline-flex; align-items: center; }
     .be-actions .fm-cancel { min-height: 44px; display: inline-flex; align-items: center; }
