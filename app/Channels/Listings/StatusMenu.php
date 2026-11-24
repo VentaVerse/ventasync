@@ -86,6 +86,7 @@ final class StatusMenu
                 'label' => $key === 'not_on_store' ? sprintf(self::FLAG_LABELS[$key], $store) : self::FLAG_LABELS[$key],
                 'count' => (int) ($counts['flags'][$key] ?? 0),
                 'tone' => self::FLAG_TONES[$key] ?? null,
+                'unchecked' => $key === 'not_ready' && ! empty($counts['unchecked']),
                 'on' => $on,
                 'url' => $to($set),
             ];

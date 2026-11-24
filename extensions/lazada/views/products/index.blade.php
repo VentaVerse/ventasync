@@ -46,7 +46,7 @@
                 {{ number_format($paginator->total()) }} {{ $paginator->total() === 1 ? 'product matches' : 'products match' }}@if($statusMenu['label'] ?? null): {{ $statusMenu['label'] }}@endif
             @else
                 {{ number_format($catalogTotal) }} {{ $catalogTotal === 1 ? 'product' : 'products' }} on this store
-                &middot; {{ number_format($listedTotal) }} live on Lazada
+                &middot; {{ number_format((int) ($onChannel ?? 0)) }} on Lazada
             @endif
         </p>
     </div>
@@ -83,8 +83,8 @@
                     <a href="{{ route('ext.lazada.products.index', $tabQuery) }}"
                        class="x-segment__item {{ ($lazadaTab ?? 'all') === 'all' ? 'is-active' : '' }}"
                        @if(($lazadaTab ?? 'all') === 'all') aria-current="true" @endif>
-                        <span>All on Lazada</span>
-                        <span class="x-segment__count">{{ number_format((int) ($onChannel ?? 0)) }}</span>
+                        <span>All</span>
+                        <span class="x-segment__count">{{ number_format((int) ($catalogTotal ?? $products->total())) }}</span>
                     </a>
                     @foreach($liveTabDefs as $tabKey => $tabLabel)
                         @php $isActive = ($lazadaTab ?? 'all') === $tabKey; @endphp

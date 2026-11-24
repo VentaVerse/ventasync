@@ -112,10 +112,10 @@ class VentaCartListingsIndexTest extends TestCase
             ->getContent();
 
         $this->assertStringContainsString('class="x-segment-bar"', $html);
-        $this->assertStringContainsString('All on Gear Depot', $html);
+        $this->assertStringContainsString('2 on Gear Depot', $html);
         $this->assertMatchesRegularExpression('/<span>Active<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
         $this->assertMatchesRegularExpression('/<span>Unlisted<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>All on Gear Depot<\/span>\s*<span class="x-segment__count">2<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="x-segment__count">3<\/span>/', $html);
         $this->assertStringNotContainsString('<span class="lsm-item__label">Active</span>', $html);
         $this->assertStringNotContainsString('lss__label', $html);
         $this->assertMatchesRegularExpression('/<span class="lsm-item__label">All products<\/span>\s*<span class="lsm-n">3<\/span>/', $html);
@@ -172,7 +172,7 @@ class VentaCartListingsIndexTest extends TestCase
             ->assertOk()
             ->assertSee('class="x-segment-bar"', false)
             ->getContent();
-        $this->assertMatchesRegularExpression('/<span>All on Gear Depot<\/span>\s*<span class="x-segment__count">2<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="x-segment__count">3<\/span>/', $html);
         $this->assertMatchesRegularExpression('/<span>Unlisted<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
         $this->assertMatchesRegularExpression('/<span>Active<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
 

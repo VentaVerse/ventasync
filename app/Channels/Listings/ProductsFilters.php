@@ -190,6 +190,9 @@ final class ProductsFilters
         foreach ($source->offers() as $flag) {
             $out['flags'][$flag] = $count($this->flag($this->apply($scope(), $source, [$flag]), $source, $flag));
         }
+        $out['unchecked'] = in_array('not_ready', $source->offers(), true) && ! $this->has('not_ready')
+            && $source->notLinked($this->apply($scope(), $source, ['not_ready']))->reorder()
+                ->whereNotIn('p.product_id', $source->checked())->exists();
 
         $markups = [];
         foreach ($source->pickedListings()->whereIn('product_id', $ids(['markup']))

@@ -108,8 +108,13 @@ abstract class ProductsSource
 
     public function notReady(): Builder
     {
+        return $this->checked()->where('ready', false);
+    }
+
+    public function checked(): Builder
+    {
         return DB::table(ReadinessCache::TABLE)->where('channel', $this->channel())->where('store_id', $this->storeId)
-            ->where('ready', false)->select('product_id');
+            ->select('product_id');
     }
 
     public function refreshReadiness(): void

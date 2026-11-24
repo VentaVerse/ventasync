@@ -47,7 +47,7 @@
                 {{ number_format($products->total()) }} {{ $products->total() === 1 ? 'product matches' : 'products match' }}@if($statusMenu['label'] ?? null): {{ $statusMenu['label'] }}@endif
             @else
                 {{ number_format($catalogTotal ?? $products->total()) }} {{ ($catalogTotal ?? $products->total()) === 1 ? 'product' : 'products' }} on this store
-                &middot; {{ number_format($listedTotal ?? 0) }} on Shopee
+                &middot; {{ number_format((int) ($onChannel ?? 0)) }} on Shopee
             @endif
         </p>
     </div>

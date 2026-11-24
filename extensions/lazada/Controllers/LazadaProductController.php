@@ -302,10 +302,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             ->forProducts($pageIds);
         $rowErrors = app(\Extensions\Lazada\Services\Lazada\LazadaListingStates::class)->errors($pageIds);
 
-        $listedTotal = LazadaListing::query()
-            ->whereNotNull('lazada_item_id')->where('lazada_item_id', '!=', '')
-            ->whereNull('unlinked_at')->whereNotNull('product_id')
-            ->distinct()->count('product_id');
 
 
         return view('ext-lazada::products.index', [
@@ -329,7 +325,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             'liveCheckedAt' => $liveCheckedAt,
             'catalogTotal' => $catalogTotal,
             'onChannel' => $onChannel,
-            'listedTotal' => $listedTotal,
             'listTab' => 'store',
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
                 'url' => fn (array $params) => route('ext.lazada.products.index', $params),

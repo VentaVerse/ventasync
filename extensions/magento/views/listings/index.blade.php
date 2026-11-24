@@ -74,8 +74,8 @@
         <div class="x-segment-group">
             <nav class="x-segment" aria-label="{{ $storeName }} listing status">
                 <a href="{{ $indexUrl($tabQuery) }}" class="x-segment__item {{ $storeTab === 'all' ? 'is-active' : '' }}" @if($storeTab === 'all') aria-current="true" @endif>
-                    <span>All on {{ $storeName }}</span>
-                    <span class="x-segment__count">{{ number_format((int) ($onChannel ?? 0)) }}</span>
+                    <span>All</span>
+                    <span class="x-segment__count">{{ number_format((int) ($catalogTotal ?? $products->total())) }}</span>
                 </a>
                 @foreach($tabDefs as $tabKey => $tabLabel)
                     @php $isActive = $storeTab === $tabKey; @endphp

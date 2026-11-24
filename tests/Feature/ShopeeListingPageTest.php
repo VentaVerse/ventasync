@@ -580,7 +580,7 @@ class ShopeeListingPageTest extends TestCase
         $r->assertOk();
         $r->assertDontSee('class="lss"', false);
         $r->assertSee('class="x-segment-bar"', false);
-        $r->assertSee('<span>All on Shopee</span>', false);
+        $r->assertSee('<span>All</span>', false);
         $r->assertDontSee('x-segment-group__k', false);
         $r->assertDontSee('<span>All products</span>', false);
         $r->assertSee('as of 08:30, Aug 28');

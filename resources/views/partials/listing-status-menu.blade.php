@@ -15,7 +15,11 @@
             <a href="{{ $flag['url'] }}" class="lsm-item lsm-flag{{ $flag['on'] ? ' is-on' : '' }}" data-lsm-flag="{{ $flag['key'] }}"
                @if($flag['on']) aria-current="true" @endif>
                 <span class="lsm-item__label" title="{{ $flag['label'] }}">{{ $flag['label'] }}<span class="x-sr">, {{ $flag['on'] ? 'on' : 'off' }}</span></span>
-                <span class="lsm-n{{ $flag['tone'] && $flag['count'] > 0 ? ' lsm-n--' . $flag['tone'] : '' }}">{{ number_format($flag['count']) }}</span>
+                @if($flag['unchecked'] ?? false)
+                    <span class="lsm-n lsm-n--muted" title="not checked yet">Check<span class="x-sr">, not checked yet</span></span>
+                @else
+                    <span class="lsm-n{{ $flag['tone'] && $flag['count'] > 0 ? ' lsm-n--' . $flag['tone'] : '' }}">{{ number_format($flag['count']) }}</span>
+                @endif
             </a>
         @endforeach
     </div>

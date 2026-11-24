@@ -37,7 +37,7 @@
                 {{ number_format($products->total()) }} {{ $products->total() === 1 ? 'product matches' : 'products match' }}@if($statusMenu['label'] ?? null): {{ $statusMenu['label'] }}@endif
             @else
                 {{ number_format($catalogTotal ?? $products->total()) }} {{ ($catalogTotal ?? $products->total()) === 1 ? 'product' : 'products' }} on this store
-                &middot; {{ number_format($listedTotal ?? 0) }} on TikTok Shop
+                &middot; {{ number_format((int) ($onChannel ?? 0)) }} on TikTok Shop
             @endif
         </p>
     </div>
@@ -67,8 +67,8 @@
                     <a href="{{ route('ext.tiktok.products.index', $tabQuery) }}"
                        class="x-segment__item {{ $tiktokTab === 'all' ? 'is-active' : '' }}"
                        @if($tiktokTab === 'all') aria-current="true" @endif>
-                        <span>All on TikTok Shop</span>
-                        <span class="x-segment__count">{{ number_format((int) ($onChannel ?? 0)) }}</span>
+                        <span>All</span>
+                        <span class="x-segment__count">{{ number_format((int) ($catalogTotal ?? $products->total())) }}</span>
                     </a>
                     @foreach($tabDefs as $tabKey => [$tabLabel, $tabStatus])
                         @continue($tabKey === 'all')

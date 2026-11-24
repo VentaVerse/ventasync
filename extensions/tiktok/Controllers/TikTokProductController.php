@@ -67,7 +67,6 @@ class TikTokProductController extends Controller
             ->groupBy('product_id')
             ->map(fn ($rows) => $rows->map(fn ($r) => ['id' => (int) $r->id, 'name' => (string) $r->name])->all());
 
-        $listedProductIds = TikTokStoreProducts::listedIds();
         $applyTab = function ($query) use ($tiktokTab, $liveCounts) {
             if ($tiktokTab !== 'all' && $liveCounts !== null) {
                 $query->whereIn('p.product_id', TikTokListing::query()->whereNotNull('tiktok_product_id')
@@ -168,7 +167,6 @@ class TikTokProductController extends Controller
             ->forProducts($pageIds);
         $rowErrors = app(\Extensions\TikTok\Services\TikTok\TikTokListingStates::class)->errors($pageIds);
 
-        $listedTotal = count($listedProductIds);
 
         return view('ext-tiktok::products.index', [
             'order' => $order,
@@ -178,7 +176,6 @@ class TikTokProductController extends Controller
             'troubleFilter' => $troubleFilter,
             'listingStates' => $listingStates,
             'rowErrors' => $rowErrors,
-            'listedTotal' => $listedTotal,
             'sort' => $sort, 'dir' => $dir,
             'filters' => $filters,
             'groupsByProductId' => $groupsByProductId,

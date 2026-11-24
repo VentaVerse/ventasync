@@ -15,8 +15,8 @@
                     <a href="{{ route($stripRoute, array_merge($stripParams ?? [], $tabQuery)) }}"
                        class="x-segment__item {{ ($shopeeTab ?? 'all') === 'all' ? 'is-active' : '' }}"
                        @if(($shopeeTab ?? 'all') === 'all') aria-current="true" @endif>
-                        <span>All on Shopee</span>
-                        <span class="x-segment__count">{{ number_format((int) ($onChannel ?? 0)) }}</span>
+                        <span>All</span>
+                        <span class="x-segment__count">{{ number_format((int) ($catalogTotal ?? $products->total())) }}</span>
                     </a>
                     @foreach($liveTabDefs as $tabKey => $tabLabel)
                         @php $isActive = ($shopeeTab ?? 'all') === $tabKey; @endphp

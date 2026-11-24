@@ -82,12 +82,14 @@ final class LazadaProductsSource extends ProductsSource
 
     public function linked(Builder $query): Builder
     {
-        return $query->where(fn (Builder $w) => $w->whereNotNull('lp.lazada_item_id')->where('lp.lazada_item_id', '!=', ''));
+        return $query->where(fn (Builder $w) => $w->whereNotNull('lp.lazada_item_id')->where('lp.lazada_item_id', '!=', '')
+            ->whereNull('lp.lazada_deleted_at'));
     }
 
     public function notLinked(Builder $query): Builder
     {
-        return $query->where(fn (Builder $w) => $w->whereNull('lp.lazada_item_id')->orWhere('lp.lazada_item_id', '=', ''));
+        return $query->where(fn (Builder $w) => $w->whereNull('lp.lazada_item_id')->orWhere('lp.lazada_item_id', '=', '')
+            ->orWhereNotNull('lp.lazada_deleted_at'));
     }
 
     public function anyStatus(Builder $query): Builder
