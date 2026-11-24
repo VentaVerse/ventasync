@@ -49,6 +49,7 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
         ]);
 
         $this->app->make(ChannelRegistry::class)->register($this);
+        $this->app->make(\App\Channels\GroupMove\GroupMoveRegistry::class)->register(new \Extensions\OpenCart\Services\OpenCartGroupMove());
     }
 
 

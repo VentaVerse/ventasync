@@ -49,6 +49,7 @@ class VentaCartExtension extends ExtensionProvider implements \App\Channels\Cont
         ]);
 
         $this->app->make(ChannelRegistry::class)->register($this);
+        $this->app->make(\App\Channels\GroupMove\GroupMoveRegistry::class)->register(new \Extensions\VentaCart\Services\VentaCartGroupMove());
     }
 
 

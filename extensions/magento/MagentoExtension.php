@@ -50,6 +50,7 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
         ]);
 
         $this->app->make(ChannelRegistry::class)->register($this);
+        $this->app->make(\App\Channels\GroupMove\GroupMoveRegistry::class)->register(new \Extensions\Magento\Services\MagentoGroupMove());
     }
 
     public function forgetVariations(int $productId, array $skus): void

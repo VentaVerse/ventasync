@@ -69,6 +69,7 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
         ]);
 
         $this->app->make(ChannelRegistry::class)->register($this);
+        $this->app->make(\App\Channels\GroupMove\GroupMoveRegistry::class)->register(new \Extensions\Lazada\Services\LazadaGroupMove());
 
         $this->app->make(\App\Services\Payouts\PayoutRegistry::class)->register(new \App\Services\Payouts\PayoutChannel(
             id: 'lazada',

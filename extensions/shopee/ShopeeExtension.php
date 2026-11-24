@@ -80,6 +80,7 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
         ]);
 
         $this->app->make(ChannelRegistry::class)->register($this);
+        $this->app->make(\App\Channels\GroupMove\GroupMoveRegistry::class)->register(new \Extensions\Shopee\Services\ShopeeGroupMove());
 
         $this->app->make(\App\Services\Payouts\PayoutRegistry::class)->register(new \App\Services\Payouts\PayoutChannel(
             id: 'shopee',
