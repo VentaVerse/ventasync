@@ -486,7 +486,8 @@ abstract class MemberGroupMove implements GroupMoveChannel
                 ->where(fn (Builder $q) => $q->whereNotNull('mr.last_pushed_at')
                     ->where(fn (Builder $q) => $q->whereNull('l.id')->orWhereNull('l.last_pushed_at')))
                 ->orWhere(fn (Builder $q) => $q->whereIn('mr.sync_status', ['error', 'failed'])->whereNotNull('mr.push_error')
-                    ->where(fn (Builder $q) => $q->whereNull('l.id')->orWhereNull('l.last_push_error')->orWhere('l.last_push_error', ''))));
+                    ->where(fn (Builder $q) => $q->whereNull('l.id')->orWhereNull('l.last_push_error')->orWhere('l.last_push_error', ''))
+                    ->where(fn (Builder $q) => $q->whereNull('l.id')->orWhereNull('l.last_pushed_at')->orWhereColumn('l.last_pushed_at', '<=', 'mr.last_pushed_at'))));
 
         $out = [];
         $rows = $this->ordered($query)->get([
@@ -499,7 +500,9 @@ abstract class MemberGroupMove implements GroupMoveChannel
                 $copies[] = 'last_pushed_at';
             }
             $error = in_array((string) $r->sync_status, ['error', 'failed'], true) && ! self::blank($r->push_error)
-                && ($r->listing_id === null || self::blank($r->listing_last_push_error));
+                && ($r->listing_id === null || self::blank($r->listing_last_push_error))
+                && ($r->listing_id === null || $r->listing_last_pushed_at === null
+                    || ($r->last_pushed_at !== null && strcmp((string) $r->listing_last_pushed_at, (string) $r->last_pushed_at) <= 0));
             if ($error) {
                 $copies[] = 'push_error';
             }

@@ -39,7 +39,7 @@ class GroupMoveCommand extends Command
         }
 
         if ($this->option('run') || $this->option('dry-run')) {
-            return $this->move($channels, (bool) $this->option('dry-run'));
+            return $this->move($registry, $channels, (bool) $this->option('dry-run'));
         }
 
         $total = 0;
@@ -50,11 +50,7 @@ class GroupMoveCommand extends Command
                 $notEnabled[] = $id;
             }
             $this->newLine();
-            $this->info($id . match ($state) {
-                'enabled' => '',
-                'installed' => ' (installed but not enabled)',
-                default => ' (not installed, its tables are still here)',
-            });
+            $this->info($id . $this->stateLabel($state));
             foreach ($channel->report() as $key => $rows) {
                 $this->line("  {$key}: " . count($rows));
                 $this->rows($rows);
@@ -74,12 +70,12 @@ class GroupMoveCommand extends Command
     }
 
     /** @param array<string, GroupMoveChannel> $channels */
-    private function move(array $channels, bool $dryRun): int
+    private function move(GroupMoveRegistry $registry, array $channels, bool $dryRun): int
     {
         foreach ($channels as $id => $channel) {
             $result = $channel->move($dryRun);
             $this->newLine();
-            $this->info($id . ($dryRun ? ' (dry run)' : ''));
+            $this->info($id . $this->stateLabel($registry->state($id)) . ($dryRun ? ' (dry run)' : ''));
             foreach ($result as $key => $count) {
                 $this->line("  {$key}: " . (int) $count);
             }
@@ -89,6 +85,15 @@ class GroupMoveCommand extends Command
         $this->line($dryRun ? 'Dry run: nothing was changed.' : 'Done. Run without --run to see what is left.');
 
         return self::SUCCESS;
+    }
+
+    private function stateLabel(string $state): string
+    {
+        return match ($state) {
+            'enabled' => '',
+            'installed' => ' (installed but not enabled)',
+            default => ' (not installed, its tables are still here)',
+        };
     }
 
     private function rows(array $rows): void
