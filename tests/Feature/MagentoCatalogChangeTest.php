@@ -131,7 +131,7 @@ class MagentoCatalogChangeTest extends TestCase
         $this->actingAs($this->user())->get($this->route('edit', $pid))->assertOk()->assertDontSee('data-lcx-panel', false);
     }
 
-    public function test_save_writes_both_sides_and_clears_the_catalog_change(): void
+    public function test_save_writes_only_the_listing_and_clears_the_catalog_change(): void
     {
         $pid = $this->product('Guitar strap', '<p>First words.</p>');
         $this->listing($pid);
@@ -144,7 +144,7 @@ class MagentoCatalogChangeTest extends TestCase
         ])->assertRedirect($this->route('edit', $pid) . '?back=' . urlencode('/channels'))
             ->assertSessionHas('status', 'Saved.');
 
-        $this->assertSame('Guitar strap, catalog name', DB::table('product_descriptions')->where('product_id', $pid)->value('name'));
+        $this->assertSame('Guitar strap', DB::table('product_descriptions')->where('product_id', $pid)->value('name'), 'nothing on a channel page writes the Master Catalog');
         $listing = MagentoListing::query()->where('product_id', $pid)->first();
         $this->assertSame('Strap for the store', $listing->name);
         $this->assertSame('<p>Catalog words.</p>', $listing->description);

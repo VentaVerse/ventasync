@@ -42,7 +42,8 @@
 
     @isset($watermarkOptions)
         <div class="fm-fields lc-mark">
-            <x-ui.field label="Watermark" for="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id">
+            <x-ui.field label="Watermark" for="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" data-filled-scope>
+                <x-slot:mark><x-channel.filled-mark :listing="$listing ?? null" key="watermark" /></x-slot:mark>
                 <div class="x-select-wrap">
                     <select id="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" class="x-input" @disabled(!($canManage ?? false))>
                         <option value="">None</option>

@@ -195,8 +195,6 @@
         <x-channel.listing-body>
             <x-slot:main>
                 @if($mode === 'edit')
-                    @include('partials.listing-template-fill', ['canManage' => auth()->user()?->hasPermission('manage_lazada/product') ?? false])
-
                     @include('partials.listing-group-band', [
                         'canManage' => true,
                     ])
@@ -235,7 +233,7 @@
                                         :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $productName))" />
                         </x-ui.field>
                         @include('partials.channel-description-pick', [
-                            'id' => 'lz-prefix', 'label' => 'Prefix description', 'name' => 'description_prefix_id',
+                            'id' => 'lz-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
                             'options' => $descriptionTemplates, 'canManage' => true,
                         ])
@@ -248,7 +246,7 @@
                             'options' => $descriptionTemplates,
                         ])
                         @include('partials.channel-description-pick', [
-                            'id' => 'lz-suffix', 'label' => 'Suffix description', 'name' => 'description_suffix_id',
+                            'id' => 'lz-suffix', 'label' => 'Description suffix', 'name' => 'description_suffix_id',
                             'selected' => (int) old('description_suffix_id', $listing->description_suffix_id ?? 0),
                             'options' => $descriptionTemplates, 'canManage' => true,
                         ])
@@ -408,14 +406,9 @@
     @endif
 
     <x-ui.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.lazada.products.index'))">
-        <x-slot:note>{{ $mode === 'create'
-            ? 'Nothing reaches Lazada until you push from the edit screen.'
-            : 'Save listing keeps everything on this page. Save and push keeps it and sends the listing to Lazada.' }}</x-slot:note>
-        @if($mode === 'edit')
-            <x-ui.button type="submit" form="lazada-listing" name="push" value="1">{{ empty($listing->lazada_item_id) ? 'Save and push to Lazada' : 'Save and push the update' }}</x-ui.button>
-        @endif
+        <x-ui.button type="submit" form="lazada-listing">Save listing</x-ui.button>
         <x-slot:primary>
-            <x-ui.button type="submit" form="lazada-listing" variant="primary">{{ $mode === 'create' ? 'Create listing' : 'Save listing' }}</x-ui.button>
+            <x-ui.button type="submit" form="lazada-listing" name="push" value="1" variant="primary">Save and push to Lazada</x-ui.button>
         </x-slot:primary>
     </x-ui.form-bar>
 </div>

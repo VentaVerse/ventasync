@@ -78,19 +78,6 @@
                 });
             });
         });
-
-        var save = panel.querySelector('[data-lcx-save]');
-        if (save) {
-            var mark = function () {
-                save.setAttribute('data-confirm', 'Save the changes to the Master Catalog product too?');
-                save.setAttribute('data-confirm-tone', 'primary');
-                save.setAttribute('data-confirm-verb', 'Save');
-            };
-            panel.querySelectorAll('[data-lcx-catalog]').forEach(function (el) {
-                el.addEventListener('input', mark);
-                el.addEventListener('change', mark);
-            });
-        }
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

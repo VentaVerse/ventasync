@@ -13,6 +13,13 @@ final class AddToStore
 {
     public const MAX = ListingSelection::MAX;
 
+    public const NOT_ON_STORE = 'That product is not on this store yet. Add it first.';
+
+    public static function openFor(RedirectResponse $toAddPanel): RedirectResponse
+    {
+        return $toAddPanel->with('error', self::NOT_ON_STORE);
+    }
+
     private const CHUNK = 200;
 
     /**

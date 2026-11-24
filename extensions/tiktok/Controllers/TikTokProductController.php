@@ -327,6 +327,9 @@ class TikTokProductController extends Controller
 
     public function pushDirect(Request $request, int $productId, TikTokClient $client)
     {
+        if (! TikTokListing::query()->where('product_id', $productId)->exists()) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
+        }
         $c = $this->creds();
         if (!$c) {
             return redirect()->back()->with('error', 'Push failed: missing TikTok settings.');

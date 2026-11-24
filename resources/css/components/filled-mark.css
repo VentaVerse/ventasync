@@ -1,0 +1,23 @@
+.fm-filled {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 8px;
+    border-radius: var(--bl-r-pill);
+    background: var(--bl-brand-wash);
+    color: var(--bl-ink-2);
+    font-size: .72rem;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+.fm-filled::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--bl-brand-deep);
+}
+.fm-filled.is-gone { display: none; }
+.fm-section__head > .fm-filled { margin-right: auto; align-self: center; }
+.sc-couriers__head > .fm-filled { margin-right: auto; }

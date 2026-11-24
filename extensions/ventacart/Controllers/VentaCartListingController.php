@@ -609,6 +609,9 @@ class VentaCartListingController extends Controller
         abort_unless((bool) $product, 404);
 
         $listing = VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->first();
+        if ($listing === null) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved($store));
+        }
         $link = VentaCartListingLink::where('store_id', $store)->where('product_id', $productId)->first();
 
         $live = null;
@@ -639,11 +642,6 @@ class VentaCartListingController extends Controller
             'groups' => 'ch_ventacart_product_groups', 'storeFk' => 'store_id', 'storeId' => $store,
         ], $productId, 'ext.ventacart.product-groups.edit', ['store' => $store], 'group');
         $num = fn ($v) => $v !== null ? (float) $v : null;
-        $fill = \App\Channels\Listings\Templates\TemplateFill::onto(
-            new \Extensions\VentaCart\Services\VentaCart\VentaCartTemplateFields($store), $listing instanceof VentaCartListing ? $listing : null,
-            \Extensions\VentaCart\Models\VentaCartListingTemplate::class, $store,
-            (auth()->user()?->hasPermission('manage_ventacart/listing') ?? false) ? request('fill') : null
-        );
 
         $shownCategoryId = VentaCartListing::categoryFor($listing instanceof VentaCartListing ? $listing : null);
         $markupPercent = $num($listing?->markup_percent);
@@ -665,7 +663,6 @@ class VentaCartListingController extends Controller
                 ($live['state'] ?? '') === 'found' ? collect($live['variants'] ?? [])->pluck('sku')->all() : ($link ? null : [])
             ),
             'groupBand' => $groupBand,
-            'fill' => $fill,
             'storeCategories' => \Extensions\VentaCart\Models\VentaCartCategory::query()->where('store_id', $store)
                 ->orderBy('name')->get(['ventacart_category_id', 'name']),
             'shownCategoryId' => $shownCategoryId,
@@ -682,6 +679,10 @@ class VentaCartListingController extends Controller
     {
         $setting = VentaCartStore::findOrFail($store);
         abort_unless((bool) VentaCartProductPush::for($setting)->product($productId), 404);
+        $current = VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->first();
+        if ($current === null) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved($store));
+        }
 
         $data = $request->validate([
             'markup_percent' => 'nullable|numeric|min:0|max:1000',
@@ -717,17 +718,15 @@ class VentaCartListingController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['ventacart_category_id' => 'Pick one of this store\'s categories.']);
         }
 
-        $currentDescription = VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->value('description');
         $words = [];
         if ($request->has('name')) {
             $words['name'] = \App\Channels\Listings\ListingContent::own($data['name'] ?? null);
         }
         if ($request->has('description')) {
-            $words['description'] = \App\Channels\Listings\ListingContent::descriptionToSave($data['description'] ?? null, $currentDescription, $request->input('description_edited'));
+            $words['description'] = \App\Channels\Listings\ListingContent::descriptionToSave($data['description'] ?? null, $current->description, $request->input('description_edited'));
         }
 
-        VentaCartListing::query()->updateOrCreate(
-            ['store_id' => $store, 'product_id' => $productId],
+        $current->fill(
             $images + $words + ($request->has('ventacart_category_id') ? ['ventacart_category_id' => $ownCategory] : []) + [
                 'markup_percent' => $blank($data['markup_percent'] ?? null),
                 'markup_fixed' => $blank($data['markup_fixed'] ?? null),
@@ -743,7 +742,7 @@ class VentaCartListingController extends Controller
                 'meta_title' => $blank($data['meta_title'] ?? null),
                 'meta_description' => $blank($data['meta_description'] ?? null),
             ]
-        );
+        )->save();
 
         $savedRow = VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->first();
         if ($savedRow && $savedRow->ventacart_category_id !== null && (int) $savedRow->ventacart_category_id === 0) {
@@ -788,7 +787,10 @@ class VentaCartListingController extends Controller
     private function pushOne(VentaCartStore $setting, int $productId): array
     {
         $store = (int) $setting->id;
-        $listing = VentaCartListing::query()->firstOrNew(['store_id' => $store, 'product_id' => $productId]);
+        $listing = VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->first();
+        if ($listing === null) {
+            return ['ok' => false, 'message' => \App\Channels\Listings\AddToStore::NOT_ON_STORE, 'tone' => 'error'];
+        }
 
         $priceFor = $listing->hasPriceRule() ? fn (float $base) => $listing->priceFor($base) : null;
 

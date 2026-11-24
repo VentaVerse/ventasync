@@ -23,6 +23,8 @@ use Tests\TestCase;
 
 class MagentoCatalogTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use FakesMagento;
     use RefreshDatabase;
 
@@ -199,6 +201,7 @@ class MagentoCatalogTest extends TestCase
         MagentoCategory::create(['store_id' => $store->id, 'magento_category_id' => 12, 'name' => 'Shirts', 'parent_id' => 0]);
         $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Shirts']);
         MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->put(route('ext.magento.listings.update', ['store' => $store->id, 'productId' => $pid]), ['magento_category_id' => 0])
@@ -221,6 +224,7 @@ class MagentoCatalogTest extends TestCase
         $pid = $this->seedProduct('Tee', 'TEE-1');
         $this->magentoAnswers['GET products/TEE-1'] = ['id' => 501, 'sku' => 'TEE-1', 'type_id' => 'simple', 'status' => 1];
         $this->storeAcceptsSave();
+        $this->putEveryProductOnTheStores();
 
         $this->pushRoute($store, $pid)->assertRedirect()->assertSessionHas('status', 'Updated on Gear Depot.');
 
@@ -355,6 +359,7 @@ class MagentoCatalogTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1', 7, 100);
         $this->storeAcceptsCreate();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->put(route('ext.magento.listings.update', ['store' => $store->id, 'productId' => $pid]), ['price' => '500', 'markup_percent' => '10'])
@@ -395,6 +400,7 @@ class MagentoCatalogTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1', 7, 100);
         DB::table('products')->where('product_id', $pid)->update(['weight' => 0.8, 'length' => 12, 'width' => 8, 'height' => 4]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->put(route('ext.magento.listings.update', ['store' => $store->id, 'productId' => $pid]), ['weight' => '0.4'])
@@ -416,6 +422,7 @@ class MagentoCatalogTest extends TestCase
         $pid = $this->seedProduct('Tee', 'TEE-1', 7, 100);
         DB::table('products')->where('product_id', $pid)->update(['weight' => 0.8]);
         $this->storeAcceptsCreate();
+        $this->putEveryProductOnTheStores();
 
         $this->pushRoute($store, $pid)->assertSessionHas('status');
 
@@ -440,11 +447,13 @@ class MagentoCatalogTest extends TestCase
     {
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1');
+        $this->putEveryProductOnTheStores();
+        $before = MagentoListing::query()->where('product_id', $pid)->firstOrFail()->only(['weight', 'package_length', 'price']);
 
         $this->actingAs($this->manager())
             ->put(route('ext.magento.listings.update', ['store' => $store->id, 'productId' => $pid]), ['weight' => '0', 'price' => '-1'])
             ->assertSessionHasErrors(['weight', 'price']);
-        $this->assertNull(MagentoListing::query()->where('product_id', $pid)->first());
+        $this->assertSame($before, MagentoListing::query()->where('product_id', $pid)->firstOrFail()->only(['weight', 'package_length', 'price']), 'a refused save changes nothing');
     }
 
     public function test_a_category_id_the_store_no_longer_lists_is_refused(): void
@@ -459,6 +468,7 @@ class MagentoCatalogTest extends TestCase
             ->post(route('ext.magento.listing-templates.store', ['store' => $store->id]), ['name' => 'Shirts', 'magento_category_id' => 999])
             ->assertRedirect(route('ext.magento.listing-templates.create', ['store' => $store->id]))
             ->assertSessionHasErrors('magento_category_id');
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($user)
             ->put(route('ext.magento.listings.update', ['store' => $store->id, 'productId' => $pid]), ['magento_category_id' => 999])
@@ -487,6 +497,7 @@ class MagentoCatalogTest extends TestCase
         $this->assertSame('image/jpeg', $upload['body']['entry']['content']['type']);
         $this->assertCount(1, $out['payload']['images']);
         $this->assertStringStartsWith('cache/', $out['payload']['images'][0]);
+        $this->putEveryProductOnTheStores();
 
         $this->pushRoute($store, $pid)->assertSessionHas('warning');
 
@@ -657,6 +668,7 @@ class MagentoCatalogTest extends TestCase
             'extension_attributes' => ['stock_item' => ['qty' => 7, 'is_in_stock' => true]],
             'media_gallery_entries' => [['id' => 1, 'file' => '/a.jpg'], ['id' => 2, 'file' => '/b.jpg']],
         ];
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->get(route('ext.magento.listings.edit', ['store' => $store->id, 'productId' => $pid]))
@@ -816,6 +828,7 @@ class MagentoCatalogTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1');
         $this->magentoAnswers['GET products/TEE-1'] = [404, ['message' => 'missing']];
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->get(route('ext.magento.listings.edit', ['store' => $store->id, 'productId' => $pid]))

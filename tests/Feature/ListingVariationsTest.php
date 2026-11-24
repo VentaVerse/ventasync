@@ -19,6 +19,8 @@ use Tests\TestCase;
 
 class ListingVariationsTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use RefreshDatabase;
 
     public array $sentPosts = [];
@@ -141,6 +143,7 @@ class ListingVariationsTest extends TestCase
     {
         $pid = $this->productWithCombinations(['VAR-A' => [100, 1], 'VAR-B' => [100, 1]]);
         $user = $this->manager();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($user)->post(route('ext.shopee.listings.update', $pid), [
             'variations_listed' => '1', 'variations_on' => ['VAR-A'],

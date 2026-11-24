@@ -43,6 +43,9 @@ class TikTokListingController extends Controller
     {
         $product = $this->productOrFail($productId);
         $listing = TikTokListing::query()->where('product_id', $productId)->first();
+        if ($listing === null) {
+            return \App\Channels\Listings\AddToStore::openFor(app(TikTokProductController::class)->addToStoreMoved());
+        }
         $truth = $this->derivedTruth($productId);
 
         $live = null;
@@ -67,13 +70,7 @@ class TikTokListingController extends Controller
             }
         }
 
-        $shown = $listing ?? (new TikTokListing())->forceFill(['product_id' => $productId]);
-        $fillStoreId = (int) (TikTokStore::defaultStore()?->id ?? 0);
-        $fill = \App\Channels\Listings\Templates\TemplateFill::onto(
-            new \Extensions\TikTok\Services\TikTok\TikTokTemplateFields($fillStoreId), $listing,
-            \Extensions\TikTok\Models\TikTokListingTemplate::class, $fillStoreId,
-            (auth()->user()?->hasPermission('manage_tiktok/listing') ?? false) ? request('fill') : null
-        );
+        $shown = $listing;
 
         $attributes = app(TikTokAttributes::class);
         $template = ($shown->tiktok_category_id && $c)
@@ -126,7 +123,6 @@ class TikTokListingController extends Controller
             'readinessMissing' => $readiness['missing'],
             'readiness' => $readiness,
             'groupBand' => $groupBand,
-            'fill' => $fill,
             'storeId' => (int) (TikTokStore::defaultStore()?->id ?? 0),
             'descriptionTemplates' => \App\Models\DescriptionTemplate::forStore('tiktok', (int) (TikTokStore::defaultStore()?->id ?? 0)),
         ]);
@@ -135,6 +131,10 @@ class TikTokListingController extends Controller
     public function update(Request $request, int $productId)
     {
         $this->productOrFail($productId);
+        $current = TikTokListing::query()->where('product_id', $productId)->first();
+        if ($current === null) {
+            return \App\Channels\Listings\AddToStore::openFor(app(TikTokProductController::class)->addToStoreMoved());
+        }
 
         $data = $request->validate([
             'tiktok_category_id' => 'nullable|string|max:64|exists:ch_tiktok_categories,id',
@@ -171,12 +171,10 @@ class TikTokListingController extends Controller
         }
         $blank = fn ($v) => ($v === null || trim((string) $v) === '') ? null : $v;
         if ($request->has('description')) {
-            $currentDescription = TikTokListing::query()->where('product_id', $productId)->value('description');
-            $words['description'] = \App\Channels\Listings\ListingContent::descriptionToSave($data['description'] ?? null, $currentDescription, $request->input('description_edited'));
+            $words['description'] = \App\Channels\Listings\ListingContent::descriptionToSave($data['description'] ?? null, $current->description, $request->input('description_edited'));
         }
         $hasVariations = isset(\Extensions\TikTok\Services\TikTok\TikTokVariationPush::withVariations([$productId])[$productId]);
-        TikTokListing::query()->updateOrCreate(
-            ['product_id' => $productId],
+        $current->fill(
             $images + $words + [
                 'tiktok_category_id' => $blank($data['tiktok_category_id'] ?? null),
                 'brand_id' => $blank($data['brand_id'] ?? null),
@@ -197,7 +195,7 @@ class TikTokListingController extends Controller
                     fn ($v) => $v !== ''
                 ) ?: null,
             ]
-        );
+        )->save();
 
         if (($sellHere = \App\Channels\Listings\ListingVariations::submitted($request)) !== null) {
             \App\Channels\Listings\ListingVariations::save('tiktok', (int) (TikTokStore::defaultStore()?->id ?? 0), $productId, $sellHere);

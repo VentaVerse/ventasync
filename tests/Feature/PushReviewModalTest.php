@@ -107,7 +107,7 @@ class PushReviewModalTest extends TestCase
             'The review promises exactly what the push sends: the template above the catalog words.');
     }
 
-    public function test_a_modal_edited_title_is_saved_as_the_override_before_the_push(): void
+    public function test_the_review_push_never_writes_the_title_or_description(): void
     {
         $pid = $this->seedProduct('Original name', 'ON-1');
         ShopeeListing::create(['product_id' => $pid, 'shopee_category_id' => 100200, 'logistic_ids' => [8003]]);
@@ -118,7 +118,7 @@ class PushReviewModalTest extends TestCase
         ]);
 
         $listing = ShopeeListing::query()->where('product_id', $pid)->firstOrFail();
-        $this->assertSame('Snappier Shopee name', $listing->item_name);
-        $this->assertSame('Shopee-only words.', $listing->description);
+        $this->assertSame('Original name', $listing->item_name);
+        $this->assertNotSame('Shopee-only words.', $listing->description);
     }
 }

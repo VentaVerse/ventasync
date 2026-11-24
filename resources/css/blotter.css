@@ -52,6 +52,7 @@
 @import './components/listing-templates.css' layer(vocabulary);
 @import './components/bulk-edit.css' layer(vocabulary);
 @import './components/new-listings.css' layer(vocabulary);
+@import './components/filled-mark.css' layer(vocabulary);
 @import './components/category-tree-pick.css' layer(vocabulary);
 @import './components/typeahead.css' layer(vocabulary);
 @import './components/nav-progress.css' layer(vocabulary);

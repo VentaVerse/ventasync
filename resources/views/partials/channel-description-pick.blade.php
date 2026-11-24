@@ -1,4 +1,5 @@
-<x-ui.field :label="$label" :for="$id" :name="$name" wide>
+<x-ui.field :label="$label" :for="$id" :name="$name" wide data-filled-scope>
+    <x-slot:mark><x-channel.filled-mark :listing="$listing ?? null" :key="str_replace('_id', '', $name)" /></x-slot:mark>
     <div class="dt-pick">
         <div class="x-select-wrap">
             <select id="{{ $id }}" name="{{ $name }}" class="x-input" data-dtp-select @disabled(!$canManage)>

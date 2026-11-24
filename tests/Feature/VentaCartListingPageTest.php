@@ -20,6 +20,8 @@ use Tests\TestCase;
 
 class VentaCartListingPageTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use RefreshDatabase;
 
     private const BASE = 'https://one.ventacart.test';
@@ -136,6 +138,7 @@ class VentaCartListingPageTest extends TestCase
                 ? Http::response(['error' => 'Title is too long'], 422)
                 : Http::response(['id' => 5001, 'sku' => 'GP-200', 'quantity' => 7]);
         });
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->post(route('ext.ventacart.listings.push', [$store->id, $pid]))
@@ -321,6 +324,7 @@ class VentaCartListingPageTest extends TestCase
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'ventacart_product_id' => 5001, 'sku' => 'GP-200']);
 
         Http::fake([self::BASE . '/api/v1/products/GP-200' => Http::response($this->storeProduct())]);
+        $this->putEveryProductOnTheStores();
 
         $html = $this->actingAs($this->viewer())
             ->get(route('ext.ventacart.listings.edit', [$store->id, $pid]))
@@ -346,6 +350,7 @@ class VentaCartListingPageTest extends TestCase
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'ventacart_product_id' => 5001, 'sku' => 'GP-200']);
 
         Http::fake([self::BASE . '/api/v1/products/GP-200' => Http::response(['error' => 'Product not found'], 404)]);
+        $this->putEveryProductOnTheStores();
 
         $html = $this->actingAs($this->manager())
             ->get(route('ext.ventacart.listings.edit', [$store->id, $pid]))
@@ -384,6 +389,7 @@ class VentaCartListingPageTest extends TestCase
         $pid = $this->product();
 
         Http::fake([self::BASE . '/api/v1/products/GP-200' => Http::response($this->storeProduct(7777))]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->viewer())->get(route('ext.ventacart.listings.edit', [$store->id, $pid]))->assertOk();
 
@@ -431,10 +437,11 @@ class VentaCartListingPageTest extends TestCase
     {
         $store = $this->store();
         $pid = $this->product();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->put(route('ext.ventacart.listings.update', [$store->id, $pid]), [
-                'name' => 'Pedal, store wording', 'description' => '   ', 'markup_percent' => '10', 'markup_fixed' => '',
+                'name' => 'Pedal, store wording', 'description' => '   ', 'description_edited' => '0', 'markup_percent' => '10', 'markup_fixed' => '',
             ])
             ->assertRedirect(route('ext.ventacart.listings.edit', [$store->id, $pid]));
 
@@ -670,6 +677,7 @@ class VentaCartListingPageTest extends TestCase
         $group = \Extensions\VentaCart\Models\VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Pedals']);
         \Extensions\VentaCart\Models\VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid]);
         $editor = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($editor)->put(route('ext.ventacart.listings.update', [$store->id, $pid]), ['ventacart_category_id' => 0])->assertSessionHasNoErrors();
         $saved = VentaCartListing::query()->where('store_id', $store->id)->where('product_id', $pid)->value('ventacart_category_id');
@@ -794,6 +802,7 @@ class VentaCartListingPageTest extends TestCase
                 ->push($this->storeProduct(5001))
                 ->push(['id' => 5001, 'sku' => 'GP-200', 'images' => ['a'], 'images_failed' => [['url' => 'x', 'reason' => 'Host resolves to a disallowed address']]]),
         ]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->post(route('ext.ventacart.listings.push', [$store->id, $pid]))
@@ -814,6 +823,7 @@ class VentaCartListingPageTest extends TestCase
             self::BASE . '/api/v1/products/GP-200' => Http::response(['error' => 'Product not found'], 404),
             self::BASE . '/api/v1/products' => Http::response(['error' => 'images_unavailable'], 422),
         ]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->post(route('ext.ventacart.listings.push', [$store->id, $pid]))
@@ -879,6 +889,7 @@ class VentaCartListingPageTest extends TestCase
         $store = $this->store(false);
         $pid = $this->product();
         Http::fake();
+        $this->putEveryProductOnTheStores();
 
         $html = $this->actingAs($this->manager())
             ->get(route('ext.ventacart.listings.edit', [$store->id, $pid]))
@@ -965,6 +976,7 @@ class VentaCartListingPageTest extends TestCase
         $store = $this->store();
         $pid = $this->product('GP-200', 1000);
         $this->fakeAStoreWithoutTheProduct();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->put(route('ext.ventacart.listings.update', [$store->id, $pid]), ['price' => '500', 'markup_percent' => '10'])
@@ -1023,6 +1035,7 @@ class VentaCartListingPageTest extends TestCase
             'product_id' => $pid, 'sku' => 'TEE-S', 'quantity' => 4, 'absolute_price' => 1000, 'status' => 1, 'sort_order' => 1,
         ]);
         Http::fake([self::BASE . '/*' => Http::response(['error' => 'Product not found'], 404)]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())->get(route('ext.ventacart.listings.edit', [$store->id, $pid]))
             ->assertOk()
@@ -1042,6 +1055,7 @@ class VentaCartListingPageTest extends TestCase
         $pid = $this->product();
         DB::table('products')->where('product_id', $pid)->update(['weight' => 2, 'length' => 10, 'width' => 20, 'height' => 5]);
         $this->fakeAStoreWithoutTheProduct();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->put(route('ext.ventacart.listings.update', [$store->id, $pid]), ['weight' => '1.5', 'package_length' => '30', 'package_width' => '', 'package_height' => ''])
@@ -1065,6 +1079,7 @@ class VentaCartListingPageTest extends TestCase
         $store = $this->store();
         $pid = $this->product();
         \Extensions\VentaCart\Models\VentaCartCategory::create(['store_id' => $store->id, 'ventacart_category_id' => 42, 'name' => 'Pedals', 'parent_id' => 0]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->put(route('ext.ventacart.listings.update', [$store->id, $pid]), ['ventacart_category_id' => 42])
@@ -1224,6 +1239,7 @@ class VentaCartListingPageTest extends TestCase
     {
         [$store, $pid] = $this->productNamedByTheCatalog();
         $this->fakeTheTeeStore($this->storeTee('Color', ['TEE-RED' => 'Red', 'TEE-BLU' => 'Blue']));
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->post(route('ext.ventacart.listings.push', [$store->id, $pid]))
@@ -1243,6 +1259,7 @@ class VentaCartListingPageTest extends TestCase
     {
         [$store, $pid, $group] = $this->productNamedByTheCatalog();
         $this->fakeTheTeeStore($this->storeTee('Color', ['TEE-RED' => 'Red', 'TEE-BLU' => 'Blue']));
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->pusher())
             ->post(route('ext.ventacart.listings.bulk_push', [$store->id]), ['product_ids' => [$pid]])
@@ -1260,6 +1277,7 @@ class VentaCartListingPageTest extends TestCase
     {
         [$store, $pid, $group] = $this->productNamedByTheCatalog();
         $this->fakeTheTeeStore($this->storeTee('Shade', ['TEE-RED' => 'Crimson', 'TEE-BLU' => 'Navy']));
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->pusher())
             ->post(route('ext.ventacart.listings.bulk_push', [$store->id]), ['product_ids' => [$pid]])
@@ -1278,6 +1296,7 @@ class VentaCartListingPageTest extends TestCase
     {
         [$store, $pid] = $this->productNamedByTheCatalog(linked: false);
         $this->fakeTheTeeStore(null);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->post(route('ext.ventacart.listings.push', [$store->id, $pid]))
@@ -1296,6 +1315,7 @@ class VentaCartListingPageTest extends TestCase
     {
         [$store, $pid] = $this->productNamedByTheCatalog(withSize: true);
         $this->fakeTheTeeStore($this->storeTee('Option', ['TEE-RED' => 'Crimson / M', 'TEE-BLU' => 'Navy / M']));
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->post(route('ext.ventacart.listings.push', [$store->id, $pid]))
@@ -1317,6 +1337,7 @@ class VentaCartListingPageTest extends TestCase
             422,
             ['message' => 'The variants.0.option_name field must not be greater than 100 characters.']
         );
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->post(route('ext.ventacart.listings.push', [$store->id, $pid]))

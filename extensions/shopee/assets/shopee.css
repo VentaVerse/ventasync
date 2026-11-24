@@ -417,15 +417,6 @@ a:hover > .x-extlink {
         border-top: 1px solid var(--bl-rule);
     }
 .pr-spring { flex: 1; }
-.pr-facts { display: flex; flex-direction: column; gap: 7px; margin: 0 0 14px; }
-.pr-editables {
-        border-top: 1px solid var(--bl-rule);
-        padding-top: 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-.pr-field { display: flex; flex-direction: column; gap: 4px; }
-.pr-field__k { font-size: 11.5px; font-weight: 650; color: var(--bl-ink-2); }
-.pr-note { font-size: 12px; margin: 0; }
+.pr-facts { display: flex; flex-direction: column; gap: 7px; margin: 0; }
+.pr-fact dd.pr-fact__long { font-weight: 400; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 }

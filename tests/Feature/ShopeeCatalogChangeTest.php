@@ -129,7 +129,7 @@ class ShopeeCatalogChangeTest extends TestCase
         $this->assertSame([], $listing->catalogChange());
     }
 
-    public function test_save_writes_both_sides_and_clears_the_catalog_change(): void
+    public function test_save_writes_only_the_listing_and_clears_the_catalog_change(): void
     {
         $pid = $this->product('Plug', '<p>First words.</p>');
         ShopeeListing::query()->create(['product_id' => $pid]);
@@ -141,7 +141,7 @@ class ShopeeCatalogChangeTest extends TestCase
             'catalog' => ['title' => 'Plug, catalog name', 'description_edited' => '0'],
         ])->assertRedirect(route('ext.shopee.listings.edit', $pid) . '?back=' . urlencode('/channels'))
             ->assertSessionHas('status', 'Saved.');
-        $this->assertSame('Plug, catalog name', DB::table('product_descriptions')->where('product_id', $pid)->value('name'));
+        $this->assertSame('Plug', DB::table('product_descriptions')->where('product_id', $pid)->value('name'), 'nothing on a channel page writes the Master Catalog');
 
         $listing = ShopeeListing::query()->where('product_id', $pid)->first();
         $this->assertSame('Plug for Shopee', $listing->item_name);
@@ -178,7 +178,7 @@ class ShopeeCatalogChangeTest extends TestCase
             ->assertSee(e(route('ext.shopee.listings.edit', [$pid, 'compare' => 1])), false);
     }
 
-    public function test_pushing_unchanged_words_from_the_review_keeps_the_stored_description(): void
+    public function test_pushing_from_the_review_never_rewrites_the_stored_description(): void
     {
         $pid = $this->product('Plug', '<p>Words.</p><p><img src="/image/catalog/plug.jpg"></p>');
         $listing = ShopeeListing::query()->create(['product_id' => $pid]);
@@ -191,8 +191,9 @@ class ShopeeCatalogChangeTest extends TestCase
         $this->assertSame('Plug', $listing->fresh()->item_name, 'a push without the title leaves it alone');
 
         $this->actingAs($this->user(false))
-            ->post(route('ext.shopee.products.push_direct', $pid), ['description' => 'Other words.']);
-        $this->assertSame('Other words.', $listing->fresh()->description);
+            ->post(route('ext.shopee.products.push_direct', $pid), ['description' => 'Other words.', 'title' => 'Other title']);
+        $this->assertSame($stored, $listing->fresh()->description);
+        $this->assertSame('Plug', $listing->fresh()->item_name);
     }
 
     public function test_the_listing_form_saves_the_markup_it_holds(): void

@@ -1,6 +1,7 @@
-<div class="fm-sub" id="{{ $id }}" data-couriers>
+<div class="fm-sub" id="{{ $id }}" data-couriers data-filled-scope>
     <div class="sc-couriers__head">
         <h3 class="fm-sub__title">Couriers @if($required)<span class="fm-req" aria-hidden="true">*</span><span class="x-sr">(required)</span> <x-ui.hint label="About the couriers">Which of Shopee's couriers this listing is offered on. Pick at least one.</x-ui.hint>@endif</h3>
+        <x-channel.filled-mark :listing="$listing ?? null" key="couriers" />
         @if($refreshUrl)
             <x-ui.button type="button" size="sm" data-list-refresh="{{ $refreshUrl }}">Refresh</x-ui.button>
             <span class="list-refresh__say" role="status" aria-live="polite" data-list-refresh-say></span>

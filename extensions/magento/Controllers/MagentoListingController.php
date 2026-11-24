@@ -624,6 +624,9 @@ class MagentoListingController extends Controller
         $product = $push->product($productId);
         abort_unless((bool) $product, 404);
         $listing = MagentoListing::query()->where('store_id', $store->id)->where('product_id', $productId)->first();
+        if ($listing === null) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
+        }
         $link = MagentoListingLink::query()->where('store_id', $store->id)->where('product_id', $productId)->whereNull('product_variation_value_id')->first();
         $live = null;
         $liveError = null;
@@ -649,11 +652,6 @@ class MagentoListingController extends Controller
             'groups' => 'ch_magento_product_groups', 'storeFk' => 'store_id', 'storeId' => (int) $store->id,
         ], $productId, 'ext.magento.product-groups.edit', ['store' => $store->id], 'group');
 
-        $fill = \App\Channels\Listings\Templates\TemplateFill::onto(
-            new \Extensions\Magento\Services\Magento\MagentoTemplateFields((int) $store->id), $listing instanceof MagentoListing ? $listing : null,
-            \Extensions\Magento\Models\MagentoListingTemplate::class, (int) $store->id,
-            (auth()->user()?->hasPermission('manage_magento/listing') ?? false) ? request('fill') : null
-        );
         $shownCategoryId = MagentoListing::categoryFor($listing instanceof MagentoListing ? $listing : null);
         $markupPercent = $listing?->markup_percent;
         $markupFixed = $listing?->markup_fixed;
@@ -670,7 +668,6 @@ class MagentoListingController extends Controller
                 ($live['state'] ?? '') === 'found' ? collect($live['variations'] ?? [])->pluck('sku')->all() : ($link ? null : [])
             ),
             'groupBand' => $groupBand,
-            'fill' => $fill,
             'storeCategories' => DB::table('ch_magento_categories')->where('store_id', $store->id)->orderBy('name')->get(['magento_category_id', 'name']),
             'shownCategoryId' => $shownCategoryId,
             'markupPercent' => $markupPercent, 'markupFixed' => $markupFixed,
@@ -684,6 +681,10 @@ class MagentoListingController extends Controller
     {
         $store = app('magento.route-store');
         abort_unless((bool) MagentoProductPush::for($store)->product($productId), 404);
+        $current = MagentoListing::query()->where('store_id', $store->id)->where('product_id', $productId)->first();
+        if ($current === null) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
+        }
         $data = $request->validate([
             'markup_percent' => 'nullable|numeric|min:0|max:1000',
             'markup_fixed' => 'nullable|numeric|min:0|max:1000000',
@@ -721,11 +722,9 @@ class MagentoListingController extends Controller
             $content['name'] = \App\Channels\Listings\ListingContent::own($data['name'] ?? null);
         }
         if ($request->has('description')) {
-            $currentDescription = MagentoListing::query()->where('store_id', $store->id)->where('product_id', $productId)->value('description');
-            $content['description'] = \App\Channels\Listings\ListingContent::descriptionToSave($data['description'] ?? null, $currentDescription, $request->input('description_edited'));
+            $content['description'] = \App\Channels\Listings\ListingContent::descriptionToSave($data['description'] ?? null, $current->description, $request->input('description_edited'));
         }
-        MagentoListing::query()->updateOrCreate(
-            ['store_id' => $store->id, 'product_id' => $productId],
+        $current->fill(
             $images + $content + ($request->has('magento_category_id') ? ['magento_category_id' => $ownCategory] : []) + [
                 'markup_percent' => $blank($data['markup_percent'] ?? null),
                 'markup_fixed' => $blank($data['markup_fixed'] ?? null),
@@ -739,7 +738,7 @@ class MagentoListingController extends Controller
                 ...\App\Channels\Listings\ListingVideo::submitted($request),
                 'description_suffix_id' => ((int) ($data['description_suffix_id'] ?? 0)) ?: null,
             ]
-        );
+        )->save();
 
         $savedRow = MagentoListing::query()->where('store_id', $store->id)->where('product_id', $productId)->first();
         if ($savedRow && $savedRow->magento_category_id !== null && (int) $savedRow->magento_category_id === 0) {
@@ -782,7 +781,10 @@ class MagentoListingController extends Controller
 
     private function pushOne(MagentoStore $store, int $productId): array
     {
-        $listing = MagentoListing::query()->firstOrNew(['store_id' => $store->id, 'product_id' => $productId]);
+        $listing = MagentoListing::query()->where('store_id', $store->id)->where('product_id', $productId)->first();
+        if ($listing === null) {
+            return ['ok' => false, 'message' => \App\Channels\Listings\AddToStore::NOT_ON_STORE, 'tone' => 'error'];
+        }
         $categoryId = MagentoListing::categoryFor($listing);
         $outcome = MagentoProductPush::for($store)->push($productId, $listing->overrides(), MagentoListing::ruleFor($listing), $categoryId);
         $states = MagentoListingStates::for((int) $store->id);

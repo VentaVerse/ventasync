@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 class DescriptionMediaLibraryTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use RefreshDatabase;
 
     private const BASE = 'https://one.ventacart.test';
@@ -90,6 +92,7 @@ class DescriptionMediaLibraryTest extends TestCase
         $store = $this->store();
         $pid = $this->product($description);
         Http::fake([self::BASE . '/*' => Http::response(['error' => 'Product not found'], 404)]);
+        $this->putEveryProductOnTheStores();
 
         $html = $this->actingAs($this->ventaCartManager())->get(route('ext.ventacart.listings.edit', [$store->id, $pid]))
             ->assertOk()->getContent();
@@ -118,6 +121,7 @@ class DescriptionMediaLibraryTest extends TestCase
         $store = $this->store();
         $pid = $this->product('<p>Words</p>');
         Http::fake([self::BASE . '/*' => Http::response(['error' => 'Product not found'], 404)]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->ventaCartManager())->get(route('ext.ventacart.listings.edit', [$store->id, $pid]))->assertOk()
             ->assertSee(self::LABEL, false)
@@ -189,6 +193,7 @@ class DescriptionMediaLibraryTest extends TestCase
         $store = $this->store();
         $pid = $this->product('<p>The catalog description.</p>');
         $img = '<img src="' . asset('storage/catalog/demo/front.jpg') . '" alt="">';
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->ventaCartManager())
             ->put(route('ext.ventacart.listings.update', [$store->id, $pid]), [

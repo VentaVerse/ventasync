@@ -23,6 +23,8 @@ use Tests\TestCase;
 
 class MagentoVariationPushTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use FakesMagento;
     use RefreshDatabase;
 
@@ -218,6 +220,8 @@ class MagentoVariationPushTest extends TestCase
 
     private function pushRoute(MagentoStore $store, int $pid)
     {
+        $this->putEveryProductOnTheStores();
+
         return $this->actingAs($this->manager())->post(route('ext.magento.listings.push', ['store' => $store->id, 'productId' => $pid]));
     }
 
@@ -712,6 +716,7 @@ class MagentoVariationPushTest extends TestCase
         $pid = $this->seedTee();
         $this->storeHoldsTee($store, $pid, ['TEE-1-RED-S' => 1, 'TEE-1-RED-M' => 1]);
         $this->switchOff($store, $pid, 'TEE-1-RED-M');
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->post(route('ext.magento.listings.bulk_push', ['store' => $store->id]), ['product_ids' => [$pid]])

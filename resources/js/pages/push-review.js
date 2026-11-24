@@ -48,28 +48,21 @@
         single.querySelector('[data-pr-sub]').textContent = data.name + (data.sku ? ' · ' + data.sku : '');
         const facts = single.querySelector('[data-pr-facts]');
         facts.textContent = '';
+        fact(facts, 'Title', data.title || 'None');
+        if (data.description) {
+            fact(facts, 'Description', data.description);
+            facts.lastChild.querySelector('dd').classList.add('pr-fact__long');
+        }
         fact(facts, 'Goes up at', '₱' + data.price, '(₱' + data.core_price + ' Master Catalog, ' + data.rule + ')');
         fact(facts, 'Category', data.category || 'None');
         fact(facts, 'Couriers', data.couriers.length ? data.couriers.join(', ') : 'None');
         fact(facts, 'Images', String(data.images) + ' from the Master Catalog product', data.images_note || undefined);
         if (data.variations > 0) fact(facts, 'Variations', String(data.variations) + ' go with it');
-        single.querySelector('[data-pr-title]').value = data.title || '';
-        single.querySelector('[data-pr-description]').value = data.description || '';
         single.querySelector('[data-pr-listing-link]').setAttribute('href', data.listing_url);
     }
 
     single && single.querySelector('[data-pr-push]').addEventListener('click', function () {
         if (!singleForm) return;
-        ['title', 'description'].forEach(function (name) {
-            let input = singleForm.querySelector('input[name="' + name + '"]');
-            if (!input) {
-                input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = name;
-                singleForm.appendChild(input);
-            }
-            input.value = single.querySelector('[data-pr-' + name + ']').value;
-        });
 
         closeModal();
         document.dispatchEvent(new CustomEvent('busy:show', {

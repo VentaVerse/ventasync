@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 class ListingGroupBandTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use RefreshDatabase;
 
     private int $seq = 0;
@@ -73,6 +75,7 @@ class ListingGroupBandTest extends TestCase
         $mine = ShopeeProductGroup::create(['name' => 'Multi-effects pedals']);
         ShopeeProductGroup::create(['name' => 'Overdrive pedals']);
         DB::table('ch_shopee_product_group_products')->insert(['shopee_product_group_id' => $mine->id, 'product_id' => $pid]);
+        $this->putEveryProductOnTheStores();
 
         $html = $this->actingAs($this->user(['view_shopee/product', 'manage_shopee/product']))
             ->get(route('ext.shopee.listings.edit', $pid))
@@ -91,6 +94,7 @@ class ListingGroupBandTest extends TestCase
         $pid = $this->product();
         $mine = ShopeeProductGroup::create(['name' => 'Multi-effects pedals']);
         DB::table('ch_shopee_product_group_products')->insert(['shopee_product_group_id' => $mine->id, 'product_id' => $pid]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->user(['view_shopee/product']))
             ->get(route('ext.shopee.listings.edit', $pid))

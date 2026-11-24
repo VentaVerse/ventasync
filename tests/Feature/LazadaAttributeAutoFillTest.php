@@ -250,7 +250,7 @@ class LazadaAttributeAutoFillTest extends TestCase
 
         $listing->update(['lazada_item_id' => '777']);
         $this->actingAs($user)->get(route('ext.lazada.products.edit', $listing->product_id))->assertOk()
-            ->assertSee('Save and push the update');
+            ->assertSee('Save and push to Lazada');
     }
 
     public function test_picking_a_category_fetches_its_sheet_and_a_reread_asks_lazada(): void

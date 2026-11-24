@@ -141,7 +141,7 @@ class CatalogChangeTest extends TestCase
         $this->assertSame(['title'], $listing->fresh()->catalogChange(), 'the button comes back when the catalog moves again');
     }
 
-    public function test_save_writes_both_sides_and_clears_the_catalog_change(): void
+    public function test_save_writes_only_the_listing_and_clears_the_catalog_change(): void
     {
         $pid = $this->product('Plug', '<p>First words.</p>');
         LazadaListing::query()->create(['product_id' => $pid]);
@@ -151,13 +151,12 @@ class CatalogChangeTest extends TestCase
             'back' => '/channels',
             'listing' => [
                 'title' => 'Plug for Lazada', 'description' => '<p>Catalog words.</p>', 'description_edited' => '1',
-                'price' => '150', 'weight' => '0.05', 'length' => '2', 'width' => '2', 'height' => '1',
+                'price' => '130', 'weight' => '0.05', 'length' => '2', 'width' => '2', 'height' => '1',
             ],
             'catalog' => ['title' => 'Plug, catalog name', 'description' => '<p>Catalog words.</p>', 'description_edited' => '0', 'price' => '150'],
         ])->assertRedirect(route('ext.lazada.products.edit', $pid) . '?back=' . urlencode('/channels'))
             ->assertSessionHas('status', 'Saved.');
-        $this->assertSame('Plug, catalog name', DB::table('product_descriptions')->where('product_id', $pid)->value('name'));
-        $this->assertEquals(150, (float) DB::table('products')->where('product_id', $pid)->value('price'));
+        $this->assertSame('Plug', DB::table('product_descriptions')->where('product_id', $pid)->value('name'), 'nothing on a channel page writes the Master Catalog');
 
         $listing = LazadaListing::query()->where('product_id', $pid)->first();
         $this->assertSame('Plug for Lazada', $listing->item_name);
@@ -177,7 +176,7 @@ class CatalogChangeTest extends TestCase
         $this->assertMatchesRegularExpression('/id="lcx-listing-length"[^>]*value=""[^>]*placeholder="2.5"/s', $page,
             'an empty listing size follows the catalog, whose figure is the placeholder');
         $this->assertMatchesRegularExpression('/id="lcx-listing-price"[^>]*value=""[^>]*placeholder="130"/s', $page);
-        $this->assertMatchesRegularExpression('/id="lcx-catalog-length"[^>]*value="2.5"/s', $page);
+        $this->assertMatchesRegularExpression('/id="lcx-catalog-length"[^>]*value="2.5"[^>]*disabled/s', $page, 'the Master Catalog side is shown, read only');
 
         $this->post(route('ext.lazada.products.catalog_change_save', $pid), [
             'back' => '/channels',
@@ -187,7 +186,7 @@ class CatalogChangeTest extends TestCase
             ->assertRedirect(route('ext.lazada.products.edit', $pid) . '?back=' . urlencode('/channels'))
             ->assertSessionHas('status', 'Saved.');
 
-        $this->assertEquals(0, (float) DB::table('products')->where('product_id', $pid)->value('weight'), 'an empty catalog weight saves as it was');
+        $this->assertEquals(0, (float) DB::table('products')->where('product_id', $pid)->value('weight'), 'the catalog weight is left as it was');
         $this->assertEquals(2.5, (float) DB::table('products')->where('product_id', $pid)->value('length'));
         $listing = LazadaListing::query()->where('product_id', $pid)->first();
         $this->assertNull($listing->package_length, 'the listing keeps following the catalog size');
@@ -195,13 +194,13 @@ class CatalogChangeTest extends TestCase
         $this->assertSame([], $listing->catalogChange());
     }
 
-    public function test_without_catalog_permission_save_leaves_the_catalog_alone(): void
+    public function test_even_with_catalog_permission_save_leaves_the_catalog_alone(): void
     {
         $pid = $this->product('Plug', '<p>Words.</p>');
         LazadaListing::query()->create(['product_id' => $pid]);
         $this->editCatalog($pid, ['name' => 'Plug v2']);
 
-        $this->actingAs($this->user(false))->post(route('ext.lazada.products.catalog_change_save', $pid), [
+        $this->actingAs($this->user(true))->post(route('ext.lazada.products.catalog_change_save', $pid), [
             'listing' => ['title' => 'Plug v2'],
             'catalog' => ['title' => 'Somebody else\'s name'],
         ])->assertRedirect();

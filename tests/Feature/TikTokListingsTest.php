@@ -19,6 +19,8 @@ use Tests\TestCase;
 
 class TikTokListingsTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use RefreshDatabase;
 
     private array $sentCalls = [];
@@ -347,6 +349,7 @@ class TikTokListingsTest extends TestCase
     {
         $productId = $this->seedProduct('U');
         DB::table('products')->where('product_id', $productId)->update(['status' => 0]);
+        $this->putEveryProductOnTheStores();
 
         $r = $this->actingAs($this->manager())->post(route('ext.tiktok.products.push_direct', $productId));
 
@@ -422,6 +425,7 @@ class TikTokListingsTest extends TestCase
             'product_id' => $productId, 'sku' => 'TTL-VP-RED', 'quantity' => 2, 'absolute_price' => 0,
             'status' => 1, 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now(),
         ]);
+        $this->putEveryProductOnTheStores();
 
         $page = $this->actingAs($this->manager())->get(route('ext.tiktok.listings.edit', $productId));
         $page->assertOk();
@@ -438,6 +442,7 @@ class TikTokListingsTest extends TestCase
     public function test_the_parcel_sends_the_listings_own_figures_and_blank_ones_follow_the_catalog(): void
     {
         $productId = $this->seedProduct('PC', 300);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())->put(route('ext.tiktok.listings.update', $productId), [
             'tiktok_category_id' => '900009', 'weight' => 0, 'package_length' => 0,

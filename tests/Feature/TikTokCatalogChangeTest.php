@@ -125,7 +125,7 @@ class TikTokCatalogChangeTest extends TestCase
             'catalog' => ['title' => 'Not allowed'],
         ])->assertRedirect(route('ext.tiktok.listings.edit', $pid) . '?back=' . urlencode('/channels'))
             ->assertSessionHas('status', 'Saved.');
-        $this->assertSame('Plug v2', DB::table('product_descriptions')->where('product_id', $pid)->value('name'), 'no catalog permission, no catalog write');
+        $this->assertSame('Plug v2', DB::table('product_descriptions')->where('product_id', $pid)->value('name'), 'nothing on a channel page writes the Master Catalog');
 
         $listing = TikTokListing::query()->where('product_id', $pid)->first();
         $this->assertSame('Plug v2', $listing->title);

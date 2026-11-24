@@ -412,13 +412,7 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
 
     private function listingRowFor(int $productId): LazadaListing
     {
-        $row = $this->listingOrBlank($productId);
-        if (! $row->exists) {
-            $row->save();
-            ActivityLogger::log('created', 'Lazada Product', $row->id, 'product #' . $productId);
-        }
-
-        return $row;
+        return $this->listingFor($productId);
     }
 
     private function listingIdsFor(array $productIds): array
@@ -1435,6 +1429,9 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
     public function edit(int $productId, \Extensions\Lazada\Services\Lazada\LazadaLiveListing $liveListing)
     {
         $listing = $this->listingOrBlank($productId);
+        if (! $listing->exists) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
+        }
 
         $live = null;
         $liveError = null;
@@ -1475,12 +1472,6 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
         $attributes = [];
         $selectedBrandName = '';
         $shown = $listing;
-        $fillStoreId = (int) ($listing->store_id ?? 0);
-        $fill = \App\Channels\Listings\Templates\TemplateFill::onto(
-            new \Extensions\Lazada\Services\Lazada\LazadaTemplateFields($fillStoreId), $listing,
-            \Extensions\Lazada\Models\LazadaListingTemplate::class, $fillStoreId,
-            (auth()->user()?->hasPermission('manage_lazada/product') ?? false) ? request('fill') : null
-        );
         if (!empty($shown->brand_id)) {
             $b = LazadaBrand::query()
                 ->where('region', $this->region())
@@ -1525,7 +1516,7 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
                 'ovd.name as variation_value_name',
             ]);
 
-        $sheet = $this->attributeSheet($listing, $attributes, $fill['attributes']);
+        $sheet = $this->attributeSheet($listing, $attributes, null);
         $productOwnSaved = $sheet['productOwnAttrs'];
         $saved = $sheet['saved'];
         $productRow = $sheet['productRow'];
@@ -1565,7 +1556,6 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
                 !empty($listing->lazada_item_id) ? $listing->variants->pluck('seller_sku')->all() : []
             ),
             'groupBand' => $groupBand,
-            'fill' => $fill,
             'storeId' => (int) (LazadaStore::defaultStore()?->id ?? 0),
             'descriptionTemplates' => \App\Models\DescriptionTemplate::forStore('lazada', (int) (LazadaStore::defaultStore()?->id ?? 0)),
             'mode' => $listing->exists ? 'edit' : 'create',
@@ -1602,7 +1592,10 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
 
     public function update(Request $request, int $productId)
     {
-        $listing = $this->listingRowFor($productId);
+        $listing = $this->listingOrBlank($productId);
+        if (! $listing->exists) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
+        }
 
         $data = $request->validate([
             'primary_category_id' => 'nullable|integer|min:1',

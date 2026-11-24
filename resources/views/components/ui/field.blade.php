@@ -21,6 +21,7 @@
                 {{ $label }}
                 @if($required)<span class="fm-req" data-required-marker aria-hidden="true">*</span><span class="x-sr">(required)</span>@endif
             </label>
+            @isset($mark){{ $mark }}@endisset
             @if($hint)<x-ui.hint class="fm-label__hint" :bubble-id="$controlId ? $controlId . '-hint' : null" :label="'About ' . $label">{{ $hint }}</x-ui.hint>@endif
         </div>
     @elseif($hint)

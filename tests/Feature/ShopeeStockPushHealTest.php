@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 class ShopeeStockPushHealTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use RefreshDatabase;
 
     public array $postResponses = [];
@@ -255,6 +257,7 @@ class ShopeeStockPushHealTest extends TestCase
                 ['model_id' => 97, 'model_sku' => 'STRANGER'],
             ]],
         ]];
+        $this->putEveryProductOnTheStores();
 
         $page = $this->actingAs($this->manager())
             ->get(route('ext.shopee.listings.edit', $pid))->assertOk();

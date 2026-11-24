@@ -101,7 +101,6 @@
         @method('PUT')
         <x-channel.listing-body>
             <x-slot:main>
-                @include('partials.listing-template-fill', ['canManage' => $canManage])
 
                 @include('partials.listing-group-band', [
                     'canManage' => $canManage,
@@ -114,7 +113,7 @@
                             <x-ui.input id="wl-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
                         </x-ui.field>
                         @include('partials.channel-description-pick', [
-                            'id' => 'wl-prefix', 'label' => 'Prefix description', 'name' => 'description_prefix_id',
+                            'id' => 'wl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
                             'options' => $descriptionTemplates, 'canManage' => $canManage,
                         ])
@@ -127,7 +126,7 @@
                             'options' => $descriptionTemplates,
                         ])
                         @include('partials.channel-description-pick', [
-                            'id' => 'wl-suffix', 'label' => 'Suffix description', 'name' => 'description_suffix_id',
+                            'id' => 'wl-suffix', 'label' => 'Description suffix', 'name' => 'description_suffix_id',
                             'selected' => (int) old('description_suffix_id', $listing->description_suffix_id ?? 0),
                             'options' => $descriptionTemplates, 'canManage' => $canManage,
                         ])
@@ -194,13 +193,15 @@
         </x-channel.listing-body>
     </form>
     <x-ui.form-bar :cancel="$listingsUrl" :cancel-label="$canManage ? 'Cancel' : 'Back'">
-        <x-slot:note>{{ !$canManage ? 'You can read this. Editing needs the Magento listing manage permission.' : 'Save listing keeps everything on this page. Save and push keeps it and sends the listing to ' . $storeName . '.' }}</x-slot:note>
-        @if($canManage && $setting->enabled)
-            <x-ui.button type="submit" form="listing-form" name="push_after" value="1">{{ $onStore ? 'Save and push the update' : 'Save and push to ' . $storeName }}</x-ui.button>
+        @unless($canManage)
+            <x-slot:note>You can read this. Editing needs the Magento listing manage permission.</x-slot:note>
+        @endunless
+        @if($canManage)
+            <x-ui.button type="submit" form="listing-form" :variant="$setting->enabled ? 'secondary' : 'primary'">Save listing</x-ui.button>
         @endif
         <x-slot:primary>
-            @if($canManage)
-                <x-ui.button type="submit" form="listing-form" variant="primary">Save listing</x-ui.button>
+            @if($canManage && $setting->enabled)
+                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
             @endif
         </x-slot:primary>
     </x-ui.form-bar>

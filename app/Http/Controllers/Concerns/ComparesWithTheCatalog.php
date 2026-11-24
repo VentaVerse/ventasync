@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Concerns;
 use App\Channels\Listings\CatalogCopy;
 use App\Channels\Listings\ListingContent;
 use App\Channels\Listings\ListingImages;
-use App\Services\Catalog\CatalogBasicsWriter;
 use App\Support\BackTo;
 use App\Support\Catalog\ProductImages;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +21,6 @@ trait ComparesWithTheCatalog
     {
         $listing = $this->catalogChangeListing($productId);
         $cols = $listing::copyColumns();
-        $canCatalog = (bool) $request->user()?->hasPermission('manage_catalog/product');
 
         $rules = [
             'back' => 'nullable|string|max:2000',
@@ -36,46 +34,9 @@ trait ComparesWithTheCatalog
             'listing.width' => 'nullable|integer|min:1|max:99999',
             'listing.height' => 'nullable|integer|min:1|max:99999',
         ];
-        if ($canCatalog) {
-            $rules += [
-                'catalog.title' => 'nullable|string|max:255',
-                'catalog.description' => 'nullable|string|max:60000',
-                'catalog.description_edited' => 'nullable|in:0,1',
-                'catalog.photos' => 'nullable|string|max:20000',
-                'catalog.price' => 'nullable|numeric|min:0|max:99999999',
-                'catalog.weight' => 'nullable|numeric|min:0|max:99999',
-                'catalog.length' => 'nullable|numeric|min:0|max:99999',
-                'catalog.width' => 'nullable|numeric|min:0|max:99999',
-                'catalog.height' => 'nullable|numeric|min:0|max:99999',
-            ];
-        }
         $data = $request->validate($rules, [], [
-            'listing.title' => 'listing title', 'catalog.price' => 'catalog price',
-            'listing.weight' => 'listing weight', 'catalog.weight' => 'catalog weight',
+            'listing.title' => 'listing title', 'listing.weight' => 'listing weight',
         ]);
-
-        if ($canCatalog && isset($data['catalog'])) {
-            $c = $data['catalog'];
-            $fields = [];
-            if (trim((string) ($c['title'] ?? '')) !== '') {
-                $fields['title'] = (string) $c['title'];
-            }
-            if (($c['description_edited'] ?? '0') === '1') {
-                $fields['description'] = (string) ($c['description'] ?? '');
-            }
-            if (array_key_exists('photos', $c) && $c['photos'] !== null) {
-                $decoded = json_decode((string) $c['photos'], true);
-                if (is_array($decoded)) {
-                    $fields['photos'] = $decoded;
-                }
-            }
-            foreach (['price', 'weight', 'length', 'width', 'height'] as $key) {
-                if (($c[$key] ?? null) !== null && $c[$key] !== '' && (float) $c[$key] > 0) {
-                    $fields[$key] = (float) $c[$key];
-                }
-            }
-            app(CatalogBasicsWriter::class)->write($productId, $fields);
-        }
 
         $l = $data['listing'];
         $listing->{$cols['title']} = ListingContent::own($l['title'] ?? null);

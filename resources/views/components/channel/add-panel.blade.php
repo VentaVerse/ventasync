@@ -47,7 +47,6 @@
                     @endforeach
                 </dl>
             @endif
-            <p class="cc-addpanel__fills-from">Category and brand stay blank. You set them next.</p>
         </section>
 
         <div class="cc-addpanel__meta" data-add-panel-meta aria-live="polite"></div>

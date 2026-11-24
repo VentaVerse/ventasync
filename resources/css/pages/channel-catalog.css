@@ -662,7 +662,7 @@ div.cc-addpanel__pick { cursor: default; padding-left: calc(var(--bl-space-2) + 
 .cc-addpanel__fill { display: grid; grid-template-columns: minmax(96px, 34%) 1fr; gap: var(--bl-space-3); font-size: .84rem; }
 .cc-addpanel__fill dt { color: var(--bl-ink-3); }
 .cc-addpanel__fill dd { margin: 0; color: var(--bl-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.cc-addpanel__fills-none, .cc-addpanel__fills-from { margin: 0; font-size: .82rem; color: var(--bl-ink-3); line-height: 1.45; }
+.cc-addpanel__fills-none { margin: 0; font-size: .82rem; color: var(--bl-ink-3); line-height: 1.45; }
 .cc-addpanel__thumb {
     width: 36px; height: 36px; border-radius: 6px; background: var(--bl-chrome); border: 1px solid var(--bl-rule);
     flex: 0 0 auto; overflow: hidden; display: flex; align-items: center; justify-content: center;

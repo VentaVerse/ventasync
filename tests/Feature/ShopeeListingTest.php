@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 class ShopeeListingTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use RefreshDatabase;
 
     private array $sentPayloads = [];
@@ -115,9 +117,10 @@ class ShopeeListingTest extends TestCase
         return ShopeeProductGroup::create(['name' => 'multi effects']);
     }
 
-    public function test_the_listing_editor_gives_birth_to_the_listing_record_and_pushes(): void
+    public function test_the_listing_editor_saves_the_listing_and_pushes(): void
     {
         $productId = $this->seedProduct(300.0);
+        ShopeeListing::query()->create(['product_id' => $productId]);
         \Extensions\Shopee\Models\ShopeeCategoryTemplate::query()->firstOrCreate(['category_id' => 100200], ['attributes' => []]);
 
         $this->actingAs($this->manager())
@@ -129,7 +132,7 @@ class ShopeeListingTest extends TestCase
             ]);
 
         $listing = ShopeeListing::query()->where('product_id', $productId)->first();
-        $this->assertNotNull($listing, 'Save and push must create the listing record.');
+        $this->assertNotNull($listing);
         $this->assertSame(100200, (int) $listing->shopee_category_id);
         $this->assertSame([8003], $listing->logistic_ids);
         $this->assertSame(70.0, (float) $listing->markup_fixed);
@@ -152,9 +155,9 @@ class ShopeeListingTest extends TestCase
             ->from(route('ext.shopee.products.index'))
             ->post(route('ext.shopee.products.push_direct', $productId));
 
-        $response->assertRedirect();
-        $response->assertSessionHas('error');
-        $this->assertStringContainsString('a Shopee category', session('error'));
+        $response->assertRedirect(route('ext.shopee.products.index', ['add' => 1]));
+        $response->assertSessionHas('error', \App\Channels\Listings\AddToStore::NOT_ON_STORE);
+        $this->assertFalse(ShopeeListing::query()->where('product_id', $productId)->exists());
 
         $this->assertSame([], $this->sentPayloads);
         $this->assertSame(0, ShopeeListingLink::query()->where('product_id', $productId)->count());
@@ -258,6 +261,7 @@ class ShopeeListingTest extends TestCase
         $first = $this->seedCatchAllGroup();
         $second = ShopeeProductGroup::create(['name' => 'drives']);
         DB::table('ch_shopee_product_group_products')->insert(['shopee_product_group_id' => $first->id, 'product_id' => $productId]);
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())->post(route('ext.shopee.listings.update', $productId), [
             'product_group_listed' => 1, 'product_group_id' => $second->id,

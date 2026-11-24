@@ -16,6 +16,8 @@ use Tests\TestCase;
 
 class ShopeeListingPageTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use RefreshDatabase;
 
     private const TEST_IMAGE_DIR = 'catalog/__shopee-listing-page-test';
@@ -174,6 +176,7 @@ class ShopeeListingPageTest extends TestCase
                 'product_id' => $productId, 'image' => "catalog/extra-{$i}.png", 'sort_order' => $i,
             ]);
         }
+        $this->putEveryProductOnTheStores();
 
         $page = $this->actingAs($this->manager())->get(route('ext.shopee.listings.edit', $productId))->assertOk();
         $page->assertSee('Images that go up');
@@ -187,6 +190,7 @@ class ShopeeListingPageTest extends TestCase
     {
         $productId = $this->seedProduct();
         DB::table('products')->where('product_id', $productId)->update(['sku' => '']);
+        $this->putEveryProductOnTheStores();
 
         $html = $this->actingAs($this->manager())
             ->get(route('ext.shopee.listings.edit', $productId))->assertOk()->getContent();
@@ -214,6 +218,7 @@ class ShopeeListingPageTest extends TestCase
         \Extensions\Shopee\Models\ShopeeProductGroupProduct::create([
             'shopee_product_group_id' => $group->id, 'product_id' => $productId,
         ]);
+        $this->putEveryProductOnTheStores();
 
         $page = $this->actingAs($this->manager())->get(route('ext.shopee.listings.edit', $productId))->assertOk();
         $page->assertSee('Product group');
@@ -229,6 +234,7 @@ class ShopeeListingPageTest extends TestCase
         $productId = $this->seedProduct();
         $paths = $this->seedRealImages($productId, 3);
         $user = $this->manager();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($user)->post(route('ext.shopee.listings.update', $productId), [
             'shopee_category_id' => 100013, 'logistic_ids' => [8003],
@@ -270,6 +276,7 @@ class ShopeeListingPageTest extends TestCase
         $productId = $this->seedProduct();
         $paths = $this->seedRealImages($productId, 2);
         $user = $this->manager();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($user)->post(route('ext.shopee.listings.update', $productId), [
             'shopee_category_id' => 100013, 'logistic_ids' => [8003],
@@ -371,6 +378,7 @@ class ShopeeListingPageTest extends TestCase
     {
         $productId = $this->seedProduct();
         $back = '/channels/shopee/1/products?search=locks';
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->post(route('ext.shopee.listings.update', $productId), ['back' => $back])
@@ -442,6 +450,7 @@ class ShopeeListingPageTest extends TestCase
     public function test_an_unpushed_product_shows_readiness_instead_of_a_live_state(): void
     {
         $productId = $this->seedProduct();
+        $this->putEveryProductOnTheStores();
 
         $r = $this->actingAs($this->manager())
             ->get(route('ext.shopee.listings.edit', $productId));
@@ -455,6 +464,7 @@ class ShopeeListingPageTest extends TestCase
     {
         $productId = $this->seedProduct();
         $user = $this->manager();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($user)->post(route('ext.shopee.listings.update', $productId), [
             'shopee_category_id' => 100013,
@@ -462,6 +472,7 @@ class ShopeeListingPageTest extends TestCase
             'markup_percent' => 10,
             'item_name' => 'A Shopee-only title',
             'description' => '',
+            'description_edited' => '0',
             'weight' => '',
         ]);
 
@@ -497,6 +508,7 @@ class ShopeeListingPageTest extends TestCase
             'product_id' => $productId, 'shopee_item_id' => 990077, 'sku' => 'LSTP-SKU-1',
         ]);
         $this->getResponses['/api/v2/product/get_item_base_info'] = $this->baseInfoAnswer();
+        $this->putEveryProductOnTheStores();
 
         $r = $this->actingAs($this->manager())
             ->get(route('ext.shopee.listings.edit', $productId));
@@ -514,6 +526,7 @@ class ShopeeListingPageTest extends TestCase
         ]);
         $this->getResponses['/api/v2/product/get_item_base_info'] =
             ['ok' => false, 'status' => 500, 'body' => ['message' => 'read timeout']];
+        $this->putEveryProductOnTheStores();
 
         $r = $this->actingAs($this->manager())
             ->get(route('ext.shopee.listings.edit', $productId));
@@ -1185,6 +1198,7 @@ class ShopeeListingPageTest extends TestCase
             'product_id' => $productId, 'shopee_item_id' => 990077, 'sku' => 'LSTP-SKU-1',
         ]);
         $this->getResponses['/api/v2/product/get_item_base_info'] = $this->baseInfoAnswer();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
             ->get(route('ext.shopee.listings.edit', $productId))
@@ -1194,6 +1208,7 @@ class ShopeeListingPageTest extends TestCase
     public function test_a_view_only_operator_reads_the_page_without_verbs(): void
     {
         $productId = $this->seedProduct();
+        $this->putEveryProductOnTheStores();
 
         $r = $this->actingAs($this->userWith(['view_shopee/product']))
             ->get(route('ext.shopee.listings.edit', $productId));
@@ -1320,6 +1335,7 @@ class ShopeeListingPageTest extends TestCase
     {
         $productId = $this->seedProduct(300.0);
         $user = $this->manager();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($user)->post(route('ext.shopee.listings.update', $productId), [
             'shopee_category_id' => 100013, 'logistic_ids' => [8003],

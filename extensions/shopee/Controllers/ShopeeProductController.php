@@ -578,24 +578,8 @@ class ShopeeProductController extends Controller
 
     public function pushDirect(Request $request, int $productId, ShopeeClient $client)
     {
-        if ($request->filled('title') || $request->filled('description')) {
-            $data = $request->validate([
-                'title' => 'nullable|string|max:255',
-                'description' => 'nullable|string|max:20000',
-            ]);
-            $description = null;
-            if (trim((string) ($data['description'] ?? '')) !== '') {
-                $description = \App\Channels\Listings\ListingContent::descriptionToSave(
-                    $data['description'],
-                    ShopeeListing::query()->where('product_id', $productId)->value('description'),
-                    null,
-                    true
-                );
-            }
-            ShopeeListing::query()->updateOrCreate(['product_id' => $productId], array_filter([
-                'item_name' => $data['title'] ?? null,
-                'description' => $description,
-            ], fn ($v) => $v !== null && trim((string) $v) !== ''));
+        if (! ShopeeListing::query()->where('product_id', $productId)->exists()) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
         }
 
         $store = ShopeeStore::defaultStore()?->decrypted();
@@ -1576,6 +1560,9 @@ class ShopeeProductController extends Controller
         $product->name = html_entity_decode($product->name ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         $listing = ShopeeListing::query()->where('product_id', $productId)->first();
+        if ($listing === null) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
+        }
         $links = ShopeeListingLink::query()->where('product_id', $productId)->get();
         $link = $links->first();
 
@@ -1604,13 +1591,7 @@ class ShopeeProductController extends Controller
             }
         }
 
-        $shown = $listing ?? (new ShopeeListing())->forceFill(['product_id' => $productId]);
-        $fillStoreId = (int) (ShopeeStore::defaultStore()?->id ?? 0);
-        $fill = \App\Channels\Listings\Templates\TemplateFill::onto(
-            new \Extensions\Shopee\Services\Shopee\ShopeeTemplateFields($fillStoreId), $listing,
-            \Extensions\Shopee\Models\ShopeeListingTemplate::class, $fillStoreId,
-            (auth()->user()?->hasPermission('manage_shopee/product') ?? false) ? request('fill') : null
-        );
+        $shown = $listing;
 
         $categoryId = (int) ($shown->shopee_category_id ?? 0);
         $categoryTemplates = app(ShopeeCategoryTemplates::class);
@@ -1672,7 +1653,6 @@ class ShopeeProductController extends Controller
             'shown' => $shown,
             'hasVariations' => ShopeeListing::hasVariations($productId),
             'groupBand' => $this->groupBandFor($productId, $shopeeStoreId),
-            'fill' => $fill,
             'storeId' => (int) (\Extensions\Shopee\Models\ShopeeStore::defaultStore()?->id ?? 0),
             'descriptionTemplates' => \App\Models\DescriptionTemplate::forStore('shopee', (int) (\Extensions\Shopee\Models\ShopeeStore::defaultStore()?->id ?? 0)),
         ]);
@@ -1774,9 +1754,9 @@ class ShopeeProductController extends Controller
 
     public function saveListing(Request $request, int $productId, ShopeeClient $client)
     {
-        $exists = DB::table('products')->where('product_id', $productId)->exists();
-        if (!$exists) {
-            abort(404, 'Product not found.');
+        $current = ShopeeListing::query()->where('product_id', $productId)->first();
+        if ($current === null) {
+            return \App\Channels\Listings\AddToStore::openFor($this->addToStoreMoved());
         }
 
         $data = $request->validate([
@@ -1840,17 +1820,14 @@ class ShopeeProductController extends Controller
             $fields['item_name'] = \App\Channels\Listings\ListingContent::own($data['item_name'] ?? null);
         }
         if ($request->has('description')) {
-            $current = ShopeeListing::query()->where('product_id', $productId)->first();
             $fields['description'] = \App\Channels\Listings\ListingContent::descriptionToSave(
                 $data['description'] ?? null,
-                $current !== null
-                    ? $current->description
-                    : (\App\Channels\Listings\CatalogCopy::catalog([$productId])[$productId]['description'] ?? null),
+                $current->description,
                 $request->input('description_edited')
             );
         }
 
-        ShopeeListing::query()->updateOrCreate(['product_id' => $productId], $fields);
+        $current->fill($fields)->save();
 
         if (($sellHere = \App\Channels\Listings\ListingVariations::submitted($request)) !== null) {
             \App\Channels\Listings\ListingVariations::save('shopee', (int) (ShopeeStore::defaultStore()?->id ?? 0), $productId, $sellHere);

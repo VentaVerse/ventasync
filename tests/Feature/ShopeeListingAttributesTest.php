@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 class ShopeeListingAttributesTest extends TestCase
 {
+    use \Tests\Support\PutsProductsOnStores;
+
     use RefreshDatabase;
 
     private array $sentPayloads = [];
@@ -197,6 +199,7 @@ class ShopeeListingAttributesTest extends TestCase
     public function test_a_save_and_push_sends_the_answers_and_births_them_onto_the_listing(): void
     {
         $productId = $this->seedProduct();
+        $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())->post(route('ext.shopee.listings.update', $productId), [
             'shopee_category_id' => 106755,

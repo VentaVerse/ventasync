@@ -1,9 +1,10 @@
 @php
     $ownPrice = old('price', $price ?? '');
 @endphp
-<section class="fm-section">
+<section class="fm-section" data-filled-scope="markup_percent markup_fixed">
     <div class="fm-section__head">
         <h2 class="fm-section__title">Price rule</h2>
+        <x-channel.filled-mark :listing="$listing ?? null" key="markup" />
     </div>
     @unless($hasVariations)
         <div class="fm-fields">

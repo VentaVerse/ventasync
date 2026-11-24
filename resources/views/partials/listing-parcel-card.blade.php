@@ -1,9 +1,10 @@
 @php
     $weightMin = (string) ($weightMin ?? '0.001');
 @endphp
-<section class="fm-section">
+<section class="fm-section" data-filled-scope>
     <div class="fm-section__head">
         <h2 class="fm-section__title">Parcel</h2>
+        <x-channel.filled-mark :listing="$listing ?? null" key="parcel" />
     </div>
     <div class="fm-fields">
         <x-ui.field label="Weight in kg" for="{{ $id }}-weight" name="weight">

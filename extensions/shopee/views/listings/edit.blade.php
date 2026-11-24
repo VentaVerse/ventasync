@@ -141,8 +141,6 @@
         <x-channel.listing-body>
             <x-slot:main>
 
-                @include('partials.listing-template-fill', ['canManage' => $canManage])
-
                 @include('partials.listing-group-band', [
                     'canManage' => $canManage,
                 ])
@@ -158,7 +156,7 @@
                                         :disabled="!$canManage" />
                         </x-ui.field>
                         @include('partials.channel-description-pick', [
-                            'id' => 'sl-prefix', 'label' => 'Prefix description', 'name' => 'description_prefix_id',
+                            'id' => 'sl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
                             'options' => $descriptionTemplates, 'canManage' => $canManage,
                         ])
@@ -171,7 +169,7 @@
                             'options' => $descriptionTemplates,
                         ])
                         @include('partials.channel-description-pick', [
-                            'id' => 'sl-suffix', 'label' => 'Suffix description', 'name' => 'description_suffix_id',
+                            'id' => 'sl-suffix', 'label' => 'Description suffix', 'name' => 'description_suffix_id',
                             'selected' => (int) old('description_suffix_id', $listing->description_suffix_id ?? 0),
                             'options' => $descriptionTemplates, 'canManage' => $canManage,
                         ])
@@ -313,15 +311,15 @@
 
 
     <x-ui.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.shopee.products.index'))" :cancel-label="$canManage ? 'Cancel' : 'Back'">
-        <x-slot:note>{{ !$canManage
-            ? 'You can read this. Editing needs the Shopee manage permission.'
-            : 'Save listing keeps everything on this page. Save and push keeps it and sends the listing to Shopee.' }}</x-slot:note>
+        @unless($canManage)
+            <x-slot:note>You can read this. Editing needs the Shopee manage permission.</x-slot:note>
+        @endunless
         @if($canManage)
-            <x-ui.button type="submit" form="listing-form" name="push_after" value="1">{{ $link ? 'Save and push the update' : 'Save and push to Shopee' }}</x-ui.button>
+            <x-ui.button type="submit" form="listing-form">Save listing</x-ui.button>
         @endif
         <x-slot:primary>
             @if($canManage)
-                <x-ui.button type="submit" form="listing-form" variant="primary">Save listing</x-ui.button>
+                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to Shopee</x-ui.button>
             @endif
         </x-slot:primary>
     </x-ui.form-bar>
