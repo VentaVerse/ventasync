@@ -128,8 +128,9 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::post('/shopee/{store}/products/import-one', [ShopeeProductController::class, 'importOne'])->name('ext.shopee.products.import_one');
         Route::post('/shopee/{store}/products/import-selected', [ShopeeProductController::class, 'importSelected'])->name('ext.shopee.products.import_selected');
         Route::post('/shopee/{store}/products/link-item', [ShopeeProductController::class, 'linkItem'])->name('ext.shopee.products.link_item');
-        Route::post('/shopee/{store}/products/add-to-store', [ShopeeProductController::class, 'addToStoreBulk'])->name('ext.shopee.products.add_to_store_bulk');
-        Route::post('/shopee/{store}/products/{productId}/add-to-store', [ShopeeProductController::class, 'addToStore'])->whereNumber('productId')->name('ext.shopee.products.add_to_store');
+        Route::post('/shopee/{store}/products/add-to-store', [ShopeeProductController::class, 'addToStore'])->name('ext.shopee.products.add_to_store');
+        Route::match(['get', 'post'], '/shopee/{store}/products/{productId}/add-to-store', [ShopeeProductController::class, 'addToStoreMoved'])->whereNumber('productId')->name('ext.shopee.products.add_to_store_moved')->defaults('permission_tier', 'view');
+        Route::get('/shopee/{store}/listings/added', [\Extensions\Shopee\Controllers\ShopeeListingBulkEditController::class, 'added'])->name('ext.shopee.listings.added')->defaults('permission_key', 'shopee/product')->defaults('permission_tier', 'manage');
         Route::post('/shopee/{store}/products/{productId}/remove-from-store', [ShopeeProductController::class, 'removeFromStore'])->whereNumber('productId')->name('ext.shopee.products.remove_from_store');
         Route::post('/shopee/{store}/products/rebuild-cache', [ShopeeProductController::class, 'rebuildCache'])->name('ext.shopee.products.rebuild_cache');
         Route::post('/shopee/{store}/products/{productId}/push-direct', [ShopeeProductController::class, 'pushDirect'])->name('ext.shopee.products.push_direct');

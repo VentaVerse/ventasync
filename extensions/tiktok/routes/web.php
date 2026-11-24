@@ -108,8 +108,9 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
         Route::get('/tiktok/{store}/products/thumb/{ref}', [TikTokProductController::class, 'thumb'])->name('ext.tiktok.products.thumb');
         Route::post('/tiktok/{store}/products/import-selected', [TikTokProductController::class, 'importSelected'])->name('ext.tiktok.products.import_selected');
         Route::post('/tiktok/{store}/products/link-item', [TikTokProductController::class, 'linkItem'])->name('ext.tiktok.products.link_item');
-        Route::post('/tiktok/{store}/products/add-to-store', [TikTokProductController::class, 'addToStoreBulk'])->name('ext.tiktok.products.add_to_store_bulk');
-        Route::post('/tiktok/{store}/products/{productId}/add-to-store', [TikTokProductController::class, 'addToStore'])->whereNumber('productId')->name('ext.tiktok.products.add_to_store');
+        Route::post('/tiktok/{store}/products/add-to-store', [TikTokProductController::class, 'addToStore'])->name('ext.tiktok.products.add_to_store');
+        Route::match(['get', 'post'], '/tiktok/{store}/products/{productId}/add-to-store', [TikTokProductController::class, 'addToStoreMoved'])->whereNumber('productId')->name('ext.tiktok.products.add_to_store_moved')->defaults('permission_tier', 'view');
+        Route::get('/tiktok/{store}/listings/added', [\Extensions\TikTok\Controllers\TikTokListingBulkEditController::class, 'added'])->name('ext.tiktok.listings.added')->defaults('permission_key', 'tiktok/product')->defaults('permission_tier', 'manage');
         Route::post('/tiktok/{store}/products/{productId}/remove-from-store', [TikTokProductController::class, 'removeFromStore'])->whereNumber('productId')->name('ext.tiktok.products.remove_from_store');
         Route::post('/tiktok/{store}/products/check', [TikTokProductController::class, 'checkAgainstTikTok'])->name('ext.tiktok.products.check');
         Route::post('/tiktok/{store}/products/bulk/push', [TikTokProductController::class, 'bulkPush'])->name('ext.tiktok.products.bulk_push');

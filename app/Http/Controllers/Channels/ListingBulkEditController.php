@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Channels;
 
+use App\Channels\Listings\AddToStore;
 use App\Channels\Listings\Bulk\BulkChange;
 use App\Channels\Listings\Bulk\BulkEdit;
 use App\Channels\Listings\Bulk\BulkField;
@@ -118,6 +119,23 @@ abstract class ListingBulkEditController extends Controller
         }
 
         return view('channels.bulk-edit.edit', $data + $this->pageData($fields, $productIds, $back));
+    }
+
+    public function added(Request $request)
+    {
+        abort_unless($this->storeExists(), 404);
+        $token = $request->query('added');
+        $productIds = AddToStore::recall($this->channel(), $this->storeId(), is_string($token) ? $token : '');
+        if ($productIds === null || $productIds === []) {
+            return redirect($this->productsUrl())->with('error', 'That list of added products is no longer open. Pick them on the Products page.');
+        }
+
+        $fields = $this->fields();
+        $focus = AddToStore::hasCategory($this->channel(), $this->storeId()) ? BulkField::CATEGORY : null;
+
+        return view('channels.bulk-edit.edit', $this->previewData($fields, [], null)
+            + $this->pageData($fields, $productIds, $this->productsUrl())
+            + ['focus' => $focus]);
     }
 
     public function apply(BulkEditRequest $request)

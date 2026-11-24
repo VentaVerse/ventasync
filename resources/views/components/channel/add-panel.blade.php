@@ -1,29 +1,15 @@
 @props([
     'id',
-    'searchUrl',
-    'addUrl',
+    'panel',
     'title' => 'Add products',
-    'sub',
-    'placeholder' => 'Name or SKU',
-    'searchLabel' => 'Search your Master Catalog',
-    'toggleLabel',
-    'inLabel',
-    'scope',
-    'emptyDefault',
-    'emptyAll',
-    'listLabel' => 'Products',
-    'fullUrl' => null,
-    'fullLabel' => 'Browse the full catalog',
-    'fixedGroup' => null,
 ])
+@php
+    $fills = $panel['fills'] ?? [];
+    $defaultsUrl = $panel['defaultsUrl'] ?? null;
+@endphp
 <div id="{{ $id }}" class="modal-backdrop cc-addpanel" data-add-panel
-     data-search-url="{{ $searchUrl }}"
-     data-add-url="{{ $addUrl }}"
-     data-in-label="{{ $inLabel }}"
-     data-scope="{{ $scope }}"
-     data-empty-default="{{ $emptyDefault }}"
-     data-empty-all="{{ $emptyAll }}">
-    @csrf
+     data-search-url="{{ $panel['searchUrl'] }}"
+     data-max="{{ (int) ($panel['max'] ?? 5000) }}">
     <div class="cc-addpanel__sheet" role="dialog" aria-modal="true" aria-labelledby="{{ $id }}-title">
         <div class="cc-addpanel__head">
             <h2 id="{{ $id }}-title" class="cc-addpanel__title">{{ $title }}</h2>
@@ -31,30 +17,48 @@
                 <x-ui.icon name="x" size="16" />
             </button>
         </div>
-        <p class="cc-addpanel__sub">{{ $sub }}</p>
-
-        @if($fixedGroup !== null)
-            <input type="hidden" data-add-panel-group value="{{ (int) $fixedGroup }}">
-        @endif
+        <p class="cc-addpanel__sub">Pick products from your Master Catalog. They join this store with the values below.</p>
 
         <div class="cc-addpanel__search">
-            <input type="search" class="x-input" placeholder="{{ $placeholder }}" aria-label="{{ $searchLabel }}"
+            <input type="search" class="x-input" placeholder="Name or SKU" aria-label="Search your Master Catalog"
                    autocomplete="off" data-add-panel-search>
             <label class="cc-addpanel__toggle">
                 <input type="checkbox" class="cc-check" data-add-panel-show-all>
-                {{ $toggleLabel }}
+                Show products already on this store
             </label>
         </div>
 
-        <div class="cc-addpanel__meta" data-add-panel-meta aria-live="polite"></div>
-        <ul class="cc-addpanel__list" data-add-panel-list aria-label="{{ $listLabel }}"></ul>
-
-        <div class="cc-addpanel__foot">
-            <span class="cc-addpanel__added" data-add-panel-added aria-live="polite"></span>
-            @if($fullUrl)
-                <a class="cc-addpanel__full" href="{{ $fullUrl }}">{{ $fullLabel }}</a>
+        <section class="cc-addpanel__fills" aria-labelledby="{{ $id }}-fills">
+            <div class="cc-addpanel__fills-head">
+                <h3 class="cc-addpanel__fills-title" id="{{ $id }}-fills">What fills in</h3>
+                @if($defaultsUrl)
+                    <a class="cc-addpanel__fills-edit" href="{{ $defaultsUrl }}">Change the store defaults</a>
+                @endif
+            </div>
+            @if($fills === [])
+                <p class="cc-addpanel__fills-none">Nothing: this store has no defaults for new listings.</p>
+            @else
+                <dl class="cc-addpanel__fills-list">
+                    @foreach($fills as $fill)
+                        <div class="cc-addpanel__fill">
+                            <dt>{{ $fill['label'] }}</dt>
+                            <dd>{{ $fill['value'] }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
             @endif
-            <x-ui.button type="button" size="sm" data-add-panel-done>Done</x-ui.button>
-        </div>
+            <p class="cc-addpanel__fills-from">Category and brand stay blank. You set them next.</p>
+        </section>
+
+        <div class="cc-addpanel__meta" data-add-panel-meta aria-live="polite"></div>
+        <ul class="cc-addpanel__list" data-add-panel-list aria-label="Master Catalog products"></ul>
+
+        <form method="POST" action="{{ $panel['addUrl'] }}" class="cc-addpanel__foot" data-add-panel-form>
+            @csrf
+            <input type="hidden" name="product_list" value="" data-add-panel-ids>
+            <span class="cc-addpanel__added" data-add-panel-picked aria-live="polite">None picked</span>
+            <button type="button" class="fm-cancel cc-addpanel__cancel" data-add-panel-close>Cancel</button>
+            <x-ui.button type="submit" variant="primary" size="sm" data-add-panel-submit disabled>Add to store</x-ui.button>
+        </form>
     </div>
 </div>

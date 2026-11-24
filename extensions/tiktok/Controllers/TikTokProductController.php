@@ -30,7 +30,7 @@ class TikTokProductController extends Controller
     public function index(Request $request)
     {
         if ($request->query('list') === 'add') {
-            return $this->addCatalog($request);
+            return $this->addToStoreMoved();
         }
 
         $source = new \Extensions\TikTok\Services\TikTokProductsSource(\App\Channels\Listings\ListingStore::id('tiktok'));
@@ -169,6 +169,7 @@ class TikTokProductController extends Controller
 
 
         return view('ext-tiktok::products.index', [
+            'addPanel' => \App\Channels\Listings\AddToStore::panel('tiktok', \App\Channels\Listings\ListingStore::id('tiktok'), TikTokStore::defaultStore()),
             'order' => $order,
             'orderVariations' => \App\Channels\Listings\ListingSort::options(array_keys($sortMenu)),
             'products' => $products,
@@ -200,86 +201,6 @@ class TikTokProductController extends Controller
         ]);
     }
 
-    private function addCatalog(Request $request)
-    {
-        $langId = (int) config('catalog.default_language_id');
-
-        $q = trim((string) $request->query('q', ''));
-        $brandFilter = (string) $request->query('brand', 'all');
-        $groupFilter = (string) $request->query('group', 'all');
-        $onStore = (string) $request->query('on_store', 'all');
-
-        $sort = (string) $request->query('sort', 'id');
-        $sortColumns = ['id' => 'p.product_id', 'product' => 'pd.name', 'quantity' => 'p.quantity', 'price' => 'p.price'];
-        if (! array_key_exists($sort, $sortColumns)) {
-            $sort = 'id';
-        }
-        $dir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-
-        $query = DB::table('products as p')
-            ->leftJoin('product_descriptions as pd', function ($j) use ($langId) {
-                $j->on('p.product_id', '=', 'pd.product_id')->where('pd.language_id', '=', $langId);
-            })
-            ->leftJoin('brands as m', 'p.brand_id', '=', 'm.brand_id')
-            ->leftJoinSub(TikTokStoreProducts::query(), 'os', 'os.product_id', '=', 'p.product_id')
-            ->select('p.product_id', 'pd.name', 'p.image', 'p.sku', 'p.price', 'p.quantity', 'p.status', 'm.name as brand_name', 'os.product_id as on_store_pid');
-
-        if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('pd.name', 'like', '%' . $q . '%')
-                    ->orWhere('p.sku', 'like', '%' . $q . '%');
-            });
-        }
-        if ($brandFilter !== 'all') {
-            $query->where('p.brand_id', (int) $brandFilter);
-        }
-        if ($groupFilter === 'none') {
-            $groupedIds = TikTokProductGroupProduct::query()
-                ->whereIn('tiktok_product_group_id', TikTokProductGroup::query()->select('id'))
-                ->pluck('product_id')->unique()->all();
-            if (! empty($groupedIds)) {
-                $query->whereNotIn('p.product_id', $groupedIds);
-            }
-        } elseif ($groupFilter !== 'all') {
-            $specificIds = TikTokProductGroupProduct::query()->where('tiktok_product_group_id', (int) $groupFilter)->pluck('product_id')->all();
-            $query->whereIn('p.product_id', $specificIds ?: [0]);
-        }
-        if ($onStore === 'on') {
-            $query->whereNotNull('os.product_id');
-        } elseif ($onStore === 'off') {
-            $query->whereNull('os.product_id');
-        }
-
-        $query->orderBy($sortColumns[$sort], $dir);
-        if ($sortColumns[$sort] !== 'p.product_id') {
-            $query->orderBy('p.product_id', 'asc');
-        }
-
-        $products = $query->paginate(50)->withQueryString();
-        foreach ($products as $row) {
-            $row->name = html_entity_decode((string) ($row->name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        }
-
-        $productThumbsById = $products->mapWithKeys(fn ($r) => [(int) $r->product_id => $this->thumbUrl($r->image ?? null)]);
-
-        return view('ext-tiktok::products.add', [
-            'products' => $products,
-            'paginator' => $products,
-            'productThumbsById' => $productThumbsById,
-            'allBrands' => DB::table('brands')->orderBy('name')->pluck('name', 'brand_id'),
-            'allGroups' => TikTokProductGroup::query()->orderBy('name')->pluck('name', 'id'),
-            'q' => $q,
-            'brandFilter' => $brandFilter,
-            'groupFilter' => $groupFilter,
-            'onStore' => $onStore,
-            'sort' => $sort,
-            'dir' => $dir,
-            'catalogTotal' => (int) DB::table('products')->count(),
-            'onStoreTotal' => TikTokStoreProducts::count(),
-            'listTab' => 'add',
-        ]);
-    }
-
     private function thumbUrl(?string $image): ?string
     {
         $image = trim((string) $image);
@@ -287,24 +208,17 @@ class TikTokProductController extends Controller
         return $image !== '' ? \App\Services\Media\ImageCache::url($image) : null;
     }
 
-    public function addToStore(Request $request, int $productId)
+    public function addToStore(\App\Http\Requests\Channels\AddToStoreRequest $request)
     {
-        $exists = DB::table('products')->where('product_id', $productId)->exists();
-        abort_unless($exists, 404);
+        $storeId = \App\Channels\Listings\ListingStore::id('tiktok');
+        $result = \App\Channels\Listings\AddToStore::add(TikTokStore::defaultStore(), $request->ids(), fn (int $pid) => TikTokListing::query()->firstOrCreate(['product_id' => $pid]));
 
-        $wasOn = TikTokStoreProducts::has($productId);
-        \App\Channels\Listings\NewListingDefaults::fillCreated(TikTokStore::defaultStore(), TikTokListing::firstOrCreate(['product_id' => $productId]));
+        return \App\Channels\Listings\AddToStore::respond('tiktok', $storeId, $result, route('ext.tiktok.products.index', ['store' => $storeId]));
+    }
 
-        $groupId = (int) $request->input('group', 0);
-        if ($groupId > 0) {
-            \App\Channels\OneGroupRule::place('ch_tiktok_product_group_products', 'tiktok_product_group_id', 'ch_tiktok_product_groups', 'store_id', \App\Channels\Listings\ListingStore::id('tiktok'), $groupId, $productId);
-        }
-
-        if ($request->wantsJson()) {
-            return response()->json(['ok' => true, 'product_id' => $productId, 'added' => ! $wasOn]);
-        }
-
-        return redirect()->back()->with('status', 'Added to this store. Configure and push it from This store whenever you are ready.');
+    public function addToStoreMoved()
+    {
+        return redirect()->route('ext.tiktok.products.index', ['store' => \App\Channels\Listings\ListingStore::id('tiktok'), 'add' => 1]);
     }
 
     public function catalogSearch(Request $request)
@@ -367,28 +281,6 @@ class TikTokProductController extends Controller
             : ' It no longer syncs.';
 
         return redirect()->back()->with('status', "Removed product #{$productId} from this store." . $note);
-    }
-
-    public function addToStoreBulk(Request $request)
-    {
-        $data = $request->validate(['product_ids' => ['required', 'array'], 'product_ids.*' => ['integer']]);
-        $ids = array_values(array_unique(array_map('intval', $data['product_ids'])));
-
-        $valid = DB::table('products')->whereIn('product_id', $ids)->pluck('product_id')->all();
-        $defaultsStore = TikTokStore::defaultStore();
-        $added = 0;
-        foreach ($valid as $pid) {
-            $pid = (int) $pid;
-            $wasOn = TikTokStoreProducts::has($pid);
-            \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, TikTokListing::firstOrCreate(['product_id' => $pid]));
-            if (! $wasOn) {
-                $added++;
-            }
-        }
-
-        return redirect()->back()->with('status', $added === 1
-            ? '1 product added to this store.'
-            : number_format($added) . ' products added to this store.');
     }
 
     public function refreshStatus(Request $request, TikTokLiveListing $live)

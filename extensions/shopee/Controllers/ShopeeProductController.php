@@ -53,7 +53,7 @@ class ShopeeProductController extends Controller
     public function index(Request $request, ShopeeClient $client)
     {
         if ($request->query('list') === 'add') {
-            return $this->addCatalog($request);
+            return $this->addToStoreMoved();
         }
 
         $source = new \Extensions\Shopee\Services\ShopeeProductsSource(\App\Channels\Listings\ListingStore::id('shopee'));
@@ -206,6 +206,7 @@ class ShopeeProductController extends Controller
             : [];
 
         return view('ext-shopee::products.index', [
+            'addPanel' => \App\Channels\Listings\AddToStore::panel('shopee', \App\Channels\Listings\ListingStore::id('shopee'), ShopeeStore::defaultStore()),
             'products' => $products,
             'rowTitles' => $rowTitles,
             'rowPrices' => $rowPrices,
@@ -241,85 +242,6 @@ class ShopeeProductController extends Controller
         ]);
     }
 
-    private function addCatalog(Request $request)
-    {
-        $langId = (int) config('catalog.default_language_id');
-
-        $q = trim((string) $request->query('q', ''));
-        $brandFilter = (string) $request->query('brand', 'all');
-        $groupFilter = (string) $request->query('group', 'all');
-        $onStore = (string) $request->query('on_store', 'all');
-
-        $sort = (string) $request->query('sort', 'id');
-        $sortColumns = ['id' => 'p.product_id', 'product' => 'pd.name', 'quantity' => 'p.quantity', 'price' => 'p.price'];
-        if (! array_key_exists($sort, $sortColumns)) {
-            $sort = 'id';
-        }
-        $dir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-
-        $query = DB::table('products as p')
-            ->leftJoin('product_descriptions as pd', function ($j) use ($langId) {
-                $j->on('p.product_id', '=', 'pd.product_id')->where('pd.language_id', '=', $langId);
-            })
-            ->leftJoin('brands as m', 'p.brand_id', '=', 'm.brand_id')
-            ->leftJoinSub(ShopeeStoreProducts::query(), 'os', 'os.product_id', '=', 'p.product_id')
-            ->select('p.product_id', 'pd.name', 'p.image', 'p.sku', 'p.price', 'p.quantity', 'p.status', 'm.name as brand_name', 'os.product_id as on_store_pid');
-
-        if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('pd.name', 'like', '%' . $q . '%')
-                    ->orWhere('p.sku', 'like', '%' . $q . '%');
-            });
-        }
-        if ($brandFilter !== 'all') {
-            $query->where('p.brand_id', (int) $brandFilter);
-        }
-        if ($groupFilter === 'none') {
-            $groupedIds = $this->getGroupProductMapping()['ids'] ?? [];
-            if (! empty($groupedIds)) {
-                $query->whereNotIn('p.product_id', $groupedIds);
-            }
-        } elseif ($groupFilter !== 'all') {
-            $query->whereIn('p.product_id', $this->getProductIdsByGroup((int) $groupFilter) ?: [0]);
-        }
-        if ($onStore === 'on') {
-            $query->whereNotNull('os.product_id');
-        } elseif ($onStore === 'off') {
-            $query->whereNull('os.product_id');
-        }
-
-        $query->orderBy($sortColumns[$sort], $dir);
-        if ($sortColumns[$sort] !== 'p.product_id') {
-            $query->orderBy('p.product_id', 'asc');
-        }
-
-        $products = $query->paginate(50)->withQueryString();
-        foreach ($products as $row) {
-            if (isset($row->name)) {
-                $row->name = html_entity_decode($row->name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            }
-        }
-
-        $productThumbsById = $products->mapWithKeys(fn ($r) => [(int) $r->product_id => $this->thumbUrl($r->image ?? null)]);
-
-        return view('ext-shopee::products.add', [
-            'products' => $products,
-            'paginator' => $products,
-            'productThumbsById' => $productThumbsById,
-            'allBrands' => DB::table('brands')->orderBy('name')->pluck('name', 'brand_id'),
-            'allGroups' => ShopeeProductGroup::query()->orderBy('name')->pluck('name', 'id'),
-            'q' => $q,
-            'brandFilter' => $brandFilter,
-            'groupFilter' => $groupFilter,
-            'onStore' => $onStore,
-            'sort' => $sort,
-            'dir' => $dir,
-            'catalogTotal' => (int) DB::table('products')->count(),
-            'onStoreTotal' => ShopeeStoreProducts::count(),
-            'listTab' => 'add',
-        ]);
-    }
-
     private function thumbUrl(?string $image): ?string
     {
         $image = trim((string) $image);
@@ -327,24 +249,17 @@ class ShopeeProductController extends Controller
         return $image !== '' ? \App\Services\Media\ImageCache::url($image) : null;
     }
 
-    public function addToStore(Request $request, int $productId)
+    public function addToStore(\App\Http\Requests\Channels\AddToStoreRequest $request)
     {
-        $exists = DB::table('products')->where('product_id', $productId)->exists();
-        abort_unless($exists, 404);
+        $storeId = \App\Channels\Listings\ListingStore::id('shopee');
+        $result = \App\Channels\Listings\AddToStore::add(ShopeeStore::defaultStore(), $request->ids(), fn (int $pid) => ShopeeListing::query()->firstOrCreate(['product_id' => $pid]));
 
-        $wasOn = ShopeeStoreProducts::has($productId);
-        \App\Channels\Listings\NewListingDefaults::fillCreated(ShopeeStore::defaultStore(), ShopeeListing::firstOrCreate(['product_id' => $productId]));
+        return \App\Channels\Listings\AddToStore::respond('shopee', $storeId, $result, route('ext.shopee.products.index', ['store' => $storeId]));
+    }
 
-        $groupId = (int) $request->input('group', 0);
-        if ($groupId > 0) {
-            \App\Channels\OneGroupRule::place('ch_shopee_product_group_products', 'shopee_product_group_id', 'ch_shopee_product_groups', 'store_id', \App\Channels\Listings\ListingStore::id('shopee'), $groupId, $productId);
-        }
-
-        if ($request->wantsJson()) {
-            return response()->json(['ok' => true, 'product_id' => $productId, 'added' => ! $wasOn]);
-        }
-
-        return redirect()->back()->with('status', 'Added to this store. Configure and push it from This store whenever you are ready.');
+    public function addToStoreMoved()
+    {
+        return redirect()->route('ext.shopee.products.index', ['store' => \App\Channels\Listings\ListingStore::id('shopee'), 'add' => 1]);
     }
 
     public function catalogSearch(Request $request)
@@ -424,28 +339,6 @@ class ShopeeProductController extends Controller
         }
 
         return redirect()->back()->with('status', "Removed {$n} " . ($n === 1 ? 'product' : 'products') . ' from this channel. Anything already on Shopee stays up until you delete it there.');
-    }
-
-    public function addToStoreBulk(Request $request)
-    {
-        $data = $request->validate(['product_ids' => ['required', 'array'], 'product_ids.*' => ['integer']]);
-        $ids = array_values(array_unique(array_map('intval', $data['product_ids'])));
-
-        $valid = DB::table('products')->whereIn('product_id', $ids)->pluck('product_id')->all();
-        $defaultsStore = ShopeeStore::defaultStore();
-        $added = 0;
-        foreach ($valid as $pid) {
-            $pid = (int) $pid;
-            $wasOn = ShopeeStoreProducts::has($pid);
-            \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, ShopeeListing::firstOrCreate(['product_id' => $pid]));
-            if (! $wasOn) {
-                $added++;
-            }
-        }
-
-        return redirect()->back()->with('status', $added === 1
-            ? '1 product added to this store.'
-            : number_format($added) . ' products added to this store.');
     }
 
     public function refreshStatus(Request $request, \Extensions\Shopee\Services\Shopee\ShopeeLiveListing $live)
@@ -1561,13 +1454,6 @@ class ShopeeProductController extends Controller
         }
 
         return ['ids' => array_keys($map), 'map' => $map];
-    }
-
-    private function getProductIdsByGroup(int $groupId): array
-    {
-        return DB::table('ch_shopee_product_group_products')
-            ->where('shopee_product_group_id', $groupId)
-            ->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->values()->all();
     }
 
     private function fetchLogistics(): array

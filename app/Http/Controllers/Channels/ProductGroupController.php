@@ -162,7 +162,6 @@ abstract class ProductGroupController extends Controller
 
     private function groupForm(Model $group)
     {
-        $ch = $this->channel();
         $members = collect();
         if ($group->exists) {
             [$table, $fk] = $this->membership();
@@ -192,8 +191,6 @@ abstract class ProductGroupController extends Controller
             'storeName' => $this->storeName(),
             'members' => $members,
             'removeUrl' => $group->exists ? $this->groupRoute('remove', (int) $group->id) : null,
-            'searchUrl' => $group->exists ? $this->groupRoute('search', (int) $group->id) : null,
-            'addUrl' => route('ext.' . $ch . '.products.add_to_store', ['store' => $this->groupStoreId(), 'productId' => '__PID__']),
         ]);
     }
 

@@ -129,9 +129,8 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
 
     public function index(Request $request)
     {
-        $listTab = $request->query('list') === 'add' ? 'add' : 'store';
-        if ($listTab === 'add') {
-            return $this->addCatalog($request);
+        if ($request->query('list') === 'add') {
+            return $this->addToStoreMoved();
         }
 
         $tabMap = [
@@ -305,6 +304,7 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
 
 
         return view('ext-lazada::products.index', [
+            'addPanel' => \App\Channels\Listings\AddToStore::panel('lazada', \App\Channels\Listings\ListingStore::id('lazada'), LazadaStore::defaultStore()),
             'products' => $products,
             'rowTitles' => $rowTitles,
             'troubleFilter' => $troubleFilter,
@@ -325,7 +325,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
             'liveCheckedAt' => $liveCheckedAt,
             'catalogTotal' => $catalogTotal,
             'onChannel' => $onChannel,
-            'listTab' => 'store',
             'statusMenu' => \App\Channels\Listings\StatusMenu::build([
                 'url' => fn (array $params) => route('ext.lazada.products.index', $params),
                 'query' => $request->query(),
@@ -337,117 +336,17 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
         ]);
     }
 
-    private function addCatalog(Request $request)
+    public function addToStore(\App\Http\Requests\Channels\AddToStoreRequest $request)
     {
-        $langId = (int) config('catalog.default_language_id');
+        $storeId = \App\Channels\Listings\ListingStore::id('lazada');
+        $result = \App\Channels\Listings\AddToStore::add(LazadaStore::defaultStore(), $request->ids(), fn (int $pid) => LazadaListing::query()->firstOrCreate(['product_id' => $pid]));
 
-        $q = trim((string) $request->query('q', ''));
-        $brandFilter = (string) $request->query('brand', 'all');
-        $groupFilter = (string) $request->query('group', 'all');
-        $onStore = (string) $request->query('on_store', 'all');
-
-        $sort = (string) $request->query('sort', 'id');
-        $sortColumns = ['id' => 'p.product_id', 'product' => 'pd.name', 'quantity' => 'p.quantity', 'price' => 'p.price'];
-        if (! array_key_exists($sort, $sortColumns)) {
-            $sort = 'id';
-        }
-        $dir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-
-        $lpPick = DB::table('ch_lazada_listings')
-            ->selectRaw('product_id, MIN(id) as pick_id')
-            ->whereNotNull('product_id')
-            ->when(app()->bound('lazada.route-store'), fn ($sub) => $sub->where('store_id', app('lazada.route-store')->id))
-            ->groupBy('product_id');
-
-        $query = DB::table('products as p')
-            ->leftJoin('product_descriptions as pd', function ($j) use ($langId) {
-                $j->on('p.product_id', '=', 'pd.product_id')->where('pd.language_id', '=', $langId);
-            })
-            ->leftJoin('brands as m', 'p.brand_id', '=', 'm.brand_id')
-            ->leftJoinSub($lpPick, 'lps', 'lps.product_id', '=', 'p.product_id')
-            ->select('p.product_id', 'pd.name', 'p.image', 'p.sku', 'p.price', 'p.quantity', 'p.status', 'm.name as brand_name', 'lps.pick_id as listing_id');
-
-        if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('pd.name', 'like', '%' . $q . '%')
-                    ->orWhere('p.sku', 'like', '%' . $q . '%');
-            });
-        }
-        if ($brandFilter !== 'all') {
-            $query->where('p.brand_id', (int) $brandFilter);
-        }
-        if ($groupFilter === 'none') {
-            $groupedIds = \Extensions\Lazada\Models\LazadaProductGroupProduct::query()->onStore()->whereNotNull('product_id')->pluck('product_id')->unique()->all();
-            if (! empty($groupedIds)) {
-                $query->whereNotIn('p.product_id', $groupedIds);
-            }
-        } elseif ($groupFilter !== 'all') {
-            $specificIds = DB::table('ch_lazada_product_group_products')->where('lazada_product_group_id', (int) $groupFilter)->whereNotNull('product_id')->pluck('product_id')->unique()->all();
-            $query->whereIn('p.product_id', $specificIds ?: [0]);
-        }
-        if ($onStore === 'on') {
-            $query->whereNotNull('lps.pick_id');
-        } elseif ($onStore === 'off') {
-            $query->whereNull('lps.pick_id');
-        }
-
-        $query->orderBy($sortColumns[$sort], $dir);
-        if ($sortColumns[$sort] !== 'p.product_id') {
-            $query->orderBy('p.product_id', 'asc');
-        }
-
-        $products = $query->paginate(50)->withQueryString();
-        foreach ($products as $row) {
-            if (isset($row->name)) {
-                $row->name = html_entity_decode($row->name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            }
-        }
-
-        $productThumbsById = $products->mapWithKeys(fn ($r) => [(int) $r->product_id => $this->images()->toDisplayImageUrl($r->image ?? null)]);
-
-        $catalogTotal = (int) DB::table('products')->count();
-        $onStoreTotal = (int) LazadaListing::query()->whereNotNull('product_id')->distinct()->count('product_id');
-
-        $allBrands = DB::table('brands')->orderBy('name')->pluck('name', 'brand_id');
-        $allGroups = \Extensions\Lazada\Models\LazadaProductGroup::query()->orderBy('name')->pluck('name', 'id');
-
-        return view('ext-lazada::products.add', [
-            'products' => $products,
-            'paginator' => $products,
-            'productThumbsById' => $productThumbsById,
-            'allBrands' => $allBrands,
-            'allGroups' => $allGroups,
-            'q' => $q,
-            'brandFilter' => $brandFilter,
-            'groupFilter' => $groupFilter,
-            'onStore' => $onStore,
-            'sort' => $sort,
-            'dir' => $dir,
-            'catalogTotal' => $catalogTotal,
-            'onStoreTotal' => $onStoreTotal,
-            'listTab' => 'add',
-        ]);
+        return \App\Channels\Listings\AddToStore::respond('lazada', $storeId, $result, route('ext.lazada.products.index', ['store' => $storeId]));
     }
 
-    public function addToStore(Request $request, int $productId)
+    public function addToStoreMoved()
     {
-        $exists = DB::table('products')->where('product_id', $productId)->exists();
-        abort_unless($exists, 404);
-
-        $row = LazadaListing::firstOrCreate(['product_id' => $productId]);
-        \App\Channels\Listings\NewListingDefaults::fillCreated(LazadaStore::defaultStore(), $row);
-
-        $groupId = (int) $request->input('group', 0);
-        if ($groupId > 0) {
-            // Lazada's group row points at the listing, so it carries the listing just made.
-            \App\Channels\OneGroupRule::place('ch_lazada_product_group_products', 'lazada_product_group_id', 'ch_lazada_product_groups', 'store_id', \App\Channels\Listings\ListingStore::id('lazada'), $groupId, $productId, ['lazada_listing_id' => (int) $row->id]);
-        }
-
-        if ($request->wantsJson()) {
-            return response()->json(['ok' => true, 'product_id' => $productId, 'added' => (bool) $row->wasRecentlyCreated]);
-        }
-
-        return redirect()->back()->with('status', 'Added to this store. Configure and push it from This store whenever you are ready.');
+        return redirect()->route('ext.lazada.products.index', ['store' => \App\Channels\Listings\ListingStore::id('lazada'), 'add' => 1]);
     }
 
     public function catalogSearch(Request $request)
@@ -560,27 +459,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
         }
 
         return redirect()->back()->with('status', "Removed {$n} " . ($n === 1 ? 'product' : 'products') . ' from this channel. Anything already on Lazada stays up until you delete it there.');
-    }
-
-    public function addToStoreBulk(Request $request)
-    {
-        $data = $request->validate(['product_ids' => ['required', 'array'], 'product_ids.*' => ['integer']]);
-        $ids = array_values(array_unique(array_map('intval', $data['product_ids'])));
-
-        $valid = DB::table('products')->whereIn('product_id', $ids)->pluck('product_id')->all();
-        $defaultsStore = LazadaStore::defaultStore();
-        $added = 0;
-        foreach ($valid as $pid) {
-            $row = LazadaListing::firstOrCreate(['product_id' => (int) $pid]);
-            \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, $row);
-            if ($row->wasRecentlyCreated) {
-                $added++;
-            }
-        }
-
-        return redirect()->back()->with('status', $added === 1
-            ? '1 product added to this store.'
-            : number_format($added) . ' products added to this store.');
     }
 
     public function refreshStatus(Request $request, \Extensions\Lazada\Services\Lazada\LazadaLiveListing $live)

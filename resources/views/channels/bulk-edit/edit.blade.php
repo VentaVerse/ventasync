@@ -36,10 +36,11 @@
         <div class="be-layout">
             <div class="be-fields" role="group" aria-label="Fields to change">
                 @foreach($fieldRows as $key => $row)
-                    <section class="be-field" data-be-field="{{ $key }}">
+                    @php $ticked = ($focus ?? null) === $key; @endphp
+                    <section @class(['be-field', 'is-on' => $ticked]) data-be-field="{{ $key }}">
                         <label class="be-field__head">
                             <input type="checkbox" class="cc-check be-field__tick" name="changes[{{ $key }}][on]" value="1"
-                                   aria-controls="be-body-{{ $key }}" aria-expanded="false">
+                                   aria-controls="be-body-{{ $key }}" aria-expanded="{{ $ticked ? 'true' : 'false' }}" @checked($ticked)>
                             <span class="be-field__label">{{ $row['label'] }}</span>
                             <span class="be-field__now">{{ $row['now'] !== '' ? $row['now'] : 'Not set' }}</span>
                         </label>

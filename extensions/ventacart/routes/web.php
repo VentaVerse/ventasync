@@ -64,8 +64,8 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::post('/ventacart/{store}/products/import-selected', [VentaCartListingController::class, 'importSelected'])->whereNumber('store')->name('ext.ventacart.products.import_selected');
     Route::post('/ventacart/{store}/products/link-item', [VentaCartListingController::class, 'linkItem'])->whereNumber('store')->name('ext.ventacart.products.link_item');
     Route::get('/ventacart/{store}/products/catalog-search', [VentaCartListingController::class, 'catalogSearch'])->whereNumber('store')->name('ext.ventacart.products.catalog_search');
-    Route::post('/ventacart/{store}/products/add-to-store/{productId}', [VentaCartListingController::class, 'addToStore'])->whereNumber('store')->whereNumber('productId')->name('ext.ventacart.products.add_to_store');
-    Route::post('/ventacart/{store}/products/add-to-store', [VentaCartListingController::class, 'addToStoreBulk'])->whereNumber('store')->name('ext.ventacart.products.add_to_store_bulk');
+    Route::match(['get', 'post'], '/ventacart/{store}/products/add-to-store/{productId}', [VentaCartListingController::class, 'addToStoreMoved'])->whereNumber('store')->whereNumber('productId')->name('ext.ventacart.products.add_to_store_moved')->defaults('permission_tier', 'view');
+    Route::post('/ventacart/{store}/products/add-to-store', [VentaCartListingController::class, 'addToStore'])->whereNumber('store')->name('ext.ventacart.products.add_to_store');
     Route::post('/ventacart/{store}/products/remove-from-store/{productId}', [VentaCartListingController::class, 'removeFromStore'])->whereNumber('store')->whereNumber('productId')->name('ext.ventacart.products.remove_from_store');
     Route::get('/ventacart/{store}/listings/{productId}', [VentaCartListingController::class, 'edit'])
         ->whereNumber('productId')->name('ext.ventacart.listings.edit');
@@ -149,6 +149,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
 
 Route::middleware(['auth'])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {
     Route::post('/ventacart/{store}/listings/bulk-edit', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'preview'])->name('ext.ventacart.listings.bulk_edit')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
+    Route::get('/ventacart/{store}/listings/added', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'added'])->name('ext.ventacart.listings.added')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
     Route::post('/ventacart/{store}/listings/bulk-edit/apply', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'apply'])->name('ext.ventacart.listings.bulk_apply')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
     Route::post('/ventacart/{store}/listings/bulk-edit/runs/{run}/step', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'sendStep'])->name('ext.ventacart.listings.bulk_send_step')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
     Route::post('/ventacart/{store}/listings/bulk-edit/runs/{run}/stop', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'sendStop'])->name('ext.ventacart.listings.bulk_send_stop')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');

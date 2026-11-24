@@ -141,6 +141,7 @@ class MagentoListingController extends Controller
         $listingsByProductId = MagentoListing::query()->where('store_id', $store->id)->whereIn('product_id', $pageIds ?: [0])->get()->keyBy(fn ($l) => (int) $l->product_id);
 
         return view('ext-magento::listings.index', [
+            'addPanel' => \App\Channels\Listings\AddToStore::panel('magento', (int) $store->id, $store),
             'setting' => $store,
             'products' => $products,
             'rowTitles' => \App\Channels\Listings\ListingContent::rowTitles($products, $listingsByProductId),
@@ -352,37 +353,18 @@ class MagentoListingController extends Controller
         return response()->json(['total' => $total, 'shown' => $items->count(), 'limit' => $limit, 'items' => $items]);
     }
 
-    public function addToStore(Request $request, int $productId)
+    public function addToStore(\App\Http\Requests\Channels\AddToStoreRequest $request)
     {
         $store = app('magento.route-store');
-        abort_unless(DB::table('products')->where('product_id', $productId)->exists(), 404);
-        $wasOn = MagentoStoreProducts::has((int) $store->id, $productId);
-        \App\Channels\Listings\NewListingDefaults::fillCreated($store, MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => $productId]));
+        $storeId = (int) $store->id;
+        $result = \App\Channels\Listings\AddToStore::add($store, $request->ids(), fn (int $pid) => MagentoListing::query()->firstOrCreate(['store_id' => $storeId, 'product_id' => $pid]));
 
-        $groupId = (int) $request->input('group', 0);
-        if ($groupId > 0) {
-            \App\Channels\OneGroupRule::place('ch_magento_product_group_products', 'magento_product_group_id', 'ch_magento_product_groups', 'store_id', (int) $store->id, $groupId, $productId);
-        }
-        if ($request->wantsJson()) {
-            return response()->json(['ok' => true, 'product_id' => $productId, 'added' => ! $wasOn]);
-        }
-
-        return redirect()->back()->with('status', 'Added to this store. Configure and push it from Products whenever you are ready.');
+        return \App\Channels\Listings\AddToStore::respond('magento', $storeId, $result, route('ext.magento.listings.index', ['store' => $storeId]));
     }
 
-    public function addToStoreBulk(Request $request)
+    public function addToStoreMoved()
     {
-        $store = app('magento.route-store');
-        $data = $request->validate(['product_ids' => ['required', 'array'], 'product_ids.*' => ['integer']]);
-        $valid = DB::table('products')->whereIn('product_id', array_map('intval', $data['product_ids']))->pluck('product_id')->all();
-        $added = 0;
-        foreach ($valid as $pid) {
-            $wasOn = MagentoStoreProducts::has((int) $store->id, (int) $pid);
-            \App\Channels\Listings\NewListingDefaults::fillCreated($store, MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => (int) $pid]));
-            $added += $wasOn ? 0 : 1;
-        }
-
-        return redirect()->back()->with('status', number_format($added) . ' ' . Str::plural('product', $added) . ' added to this store.');
+        return redirect()->route('ext.magento.listings.index', ['store' => (int) app('magento.route-store')->id, 'add' => 1]);
     }
 
     public function removeFromStore(int $productId)

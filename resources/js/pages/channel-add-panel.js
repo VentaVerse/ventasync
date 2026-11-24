@@ -24,10 +24,10 @@ function checkIcon() {
     return svg;
 }
 
-function inBadge(label) {
+function onBadge() {
     const span = el('span', 'cc-addpanel__on');
     span.appendChild(checkIcon());
-    span.appendChild(document.createTextNode(' ' + label));
+    span.appendChild(document.createTextNode(' On this store'));
     return span;
 }
 
@@ -36,51 +36,72 @@ export function initAddPanel() {
     if (!panel) return;
 
     const searchUrl = panel.dataset.searchUrl;
-    const addUrlTemplate = panel.dataset.addUrl;
-    const inLabel = panel.dataset.inLabel || 'On this store';
-    const scope = panel.dataset.scope || 'this store';
-    const emptyDefault = panel.dataset.emptyDefault || 'Everything is already on ' + scope + '.';
-    const emptyAll = panel.dataset.emptyAll || 'Nothing to show.';
+    const max = parseInt(panel.dataset.max || '5000', 10);
     const input = panel.querySelector('[data-add-panel-search]');
     const showAll = panel.querySelector('[data-add-panel-show-all]');
     const list = panel.querySelector('[data-add-panel-list]');
     const meta = panel.querySelector('[data-add-panel-meta]');
-    const addedEl = panel.querySelector('[data-add-panel-added]');
-    const groupPick = panel.querySelector('[data-add-panel-group]');
-    const tokenInput = panel.querySelector('input[name="_token"]');
-    const token = tokenInput ? tokenInput.value : '';
+    const pickedEl = panel.querySelector('[data-add-panel-picked]');
+    const form = panel.querySelector('[data-add-panel-form]');
+    const idsInput = panel.querySelector('[data-add-panel-ids]');
+    const submit = panel.querySelector('[data-add-panel-submit]');
 
-    let added = 0;
+    const picked = new Set();
     let timer = null;
     let requestSeq = 0;
     let lastTrigger = null;
+    let sending = false;
 
     function setMeta(text) { meta.textContent = text; }
 
+    function syncPicked() {
+        const n = picked.size;
+        pickedEl.textContent = n === 0 ? 'None picked' : (n === 1 ? '1 picked' : n.toLocaleString() + ' picked');
+        submit.disabled = sending || n === 0 || n > max;
+        submit.textContent = n > 0 ? 'Add ' + n.toLocaleString() + ' to store' : 'Add to store';
+        idsInput.value = Array.from(picked).join(',');
+    }
+
     function open(trigger) {
         lastTrigger = trigger || document.activeElement;
-        added = 0;
-        addedEl.textContent = '';
+        picked.clear();
+        sending = false;
+        syncPicked();
         input.value = '';
         if (showAll) showAll.checked = false;
         panel.classList.add('active');
         document.body.classList.add('cc-addpanel-open');
         search();
-        setTimeout(function () { input.focus(); }, 60);
+        window.setTimeout(function () { input.focus(); }, 60);
     }
 
     function close() {
+        if (sending) return;
         panel.classList.remove('active');
         document.body.classList.remove('cc-addpanel-open');
-        if (added > 0) {
-            window.location.reload();
-            return;
-        }
         if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
     }
 
     function row(item) {
+        const id = String(item.id);
         const li = el('li', 'cc-addpanel__row' + (item.on_store ? ' is-on' : ''));
+        const holder = el(item.on_store ? 'div' : 'label', 'cc-addpanel__pick');
+
+        if (!item.on_store) {
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.className = 'cc-check';
+            box.value = id;
+            box.checked = picked.has(id);
+            box.setAttribute('aria-label', 'Pick ' + item.name);
+            box.addEventListener('change', function () {
+                if (box.checked) picked.add(id); else picked.delete(id);
+                li.classList.toggle('is-picked', box.checked);
+                syncPicked();
+            });
+            li.classList.toggle('is-picked', box.checked);
+            holder.appendChild(box);
+        }
 
         const thumb = el('span', 'cc-addpanel__thumb');
         if (item.thumb) {
@@ -91,7 +112,7 @@ export function initAddPanel() {
             img.decoding = 'async';
             thumb.appendChild(img);
         }
-        li.appendChild(thumb);
+        holder.appendChild(thumb);
 
         const body = el('span', 'cc-addpanel__body');
         body.appendChild(el('span', 'cc-addpanel__name', item.name));
@@ -99,26 +120,11 @@ export function initAddPanel() {
         if (item.sku) bits.push(item.sku);
         bits.push(item.quantity + ' in stock');
         if (item.price) bits.push(item.price);
-        if (item.elsewhere) bits.push('In ' + item.elsewhere);
-        if (item.listed === false) bits.push('Not on this store yet');
         body.appendChild(el('span', 'cc-addpanel__meta2', bits.join(' · ')));
-        li.appendChild(body);
+        holder.appendChild(body);
 
-        if (item.on_store) {
-            li.appendChild(inBadge(inLabel));
-        } else if (item.elsewhere) {
-            const btn = el('button', 'cc-addpanel__add cc-addpanel__add--move', 'Move here');
-            btn.type = 'button';
-            btn.setAttribute('aria-label', 'Move ' + item.name + ' here from ' + item.elsewhere);
-            btn.addEventListener('click', function () { add(item, btn, li, true); });
-            li.appendChild(btn);
-        } else {
-            const btn = el('button', 'cc-addpanel__add', 'Add');
-            btn.type = 'button';
-            btn.setAttribute('aria-label', 'Add ' + item.name + ' to ' + scope);
-            btn.addEventListener('click', function () { add(item, btn, li, false); });
-            li.appendChild(btn);
-        }
+        li.appendChild(holder);
+        if (item.on_store) li.appendChild(onBadge());
         return li;
     }
 
@@ -129,7 +135,7 @@ export function initAddPanel() {
             list.appendChild(el('li', 'cc-addpanel__empty',
                 q !== ''
                     ? 'Nothing matches. Try another name or SKU.'
-                    : (showAll && showAll.checked ? emptyAll : emptyDefault)));
+                    : (showAll && showAll.checked ? 'Your Master Catalog has no enabled products.' : 'Every enabled product is already on this store.')));
             setMeta('');
             return;
         }
@@ -149,7 +155,7 @@ export function initAddPanel() {
         if (showAll && showAll.checked) url.searchParams.set('all', '1');
         setMeta('Searching…');
         try {
-            const res = await fetch(url.toString(), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+            const res = await fetch(url.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
             if (!res.ok) throw new Error(String(res.status));
             const data = await res.json();
             if (seq !== requestSeq) return;
@@ -160,50 +166,40 @@ export function initAddPanel() {
         }
     }
 
-    async function add(item, btn, li, move) {
-        const idle = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = move ? 'Moving…' : 'Adding…';
-        try {
-            const res = await fetch(addUrlTemplate.replace('__PID__', String(item.id)), {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'X-CSRF-TOKEN': token,
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-                body: JSON.stringify(Object.assign(move ? { move: true } : {}, groupPick && groupPick.value ? { group: groupPick.value } : {})),
-            });
-            if (!res.ok) throw new Error(String(res.status));
-            added += 1;
-            addedEl.textContent = added === 1 ? '1 added this session' : added + ' added this session';
-            li.classList.add('is-on');
-            btn.replaceWith(inBadge(move ? 'Moved' : 'Added'));
-        } catch (err) {
-            btn.disabled = false;
-            btn.textContent = idle;
-            setMeta('Could not add ' + item.name + '. Try again.');
+    form.addEventListener('submit', function (e) {
+        if (sending || picked.size === 0) {
+            e.preventDefault();
+            return;
         }
-    }
+        sending = true;
+        submit.disabled = true;
+        submit.textContent = 'Adding…';
+    });
 
     input.addEventListener('input', function () {
-        clearTimeout(timer);
-        timer = setTimeout(search, 250);
+        window.clearTimeout(timer);
+        timer = window.setTimeout(search, 250);
     });
     if (showAll) showAll.addEventListener('change', search);
 
     document.querySelectorAll('[data-add-panel-open]').forEach(function (btn) {
         btn.addEventListener('click', function () { open(btn); });
     });
-    panel.querySelectorAll('[data-add-panel-close], [data-add-panel-done]').forEach(function (btn) {
+    panel.querySelectorAll('[data-add-panel-close]').forEach(function (btn) {
         btn.addEventListener('click', close);
     });
     panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && panel.classList.contains('active')) close();
     });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('add') === '1') {
+        params.delete('add');
+        const rest = params.toString();
+        window.history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash);
+        open(document.querySelector('[data-add-panel-open]'));
+    }
 }
 
 document.addEventListener('DOMContentLoaded', initAddPanel);

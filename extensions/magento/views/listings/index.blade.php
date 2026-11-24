@@ -318,17 +318,7 @@
 </div>
 
 @if($canManage)
-    <x-channel.add-panel
-        id="magento-add-panel"
-        :search-url="route('ext.magento.products.catalog_search', ['store' => $setting->id])"
-        :add-url="route('ext.magento.products.add_to_store', ['store' => $setting->id, 'productId' => '__PID__'])"
-        sub="Search your Master Catalog. Each product you add joins this store's list, ready to configure and push to {{ $storeName }}."
-        toggle-label="Show products already on this store"
-        in-label="On this store"
-        scope="this store"
-        empty-default="Every enabled product is already on this store."
-        empty-all="Your Master Catalog has no enabled products."
-        list-label="Master Catalog products" />
+    <x-channel.add-panel id="magento-add-panel" :panel="$addPanel" />
 @endif
 </div>
 @endsection

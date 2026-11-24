@@ -378,18 +378,7 @@
 </div>
 
 @if($canManageShopee)
-    <x-channel.add-panel
-        id="shopee-add-panel"
-        :search-url="route('ext.shopee.products.catalog_search')"
-        :add-url="route('ext.shopee.products.add_to_store', ['productId' => '__PID__'])"
-        sub="Search your Master Catalog. Each product you add joins this store's list, ready to configure and push to Shopee."
-        toggle-label="Show products already on this store"
-        in-label="On this store"
-        scope="this store"
-        empty-default="Every enabled product is already on this store."
-        empty-all="Your Master Catalog has no enabled products."
-        list-label="Master Catalog products"
-        :full-url="route('ext.shopee.products.index', ['list' => 'add'])" />
+    <x-channel.add-panel id="shopee-add-panel" :panel="$addPanel" />
 @endif
 
 </div>

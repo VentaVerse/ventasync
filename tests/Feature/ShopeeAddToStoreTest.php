@@ -176,71 +176,34 @@ class ShopeeAddToStoreTest extends TestCase
         $this->assertCount(25, $r->json('items'));
     }
 
-    public function test_add_to_store_over_json_puts_the_product_on_the_store(): void
-    {
-        $pid = $this->seedProduct('Catalog only widget', 'OFF-1');
-        $this->assertSame(0, ShopeeListing::withoutGlobalScope('shopeeStore')->where('product_id', $pid)->count());
-
-        $this->actingAs($this->manager())
-            ->postJson($this->base() . '/' . $pid . '/add-to-store')
-            ->assertOk()->assertJson(['ok' => true, 'product_id' => $pid, 'added' => true]);
-
-        $row = ShopeeListing::withoutGlobalScope('shopeeStore')->where('product_id', $pid)->first();
-        $this->assertNotNull($row, 'the membership is a listing record for this store');
-        $this->assertSame($this->store->id, (int) $row->store_id, 'the record is stamped with this store');
-        $this->assertNull($row->shopee_category_id, 'blank: the listing editor fills it in, readiness says what is missing');
-
-        $html = $this->actingAs($this->manager())->get($this->base() . '?sync_status=all')->assertOk()->getContent();
-        $this->assertStringContainsString('Catalog only widget', $html);
-    }
-
-    public function test_add_to_store_as_a_form_post_lands_back_with_a_status(): void
-    {
-        $pid = $this->seedProduct('Widget', 'W-1');
-
-        $this->actingAs($this->manager())
-            ->from($this->base() . '?list=add')
-            ->post($this->base() . '/' . $pid . '/add-to-store')
-            ->assertRedirect()->assertSessionHas('status');
-
-        $this->assertSame(1, ShopeeListing::withoutGlobalScope('shopeeStore')->where('product_id', $pid)->count());
-    }
-
-    public function test_bulk_add_puts_the_selected_products_on_the_store(): void
+    public function test_add_to_store_puts_the_picked_products_on_the_store_once(): void
     {
         $a = $this->seedProduct('Widget A', 'A-1');
         $b = $this->seedProduct('Widget B', 'B-1');
 
         $this->actingAs($this->manager())
-            ->from($this->base() . '?list=add')
-            ->post($this->base() . '/add-to-store', ['product_ids' => [$a, $b]])
-            ->assertRedirect();
+            ->post($this->base() . '/add-to-store', ['product_list' => $a . ',' . $b])
+            ->assertRedirect()->assertSessionHas('status', '2 added. Set their category.');
 
-        $this->assertSame(2, ShopeeListing::withoutGlobalScope('shopeeStore')->whereIn('product_id', [$a, $b])->where('store_id', $this->store->id)->count());
-    }
-
-    public function test_add_to_store_is_idempotent(): void
-    {
-        $pid = $this->seedProduct('Widget', 'W-1');
-        $this->onStore($pid);
+        $rows = ShopeeListing::withoutGlobalScope('shopeeStore')->whereIn('product_id', [$a, $b])->get();
+        $this->assertCount(2, $rows);
+        foreach ($rows as $row) {
+            $this->assertSame($this->store->id, (int) $row->store_id, 'the listing is stamped with this store');
+        }
 
         $this->actingAs($this->manager())
-            ->postJson($this->base() . '/' . $pid . '/add-to-store')
-            ->assertOk()->assertJson(['added' => false]);
-
-        $this->assertSame(1, ShopeeListing::withoutGlobalScope('shopeeStore')->where('product_id', $pid)->where('store_id', $this->store->id)->count(),
-            'adding a product already on the store must not double it');
+            ->post($this->base() . '/add-to-store', ['product_ids' => [$a]])
+            ->assertRedirect($this->base())->assertSessionHas('status', 'Nothing added. 1 was already on the store.');
+        $this->assertSame(1, ShopeeListing::withoutGlobalScope('shopeeStore')->where('product_id', $a)->count(), 'adding a product already on the store must not double it');
     }
 
-    public function test_the_full_catalog_page_is_still_reachable_as_the_overflow(): void
+    public function test_the_old_add_page_and_one_product_add_open_the_add_panel(): void
     {
-        $this->seedProduct('Catalog only widget', 'OFF-1');
+        $pid = $this->seedProduct('Widget', 'W-1');
 
-        $html = $this->actingAs($this->manager())->get($this->base() . '?list=add')->assertOk()->getContent();
-
-        $this->assertStringContainsString('Catalog only widget', $html);
-        $this->assertStringContainsString('Add to store', $html);
-        $this->assertStringContainsString('Back to Products', $html);
+        $this->actingAs($this->manager())->get($this->base() . '?list=add')->assertRedirect($this->base() . '?add=1');
+        $this->actingAs($this->manager())->post($this->base() . '/' . $pid . '/add-to-store')->assertRedirect($this->base() . '?add=1');
+        $this->assertSame(0, ShopeeListing::withoutGlobalScope('shopeeStore')->where('product_id', $pid)->count());
     }
 
     public function test_remove_from_store_takes_the_product_off_the_store_freely(): void

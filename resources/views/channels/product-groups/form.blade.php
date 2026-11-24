@@ -60,11 +60,6 @@
         <section class="fm-section pg-members">
             <div class="fm-section__head pg-members__head">
                 <h2 class="fm-section__title">Products in this group <span class="x-num">{{ number_format($members->count()) }}</span></h2>
-                @if($canManage)
-                    <x-ui.button type="button" variant="primary" data-add-panel-open>
-                        <x-ui.icon name="plus" size="14" /> Add products
-                    </x-ui.button>
-                @endif
             </div>
             @if($members->isEmpty())
                 <x-ui.empty title="No products in this group yet" />
@@ -108,21 +103,6 @@
             @endif
         </section>
 
-        @if($canManage)
-            <x-channel.add-panel
-                id="pg-add-panel"
-                :search-url="$searchUrl"
-                :add-url="$addUrl"
-                :fixed-group="$group->id"
-                sub="Search your Master Catalog. Each product you add joins this group, and this store if it is not on it yet."
-                toggle-label="Show products already in this group"
-                in-label="In this group"
-                scope="this group"
-                empty-default="Every enabled product is already in this group."
-                empty-all="Your Master Catalog has no enabled products."
-                list-label="Master Catalog products"
-            />
-        @endif
     @endif
 </div>
 @endsection

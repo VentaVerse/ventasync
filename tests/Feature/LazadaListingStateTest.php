@@ -287,7 +287,7 @@ class LazadaListingStateTest extends TestCase
 
         $this->actingAs($this->manager())
             ->get(route('ext.lazada.products.index', ['list' => 'add']))
-            ->assertOk()->assertSee('My very first product')->assertSee('Add to store');
+            ->assertRedirect(route('ext.lazada.products.index', ['add' => 1]));
     }
 
     public function test_the_products_page_filtered_by_a_group_offers_the_toggle(): void

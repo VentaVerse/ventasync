@@ -71,8 +71,8 @@ Route::middleware(['auth', ResolveMagentoStore::class])->prefix('channels')->gro
     Route::post('/magento/{store}/products/import-selected', [MagentoListingController::class, 'importSelected'])->whereNumber('store')->name('ext.magento.products.import_selected');
     Route::post('/magento/{store}/products/link-item', [MagentoListingController::class, 'linkItem'])->whereNumber('store')->name('ext.magento.products.link_item');
     Route::get('/magento/{store}/products/catalog-search', [MagentoListingController::class, 'catalogSearch'])->whereNumber('store')->name('ext.magento.products.catalog_search');
-    Route::post('/magento/{store}/products/add-to-store/{productId}', [MagentoListingController::class, 'addToStore'])->whereNumber('store')->whereNumber('productId')->name('ext.magento.products.add_to_store');
-    Route::post('/magento/{store}/products/add-to-store', [MagentoListingController::class, 'addToStoreBulk'])->whereNumber('store')->name('ext.magento.products.add_to_store_bulk');
+    Route::match(['get', 'post'], '/magento/{store}/products/add-to-store/{productId}', [MagentoListingController::class, 'addToStoreMoved'])->whereNumber('store')->whereNumber('productId')->name('ext.magento.products.add_to_store_moved')->defaults('permission_tier', 'view');
+    Route::post('/magento/{store}/products/add-to-store', [MagentoListingController::class, 'addToStore'])->whereNumber('store')->name('ext.magento.products.add_to_store');
     Route::post('/magento/{store}/products/remove-from-store/{productId}', [MagentoListingController::class, 'removeFromStore'])->whereNumber('store')->whereNumber('productId')->name('ext.magento.products.remove_from_store');
 
     Route::get('/magento/{store}/product-groups', [MagentoProductGroupController::class, 'index'])->whereNumber('store')->name('ext.magento.product-groups.index');
@@ -115,6 +115,7 @@ Route::middleware(['auth', ResolveMagentoStore::class])->prefix('channels')->gro
 
 Route::middleware(['auth', \Extensions\Magento\Http\ResolveMagentoStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {
     Route::post('/magento/{store}/listings/bulk-edit', [\Extensions\Magento\Controllers\MagentoListingBulkEditController::class, 'preview'])->name('ext.magento.listings.bulk_edit')->defaults('permission_key', 'magento/listing')->defaults('permission_tier', 'manage');
+    Route::get('/magento/{store}/listings/added', [\Extensions\Magento\Controllers\MagentoListingBulkEditController::class, 'added'])->name('ext.magento.listings.added')->defaults('permission_key', 'magento/listing')->defaults('permission_tier', 'manage');
     Route::post('/magento/{store}/listings/bulk-edit/apply', [\Extensions\Magento\Controllers\MagentoListingBulkEditController::class, 'apply'])->name('ext.magento.listings.bulk_apply')->defaults('permission_key', 'magento/listing')->defaults('permission_tier', 'manage');
     Route::post('/magento/{store}/listings/bulk-edit/runs/{run}/step', [\Extensions\Magento\Controllers\MagentoListingBulkEditController::class, 'sendStep'])->name('ext.magento.listings.bulk_send_step')->defaults('permission_key', 'magento/listing')->defaults('permission_tier', 'manage');
     Route::post('/magento/{store}/listings/bulk-edit/runs/{run}/stop', [\Extensions\Magento\Controllers\MagentoListingBulkEditController::class, 'sendStop'])->name('ext.magento.listings.bulk_send_stop')->defaults('permission_key', 'magento/listing')->defaults('permission_tier', 'manage');

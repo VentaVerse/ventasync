@@ -337,6 +337,7 @@ class VentaCartListingController extends Controller
         $rowTitles = \App\Channels\Listings\ListingContent::rowTitles($products, $listingsByProductId);
 
         return view('ext-ventacart::listings.index', [
+            'addPanel' => \App\Channels\Listings\AddToStore::panel('ventacart', $store, $setting),
             'setting' => $setting,
             'products' => $products,
             'rowTitles' => $rowTitles,
@@ -399,37 +400,17 @@ class VentaCartListingController extends Controller
         return response()->json(['total' => $total, 'shown' => $items->count(), 'limit' => $limit, 'items' => $items]);
     }
 
-    public function addToStore(Request $request, int $store, int $productId)
+    public function addToStore(\App\Http\Requests\Channels\AddToStoreRequest $request, int $store)
     {
-        $defaultsStore = VentaCartStore::findOrFail($store);
-        abort_unless(DB::table('products')->where('product_id', $productId)->exists(), 404);
-        $wasOn = \Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::has($store, $productId);
-        \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, VentaCartListing::query()->firstOrCreate(['store_id' => $store, 'product_id' => $productId]));
+        $setting = VentaCartStore::findOrFail($store);
+        $result = \App\Channels\Listings\AddToStore::add($setting, $request->ids(), fn (int $pid) => VentaCartListing::query()->firstOrCreate(['store_id' => $store, 'product_id' => $pid]));
 
-        $groupId = (int) $request->input('group', 0);
-        if ($groupId > 0) {
-            \App\Channels\OneGroupRule::place('ch_ventacart_product_group_products', 'ventacart_product_group_id', 'ch_ventacart_product_groups', 'store_id', $store, $groupId, $productId);
-        }
-        if ($request->wantsJson()) {
-            return response()->json(['ok' => true, 'product_id' => $productId, 'added' => ! $wasOn]);
-        }
-
-        return redirect()->back()->with('status', 'Added to this store. Configure and push it from Products whenever you are ready.');
+        return \App\Channels\Listings\AddToStore::respond('ventacart', $store, $result, route('ext.ventacart.listings.index', ['store' => $store]));
     }
 
-    public function addToStoreBulk(Request $request, int $store)
+    public function addToStoreMoved(int $store)
     {
-        $defaultsStore = VentaCartStore::findOrFail($store);
-        $data = $request->validate(['product_ids' => ['required', 'array'], 'product_ids.*' => ['integer']]);
-        $valid = DB::table('products')->whereIn('product_id', array_map('intval', $data['product_ids']))->pluck('product_id')->all();
-        $added = 0;
-        foreach ($valid as $pid) {
-            $wasOn = \Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::has($store, (int) $pid);
-            \App\Channels\Listings\NewListingDefaults::fillCreated($defaultsStore, VentaCartListing::query()->firstOrCreate(['store_id' => $store, 'product_id' => (int) $pid]));
-            $added += $wasOn ? 0 : 1;
-        }
-
-        return redirect()->back()->with('status', number_format($added) . ' ' . \Illuminate\Support\Str::plural('product', $added) . ' added to this store.');
+        return redirect()->route('ext.ventacart.listings.index', ['store' => $store, 'add' => 1]);
     }
 
     public function removeFromStore(int $store, int $productId)

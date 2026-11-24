@@ -128,8 +128,9 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::post('/lazada/{store}/products/import-one', [LazadaProductController::class, 'importOne'])->name('ext.lazada.products.import_one');
         Route::post('/lazada/{store}/products/import-selected', [LazadaProductController::class, 'importSelected'])->name('ext.lazada.products.import_selected');
         Route::post('/lazada/{store}/products/link-item', [LazadaProductController::class, 'linkItem'])->name('ext.lazada.products.link_item');
-        Route::post('/lazada/{store}/products/add-to-store', [LazadaProductController::class, 'addToStoreBulk'])->name('ext.lazada.products.add_to_store_bulk');
-        Route::post('/lazada/{store}/products/{productId}/add-to-store', [LazadaProductController::class, 'addToStore'])->whereNumber('productId')->name('ext.lazada.products.add_to_store');
+        Route::post('/lazada/{store}/products/add-to-store', [LazadaProductController::class, 'addToStore'])->name('ext.lazada.products.add_to_store');
+        Route::match(['get', 'post'], '/lazada/{store}/products/{productId}/add-to-store', [LazadaProductController::class, 'addToStoreMoved'])->whereNumber('productId')->name('ext.lazada.products.add_to_store_moved')->defaults('permission_tier', 'view');
+        Route::get('/lazada/{store}/listings/added', [\Extensions\Lazada\Controllers\LazadaListingBulkEditController::class, 'added'])->name('ext.lazada.listings.added')->defaults('permission_key', 'lazada/product')->defaults('permission_tier', 'manage');
         Route::get('/lazada/{store}/products/catalog-search', [LazadaProductController::class, 'catalogSearch'])
             ->name('ext.lazada.products.catalog_search')
             ->defaults('permission_tier', 'view');

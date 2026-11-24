@@ -79,8 +79,7 @@ class ProductGroupPageTest extends TestCase
             ->assertSee('Fuzz pedal')
             ->assertSee('FUZZ-1')
             ->assertSee('Products in this group')
-            ->assertSee('data-add-panel-open', false)
-            ->assertSee('data-add-panel-group value="' . $group->id . '"', false)
+            ->assertDontSee('data-add-panel', false)
             ->assertSee(e(route('ext.shopee.listings.edit', ['productId' => $pid])), false)
             ->assertDontSee('Listing template')
             ->assertDontSee('Pedals, 10% up')
@@ -126,17 +125,17 @@ class ProductGroupPageTest extends TestCase
         $this->assertNotContains($in, $hidden, 'members are left out unless asked for');
     }
 
-    public function test_adding_from_the_group_page_lists_the_product_and_moves_it_from_its_old_group(): void
+    public function test_adding_with_a_group_no_longer_moves_the_product(): void
     {
         $group = ShopeeProductGroup::create(['name' => 'Pedals']);
         $other = ShopeeProductGroup::create(['name' => 'Cables']);
         $pid = $this->product('Delay pedal', 'DLY-1');
         $this->member($other, $pid);
 
-        $this->actingAs($this->user())->postJson(route('ext.shopee.products.add_to_store', ['productId' => $pid]), ['group' => $group->id, 'move' => true])
-            ->assertOk();
+        $this->actingAs($this->user())->post(route('ext.shopee.products.add_to_store'), ['product_ids' => [$pid], 'group' => $group->id, 'move' => true])
+            ->assertRedirect();
 
-        $this->assertSame([$group->id], DB::table('ch_shopee_product_group_products')->where('product_id', $pid)->pluck('shopee_product_group_id')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame([$other->id], DB::table('ch_shopee_product_group_products')->where('product_id', $pid)->pluck('shopee_product_group_id')->map(fn ($v) => (int) $v)->all());
         $this->assertTrue(ShopeeListing::query()->where('product_id', $pid)->exists());
     }
 

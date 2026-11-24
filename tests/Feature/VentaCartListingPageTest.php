@@ -902,7 +902,7 @@ class VentaCartListingPageTest extends TestCase
 
         $search = $this->actingAs($this->manager())->getJson(route('ext.ventacart.products.catalog_search', [$store->id, 'q' => 'PICK']))->assertOk()->json();
         $this->assertSame([$nowhere], array_column($search['items'], 'id'));
-        $this->actingAs($this->manager())->post(route('ext.ventacart.products.add_to_store', [$store->id, $nowhere]))->assertRedirect();
+        $this->actingAs($this->manager())->post(route('ext.ventacart.products.add_to_store', [$store->id]), ['product_ids' => [$nowhere]])->assertRedirect();
         $this->assertDatabaseHas('ch_ventacart_listings', ['store_id' => $store->id, 'product_id' => $nowhere]);
         $page = $this->actingAs($this->manager())->get(route('ext.ventacart.listings.index', $store->id))->assertOk();
         $page->assertDontSee('a SKU on the catalog product');

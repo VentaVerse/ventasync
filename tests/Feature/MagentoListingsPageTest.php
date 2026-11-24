@@ -225,7 +225,7 @@ class MagentoListingsPageTest extends TestCase
         $this->assertNotEmpty($search['items'] ?? $search);
 
         $this->actingAs($this->manager())
-            ->post(route('ext.magento.products.add_to_store', ['store' => $store->id, 'productId' => $nowhere]))
+            ->post(route('ext.magento.products.add_to_store', ['store' => $store->id]), ['product_ids' => [$nowhere]])
             ->assertRedirect();
         $this->assertDatabaseHas('ch_magento_listings', ['store_id' => $store->id, 'product_id' => $nowhere]);
         $this->actingAs($this->manager())
