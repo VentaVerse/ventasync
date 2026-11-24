@@ -171,3 +171,10 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
         return redirect('/channels/tiktok/' . $store . '/' . $legacyPath . ($qs ? ('?' . $qs) : ''), 301);
     })->where('legacyPath', '.*')->name('ext.tiktok.legacy_storeless');
 });
+
+Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {
+    Route::post('/tiktok/{store}/listings/bulk-edit', [\Extensions\TikTok\Controllers\TikTokListingBulkEditController::class, 'preview'])->name('ext.tiktok.listings.bulk_edit')->defaults('permission_key', 'tiktok/product')->defaults('permission_tier', 'manage');
+    Route::post('/tiktok/{store}/listings/bulk-edit/apply', [\Extensions\TikTok\Controllers\TikTokListingBulkEditController::class, 'apply'])->name('ext.tiktok.listings.bulk_apply')->defaults('permission_key', 'tiktok/product')->defaults('permission_tier', 'manage');
+    Route::post('/tiktok/{store}/listings/bulk-edit/runs/{run}/step', [\Extensions\TikTok\Controllers\TikTokListingBulkEditController::class, 'sendStep'])->name('ext.tiktok.listings.bulk_send_step')->defaults('permission_key', 'tiktok/product')->defaults('permission_tier', 'manage');
+    Route::post('/tiktok/{store}/listings/bulk-edit/runs/{run}/stop', [\Extensions\TikTok\Controllers\TikTokListingBulkEditController::class, 'sendStop'])->name('ext.tiktok.listings.bulk_send_stop')->defaults('permission_key', 'tiktok/product')->defaults('permission_tier', 'manage');
+});

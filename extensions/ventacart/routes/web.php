@@ -146,3 +146,10 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
         ->defaults('permission_denial', '404')
         ->name('ext.ventacart.dashboard');
 });
+
+Route::middleware(['auth'])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {
+    Route::post('/ventacart/{store}/listings/bulk-edit', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'preview'])->name('ext.ventacart.listings.bulk_edit')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
+    Route::post('/ventacart/{store}/listings/bulk-edit/apply', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'apply'])->name('ext.ventacart.listings.bulk_apply')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
+    Route::post('/ventacart/{store}/listings/bulk-edit/runs/{run}/step', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'sendStep'])->name('ext.ventacart.listings.bulk_send_step')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
+    Route::post('/ventacart/{store}/listings/bulk-edit/runs/{run}/stop', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'sendStop'])->name('ext.ventacart.listings.bulk_send_stop')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
+});

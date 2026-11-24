@@ -194,3 +194,10 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
         return redirect('/channels/shopee/' . $store . '/' . $legacyPath . ($qs ? ('?' . $qs) : ''), 301);
     })->where('legacyPath', '.*')->name('ext.shopee.legacy_storeless');
 });
+
+Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {
+    Route::post('/shopee/{store}/listings/bulk-edit', [\Extensions\Shopee\Controllers\ShopeeListingBulkEditController::class, 'preview'])->name('ext.shopee.listings.bulk_edit')->defaults('permission_key', 'shopee/product')->defaults('permission_tier', 'manage');
+    Route::post('/shopee/{store}/listings/bulk-edit/apply', [\Extensions\Shopee\Controllers\ShopeeListingBulkEditController::class, 'apply'])->name('ext.shopee.listings.bulk_apply')->defaults('permission_key', 'shopee/product')->defaults('permission_tier', 'manage');
+    Route::post('/shopee/{store}/listings/bulk-edit/runs/{run}/step', [\Extensions\Shopee\Controllers\ShopeeListingBulkEditController::class, 'sendStep'])->name('ext.shopee.listings.bulk_send_step')->defaults('permission_key', 'shopee/product')->defaults('permission_tier', 'manage');
+    Route::post('/shopee/{store}/listings/bulk-edit/runs/{run}/stop', [\Extensions\Shopee\Controllers\ShopeeListingBulkEditController::class, 'sendStop'])->name('ext.shopee.listings.bulk_send_stop')->defaults('permission_key', 'shopee/product')->defaults('permission_tier', 'manage');
+});

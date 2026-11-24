@@ -112,3 +112,10 @@ Route::middleware(['auth', ResolveMagentoStore::class])->prefix('channels')->gro
     Route::get('/magento/{store}/product-groups/{group}/products', [MagentoProductGroupController::class, 'products'])->whereNumber('store')->whereNumber('group')->name('ext.magento.product-groups.products');
     Route::get('/magento/{store}/product-groups/{group}/products/search', [MagentoProductGroupController::class, 'productSearch'])->whereNumber('store')->whereNumber('group')->name('ext.magento.product-groups.search');
 });
+
+Route::middleware(['auth', \Extensions\Magento\Http\ResolveMagentoStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {
+    Route::post('/magento/{store}/listings/bulk-edit', [\Extensions\Magento\Controllers\MagentoListingBulkEditController::class, 'preview'])->name('ext.magento.listings.bulk_edit')->defaults('permission_key', 'magento/listing')->defaults('permission_tier', 'manage');
+    Route::post('/magento/{store}/listings/bulk-edit/apply', [\Extensions\Magento\Controllers\MagentoListingBulkEditController::class, 'apply'])->name('ext.magento.listings.bulk_apply')->defaults('permission_key', 'magento/listing')->defaults('permission_tier', 'manage');
+    Route::post('/magento/{store}/listings/bulk-edit/runs/{run}/step', [\Extensions\Magento\Controllers\MagentoListingBulkEditController::class, 'sendStep'])->name('ext.magento.listings.bulk_send_step')->defaults('permission_key', 'magento/listing')->defaults('permission_tier', 'manage');
+    Route::post('/magento/{store}/listings/bulk-edit/runs/{run}/stop', [\Extensions\Magento\Controllers\MagentoListingBulkEditController::class, 'sendStop'])->name('ext.magento.listings.bulk_send_stop')->defaults('permission_key', 'magento/listing')->defaults('permission_tier', 'manage');
+});

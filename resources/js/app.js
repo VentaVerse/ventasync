@@ -50,6 +50,7 @@ import './pages/settings';
 import './pages/order-form';
 import './pages/push-review';
 import './pages/template-apply';
+import './pages/bulk-edit';
 
 import { initNavGroups } from './nav-groups';
 import ventasyncPalette from './palette';

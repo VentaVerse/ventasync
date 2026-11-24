@@ -208,3 +208,10 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
         return redirect('/channels/lazada/' . $store . '/' . $legacyPath . ($qs ? ('?' . $qs) : ''), 301);
     })->where('legacyPath', '.*')->name('ext.lazada.legacy_storeless');
 });
+
+Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {
+    Route::post('/lazada/{store}/listings/bulk-edit', [\Extensions\Lazada\Controllers\LazadaListingBulkEditController::class, 'preview'])->name('ext.lazada.listings.bulk_edit')->defaults('permission_key', 'lazada/product')->defaults('permission_tier', 'manage');
+    Route::post('/lazada/{store}/listings/bulk-edit/apply', [\Extensions\Lazada\Controllers\LazadaListingBulkEditController::class, 'apply'])->name('ext.lazada.listings.bulk_apply')->defaults('permission_key', 'lazada/product')->defaults('permission_tier', 'manage');
+    Route::post('/lazada/{store}/listings/bulk-edit/runs/{run}/step', [\Extensions\Lazada\Controllers\LazadaListingBulkEditController::class, 'sendStep'])->name('ext.lazada.listings.bulk_send_step')->defaults('permission_key', 'lazada/product')->defaults('permission_tier', 'manage');
+    Route::post('/lazada/{store}/listings/bulk-edit/runs/{run}/stop', [\Extensions\Lazada\Controllers\LazadaListingBulkEditController::class, 'sendStop'])->name('ext.lazada.listings.bulk_send_stop')->defaults('permission_key', 'lazada/product')->defaults('permission_tier', 'manage');
+});
