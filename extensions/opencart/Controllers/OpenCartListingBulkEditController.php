@@ -33,7 +33,7 @@ class OpenCartListingBulkEditController extends ListingBulkEditController
 
     protected function productsUrl(): string
     {
-        return route('ext.opencart.dashboard', ['store' => $this->storeId()]);
+        return route('ext.opencart.listings.index', ['store' => $this->storeId()]);
     }
 
     protected function storeExists(): bool
@@ -55,8 +55,7 @@ class OpenCartListingBulkEditController extends ListingBulkEditController
     {
         $store = $this->store();
 
-        return $store !== null && (bool) $store->enabled
-            && trim((string) $store->base_url) !== '' && trim((string) $store->api_key) !== '';
+        return $store !== null && (bool) $store->enabled && $store->isConnected();
     }
 
     protected function pricePush(array $units): array
@@ -66,6 +65,6 @@ class OpenCartListingBulkEditController extends ListingBulkEditController
 
     protected function sendAction(int $productId): array
     {
-        return [OpenCartSettingsController::class, 'pushProduct', ['store' => $this->storeId(), 'product' => $productId]];
+        return [OpenCartListingController::class, 'bulkPush', []];
     }
 }

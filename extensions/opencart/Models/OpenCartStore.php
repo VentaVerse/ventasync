@@ -28,6 +28,11 @@ class OpenCartStore extends Model
         'last_review_push_at',
     ];
 
+    public function isConnected(): bool
+    {
+        return trim((string) $this->base_url) !== '' && trim((string) $this->api_key) !== '';
+    }
+
     protected $casts = [
         'new_listing_defaults' => 'array',
         'enabled' => 'boolean',

@@ -68,6 +68,27 @@ class OpenCartListing extends Model
         return $this->priceFor($this->startingPrice($corePrice, $hasVariations));
     }
 
+    public static function catalogHasVariations(int $productId): bool
+    {
+        return \Illuminate\Support\Facades\DB::table('product_variations')->where('product_id', $productId)->exists()
+            || \Illuminate\Support\Facades\DB::table('product_variation_values')->where('product_id', $productId)->exists();
+    }
+
+    public function parcelFor(object $catalog): array
+    {
+        return [
+            'weight' => (float) ($this->weight ?? $catalog->weight ?? 0),
+            'length' => (float) ($this->package_length ?? $catalog->length ?? 0),
+            'width' => (float) ($this->package_width ?? $catalog->width ?? 0),
+            'height' => (float) ($this->package_height ?? $catalog->height ?? 0),
+        ];
+    }
+
+    public function overrides(): array
+    {
+        return array_filter(['name' => $this->name, 'description' => $this->description], fn ($v) => $v !== null && trim((string) $v) !== '');
+    }
+
     public static function copyColumns(): array
     {
         return ['title' => 'name', 'description' => 'description', 'images' => 'image_order', 'plain' => false];

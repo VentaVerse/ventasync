@@ -164,7 +164,11 @@ class MultistoreWorkspaceTest extends TestCase
         if ($channel === 'ventacart') {
             $rows[] = ['Catalog', 'Products', route('ext.ventacart.listings.index', ['store' => $storeId])];
         }
-        $rows[] = ['Catalog', 'Product Groups', route('ext.'.$channel.'.product-groups.index', ['store' => $storeId])];
+        if ($channel === 'opencart') {
+            $rows[] = ['Catalog', 'Products', route('ext.opencart.listings.index', ['store' => $storeId])];
+        } else {
+            $rows[] = ['Catalog', 'Product Groups', route('ext.'.$channel.'.product-groups.index', ['store' => $storeId])];
+        }
         if (\Illuminate\Support\Facades\Route::has('ext.'.$channel.'.listing-templates.index')) {
             $rows[] = ['Catalog', 'Listing Templates', route('ext.'.$channel.'.listing-templates.index', ['store' => $storeId])];
         }
@@ -324,7 +328,7 @@ class MultistoreWorkspaceTest extends TestCase
             if ($channel === 'ventacart') {
                 $response->assertSee('data-chnav-group="Catalog"', false);
             } else {
-                $response->assertSee('>Product Groups</a>', false);
+                $response->assertSee('>Products</a>', false)->assertDontSee('>Product Groups</a>', false);
             }
             $response->assertSee('data-chnav-group="Settings"', false);
 
@@ -616,13 +620,16 @@ class MultistoreWorkspaceTest extends TestCase
         }
     }
 
-    public function test_a_channel_without_a_listings_page_gets_no_products_link(): void
+    public function test_an_opencart_store_links_its_own_products_page(): void
     {
         $rows = collect($this->actingAs($this->operator('opencart'))->get('/channels')->assertOk()->viewData('channels'))
             ->filter(fn (array $row) => str_starts_with((string) $row['key'], 'opencart'));
 
         $this->assertNotEmpty($rows);
-        $this->assertTrue($rows->every(fn (array $row) => $row['productsUrl'] === null), 'an OpenCart store has no Listings page to link');
+        foreach ($rows as $row) {
+            $storeId = (int) (explode(':', (string) $row['key'], 2)[1] ?? 0);
+            $this->assertSame(route('ext.opencart.listings.index', ['store' => $storeId]), $row['productsUrl'], 'an OpenCart store links its own Products page');
+        }
     }
 
     private function ordersManager(string $channel): User

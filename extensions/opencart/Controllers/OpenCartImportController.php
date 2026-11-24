@@ -130,6 +130,7 @@ class OpenCartImportController extends Controller
             ['store_id' => $store, 'opencart_product_id' => (int) $data['ref']],
             ['product_id' => (int) $data['product_id'], 'sku' => trim((string) ($data['sku'] ?? '')) ?: null]
         );
+        \Extensions\OpenCart\Models\OpenCartListing::query()->firstOrCreate(['store_id' => $store, 'product_id' => (int) $data['product_id']]);
 
         return redirect()->back()->with('status', 'Linked OpenCart product #' . $data['ref'] . ' to Master Catalog product #' . $data['product_id'] . '.');
     }

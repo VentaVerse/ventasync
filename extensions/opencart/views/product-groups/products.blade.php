@@ -14,11 +14,7 @@
     $listUrl = route('ext.opencart.product-groups.products', [$setting->id, $group->id]);
 @endphp
 
-<div class="cc-page"
-     x-data="{
-        selected: [],
-        ids: {{ \Illuminate\Support\Js::from(collect($products->items())->pluck('product_id')->map(fn ($v) => (string) $v)->values()) }}
-     }">
+<div class="cc-page">
 
 <div class="x-list-head">
     <div>
@@ -41,18 +37,6 @@
     @endif
 </form>
 
-@if($canManageOpencart)
-<div class="cc-bulkbar" x-show="selected.length > 0" x-cloak data-bulkbar role="status">
-    <span class="cc-bulkbar__count" aria-live="polite"><span class="x-num" x-text="selected.length"></span> selected</span>
-    <div class="cc-bulkbar__actions">
-        <form method="POST" action="{{ route('ext.opencart.product-groups.push', [$setting->id, $group->id]) }}" data-bulk-form
-              data-bulk-confirm="Push the selected products to {{ $storeName }}? Anything already there is overwritten with the Master Catalog's version.">
-            @csrf
-            <x-ui.button type="submit" size="sm">Push to {{ $storeName }}</x-ui.button>
-        </form>
-    </div>
-</div>
-@endif
 
 @if($products->count() === 0)
     <x-ui.empty title="{{ $hasSearch ? 'Nothing matches that search' : 'No products in this product group' }}"
@@ -69,15 +53,6 @@
 <x-ui.table>
     <x-slot:head>
         <tr>
-            @if($canManageOpencart)
-            <th scope="col" class="cc-col-check">
-                <input type="checkbox" class="cc-check"
-                       :checked="ids.length > 0 && selected.length === ids.length"
-                       x-effect="$el.indeterminate = selected.length > 0 && selected.length < ids.length"
-                       @change="selected = $event.target.checked ? ids.slice() : []"
-                       aria-label="Select every product on this page">
-            </th>
-            @endif
             <th scope="col" class="cc-col-id">ID</th>
             <th scope="col">Product</th>
             <th scope="col" class="cc-col-qty x-td-num">Stock</th>
@@ -100,12 +75,6 @@
             $pSku = (string) ($p->sku ?: '');
         @endphp
         <tr>
-            @if($canManageOpencart)
-            <td class="cc-col-check">
-                <input type="checkbox" class="cc-check" data-row-check value="{{ (string) $p->product_id }}"
-                       x-model="selected" aria-label="Select product {{ $p->product_id }}">
-            </td>
-            @endif
 
             <td class="cc-col-id" data-label="ID"><span class="x-num">{{ $p->product_id }}</span></td>
 
@@ -152,11 +121,6 @@
                 @if($canManageOpencart)
                 <x-ui.menu label="Product {{ $p->product_id }} actions">
                     <a class="x-menu__item" href="{{ route('products.edit', $p->product_id) }}">Edit in Master Catalog</a>
-                    <form method="POST" action="{{ route('ext.opencart.products.push', [$setting->id, $p->product_id]) }}" data-slow-action
-                          data-confirm="Push {{ $pName ?: 'this product' }} to {{ $storeName }}? Anything already there is overwritten with the Master Catalog's version.">
-                        @csrf
-                        <button type="submit" class="x-menu__item">Push to {{ $storeName }}</button>
-                    </form>
                     @if($isManual)
                         <div class="x-menu__sep"></div>
                         <form method="POST" action="{{ route('ext.opencart.product-groups.removeProduct', [$setting->id, $group->id, $p->product_id]) }}"
@@ -176,31 +140,6 @@
 <x-ui.pager :paginator="$products" />
 @endif
 
-@if($canManageOpencart)
-<section class="fm-section cc-unmatched"
-         data-group-manual-add
-         data-group-id="{{ $group->id }}"
-         data-search-url="{{ route('ext.opencart.product-groups.searchProducts', $setting->id) }}"
-         data-form="opencart-add-products">
-    <div class="fm-section__head">
-        <h2 class="fm-section__title">Add a product by name</h2>
-    </div>
-    <p class="fm-section__note">For a product the product group's category and brand filter does not pick up. Type at least two characters.</p>
-
-    <form id="opencart-add-products" method="POST" action="{{ route('ext.opencart.product-groups.addProducts', [$setting->id, $group->id]) }}">
-        @csrf
-    </form>
-
-    <div class="cc-link">
-        <x-ui.input type="search" placeholder="Product name or SKU" aria-label="Search the Master Catalog to add a product"
-                    data-manual-search />
-        <x-ui.button type="button" data-manual-search-go>Search</x-ui.button>
-        <x-ui.button type="submit" variant="primary" form="opencart-add-products" data-manual-add disabled>Add selected</x-ui.button>
-    </div>
-
-    <div data-manual-results></div>
-</section>
-@endif
 
 <div id="opencart-group-progress" class="modal-backdrop">
     <div class="modal co-modal co-modal--sm" role="dialog" aria-modal="true"

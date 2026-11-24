@@ -15,6 +15,7 @@ final class PushFailureLink
         'woocommerce' => 'ext.woocommerce.listings.index',
         'magento' => 'ext.magento.listings.index',
         'pedallion' => 'ext.pedallion.listings.index',
+        'opencart' => 'ext.opencart.listings.index',
     ];
 
     public static function isPush(ScheduledJob $job): bool

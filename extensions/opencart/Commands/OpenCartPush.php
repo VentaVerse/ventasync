@@ -43,7 +43,7 @@ class OpenCartPush extends Command
         $ids = $this->resolveProductIds();
         if ($ids === null) return 1;
 
-        if (empty($ids)) {
+        if ($ids === []) {
             $this->warn('No products to push.');
             return 0;
         }
@@ -51,8 +51,6 @@ class OpenCartPush extends Command
         foreach ($settings as $store) {
             $this->newLine();
             $this->info("=== Pushing to: {$store->store_name} (#{$store->id}) ===");
-            $this->info("Products: " . count($ids));
-
             $client = new OpenCartClient($store);
 
             $ping = $client->ping();
@@ -61,8 +59,17 @@ class OpenCartPush extends Command
                 continue;
             }
 
+            $storeIds = is_array($ids) ? $ids : \Extensions\OpenCart\Models\OpenCartListing::query()
+                ->where('store_id', $store->id)->whereIn('product_id', $ids)->orderBy('product_id')
+                ->pluck('product_id')->map(fn ($v) => (int) $v)->all();
+            if ($storeIds === []) {
+                $this->warn('  No listings on this store to push.');
+                continue;
+            }
+
             $sync = new OpenCartProductSync($client, $store);
-            $result = $sync->push($ids);
+            $this->info('Products: ' . count($storeIds));
+            $result = $sync->push($storeIds);
 
             $this->info("  Updated: {$result['updated']}, Created: {$result['created']}, Failed: {$result['failed']}");
 
@@ -83,31 +90,28 @@ class OpenCartPush extends Command
         return 0;
     }
 
-    private function resolveProductIds(): ?array
+    private function resolveProductIds(): array|\Illuminate\Database\Query\Builder|null
     {
-
         if ($this->option('product-ids')) {
             $requestedIds = array_map('intval', explode(',', $this->option('product-ids')));
+
             return DB::table('products')
                 ->whereIn('product_id', $requestedIds)
                 ->where('status', 1)
                 ->pluck('product_id')
-                ->toArray();
+                ->map(fn ($v) => (int) $v)
+                ->all();
         }
 
         if ($this->option('since')) {
             return DB::table('products')
                 ->where('date_modified', '>=', $this->option('since'))
                 ->where('status', 1)
-                ->pluck('product_id')
-                ->toArray();
+                ->select('product_id');
         }
 
         if ($this->option('all')) {
-            return DB::table('products')
-                ->where('status', 1)
-                ->pluck('product_id')
-                ->toArray();
+            return DB::table('products')->where('status', 1)->select('product_id');
         }
 
         $this->error('Specify --product-ids, --since, or --all.');

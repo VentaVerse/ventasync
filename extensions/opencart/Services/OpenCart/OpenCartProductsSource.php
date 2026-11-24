@@ -31,23 +31,23 @@ final class OpenCartProductsSource extends LinkTableProductsSource
         return 'ch_opencart_listing_links';
     }
 
-    public function offers(): array
+    protected function errored(): array
     {
-        return ['recent', 'failed', 'not_on_store'];
+        return OpenCartListingStates::for($this->storeId)->erroredProductIds();
     }
 
     protected function catalogChanges(): array
     {
-        return [];
+        return OpenCartListingStates::for($this->storeId)->productIdsIn('drift');
     }
 
     protected function readinessStamps(array $ids): array
     {
-        return [];
+        return self::stamps($ids);
     }
 
     protected function readinessCompute(array $ids): array
     {
-        return [];
+        return self::readinessAnswers($ids, $ids === [] ? [] : OpenCartListingReadiness::forProducts($ids), false);
     }
 }

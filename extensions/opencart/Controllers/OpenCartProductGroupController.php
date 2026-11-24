@@ -184,67 +184,6 @@ class OpenCartProductGroupController extends Controller
         ]);
     }
 
-    public function push(Request $request, int $store, int $group)
-    {
-        $setting = $this->store_($store);
-        $g = OpenCartProductGroup::where('store_id', $store)->findOrFail($group);
-
-        $ids = $request->input('ids', []);
-        if (empty($ids)) {
-            return redirect()->route('ext.opencart.product-groups.products', [$store, $group])
-                ->with('status', 'No products selected.');
-        }
-
-        $ids = array_map('intval', (array) $ids);
-
-        $client = new OpenCartClient($setting);
-
-        $ping = $client->ping();
-        if (!$ping['ok']) {
-            return redirect()->route('ext.opencart.product-groups.products', [$store, $group])
-                ->with('status', 'Cannot connect to OpenCart: ' . ($ping['body']['error'] ?? 'unknown'));
-        }
-
-        $sync = new OpenCartProductSync($client, $setting);
-        $result = $sync->push($ids);
-
-        $msg = "Updated: {$result['updated']}, Created: {$result['created']}, Failed: {$result['failed']}";
-
-        return redirect()->route('ext.opencart.product-groups.products', [$store, $group])
-            ->with('status', $msg);
-    }
-
-    public function addProducts(Request $request, int $store, int $group)
-    {
-        $setting = $this->store_($store);
-        $g = OpenCartProductGroup::where('store_id', $store)->findOrFail($group);
-
-        $ids = $request->input('ids', []);
-        if (empty($ids)) {
-            return redirect()->route('ext.opencart.product-groups.products', [$store, $group])
-                ->with('status', 'No products selected.');
-        }
-
-        $ids = array_map('intval', (array) $ids);
-        $existing = $g->groupProducts()->pluck('product_id')->toArray();
-        $ids = array_values(array_diff($ids, $existing));
-
-        $claim = \App\Channels\OneGroupRule::claim('ch_opencart_product_group_products', 'opencart_product_group_id', 'ch_opencart_product_groups', 'store_id', $g->id, $ids, array_map('intval', (array) $request->input('move_ids', [])));
-
-        $added = 0;
-        foreach (array_merge($claim['free'], array_keys($claim['moved'])) as $pid) {
-            OpenCartProductGroupProduct::create([
-                'opencart_product_group_id' => $g->id,
-                'product_id' => $pid,
-            ]);
-            $added++;
-        }
-
-        return redirect()->route('ext.opencart.product-groups.products', [$store, $group])
-            ->with($added > 0 ? 'status' : 'warning', "{$added} product(s) added to product group."
-                . \App\Channels\OneGroupRule::heldClause($claim['held']));
-    }
-
     public function removeProduct(int $store, int $group, int $product)
     {
         $setting = $this->store_($store);
@@ -256,47 +195,6 @@ class OpenCartProductGroupController extends Controller
 
         return redirect()->route('ext.opencart.product-groups.products', [$store, $group])
             ->with('status', 'Product removed from product group.');
-    }
-
-    public function searchProducts(Request $request, int $store)
-    {
-        $this->store_($store);
-        $langId = (int) config('catalog.default_language_id');
-        $q = trim((string) $request->input('q'));
-
-        if (strlen($q) < 2) {
-            return response()->json(['items' => []]);
-        }
-
-        $rows = DB::table('products as p')
-            ->join('product_descriptions as pd', function ($j) use ($langId) {
-                $j->on('p.product_id', '=', 'pd.product_id')
-                    ->where('pd.language_id', '=', $langId);
-            })
-            ->where(function ($w) use ($q) {
-                $w->where('pd.name', 'like', "%{$q}%")
-                    ->orWhere('p.sku', 'like', "%{$q}%");
-            })
-            ->select('p.product_id', 'pd.name', 'p.sku', 'p.price')
-            ->orderBy('p.product_id', 'desc')
-            ->limit(50)
-            ->get();
-
-        $owners = DB::table('ch_opencart_product_group_products as pv')
-            ->join('ch_opencart_product_groups as g', 'g.id', '=', 'pv.opencart_product_group_id')
-            ->whereIn('pv.product_id', $rows->pluck('product_id')->all() ?: [0])
-            ->where('g.store_id', $store)
-            ->get(['pv.product_id', 'g.id as group_id', 'g.name'])
-            ->keyBy('product_id');
-        $rows = $rows->map(function ($r) use ($owners) {
-            $own = $owners->get($r->product_id);
-            $r->group_id = $own->group_id ?? null;
-            $r->group_name = $own->name ?? null;
-
-            return $r;
-        });
-
-        return response()->json(['items' => $rows->values()]);
     }
 
     private function getMatchingProductIds(OpenCartProductGroup $group): array

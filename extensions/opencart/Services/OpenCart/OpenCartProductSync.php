@@ -2,6 +2,7 @@
 
 namespace Extensions\OpenCart\Services\OpenCart;
 
+use Extensions\OpenCart\Models\OpenCartListing;
 use Extensions\OpenCart\Models\OpenCartListingLink;
 use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Models\OpenCartSyncLog;
@@ -228,16 +229,30 @@ class OpenCartProductSync
         $created = 0;
         $failed = 0;
         $errors = [];
+        $outcomes = [];
 
+        $productIds = array_values(array_unique(array_filter(array_map('intval', $productIds), fn ($v) => $v > 0)));
+        $listings = OpenCartListing::query()->where('store_id', $this->store->id)
+            ->whereIn('product_id', $productIds ?: [0])->get()->keyBy(fn ($l) => (int) $l->product_id);
         $links = OpenCartListingLink::where('store_id', $this->store->id)
-            ->whereIn('product_id', $productIds)
+            ->whereIn('product_id', $listings->keys()->all() ?: [0])
             ->get()
-            ->keyBy('product_id');
+            ->keyBy(fn ($l) => (int) $l->product_id);
+
+        $refuse = function (int $pid, string $error) use (&$failed, &$errors, &$outcomes) {
+            $failed++;
+            $errors[] = ['product_id' => $pid, 'error' => $error];
+            $outcomes[$pid] = $error;
+        };
 
         $toUpdate = [];
         $toCreate = [];
-
         foreach ($productIds as $pid) {
+            if (! $listings->has($pid)) {
+                $failed++;
+                $errors[] = ['product_id' => $pid, 'error' => \App\Channels\Listings\AddToStore::NOT_ON_STORE];
+                continue;
+            }
             if ($links->has($pid)) {
                 $toUpdate[] = $pid;
             } else {
@@ -245,6 +260,7 @@ class OpenCartProductSync
             }
         }
 
+        $readiness = OpenCartListingReadiness::forProducts(array_merge($toUpdate, $toCreate));
         $staleLinks = [];
 
         foreach (array_chunk($toUpdate, 50) as $chunk) {
@@ -252,123 +268,61 @@ class OpenCartProductSync
             $chunkMap = [];
 
             foreach ($chunk as $pid) {
-                $product = DB::table('products')
-                    ->where('product_id', (int) $pid)
-                    ->first();
-
-                if (!$product) continue;
-
-                if ((int) $product->status === 0) {
-                    $failed++;
-                    $errors[] = ['product_id' => $pid, 'error' => 'Product is disabled (status=0), skipped.'];
+                $product = DB::table('products')->where('product_id', $pid)->first();
+                if (! $product) {
+                    $refuse($pid, 'Product not found');
+                    continue;
+                }
+                if (! ($readiness[$pid]['ready'] ?? false)) {
+                    $refuse($pid, \App\Channels\Listings\CatalogGaps::refusal($readiness[$pid] ?? ['missing' => []]));
                     continue;
                 }
 
-                $desc = DB::table('product_descriptions')
-                    ->where('product_id', (int) $pid)
-                    ->where('language_id', $langId)
-                    ->first();
-
-                $link = $links->get($pid);
-                $openCartPid = (int) $link->opencart_product_id;
-
-                $mfgName = '';
-                if ((int) $product->brand_id > 0) {
-                    $mfg = DB::table('brands')
-                        ->where('brand_id', (int) $product->brand_id)
-                        ->first();
-                    if ($mfg) $mfgName = $mfg->name;
-                }
-
-                $productData = [
-                    'product_id'        => $openCartPid,
-                    'quantity'          => (int) $product->quantity,
-                    'price'             => (string) $product->price,
-                    'cost'              => (string) ($product->cost ?? 0),
-                    'cost_amount'       => (string) ($product->cost_amount ?? 0),
-                    'cost_percentage'   => (string) ($product->cost_percentage ?? 0),
-                    'cost_additional'   => (string) ($product->cost_additional ?? 0),
-                    'status'            => (int) $product->status,
-                    'name'              => $desc->name ?? '',
-                    'description'       => $desc->description ?? '',
-                    'sku'               => $product->sku ?? '',
-                    'model'             => $product->sku ?? '',
-                    'weight'            => (string) $product->weight,
-                    'image'             => $product->image ?? '',
-                    'manufacturer_name' => $mfgName,
-                ];
-
-                if (!empty($product->image)) {
-                    $encoded = $this->encodeImage($product->image);
-                    if ($encoded) {
-                        $productData['image_data'] = $encoded;
-                        $productData['image_filename'] = basename($product->image);
-                    }
-                }
-
-                $addlImages = DB::table('product_images')
-                    ->where('product_id', (int) $pid)
-                    ->orderBy('sort_order')
-                    ->get();
-
-                if ($addlImages->isNotEmpty()) {
-                    $imagesPayload = [];
-                    foreach ($addlImages as $img) {
-                        $entry = [
-                            'image'      => $img->image,
-                            'sort_order' => (int) $img->sort_order,
-                        ];
-                        $encoded = $this->encodeImage($img->image);
-                        if ($encoded) {
-                            $entry['image_data'] = $encoded;
-                            $entry['image_filename'] = basename($img->image);
-                        }
-                        $imagesPayload[] = $entry;
-                    }
-                    $productData['images'] = $imagesPayload;
-                }
-
-                $variations = $this->buildVariationsPayload((int) $pid, $langId);
-                if (!empty($variations)) {
-                    $productData['options'] = $variations;
-                }
+                $openCartPid = (int) $links->get($pid)->opencart_product_id;
+                $productData = ['product_id' => $openCartPid] + $this->listingPayload($product, $listings->get($pid), $langId);
+                unset($productData['length'], $productData['width'], $productData['height']);
 
                 $products[] = $productData;
                 $chunkMap[$openCartPid] = $pid;
             }
 
-            if (!empty($products)) {
-                $resp = $this->client->bulkUpdateProducts($products);
+            if (empty($products)) {
+                continue;
+            }
 
-                if (empty($resp['ok'])) {
-                    Log::warning('OpenCart bulk update failed, queueing for re-create', [
-                        'store' => $this->store->id,
-                        'status' => $resp['status'] ?? 0,
-                    ]);
-                    $staleLinks = array_merge($staleLinks, array_values($chunkMap));
-                } else {
-                    $data = $resp['body']['data'] ?? [];
-                    if (is_array($data) && !empty($data)) {
-                        foreach ($data as $r) {
-                            if (!empty($r['success'])) {
-                                $updated++;
-                            } else {
-                                $openCartPid = (int) ($r['product_id'] ?? 0);
-                                if ($openCartPid > 0 && isset($chunkMap[$openCartPid])) {
-                                    $staleLinks[] = $chunkMap[$openCartPid];
-                                } else {
-                                    $failed++;
-                                }
-                            }
-                        }
-                    } else {
-                        $staleLinks = array_merge($staleLinks, array_values($chunkMap));
+            $resp = $this->client->bulkUpdateProducts($products);
+
+            if (empty($resp['ok'])) {
+                Log::warning('OpenCart bulk update failed, queueing for re-create', [
+                    'store' => $this->store->id,
+                    'status' => $resp['status'] ?? 0,
+                ]);
+                $staleLinks = array_merge($staleLinks, array_values($chunkMap));
+                continue;
+            }
+
+            $data = $resp['body']['data'] ?? [];
+            if (! is_array($data) || empty($data)) {
+                $staleLinks = array_merge($staleLinks, array_values($chunkMap));
+                continue;
+            }
+            foreach ($data as $r) {
+                $openCartPid = (int) ($r['product_id'] ?? 0);
+                $pid = $chunkMap[$openCartPid] ?? null;
+                if (! empty($r['success'])) {
+                    $updated++;
+                    if ($pid !== null) {
+                        $outcomes[$pid] = null;
                     }
+                } elseif ($pid !== null) {
+                    $staleLinks[] = $pid;
+                } else {
+                    $failed++;
                 }
             }
         }
 
-        if (!empty($staleLinks)) {
+        if (! empty($staleLinks)) {
             OpenCartListingLink::where('store_id', $this->store->id)
                 ->whereIn('product_id', $staleLinks)
                 ->delete();
@@ -376,170 +330,201 @@ class OpenCartProductSync
         }
 
         foreach ($toCreate as $pid) {
-            $createStatus = DB::table('products')->where('product_id', (int) $pid)->value('status');
-            if ((int) $createStatus === 0) {
-                $failed++;
-                $errors[] = ['product_id' => $pid, 'error' => 'Product is disabled (status=0), skipped create.'];
+            $product = DB::table('products')->where('product_id', $pid)->first();
+            if (! $product) {
+                $refuse($pid, 'Product not found');
+                continue;
+            }
+            if (! ($readiness[$pid]['ready'] ?? false)) {
+                $refuse($pid, \App\Channels\Listings\CatalogGaps::refusal($readiness[$pid] ?? ['missing' => []]));
                 continue;
             }
 
             try {
-                $payload = $this->buildCreatePayload((int) $pid, $langId);
-                if ($payload === null) {
-                    $failed++;
-                    $errors[] = ['product_id' => $pid, 'error' => 'Product not found'];
-                    continue;
-                }
-
+                $payload = $this->createPayload($product, $listings->get($pid), $langId);
                 $resp = $this->client->createProduct($payload);
 
-                if (!empty($resp['ok']) && !empty($resp['body']['success'])) {
+                if (! empty($resp['ok']) && ! empty($resp['body']['success'])) {
                     $openCartProductId = (int) ($resp['body']['data']['product_id'] ?? 0);
 
                     if ($openCartProductId > 0) {
                         OpenCartListingLink::updateOrCreate(
-                            [
-                                'store_id' => $this->store->id,
-                                'opencart_product_id'       => $openCartProductId,
-                            ],
-                            [
-                                'product_id' => $pid,
-                                'sku'        => $payload['sku'] ?? '',
-                            ]
+                            ['store_id' => $this->store->id, 'opencart_product_id' => $openCartProductId],
+                            ['product_id' => $pid, 'sku' => $payload['sku'] ?? '']
                         );
                         $created++;
+                        $outcomes[$pid] = null;
                     } else {
-                        $failed++;
-                        $errors[] = ['product_id' => $pid, 'error' => 'No product_id returned'];
+                        $refuse($pid, 'No product_id returned');
                     }
                 } else {
-                    $failed++;
-                    $errors[] = ['product_id' => $pid, 'error' => $resp['body']['error'] ?? 'Unknown error'];
+                    $refuse($pid, (string) ($resp['body']['error'] ?? 'Unknown error'));
                 }
             } catch (\Throwable $e) {
-                $failed++;
-                $errors[] = ['product_id' => $pid, 'error' => $e->getMessage()];
+                $refuse($pid, $e->getMessage());
             }
         }
+
+        $this->recordOutcomes($outcomes, $listings);
 
         return compact('updated', 'created', 'failed', 'errors');
     }
 
-    private function buildCreatePayload(int $productId, int $langId): ?array
+    private function recordOutcomes(array $outcomes, \Illuminate\Support\Collection $listings): void
     {
-        $product = DB::table('products')
-            ->where('product_id', $productId)
-            ->first();
+        $states = OpenCartListingStates::for((int) $this->store->id);
+        foreach ($outcomes as $pid => $error) {
+            $listing = $listings->get($pid);
+            if ($listing === null) {
+                continue;
+            }
+            if ($error !== null) {
+                $states->recordOutcome((int) $pid, $error);
+                continue;
+            }
+            $listing->forceFill([
+                'last_pushed_at' => now(), 'last_push_source' => 'listing', 'last_push_error' => null, 'last_push_failed_at' => null,
+                'last_push_settings' => ['markup_percent' => $listing->markup_percent, 'markup_fixed' => $listing->markup_fixed, 'overrides' => array_keys($listing->overrides())],
+            ])->save();
+        }
+    }
 
-        if (!$product) return null;
+    private function listingPayload(object $product, OpenCartListing $listing, int $langId): array
+    {
+        $pid = (int) $product->product_id;
+        $desc = DB::table('product_descriptions')->where('product_id', $pid)->where('language_id', $langId)->first();
+        $hasVariations = OpenCartListing::catalogHasVariations($pid);
+        $base = $listing->itemPriceFor((float) $product->price, $hasVariations);
+        $overrides = $listing->overrides();
+        $parcel = $listing->parcelFor($product);
 
-        $desc = DB::table('product_descriptions')
-            ->where('product_id', $productId)
-            ->where('language_id', $langId)
-            ->first();
+        $mfgName = '';
+        if ((int) $product->brand_id > 0) {
+            $mfgName = (string) (DB::table('brands')->where('brand_id', (int) $product->brand_id)->value('name') ?? '');
+        }
 
         $payload = [
-            'sku'              => $product->sku ?? '',
-            'model'            => $product->sku ?? '',
-            'price'            => (float) $product->price,
-            'cost'             => (float) ($product->cost ?? 0),
-            'cost_amount'      => (float) ($product->cost_amount ?? 0),
-            'cost_percentage'  => (float) ($product->cost_percentage ?? 0),
-            'cost_additional'  => (float) ($product->cost_additional ?? 0),
-            'quantity'         => (int) $product->quantity,
-            'status'           => (int) $product->status,
-            'weight'           => (float) $product->weight,
-            'length'           => (float) $product->length,
-            'width'            => (float) $product->width,
-            'height'           => (float) $product->height,
-            'image'            => $product->image ?? '',
-            'subtract'         => (int) $product->subtract_stock,
-            'name'             => $desc->name ?? '',
-            'description'      => $desc->description ?? '',
-            'meta_title'       => $desc->meta_title ?? '',
-            'meta_description' => $desc->meta_description ?? '',
-            'tag'              => $desc->tag ?? '',
+            'quantity' => (int) $product->quantity,
+            'price' => (string) $base,
+            'cost' => (string) ($product->cost ?? 0),
+            'cost_amount' => (string) ($product->cost_amount ?? 0),
+            'cost_percentage' => (string) ($product->cost_percentage ?? 0),
+            'cost_additional' => (string) ($product->cost_additional ?? 0),
+            'status' => (int) $product->status,
+            'name' => (string) ($overrides['name'] ?? ($desc->name ?? '')),
+            'description' => \App\Channels\Listings\ListingContent::wrapDescription(
+                (string) ($overrides['description'] ?? ($desc->description ?? '')), 'opencart', (int) $this->store->id, $listing
+            ),
+            'sku' => $product->sku ?? '',
+            'model' => $product->sku ?? '',
+            'weight' => (string) $parcel['weight'],
+            'length' => $parcel['length'],
+            'width' => $parcel['width'],
+            'height' => $parcel['height'],
+            'manufacturer_name' => $mfgName,
         ];
+        if ($mfgName === '') {
+            unset($payload['manufacturer_name']);
+        }
 
-        if ((int) $product->brand_id > 0) {
-            $mfg = DB::table('brands')
-                ->where('brand_id', (int) $product->brand_id)
-                ->first();
-            if ($mfg) {
-                $payload['manufacturer_name'] = $mfg->name;
+        $images = $this->listingImages($pid, $listing);
+        if ($images !== []) {
+            $main = array_shift($images);
+            $payload['image'] = $main['image'];
+            if (isset($main['image_data'])) {
+                $payload['image_data'] = $main['image_data'];
+                $payload['image_filename'] = $main['image_filename'];
+            }
+            if ($images !== []) {
+                $payload['images'] = array_map(fn (array $img, int $i) => $img + ['sort_order' => $i + 1], $images, array_keys($images));
             }
         }
 
-        $catIds = DB::table('product_categories')
-            ->where('product_id', $productId)
-            ->pluck('category_id');
-
-        $categoryNames = [];
-        foreach ($catIds as $catId) {
-            $path = $this->buildCategoryPath((int) $catId, $langId);
-            if ($path !== '') {
-                $categoryNames[] = $path;
-            }
-        }
-        if (!empty($categoryNames)) {
-            $payload['category_names'] = $categoryNames;
-        }
-
-        if (!empty($product->image)) {
-            $encoded = $this->encodeImage($product->image);
-            if ($encoded) {
-                $payload['image_data'] = $encoded;
-                $payload['image_filename'] = basename($product->image);
-            }
-        }
-
-        $images = DB::table('product_images')
-            ->where('product_id', $productId)
-            ->orderBy('sort_order')
-            ->get();
-
-        if ($images->isNotEmpty()) {
-            $imagesPayload = [];
-            foreach ($images as $img) {
-                $entry = [
-                    'image'      => $img->image,
-                    'sort_order' => (int) $img->sort_order,
-                ];
-                $encoded = $this->encodeImage($img->image);
-                if ($encoded) {
-                    $entry['image_data'] = $encoded;
-                    $entry['image_filename'] = basename($img->image);
-                }
-                $imagesPayload[] = $entry;
-            }
-            $payload['images'] = $imagesPayload;
-        }
-
-        $specials = DB::table('product_specials')
-            ->where('product_id', $productId)
-            ->get();
-
-        if ($specials->isNotEmpty()) {
-            $payload['specials'] = $specials->map(fn($sp) => [
-                'customer_group_id' => (int) $sp->customer_group_id,
-                'priority'          => (int) $sp->priority,
-                'price'             => (float) $sp->price,
-                'date_start'        => $sp->date_start,
-                'date_end'          => $sp->date_end,
-            ])->toArray();
-        }
-
-        $variationsPayload = $this->buildVariationsPayload($productId, $langId);
-        if (!empty($variationsPayload)) {
-            $payload['options'] = $variationsPayload;
+        $variations = $this->buildVariationsPayload($pid, $langId, $listing, $base);
+        if (! empty($variations)) {
+            $payload['options'] = $variations;
         }
 
         return $payload;
     }
 
-    private function buildVariationsPayload(int $productId, int $langId): array
+    private function listingImages(int $productId, OpenCartListing $listing): array
     {
-        $basePrice = (float) DB::table('products')->where('product_id', $productId)->value('price');
+        $sending = \App\Channels\Listings\ListingImages::sending(\App\Support\Catalog\ProductImages::paths($productId, $listing->image_order), $listing);
+        $stamped = \App\Services\Media\ListingWatermark::paths($sending, $listing, 'opencart', (int) $this->store->id);
+        $out = [];
+        foreach ($sending as $i => $original) {
+            $path = (string) ($stamped[$i] ?? $original);
+            $entry = ['image' => $original];
+            $encoded = $this->encodeImage($path);
+            if ($encoded) {
+                $entry['image_data'] = $encoded;
+                $entry['image_filename'] = $path === $original ? basename($original) : pathinfo($original, PATHINFO_FILENAME) . '-w.jpg';
+            }
+            $out[] = $entry;
+        }
+
+        return $out;
+    }
+
+    private function createPayload(object $product, OpenCartListing $listing, int $langId): array
+    {
+        $productId = (int) $product->product_id;
+        $desc = DB::table('product_descriptions')->where('product_id', $productId)->where('language_id', $langId)->first();
+
+        $payload = $this->listingPayload($product, $listing, $langId);
+        $payload['price'] = (float) $payload['price'];
+        $payload['weight'] = (float) $payload['weight'];
+        $payload += [
+            'subtract' => (int) ($product->subtract_stock ?? 1),
+            'meta_title' => $desc->meta_title ?? '',
+            'meta_description' => $desc->meta_description ?? '',
+            'tag' => $desc->tag ?? '',
+        ];
+
+        $categoryNames = [];
+        foreach (DB::table('product_categories')->where('product_id', $productId)->pluck('category_id') as $catId) {
+            $path = $this->buildCategoryPath((int) $catId, $langId);
+            if ($path !== '') {
+                $categoryNames[] = $path;
+            }
+        }
+        if (! empty($categoryNames)) {
+            $payload['category_names'] = $categoryNames;
+        }
+
+        $specials = DB::table('product_specials')->where('product_id', $productId)->get();
+        if ($specials->isNotEmpty()) {
+            $payload['specials'] = $specials->map(fn ($sp) => [
+                'customer_group_id' => (int) $sp->customer_group_id,
+                'priority' => (int) $sp->priority,
+                'price' => (float) $sp->price,
+                'date_start' => $sp->date_start,
+                'date_end' => $sp->date_end,
+            ])->toArray();
+        }
+
+        return $payload;
+    }
+
+    private function variationDelta(object $value, int $productId, float $catalogBase, float $pushedBase, OpenCartListing $listing, array $own): array
+    {
+        if ((float) ($value->absolute_price ?? 0) > 0) {
+            $catalogPrice = (float) $value->absolute_price;
+        } else {
+            $step = (float) ($value->price ?? 0);
+            $catalogPrice = ($value->price_prefix ?? '+') === '-' ? $catalogBase - $step : $catalogBase + $step;
+        }
+        $price = $listing->priceFor(\App\Channels\Listings\VariationPrices::base($own, $productId, $value->sku ?? null, $catalogPrice));
+        $delta = round($price - $pushedBase, 4);
+
+        return ['price' => abs($delta), 'price_prefix' => $delta >= 0 ? '+' : '-'];
+    }
+
+    private function buildVariationsPayload(int $productId, int $langId, OpenCartListing $listing, float $pushedBase): array
+    {
+        $catalogBase = (float) DB::table('products')->where('product_id', $productId)->value('price');
+        $own = \App\Channels\Listings\VariationPrices::forProducts('opencart', (int) $this->store->id, [$productId]);
 
         $productVariationTypes = DB::table('product_variation_types AS po')
             ->join('variation_type_descriptions AS od', function ($join) use ($langId) {
@@ -565,7 +550,7 @@ class OpenCartProductSync
                 ->where('pov.product_variation_type_id', (int) $po->product_variation_type_id)
                 ->select(
                     'ovd.name', 'pov.sku', 'pov.quantity', 'pov.subtract_stock',
-                    'pov.absolute_price', 'pov.absolute_cost',
+                    'pov.price', 'pov.price_prefix', 'pov.absolute_price', 'pov.absolute_cost',
                     'pov.weight', 'pov.weight_prefix',
                     'pov.points', 'pov.points_prefix'
                 )
@@ -573,30 +558,26 @@ class OpenCartProductSync
 
             $variationsPayload[] = [
                 'option_name' => $po->variation_type_name,
-                'type'        => $po->type,
-                'required'    => (int) $po->required,
-                'values'      => $values->map(function ($v) use ($basePrice) {
-                    $absPrice = (float) ($v->absolute_price ?? $basePrice);
-                    $priceDelta = $absPrice - $basePrice;
-
+                'type' => $po->type,
+                'required' => (int) $po->required,
+                'values' => $values->map(function ($v) use ($productId, $catalogBase, $pushedBase, $listing, $own) {
                     $absCost = (float) ($v->absolute_cost ?? 0);
 
                     return [
-                        'name'            => $v->name,
-                        'sku'             => $v->sku ?? '',
-                        'quantity'        => (int) $v->quantity,
-                        'subtract'        => (int) $v->subtract_stock,
-                        'price'           => abs($priceDelta),
-                        'price_prefix'    => $priceDelta >= 0 ? '+' : '-',
-                        'weight'          => (float) $v->weight,
-                        'weight_prefix'   => $v->weight_prefix ?? '+',
-                        'points'          => (int) $v->points,
-                        'points_prefix'   => $v->points_prefix ?? '+',
-                        'cost'            => $absCost,
-                        'cost_amount'     => $absCost,
+                        'name' => $v->name,
+                        'sku' => $v->sku ?? '',
+                        'quantity' => (int) $v->quantity,
+                        'subtract' => (int) $v->subtract_stock,
+                        ...$this->variationDelta($v, $productId, $catalogBase, $pushedBase, $listing, $own),
+                        'weight' => (float) $v->weight,
+                        'weight_prefix' => $v->weight_prefix ?? '+',
+                        'points' => (int) $v->points,
+                        'points_prefix' => $v->points_prefix ?? '+',
+                        'cost' => $absCost,
+                        'cost_amount' => $absCost,
                         'cost_percentage' => 0,
                         'cost_additional' => 0,
-                        'cost_prefix'     => '+',
+                        'cost_prefix' => '+',
                     ];
                 })->toArray(),
             ];
@@ -720,6 +701,7 @@ class OpenCartProductSync
                 'sku'        => $sku,
             ]
         );
+        OpenCartListing::query()->firstOrCreate(['store_id' => $this->store->id, 'product_id' => $coreProductId]);
 
         if ($linkedToOtherStore) {
             return false;
@@ -869,6 +851,55 @@ class OpenCartProductSync
         return $created;
     }
 
+    private function pushableLinks(array $onlyProductIds): \Illuminate\Support\Collection
+    {
+        return OpenCartListingLink::where('store_id', $this->store->id)
+            ->whereIn('product_id', OpenCartStoreProducts::pushable((int) $this->store->id))
+            ->when($onlyProductIds !== [], fn ($q) => $q->whereIn('product_id', $onlyProductIds))
+            ->get();
+    }
+
+    private function sendFigures(array $products, \Illuminate\Support\Collection $links, string $what, int &$updated, int &$failed, array &$errors): void
+    {
+        $byOpenCartId = $links->mapWithKeys(fn ($l) => [(int) $l->opencart_product_id => (int) $l->product_id]);
+        $sent = array_values(array_filter(array_map(fn ($p) => $byOpenCartId[(int) $p['product_id']] ?? null, $products)));
+        $states = OpenCartListingStates::for((int) $this->store->id);
+        $refusal = 'The ' . $what . ' push failed: ';
+        try {
+            $resp = $this->client->bulkUpdateProducts($products);
+        } catch (\Throwable $e) {
+            $resp = ['ok' => false, 'body' => ['error' => $e->getMessage()]];
+        }
+        if (empty($resp['ok'])) {
+            $failed += count($products);
+            $reason = (string) ($resp['body']['error'] ?? json_encode($resp['body'] ?? ''));
+            if (count($errors) < 50) {
+                $errors[] = ['error' => 'Bulk update failed: ' . $reason];
+            }
+            foreach ($sent as $pid) {
+                $states->recordOutcome($pid, $refusal . $reason);
+            }
+
+            return;
+        }
+        $succeeded = [];
+        foreach ((array) ($resp['body']['data'] ?? []) as $r) {
+            $pid = $byOpenCartId[(int) ($r['product_id'] ?? 0)] ?? null;
+            if (! empty($r['success'])) {
+                $updated++;
+                if ($pid !== null) {
+                    $succeeded[] = $pid;
+                }
+                continue;
+            }
+            $failed++;
+            if ($pid !== null) {
+                $states->recordOutcome($pid, $refusal . (string) ($r['error'] ?? 'OpenCart refused it.'));
+            }
+        }
+        $states->clearErrors($succeeded);
+    }
+
     public function pushQuantities(array $onlyProductIds = []): OpenCartSyncLog
     {
         $log = OpenCartSyncLog::create([
@@ -885,9 +916,7 @@ class OpenCartProductSync
             $failed = 0;
             $errors = [];
 
-            $links = OpenCartListingLink::where('store_id', $this->store->id)
-                ->when($onlyProductIds !== [], fn ($q) => $q->whereIn('product_id', $onlyProductIds))
-                ->get();
+            $links = $this->pushableLinks($onlyProductIds);
 
             if ($links->isEmpty()) {
                 $log->update([
@@ -953,30 +982,7 @@ class OpenCartProductSync
 
                 if (empty($products)) continue;
 
-                try {
-                    $resp = $this->client->bulkUpdateProducts($products);
-
-                    if (empty($resp['ok'])) {
-                        $failed += count($products);
-                        if (count($errors) < 50) {
-                            $errors[] = ['error' => 'Bulk update failed: ' . json_encode($resp['body'] ?? '')];
-                        }
-                    } else {
-                        $data = $resp['body']['data'] ?? [];
-                        foreach ($data as $r) {
-                            if (!empty($r['success'])) {
-                                $updated++;
-                            } else {
-                                $failed++;
-                            }
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    $failed += count($products);
-                    if (count($errors) < 50) {
-                        $errors[] = ['error' => $e->getMessage()];
-                    }
-                }
+                $this->sendFigures($products, $links, 'stock', $updated, $failed, $errors);
             }
 
             $log->update([
@@ -1015,9 +1021,7 @@ class OpenCartProductSync
             $failed = 0;
             $errors = [];
 
-            $links = OpenCartListingLink::where('store_id', $this->store->id)
-                ->when($onlyProductIds !== [], fn ($q) => $q->whereIn('product_id', $onlyProductIds))
-                ->get();
+            $links = $this->pushableLinks($onlyProductIds);
             if ($links->isEmpty()) {
                 $log->update(['status' => 'completed', 'records_processed' => 0, 'completed_at' => now()]);
 
@@ -1040,6 +1044,12 @@ class OpenCartProductSync
                 ->whereIn('pov.product_id', $localProductIds)
                 ->get(['pov.product_id', 'pov.sku', 'pov.price', 'pov.price_prefix', 'pov.absolute_price', 'ovd.name as variation_value_name'])
                 ->groupBy('product_id');
+            $listings = OpenCartListing::query()->where('store_id', $this->store->id)->whereIn('product_id', $localProductIds)
+                ->get()->keyBy(fn ($l) => (int) $l->product_id);
+            $own = \App\Channels\Listings\VariationPrices::forProducts('opencart', (int) $this->store->id, $localProductIds);
+            $withVariations = $variationValues->keys()->map(fn ($v) => (int) $v)
+                ->merge(DB::table('product_variations')->whereIn('product_id', $localProductIds)->pluck('product_id')->map(fn ($v) => (int) $v))
+                ->flip()->all();
 
             foreach ($links->chunk(50) as $chunk) {
                 $products = [];
@@ -1049,7 +1059,9 @@ class OpenCartProductSync
                         $skipped++;
                         continue;
                     }
-                    $basePrice = (float) $localPrice[$pid];
+                    $listing = $listings->get($pid);
+                    $catalogBase = (float) $localPrice[$pid];
+                    $basePrice = $listing->itemPriceFor($catalogBase, isset($withVariations[$pid]));
                     $payload = [
                         'product_id' => (int) $link->opencart_product_id,
                         'price'      => number_format($basePrice, 4, '.', ''),
@@ -1063,12 +1075,8 @@ class OpenCartProductSync
                             $ovSku = trim((string) $ov->sku);
                             if ($ovName === '' && $ovSku === '') continue;
 
-                            if ((float) ($ov->absolute_price ?? 0) > 0) {
-                                $delta = (float) $ov->absolute_price - $basePrice;
-                                $entry = ['price' => number_format(abs($delta), 4, '.', ''), 'price_prefix' => $delta >= 0 ? '+' : '-'];
-                            } else {
-                                $entry = ['price' => number_format((float) ($ov->price ?? 0), 4, '.', ''), 'price_prefix' => ($ov->price_prefix ?? '+') === '-' ? '-' : '+'];
-                            }
+                            $delta = $this->variationDelta($ov, $pid, $catalogBase, $basePrice, $listing, $own);
+                            $entry = ['price' => number_format($delta['price'], 4, '.', ''), 'price_prefix' => $delta['price_prefix']];
                             if ($ovName !== '') $entry['name'] = $ovName;
                             if ($ovSku !== '') $entry['sku'] = $ovSku;
                             $ovPayload[] = $entry;
@@ -1083,24 +1091,7 @@ class OpenCartProductSync
 
                 if (empty($products)) continue;
 
-                try {
-                    $resp = $this->client->bulkUpdateProducts($products);
-                    if (empty($resp['ok'])) {
-                        $failed += count($products);
-                        if (count($errors) < 50) {
-                            $errors[] = ['error' => 'Bulk update failed: ' . json_encode($resp['body'] ?? '')];
-                        }
-                    } else {
-                        foreach (($resp['body']['data'] ?? []) as $r) {
-                            !empty($r['success']) ? $updated++ : $failed++;
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    $failed += count($products);
-                    if (count($errors) < 50) {
-                        $errors[] = ['error' => $e->getMessage()];
-                    }
-                }
+                $this->sendFigures($products, $links, 'price', $updated, $failed, $errors);
             }
 
             $log->update([

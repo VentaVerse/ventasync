@@ -33,9 +33,9 @@ class SendReadsOnlyTheListingTest extends TestCase
     public function test_no_channel_reads_a_group_setting_at_send_time(): void
     {
         $files = array_merge(
-            glob(base_path('extensions/{shopee,lazada,tiktok,woocommerce,ventacart}/{Services,Commands}/*.php'), GLOB_BRACE),
-            glob(base_path('extensions/{shopee,lazada,tiktok,woocommerce,ventacart}/{Services,Commands}/*/*.php'), GLOB_BRACE),
-            glob(base_path('extensions/{shopee,lazada,tiktok,woocommerce,ventacart}/Controllers/*ListingController.php'), GLOB_BRACE),
+            glob(base_path('extensions/{shopee,lazada,tiktok,woocommerce,ventacart,opencart}/{Services,Commands}/*.php'), GLOB_BRACE),
+            glob(base_path('extensions/{shopee,lazada,tiktok,woocommerce,ventacart,opencart}/{Services,Commands}/*/*.php'), GLOB_BRACE),
+            glob(base_path('extensions/{shopee,lazada,tiktok,woocommerce,ventacart,opencart}/Controllers/*ListingController.php'), GLOB_BRACE),
             glob(base_path('extensions/{shopee,lazada}/Controllers/*ProductController.php'), GLOB_BRACE),
             [base_path('app/Services/Media/ListingWatermark.php'), base_path('app/Channels/Listings/ListingSort.php'), base_path('app/Channels/Listings/ListingGroup.php')],
         );

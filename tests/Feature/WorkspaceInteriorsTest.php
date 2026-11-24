@@ -1294,8 +1294,8 @@ class WorkspaceInteriorsTest extends TestCase
     private function tiktokManager(): User { return $this->tierUser('TikTok Manager', ['manage_tiktok/settings', 'manage_tiktok/product_group', 'manage_tiktok/category', 'manage_tiktok/dashboard']); }
     private function ventaCartViewer(): User { return $this->tierUser('VentaCart Viewer', ['view_ventacart/settings', 'view_ventacart/product_group', 'view_ventacart/dashboard']); }
     private function ventaCartManager(): User { return $this->tierUser('VentaCart Manager', ['manage_ventacart/settings', 'manage_ventacart/product_group', 'manage_ventacart/review', 'manage_ventacart/dashboard']); }
-    private function opencartViewer(): User { return $this->tierUser('OpenCart Viewer', ['view_opencart/settings', 'view_opencart/product_group', 'view_opencart/dashboard']); }
-    private function opencartManager(): User { return $this->tierUser('OpenCart Manager', ['manage_opencart/settings', 'manage_opencart/product_group', 'manage_opencart/dashboard']); }
+    private function opencartViewer(): User { return $this->tierUser('OpenCart Viewer', ['view_opencart/settings', 'view_opencart/product_group', 'view_opencart/dashboard', 'view_opencart/listing']); }
+    private function opencartManager(): User { return $this->tierUser('OpenCart Manager', ['manage_opencart/settings', 'manage_opencart/product_group', 'manage_opencart/dashboard', 'manage_opencart/listing']); }
 
     private function seedTiktokSetting(array $overrides = []): TikTokStore
     {
@@ -1412,6 +1412,7 @@ class WorkspaceInteriorsTest extends TestCase
             'product-groups'    => route('ext.opencart.product-groups.index', $store),
             'group-form'        => route('ext.opencart.product-groups.edit', [$store, $group]),
             'group-products'    => route('ext.opencart.product-groups.products', [$store, $group]),
+            'products'          => route('ext.opencart.listings.index', ['store' => $store]),
         ];
     }
 
@@ -2258,8 +2259,9 @@ class WorkspaceInteriorsTest extends TestCase
         $this->assertMatchesRegularExpression('/name="name"[^>]*\bdisabled\b/', $form->getContent());
 
         $products = $this->actingAs($user)->get(route('ext.opencart.product-groups.products', [$one, $group->id]))->assertOk();
-        $products->assertDontSee(route('ext.opencart.product-groups.push', [$one, $group->id]), false);
-        $products->assertDontSee(route('ext.opencart.product-groups.addProducts', [$one, $group->id]), false);
+        $products->assertDontSee('Push to')->assertDontSee('Add selected');
+        $this->actingAs($user)->get(route('ext.opencart.listings.index', ['store' => $one]))->assertOk()
+            ->assertDontSee('data-bulkbar', false)->assertDontSee('data-add-panel-open', false);
 
         $settings = $this->actingAs($user)->get(route('ext.opencart.settings.show', ['store' => $one]))->assertOk();
         foreach ([
@@ -2311,8 +2313,9 @@ class WorkspaceInteriorsTest extends TestCase
             ->assertOk()->assertSee('Save product group');
 
         $products = $this->actingAs($user)->get(route('ext.opencart.product-groups.products', [$one, $group->id]))->assertOk();
-        $products->assertSee(route('ext.opencart.product-groups.push', [$one, $group->id]), false);
-        $products->assertSee(route('ext.opencart.product-groups.addProducts', [$one, $group->id]), false);
+        $products->assertDontSee('Push to', false)->assertDontSee('Add selected');
+        $this->actingAs($user)->get(route('ext.opencart.listings.index', ['store' => $one]))->assertOk()
+            ->assertSee(route('ext.opencart.listings.bulk_push', ['store' => $one]), false)->assertSee('data-add-panel-open', false);
 
         $settings = $this->actingAs($user)->get(route('ext.opencart.settings.show', ['store' => $one]))->assertOk();
         $settings->assertSee('action="'.e(route('ext.opencart.stores.destroy', ['store' => $one])).'"', false);
