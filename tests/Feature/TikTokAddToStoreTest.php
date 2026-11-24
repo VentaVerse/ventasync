@@ -98,7 +98,7 @@ class TikTokAddToStoreTest extends TestCase
         $html = $this->actingAs($this->manager())->get($this->base() . '?sync_status=all')->assertOk()->getContent();
 
         $this->assertStringContainsString('On store widget', $html);
-        $this->assertStringContainsString('Legacy pivot widget', $html);
+        $this->assertStringNotContainsString('Legacy pivot widget', $html, 'a group member row alone does not put a product on this store');
         $this->assertStringNotContainsString('Catalog only widget', $html, 'a catalog product not on this store must not appear on This store');
     }
 

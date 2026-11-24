@@ -84,6 +84,7 @@ class VentaCartListingsIndexTest extends TestCase
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $ids['U-1'], 'ventacart_product_id' => 12, 'sku' => 'U-1']);
         VentaCartListing::create(['store_id' => $store->id, 'product_id' => $ids['A-1'], 'live_status' => 'active', 'live_checked_at' => now()]);
         VentaCartListing::create(['store_id' => $store->id, 'product_id' => $ids['U-1'], 'live_status' => 'inactive', 'live_checked_at' => now()]);
+        VentaCartListing::create(['store_id' => $store->id, 'product_id' => $ids['N-1']]);
 
         return $ids;
     }

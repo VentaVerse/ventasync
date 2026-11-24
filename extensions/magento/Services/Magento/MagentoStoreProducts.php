@@ -11,12 +11,8 @@ final class MagentoStoreProducts
     {
         $listings = DB::table('ch_magento_listings')->where('store_id', $storeId)->select('product_id');
         $links = DB::table('ch_magento_listing_links')->where('store_id', $storeId)->select('product_id');
-        $pivots = DB::table('ch_magento_product_group_products as pv')
-            ->join('ch_magento_product_groups as g', 'g.id', '=', 'pv.magento_product_group_id')
-            ->where('g.store_id', $storeId)
-            ->select('pv.product_id');
 
-        return DB::query()->fromSub($listings->union($links)->union($pivots), 'sp')->select('sp.product_id')->distinct();
+        return DB::query()->fromSub($listings->union($links), 'sp')->select('sp.product_id')->distinct();
     }
 
     public static function ids(int $storeId): array

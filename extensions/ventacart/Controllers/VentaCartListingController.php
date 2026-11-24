@@ -270,11 +270,9 @@ class VentaCartListingController extends Controller
         $liveTabError = ($setting->enabled && $setting->isConnected()) ? null : 'Missing ' . $setting->store_name . ' settings.';
 
         $groupIds = VentaCartProductGroup::where('store_id', $store)->pluck('id')->all();
-        $pivotProductIds = VentaCartProductGroupProduct::query()->whereIn('ventacart_product_group_id', $groupIds ?: [0])
-            ->pluck('product_id')->map(fn ($v) => (int) $v)->unique()->all();
         $linkedProductIds = VentaCartListingLink::where('store_id', $store)->whereNotNull('ventacart_product_id')
             ->pluck('product_id')->map(fn ($v) => (int) $v)->all();
-        $scopeIds = array_values(array_unique(array_merge($pivotProductIds, $linkedProductIds, \Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::ids($store))));
+        $scopeIds = \Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::ids($store);
 
         $groupsByProductId = DB::table('ch_ventacart_product_group_products as gp')
             ->join('ch_ventacart_product_groups as g', 'g.id', '=', 'gp.ventacart_product_group_id')
@@ -545,14 +543,10 @@ class VentaCartListingController extends Controller
         $prod = DB::table('products')->whereIn('product_id', $ids)->pluck('date_modified', 'product_id');
         $listing = DB::table('ch_ventacart_listings')->where('store_id', $store)->whereIn('product_id', $ids)
             ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
-        $group = DB::table('ch_ventacart_product_group_products as gp')
-            ->join('ch_ventacart_product_groups as g', 'g.id', '=', 'gp.ventacart_product_group_id')
-            ->whereIn('gp.product_id', $ids)->where('g.store_id', $store)
-            ->selectRaw('gp.product_id, MAX(g.updated_at) as mu')->groupBy('gp.product_id')->pluck('mu', 'product_id');
 
         $out = [];
         foreach ($ids as $pid) {
-            $out[(int) $pid] = md5(($prod[$pid] ?? '') . '|' . ($listing[$pid] ?? '') . '|' . ($group[$pid] ?? ''));
+            $out[(int) $pid] = md5(($prod[$pid] ?? '') . '|' . ($listing[$pid] ?? ''));
         }
 
         return $out;

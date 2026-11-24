@@ -740,8 +740,6 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
 
         return \Extensions\TikTok\Models\TikTokListing::query()
             ->whereNotNull('tiktok_product_id')->pluck('product_id')
-            ->merge(\Extensions\TikTok\Models\TikTokProductGroupProduct::query()
-                ->whereNotNull('tiktok_product_id')->pluck('product_id'))
             ->map(fn ($v) => (int) $v)->unique()->values()->all();
     }
 

@@ -75,26 +75,22 @@ class ShopeeProductController extends Controller
 
         return $this->readinessRich = \App\Channels\Listings\ReadinessCache::resolve(
             'shopee', $storeId, $scope,
-            fn (array $ids) => $this->shopeeReadinessStamps($ids, $storeId),
+            fn (array $ids) => $this->shopeeReadinessStamps($ids),
             fn (array $ids) => $this->shopeeReadinessCompute($ids),
         );
     }
 
-    private function shopeeReadinessStamps(array $ids, int $storeId): array
+    private function shopeeReadinessStamps(array $ids): array
     {
         $prod = DB::table('products')->whereIn('product_id', $ids)->pluck('date_modified', 'product_id');
         $listing = DB::table('ch_shopee_listings')->whereIn('product_id', $ids)
             ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
         $link = DB::table('ch_shopee_listing_links')->whereIn('product_id', $ids)
             ->selectRaw('product_id, MAX(updated_at) as mu')->groupBy('product_id')->pluck('mu', 'product_id');
-        $group = DB::table('ch_shopee_product_group_products as gp')
-            ->join('ch_shopee_product_groups as g', 'g.id', '=', 'gp.shopee_product_group_id')
-            ->whereIn('gp.product_id', $ids)->where('g.store_id', $storeId)
-            ->selectRaw('gp.product_id, MAX(g.updated_at) as mu')->groupBy('gp.product_id')->pluck('mu', 'product_id');
 
         $out = [];
         foreach ($ids as $pid) {
-            $out[(int) $pid] = md5(($prod[$pid] ?? '') . '|' . ($listing[$pid] ?? '') . '|' . ($link[$pid] ?? '') . '|' . ($group[$pid] ?? ''));
+            $out[(int) $pid] = md5(($prod[$pid] ?? '') . '|' . ($listing[$pid] ?? '') . '|' . ($link[$pid] ?? ''));
         }
 
         return $out;
