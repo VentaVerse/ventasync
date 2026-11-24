@@ -1,5 +1,15 @@
 # OpenCart changelog
 
+## Unreleased
+
+### New features
+
+- Each store has a Products page and a listing page like the other storefronts, and pushes send the listing's own title, description, pictures and price rule.
+
+### Updates
+
+- Once a product is on the store, a pull no longer brings OpenCart-side edits back into the Master Catalog.
+
 ## 0.31.2 (2026-11-10)
 
 - Some minor improvements.

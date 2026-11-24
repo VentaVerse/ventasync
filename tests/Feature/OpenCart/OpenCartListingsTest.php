@@ -343,6 +343,10 @@ class OpenCartListingsTest extends TestCase
         $this->remote = [$this->remoteRow(811, 'PHASE-90', ['price' => 110, 'name' => 'Phase 90', 'description' => ''])];
         (new \Extensions\OpenCart\Services\OpenCart\OpenCartProductSync(new \Extensions\OpenCart\Services\OpenCart\OpenCartClient($this->store), $this->store))->pull(null, true);
         $this->assertFalse(OpenCartListing::query()->where('product_id', $pid)->exists(), 'a pull does not list a removed product again');
+        $this->remote[0]['quantity'] = 99;
+        $this->remote[] = ['product_id' => 977, 'sku' => 'PHASE-90', 'quantity' => 98];
+        $this->artisan('opencart:pull-qty', ['--store' => $this->store->id])->assertExitCode(0);
+        $this->assertSame(7, (int) DB::table('products')->where('product_id', $pid)->value('quantity'), 'pull-qty leaves a removed product\'s stock alone, even by SKU');
 
         $this->actingAs($user)->post(route('ext.opencart.products.add_to_store', ['store' => $this->store->id]), ['product_ids' => [$pid]])->assertRedirect();
         $this->sent = [];

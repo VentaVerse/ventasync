@@ -296,7 +296,8 @@ class OpenCartProductSync
 
             if (empty($resp['ok']) || ! is_array($data) || $data === []) {
                 Log::warning('OpenCart bulk update failed', ['store' => $this->store->id, 'status' => $resp['status'] ?? 0]);
-                $reason = (string) ($resp['body']['error'] ?? ('OpenCart did not answer the update' . (($resp['status'] ?? 0) ? ' (HTTP ' . (int) $resp['status'] . ')' : '') . '.'));
+                $error = $resp['body']['error'] ?? null;
+                $reason = is_string($error) && trim($error) !== '' ? $error : ('OpenCart did not answer the update' . (($resp['status'] ?? 0) ? ' (HTTP ' . (int) $resp['status'] . ')' : '') . '.');
                 foreach ($chunkMap as $pid) {
                     $refuse($pid, $reason);
                 }
@@ -364,7 +365,8 @@ class OpenCartProductSync
                         $refuse($pid, 'No product_id returned');
                     }
                 } else {
-                    $refuse($pid, (string) ($resp['body']['error'] ?? 'Unknown error'));
+                    $error = $resp['body']['error'] ?? null;
+                    $refuse($pid, is_string($error) && trim($error) !== '' ? $error : 'Unknown error');
                 }
             } catch (\Throwable $e) {
                 $refuse($pid, $e->getMessage());
@@ -887,7 +889,8 @@ class OpenCartProductSync
         }
         if (empty($resp['ok'])) {
             $failed += count($products);
-            $reason = (string) ($resp['body']['error'] ?? json_encode($resp['body'] ?? ''));
+            $error = $resp['body']['error'] ?? null;
+            $reason = is_string($error) && trim($error) !== '' ? $error : (string) json_encode($resp['body'] ?? '');
             if (count($errors) < 50) {
                 $errors[] = ['error' => 'Bulk update failed: ' . $reason];
             }
@@ -1150,6 +1153,10 @@ class OpenCartProductSync
             $linkMap = OpenCartListingLink::query()->linked()->where('store_id', $this->store->id)
                 ->pluck('product_id', 'opencart_product_id')
                 ->toArray();
+            $released = OpenCartListingLink::query()->where('store_id', $this->store->id)->whereNotNull('unlinked_at')
+                ->get(['product_id', 'opencart_product_id']);
+            $releasedItems = $released->pluck('opencart_product_id')->map(fn ($v) => (int) $v)->flip()->all();
+            $releasedProducts = $released->pluck('product_id')->map(fn ($v) => (int) $v)->diff(array_map('intval', array_values($linkMap)))->flip()->all();
 
             do {
                 $result = $this->client->getProducts($page, $limit);
@@ -1166,6 +1173,11 @@ class OpenCartProductSync
                         $openCartProductId = (int) ($raw['product_id'] ?? 0);
                         $coreProductId = $linkMap[$openCartProductId] ?? null;
 
+                        if (! $coreProductId && isset($releasedItems[$openCartProductId])) {
+                            $skipped++;
+                            continue;
+                        }
+
                         if (!$coreProductId) {
                             $sku = trim($raw['sku'] ?? '');
                             if ($sku !== '') {
@@ -1174,7 +1186,7 @@ class OpenCartProductSync
                             }
                         }
 
-                        if (!$coreProductId) {
+                        if (! $coreProductId || (! isset($linkMap[$openCartProductId]) && isset($releasedProducts[(int) $coreProductId]))) {
                             $skipped++;
                             continue;
                         }

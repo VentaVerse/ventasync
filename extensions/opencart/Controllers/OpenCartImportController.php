@@ -39,7 +39,7 @@ class OpenCartImportController extends Controller
 
         $client = new OpenCartClient($store);
         $known = $this->knownSkus();
-        $linked = OpenCartListingLink::query()
+        $linked = OpenCartListingLink::query()->linked()
             ->where('store_id', $store->id)
             ->pluck('opencart_product_id')
             ->flip();
