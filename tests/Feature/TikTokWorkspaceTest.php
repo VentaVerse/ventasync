@@ -26,7 +26,7 @@ class TikTokWorkspaceTest extends TestCase
         $group = UserGroup::create(['name' => 'TikTok Workspace Operators']);
 
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/order'])
+            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/category', 'view_tiktok/order'])
                 ->pluck('id')
                 ->all()
         );
@@ -105,6 +105,30 @@ class TikTokWorkspaceTest extends TestCase
             'ext.tiktok.categories.index',
             'ext.tiktok.index',
         ], $routes);
+    }
+
+    public function test_tiktok_categories_menu_uses_its_own_permission(): void
+    {
+        $item = collect($this->tiktokMenu())->firstWhere('label', 'Categories');
+        $this->assertNotNull($item, 'the Categories menu item is missing');
+        $this->assertSame('view_tiktok/category', $item->permission);
+
+        $url = route('ext.tiktok.categories.index', ['store' => $this->tiktokStore->id]);
+        $reader = UserGroup::create(['name' => 'TikTok Categories Readers']);
+        $reader->permissions()->attach(Permission::whereIn('key', ['view_tiktok/category', 'view_tiktok/dashboard'])->pluck('id')->all());
+        $readerUser = User::factory()->create(['user_group_id' => $reader->id]);
+
+        $page = $this->actingAs($readerUser)->get($url)->assertOk();
+        $page->assertDontSee(route('ext.tiktok.categories.sync', ['store' => $this->tiktokStore->id]), false);
+
+        $groupsOnly = UserGroup::create(['name' => 'TikTok Groups Only']);
+        $groupsOnly->permissions()->attach(Permission::whereIn('key', ['view_tiktok/product_group', 'view_tiktok/dashboard'])->pluck('id')->all());
+        $this->assertNotSame(200, $this->actingAs(User::factory()->create(['user_group_id' => $groupsOnly->id]))->get($url)->getStatusCode());
+
+        $manager = UserGroup::create(['name' => 'TikTok Categories Managers']);
+        $manager->permissions()->attach(Permission::whereIn('key', ['manage_tiktok/category', 'view_tiktok/dashboard'])->pluck('id')->all());
+        $this->actingAs(User::factory()->create(['user_group_id' => $manager->id]))->get($url)
+            ->assertOk()->assertSee(route('ext.tiktok.categories.sync', ['store' => $this->tiktokStore->id]), false);
     }
 
     public function test_every_tiktok_menu_item_declares_a_known_group(): void
@@ -301,7 +325,7 @@ class TikTokWorkspaceTest extends TestCase
         $group = UserGroup::create(['name' => 'TikTok Workspace Managers']);
 
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/product_group', 'manage_tiktok/order'])
+            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/category', 'manage_tiktok/order'])
                 ->pluck('id')
                 ->all()
         );

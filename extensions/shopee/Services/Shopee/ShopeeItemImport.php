@@ -44,7 +44,7 @@ class ShopeeItemImport
 
         try {
             try {
-                app(\Extensions\Shopee\Controllers\ShopeeProductGroupController::class)->ensureTemplate((int) ($item['category_id'] ?? 0), $this->client);
+                app(ShopeeCategoryTemplates::class)->ensureTemplate((int) ($item['category_id'] ?? 0), $this->client);
             } catch (\Throwable) {
             }
 

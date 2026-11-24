@@ -55,7 +55,7 @@
 
 <section class="fm-section"
          data-attributes-fetch
-         data-attributes-url="{{ route('ext.lazada.product-groups.fetchAttributes') }}"
+         data-attributes-url="{{ route('ext.lazada.attributes.fetch') }}"
          data-attributes-field="lazada_category_id"
          data-attributes-source="#lt-category-input-value"
          @unless($hasAttributes) hidden @endunless>

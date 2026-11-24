@@ -93,23 +93,23 @@ class ShopeeListingPageTest extends TestCase
         };
         $user = $this->manager();
 
-        $first = $this->actingAs($user)->getJson(route('ext.shopee.products.brandsForCategory', ['category_id' => 100013, 'warm' => 1, 'offset' => 0]))
+        $first = $this->actingAs($user)->getJson(route('ext.shopee.brands.search', ['category_id' => 100013, 'warm' => 1, 'offset' => 0]))
             ->assertOk()->json();
         $this->assertFalse($first['complete']);
         $this->assertSame(2, $first['read']);
         $this->assertSame(100, $first['next_offset']);
 
-        $second = $this->actingAs($user)->getJson(route('ext.shopee.products.brandsForCategory', ['category_id' => 100013, 'warm' => 1, 'offset' => 100]))
+        $second = $this->actingAs($user)->getJson(route('ext.shopee.brands.search', ['category_id' => 100013, 'warm' => 1, 'offset' => 100]))
             ->assertOk()->json();
         $this->assertTrue($second['complete']);
         $this->assertSame(3, $second['read']);
 
         $this->getResponses['/api/v2/product/get_brand_list'] = ['ok' => false, 'status' => 500, 'body' => ['message' => 'must not be called']];
-        $again = $this->actingAs($user)->getJson(route('ext.shopee.products.brandsForCategory', ['category_id' => 100013, 'warm' => 1, 'offset' => 0]))
+        $again = $this->actingAs($user)->getJson(route('ext.shopee.brands.search', ['category_id' => 100013, 'warm' => 1, 'offset' => 0]))
             ->assertOk()->json();
         $this->assertTrue($again['complete']);
 
-        $search = $this->actingAs($user)->getJson(route('ext.shopee.products.brandsForCategory', ['category_id' => 100013, 'q' => 'wal', 'limit' => 25]))
+        $search = $this->actingAs($user)->getJson(route('ext.shopee.brands.search', ['category_id' => 100013, 'q' => 'wal', 'limit' => 25]))
             ->assertOk()->json();
         $this->assertTrue($search['cached']);
         $this->assertSame(['Walrus Audio'], array_column($search['brands'], 'name'));
@@ -1059,7 +1059,7 @@ class ShopeeListingPageTest extends TestCase
         \Extensions\Shopee\Models\ShopeeBrand::query()->create(['category_id' => 106755, 'brand_id' => 5512, 'name' => 'Dunlop']);
 
         $r = $this->actingAs($this->userWith(['view_shopee/product']))
-            ->get(route('ext.shopee.products.brandsForCategory', ['category_id' => 106755, 'q' => 'G7', 'limit' => 25]));
+            ->get(route('ext.shopee.brands.search', ['category_id' => 106755, 'q' => 'G7', 'limit' => 25]));
 
         $r->assertOk();
         $r->assertJson(['ok' => true]);
@@ -1070,10 +1070,21 @@ class ShopeeListingPageTest extends TestCase
 
     public function test_the_category_picker_endpoints_answer_to_the_products_key(): void
     {
-        $this->actingAs($this->userWith(['view_shopee/product']))
-            ->get(route('ext.shopee.products.searchCategories', ['q' => 'guitar']))
+        \Extensions\Shopee\Models\ShopeeCategory::query()->create(['category_id' => 100777, 'parent_id' => null, 'name' => 'Guitar Strings', 'level' => 0, 'leaf' => 1]);
+        $reader = $this->userWith(['view_shopee/product']);
+
+        $this->actingAs($reader)
+            ->get(route('ext.shopee.categories.search', ['q' => 'guitar']))
             ->assertOk()
-            ->assertJson(['ok' => true]);
+            ->assertJson(['ok' => true, 'categories' => [['category_id' => 100777, 'name' => 'Guitar Strings']]]);
+
+        $this->actingAs($reader)
+            ->get(route('ext.shopee.categories.lookup', ['category_id' => 100777]))
+            ->assertOk()
+            ->assertJson(['ok' => true, 'category' => ['category_id' => 100777, 'name' => 'Guitar Strings', 'leaf' => true]]);
+
+        $this->assertNotSame(200, $this->actingAs($this->userWith(['view_shopee/product_group']))
+            ->get(route('ext.shopee.categories.search', ['q' => 'guitar']))->getStatusCode());
     }
 
     public function test_a_check_stamps_the_product_not_the_page_it_ran_from(): void
@@ -1208,15 +1219,15 @@ class ShopeeListingPageTest extends TestCase
         };
         $user = $this->manager();
 
-        $first = $this->actingAs($user)->getJson(route('ext.shopee.products.brandsForCategory', ['category_id' => 100014, 'warm' => 1, 'offset' => 0]))->assertOk()->json();
+        $first = $this->actingAs($user)->getJson(route('ext.shopee.brands.search', ['category_id' => 100014, 'warm' => 1, 'offset' => 0]))->assertOk()->json();
         $this->assertFalse($first['complete']);
         $this->assertSame(2, $first['read']);
 
-        $second = $this->actingAs($user)->getJson(route('ext.shopee.products.brandsForCategory', ['category_id' => 100014, 'warm' => 1, 'offset' => 100]))->assertOk()->json();
+        $second = $this->actingAs($user)->getJson(route('ext.shopee.brands.search', ['category_id' => 100014, 'warm' => 1, 'offset' => 100]))->assertOk()->json();
         $this->assertTrue($second['complete'], 'a page that grew the list by nothing is the end, whatever has_next_page says');
         $this->assertSame(2, $second['read']);
 
-        $again = $this->actingAs($user)->getJson(route('ext.shopee.products.brandsForCategory', ['category_id' => 100014, 'warm' => 1, 'offset' => 200]))->assertOk()->json();
+        $again = $this->actingAs($user)->getJson(route('ext.shopee.brands.search', ['category_id' => 100014, 'warm' => 1, 'offset' => 200]))->assertOk()->json();
         $this->assertTrue($again['complete']);
         $this->assertSame(2, $calls, 'read to the end, the warm never asks Shopee again');
     }
@@ -1225,7 +1236,8 @@ class ShopeeListingPageTest extends TestCase
     {
         $this->assertStringContainsString('data-combo-warm', (string) file_get_contents(base_path('extensions/shopee/views/listings/edit.blade.php')));
         $this->assertStringContainsString('data-combo-warm', (string) file_get_contents(base_path('extensions/shopee/views/templates/_fields.blade.php')));
-        $this->assertStringContainsString('app(ShopeeProductGroupController::class)->brandsForCategory(', (string) file_get_contents(base_path('extensions/shopee/Controllers/ShopeeProductController.php')), 'the listing route delegates to the one warm');
+        $this->assertStringContainsString("route('ext.shopee.brands.search')", (string) file_get_contents(base_path('extensions/shopee/views/listings/edit.blade.php')), 'the listing picker warms through the one endpoint');
+        $this->assertStringContainsString("route('ext.shopee.brands.search')", (string) file_get_contents(base_path('extensions/shopee/views/templates/_fields.blade.php')), 'the template picker warms through the one endpoint');
         $js = (string) file_get_contents(base_path('resources/js/pages/group-form.js'));
         $this->assertStringContainsString('stalls >= 3', $js);
         $this->assertStringContainsString('kept sending the same page', $js);

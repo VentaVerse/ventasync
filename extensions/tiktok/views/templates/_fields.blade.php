@@ -37,7 +37,7 @@
 
 <section class="fm-section"
          data-attributes-fetch
-         data-attributes-url="{{ route('ext.tiktok.product-groups.fetchAttributes') }}"
+         data-attributes-url="{{ route('ext.tiktok.attributes.fetch') }}"
          data-attributes-field="tiktok_category_id"
          data-attributes-source="[name=tiktok_category_id]"
          @if(empty($attributeRows) && ! $categoryTemplate) hidden @endif>

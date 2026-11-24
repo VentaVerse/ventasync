@@ -1290,8 +1290,8 @@ class WorkspaceInteriorsTest extends TestCase
         return User::factory()->create(['user_group_id' => $group->id]);
     }
 
-    private function tiktokViewer(): User { return $this->tierUser('TikTok Viewer', ['view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/dashboard']); }
-    private function tiktokManager(): User { return $this->tierUser('TikTok Manager', ['manage_tiktok/settings', 'manage_tiktok/product_group', 'manage_tiktok/dashboard']); }
+    private function tiktokViewer(): User { return $this->tierUser('TikTok Viewer', ['view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/category', 'view_tiktok/dashboard']); }
+    private function tiktokManager(): User { return $this->tierUser('TikTok Manager', ['manage_tiktok/settings', 'manage_tiktok/product_group', 'manage_tiktok/category', 'manage_tiktok/dashboard']); }
     private function ventaCartViewer(): User { return $this->tierUser('VentaCart Viewer', ['view_ventacart/settings', 'view_ventacart/product_group', 'view_ventacart/dashboard']); }
     private function ventaCartManager(): User { return $this->tierUser('VentaCart Manager', ['manage_ventacart/settings', 'manage_ventacart/product_group', 'manage_ventacart/review', 'manage_ventacart/dashboard']); }
     private function opencartViewer(): User { return $this->tierUser('OpenCart Viewer', ['view_opencart/settings', 'view_opencart/product_group', 'view_opencart/dashboard']); }

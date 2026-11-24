@@ -13,6 +13,7 @@ use Extensions\Shopee\Models\ShopeeProductGroup;
 use Extensions\Shopee\Models\ShopeeStore;
 use App\Services\ActivityLogger;
 use Extensions\Shopee\Services\Shopee\ShopeeClient;
+use Extensions\Shopee\Services\Shopee\ShopeeCategoryTemplates;
 use Extensions\Shopee\Services\Shopee\ShopeeLiveListing;
 use Extensions\Shopee\Services\ShopeeStoreProducts;
 use Illuminate\Http\Request;
@@ -960,7 +961,7 @@ class ShopeeProductController extends Controller
 
         $gateCategory = (int) (ShopeeListing::query()->where('product_id', $productId)->value('shopee_category_id') ?? 0);
         if ($gateCategory > 0) {
-            app(ShopeeProductGroupController::class)->ensureTemplate($gateCategory, $client);
+            app(ShopeeCategoryTemplates::class)->ensureTemplate($gateCategory, $client);
         }
         $readiness = app(\Extensions\Shopee\Services\Shopee\ShopeeListingReadiness::class)
             ->forProducts([$productId])[$productId] ?? ['ready' => false, 'missing' => []];
@@ -1895,26 +1896,6 @@ class ShopeeProductController extends Controller
         return array_values(array_unique($allItemIds));
     }
 
-    public function searchCategories(Request $request)
-    {
-        return app(ShopeeProductGroupController::class)->searchCategories($request);
-    }
-
-    public function categoryLookup(Request $request)
-    {
-        return app(ShopeeProductGroupController::class)->categoryLookup($request);
-    }
-
-    public function fetchAttributes(Request $request, ShopeeClient $client)
-    {
-        return app(ShopeeProductGroupController::class)->fetchAttributesAjax($request, $client);
-    }
-
-    public function brandsForCategory(Request $request, ShopeeClient $client)
-    {
-        return app(ShopeeProductGroupController::class)->brandsForCategory($request, $client);
-    }
-
     public function listing(int $productId, ShopeeLiveListing $liveListing)
     {
         $langId = (int) config('catalog.default_language_id');
@@ -1975,11 +1956,11 @@ class ShopeeProductController extends Controller
         );
 
         $categoryId = (int) ($shown->shopee_category_id ?? 0);
-        $groupController = app(ShopeeProductGroupController::class);
+        $categoryTemplates = app(ShopeeCategoryTemplates::class);
         if ($categoryId > 0) {
-            $groupController->ensureTemplate($categoryId, app(ShopeeClient::class));
+            $categoryTemplates->ensureTemplate($categoryId, app(ShopeeClient::class));
         }
-        $sheet = $groupController->normalizedAttributesFor($categoryId);
+        $sheet = $categoryTemplates->normalizedAttributesFor($categoryId);
         $savedAttributes = $shown->attribute_values ?? [];
 
         $readiness = app(\Extensions\Shopee\Services\Shopee\ShopeeListingReadiness::class)
@@ -2373,13 +2354,13 @@ class ShopeeProductController extends Controller
             );
         }
         if ($listing && $listing->shopee_category_id) {
-            $attributeList = app(ShopeeProductGroupController::class)
+            $attributeList = app(ShopeeCategoryTemplates::class)
                 ->attributeListFromSaved($listing->attribute_values ?? [], (int) $listing->shopee_category_id);
             if (!empty($attributeList)) {
                 $payload['attribute_list'] = $attributeList;
             }
         }
-        $payload['brand'] = app(ShopeeProductGroupController::class)
+        $payload['brand'] = app(ShopeeCategoryTemplates::class)
             ->buildBrandPayload((int) ($listing?->shopee_category_id ?? 0), (int) ($listing?->shopee_brand_id ?? 0));
 
         // Leave the image block out if uploads return nothing: an empty image_id_list removes every picture.

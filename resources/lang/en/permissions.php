@@ -93,6 +93,7 @@ return [
         'pedallion/product_group' => 'Product Groups',
         'lazada/category' => 'Categories',
         'shopee/category' => 'Categories',
+        'tiktok/category' => 'Categories',
         'pedallion/category' => 'Reference Data',
         'lazada/category_attribute' => 'Category Attributes',
         'shopee/category_attribute' => 'Category Attributes',

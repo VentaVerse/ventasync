@@ -5,7 +5,7 @@
 
 @section('content')
 @php
-    $canManageTiktok = auth()->user()?->hasPermission('manage_tiktok/product_group') ?? false;
+    $canManageTiktok = auth()->user()?->hasPermission('manage_tiktok/category') ?? false;
 
     $q = (string) ($q ?? '');
     $hasSearch = $q !== '';

@@ -19,7 +19,7 @@
             'valueLabel' => '',
             'channel' => 'shopee',
             'storeId' => 0,
-            'searchUrl' => route('ext.shopee.product-groups.searchCategories'),
+            'searchUrl' => route('ext.shopee.categories.search'),
             'childrenUrl' => route('ext.shopee.products.category_children'),
             'pathUrl' => route('ext.shopee.products.category_path'),
             'canManage' => $canManage,
@@ -31,7 +31,7 @@
                  data-category-combo
                  data-combo-mode="remote"
                  data-combo-plain-label
-                 data-combo-search-url="{{ route('ext.shopee.product-groups.brandsForCategory') }}"
+                 data-combo-search-url="{{ route('ext.shopee.brands.search') }}"
                  data-combo-extra-param="category_id"
                  data-combo-extra-source="#lt-category-value"
                  data-combo-extra-empty="Pick a category first - every brand list belongs to one."
@@ -53,7 +53,7 @@
 
 <section class="fm-section"
          data-attributes-fetch
-         data-attributes-url="{{ route('ext.shopee.product-groups.fetchAttributes') }}"
+         data-attributes-url="{{ route('ext.shopee.attributes.fetch') }}"
          data-attributes-field="shopee_category_id"
          data-attributes-source="#lt-category-value"
          @unless($hasAttributes) hidden @endunless>

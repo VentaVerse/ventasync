@@ -174,7 +174,7 @@
                 <section class="fm-section"
                          id="tl-attributes"
                          data-attributes-fetch
-                         data-attributes-url="{{ route('ext.tiktok.products.fetchAttributes') }}"
+                         data-attributes-url="{{ route('ext.tiktok.attributes.fetch') }}"
                          data-attributes-field="tiktok_category_id"
                          data-attributes-source="#tl-category-value"
                          @if(empty($attrRows) && !$attrTemplate) hidden @endif>

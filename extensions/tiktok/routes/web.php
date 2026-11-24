@@ -9,6 +9,7 @@ use Extensions\TikTok\Controllers\TikTokCouponController;
 use Extensions\TikTok\Controllers\TikTokListingController;
 use Extensions\TikTok\Controllers\TikTokProductController;
 use Extensions\TikTok\Controllers\TikTokProductGroupController;
+use Extensions\TikTok\Controllers\TikTokCategoryController;
 use Illuminate\Support\Facades\Route;
 
 // The OAuth callback is one fixed URL registered byte for byte in TikTok; no {store} segment.
@@ -28,7 +29,7 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
 
         Route::get('/tiktok/{store}/settings', [TikTokSettingsController::class, 'index'])->name('ext.tiktok.index');
 
-        Route::get('/tiktok/{store}/categories', [TikTokProductGroupController::class, 'indexCategories'])->name('ext.tiktok.categories.index');
+        Route::get('/tiktok/{store}/categories', [TikTokCategoryController::class, 'index'])->name('ext.tiktok.categories.index');
 
         Route::get('/tiktok/{store}/product-groups', [TikTokProductGroupController::class, 'index'])->name('ext.tiktok.product-groups.index');
         
@@ -92,17 +93,16 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
         Route::post('/tiktok/{store}/order-status-map', [TikTokSettingsController::class, 'saveOrderStatusMap'])->name('ext.tiktok.order_status_map');
         Route::post('/tiktok/{store}/return-status-map', [TikTokSettingsController::class, 'saveReturnStatusMap'])->name('ext.tiktok.return_status_map');
 
-        Route::post('/tiktok/{store}/categories/sync', [TikTokProductGroupController::class, 'syncCategories'])->name('ext.tiktok.categories.sync');
+        Route::post('/tiktok/{store}/categories/sync', [TikTokCategoryController::class, 'sync'])->name('ext.tiktok.categories.sync');
+        Route::post('/tiktok/{store}/attributes/fetch', [TikTokCategoryController::class, 'attributes'])->defaults('permission_key', 'tiktok/product')->name('ext.tiktok.attributes.fetch');
 
         Route::get('/tiktok/{store}/product-groups/create', [TikTokProductGroupController::class, 'create'])->name('ext.tiktok.product-groups.create')
         ->defaults('permission_tier', 'manage');
-        Route::post('/tiktok/{store}/product-groups/fetch-attributes', [TikTokProductGroupController::class, 'fetchAttributesAjax'])->name('ext.tiktok.product-groups.fetchAttributes');
         Route::post('/tiktok/{store}/product-groups', [TikTokProductGroupController::class, 'store'])->name('ext.tiktok.product-groups.store');
         Route::put('/tiktok/{store}/product-groups/{id}', [TikTokProductGroupController::class, 'update'])->name('ext.tiktok.product-groups.update');
         Route::delete('/tiktok/{store}/product-groups/{id}', [TikTokProductGroupController::class, 'destroy'])->name('ext.tiktok.product-groups.destroy');
         Route::post('/tiktok/{store}/product-groups/{id}/products/remove', [TikTokProductGroupController::class, 'removeProducts'])->whereNumber('id')->name('ext.tiktok.product-groups.remove');
 
-        Route::post('/tiktok/{store}/products/fetch-attributes', [TikTokProductController::class, 'fetchAttributes'])->name('ext.tiktok.products.fetchAttributes');
         Route::get('/tiktok/{store}/products/search-catalog', [TikTokProductController::class, 'searchCatalogProducts'])->name('ext.tiktok.products.search_catalog');
         Route::post('/tiktok/{store}/products/import-one', [TikTokProductController::class, 'importOne'])->name('ext.tiktok.products.import_one');
         Route::get('/tiktok/{store}/products/thumb/{ref}', [TikTokProductController::class, 'thumb'])->name('ext.tiktok.products.thumb');

@@ -3,7 +3,6 @@
 namespace Extensions\Shopee\Services\Shopee;
 
 use App\Support\ChannelAnswer;
-use Extensions\Shopee\Controllers\ShopeeProductGroupController;
 use Extensions\Shopee\Models\ShopeeApiLog;
 use Extensions\Shopee\Models\ShopeeListing;
 use Illuminate\Support\Facades\DB;
@@ -159,11 +158,11 @@ class ShopeeItemCreate
             'category_id' => (int) $listing->shopee_category_id,
             'image' => ['image_id_list' => $imageIds],
             'logistic_info' => $logisticInfo,
-            'brand' => app(ShopeeProductGroupController::class)
+            'brand' => app(ShopeeCategoryTemplates::class)
                 ->buildBrandPayload((int) $listing->shopee_category_id, (int) ($listing->shopee_brand_id ?? 0)),
         ];
 
-        $attributeList = app(ShopeeProductGroupController::class)
+        $attributeList = app(ShopeeCategoryTemplates::class)
             ->attributeListFromSaved($attributeValues, (int) $listing->shopee_category_id);
         if (!empty($attributeList)) {
             $payload['attribute_list'] = $attributeList;

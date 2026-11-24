@@ -105,7 +105,7 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
                     new MenuItem('Listing Templates', 'ext.tiktok.listing-templates.index', 'view_tiktok/listing_template', null, $p, 'Catalog'),
                     new MenuItem('Description Templates', 'ext.tiktok.description-templates.index', 'view_tiktok/description_template', null, $p, 'Catalog'),
                     new MenuItem('Watermarks', 'ext.tiktok.watermarks.index', 'view_tiktok/watermark_template', null, $p, 'Catalog'),
-                    new MenuItem('Categories', 'ext.tiktok.categories.index', 'view_tiktok/product_group', null, $p, 'Catalog'),
+                    new MenuItem('Categories', 'ext.tiktok.categories.index', 'view_tiktok/category', null, $p, 'Catalog'),
                     new MenuItem('Import', 'ext.tiktok.products.import', 'view_tiktok/product', null, $p, 'Catalog'),
                     new MenuItem('Settings', 'ext.tiktok.index', 'view_tiktok/settings', null, $p, 'Channel', children: [
                         ['label' => 'Connection', 'section' => 'connection'],

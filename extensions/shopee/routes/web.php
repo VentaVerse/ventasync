@@ -7,6 +7,7 @@ use Extensions\Shopee\Controllers\ShopeeApiExplorerController;
 use Extensions\Shopee\Controllers\ShopeeOrderController;
 use Extensions\Shopee\Controllers\ShopeeCategoryController;
 use Extensions\Shopee\Controllers\ShopeeCategoryAttributeController;
+use Extensions\Shopee\Controllers\ShopeeCategoryLookupController;
 use Extensions\Shopee\Controllers\ShopeeProductGroupController;
 use Extensions\Shopee\Controllers\ShopeeProductController;
 use Extensions\Shopee\Controllers\ShopeeLogisticsController;
@@ -33,6 +34,9 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::get('/shopee/{store}/settings', [ShopeeSettingsController::class, 'showSettings'])->name('ext.shopee.settings.show');
         Route::get('/shopee/{store}/categories', [ShopeeCategoryController::class, 'index'])->name('ext.shopee.categories.index');
         Route::get('/shopee/{store}/categories/{id}/attributes', [ShopeeCategoryAttributeController::class, 'show'])->name('ext.shopee.categories.attributes.show');
+        Route::get('/shopee/{store}/categories/search', [ShopeeCategoryLookupController::class, 'search'])->defaults('permission_key', 'shopee/product')->name('ext.shopee.categories.search');
+        Route::get('/shopee/{store}/categories/lookup', [ShopeeCategoryLookupController::class, 'lookup'])->defaults('permission_key', 'shopee/product')->name('ext.shopee.categories.lookup');
+        Route::get('/shopee/{store}/brands/search', [ShopeeCategoryLookupController::class, 'brands'])->defaults('permission_key', 'shopee/product')->name('ext.shopee.brands.search');
         Route::get('/shopee/{store}/logistics', [ShopeeLogisticsController::class, 'index'])->name('ext.shopee.logistics.index');
 
         Route::get('/shopee/{store}/product-groups', [ShopeeProductGroupController::class, 'index'])->name('ext.shopee.product-groups.index');
@@ -60,9 +64,6 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::get('/shopee/{store}/watermarks/{template}/edit', [ShopeeWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.shopee.watermarks.edit')->defaults('permission_tier', 'manage');
         Route::put('/shopee/{store}/watermarks/{template}', [ShopeeWatermarkTemplateController::class, 'update'])->whereNumber('template')->name('ext.shopee.watermarks.update')->defaults('permission_tier', 'manage');
         Route::delete('/shopee/{store}/watermarks/{template}', [ShopeeWatermarkTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.shopee.watermarks.destroy')->defaults('permission_tier', 'manage');
-        Route::get('/shopee/{store}/product-groups/brands', [ShopeeProductGroupController::class, 'brandsForCategory'])->name('ext.shopee.product-groups.brandsForCategory');
-        Route::get('/shopee/{store}/product-groups/categories/search', [ShopeeProductGroupController::class, 'searchCategories'])->name('ext.shopee.product-groups.searchCategories');
-        Route::get('/shopee/{store}/product-groups/categories/lookup', [ShopeeProductGroupController::class, 'categoryLookup'])->name('ext.shopee.product-groups.categoryLookup');
         Route::get('/shopee/{store}/product-groups/{id}/edit', [ShopeeProductGroupController::class, 'edit'])->name('ext.shopee.product-groups.edit');
         Route::get('/shopee/{store}/product-groups/{id}/products', [ShopeeProductGroupController::class, 'products'])->name('ext.shopee.product-groups.products');
         Route::get('/shopee/{store}/product-groups/{id}/products/search', [ShopeeProductGroupController::class, 'productSearch'])->whereNumber('id')->name('ext.shopee.product-groups.search');
@@ -70,9 +71,6 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::get('/shopee/{store}/products', [ShopeeProductController::class, 'index'])->name('ext.shopee.products.index');
         Route::get('/shopee/{store}/products/search-catalog', [ShopeeProductController::class, 'searchCatalogProducts'])->name('ext.shopee.products.search_catalog');
         Route::get('/shopee/{store}/products/catalog-search', [ShopeeProductController::class, 'catalogSearch'])->name('ext.shopee.products.catalog_search');
-        Route::get('/shopee/{store}/products/categories/search', [ShopeeProductController::class, 'searchCategories'])->name('ext.shopee.products.searchCategories');
-        Route::get('/shopee/{store}/products/categories/lookup', [ShopeeProductController::class, 'categoryLookup'])->name('ext.shopee.products.categoryLookup');
-        Route::get('/shopee/{store}/products/brands', [ShopeeProductController::class, 'brandsForCategory'])->name('ext.shopee.products.brandsForCategory');
         Route::get('/shopee/{store}/products/import', [ShopeeProductController::class, 'importPage'])->name('ext.shopee.products.import');
         Route::get('/shopee/{store}/products/{productId}/push-review', [ShopeeProductController::class, 'pushReview'])->whereNumber('productId')->name('ext.shopee.products.push_review');
 
@@ -105,6 +103,8 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::post('/shopee/{store}/purge-raw', [ShopeeSettingsController::class, 'purgeRaw'])->name('ext.shopee.purge_raw');
 
         Route::post('/shopee/{store}/categories/fetch', [ShopeeCategoryController::class, 'fetch'])->name('ext.shopee.categories.fetch');
+        Route::post('/shopee/{store}/categories/refresh', [ShopeeCategoryController::class, 'refresh'])->name('ext.shopee.categories.refresh');
+        Route::post('/shopee/{store}/attributes/fetch', [ShopeeCategoryLookupController::class, 'attributes'])->defaults('permission_key', 'shopee/product')->name('ext.shopee.attributes.fetch');
         Route::post('/shopee/{store}/categories/{id}/attributes/fetch', [ShopeeCategoryAttributeController::class, 'fetch'])->name('ext.shopee.categories.attributes.fetch');
 
         Route::post('/shopee/{store}/logistics/fetch', [ShopeeLogisticsController::class, 'fetch'])->name('ext.shopee.logistics.fetch');
@@ -116,8 +116,6 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::put('/shopee/{store}/product-groups/{id}', [ShopeeProductGroupController::class, 'update'])->name('ext.shopee.product-groups.update');
         Route::delete('/shopee/{store}/product-groups/{id}', [ShopeeProductGroupController::class, 'destroy'])->name('ext.shopee.product-groups.destroy');
         Route::post('/shopee/{store}/product-groups/{id}/products/remove', [ShopeeProductGroupController::class, 'removeProducts'])->whereNumber('id')->name('ext.shopee.product-groups.remove');
-        Route::post('/shopee/{store}/product-groups/refresh-categories', [ShopeeProductGroupController::class, 'refreshCategories'])->name('ext.shopee.product-groups.refreshCategories');
-        Route::post('/shopee/{store}/product-groups/fetch-attributes', [ShopeeProductGroupController::class, 'fetchAttributesAjax'])->name('ext.shopee.product-groups.fetchAttributes');
 
         Route::post('/shopee/{store}/products/check', [ShopeeProductController::class, 'checkAgainstShopee'])->name('ext.shopee.products.check');
         Route::post('/shopee/{store}/products/bulk/sync/quantity', [ShopeeProductController::class, 'bulkSyncQuantity'])->name('ext.shopee.products.bulk_sync_quantity');
@@ -144,7 +142,6 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::post('/shopee/{store}/listings/{productId}/reread-variations', [ShopeeProductController::class, 'rereadVariations'])->whereNumber('productId')->name('ext.shopee.listings.reread_variations');
         Route::post('/shopee/{store}/listings/{productId}/push-missing-variations', [ShopeeProductController::class, 'pushMissingVariations'])->whereNumber('productId')->name('ext.shopee.listings.push_missing_variations');
         Route::post('/shopee/{store}/listings/{productId}/push-update', [ShopeeProductController::class, 'pushListingUpdate'])->whereNumber('productId')->name('ext.shopee.listings.push_update');
-        Route::post('/shopee/{store}/products/fetch-attributes', [ShopeeProductController::class, 'fetchAttributes'])->name('ext.shopee.products.fetchAttributes');
 
         Route::post('/shopee/{store}/vouchers', [\Extensions\Shopee\Controllers\ShopeeVoucherController::class, 'store'])->name('ext.shopee.vouchers.store');
         Route::post('/shopee/{store}/vouchers/{voucherId}/end', [\Extensions\Shopee\Controllers\ShopeeVoucherController::class, 'end'])->whereNumber('voucherId')->name('ext.shopee.vouchers.end');

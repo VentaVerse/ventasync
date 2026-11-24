@@ -1081,11 +1081,6 @@ class TikTokProductController extends Controller
         return response()->json(['ok' => true, 'category' => ['category_id' => (string) $row->id, 'name' => (string) $row->name]]);
     }
 
-    public function fetchAttributes(Request $request)
-    {
-        return app(TikTokProductGroupController::class)->fetchAttributesAjax($request);
-    }
-
     public function brandsSearch(Request $request, TikTokClient $client)
     {
         $q = trim((string) $request->input('q', ''));

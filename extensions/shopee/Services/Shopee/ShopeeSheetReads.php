@@ -3,7 +3,6 @@
 namespace Extensions\Shopee\Services\Shopee;
 
 use App\Channels\Listings\SheetReads;
-use Extensions\Shopee\Controllers\ShopeeProductGroupController;
 use Extensions\Shopee\Models\ShopeeCategoryTemplate;
 use Extensions\Shopee\Models\ShopeeListing;
 
@@ -17,10 +16,10 @@ class ShopeeSheetReads
             ->filter(fn ($v) => $v > 0)
             ->unique()->values()->all();
         $cached = $wanted ? ShopeeCategoryTemplate::query()->whereIn('category_id', $wanted)->pluck('category_id')->all() : [];
-        $groups = app(ShopeeProductGroupController::class);
+        $templates = app(ShopeeCategoryTemplates::class);
 
-        return SheetReads::run($wanted, $cached, function (string $id) use ($groups, $client, $auth) {
-            $groups->ensureTemplate((int) $id, $client, $auth);
+        return SheetReads::run($wanted, $cached, function (string $id) use ($templates, $client, $auth) {
+            $templates->ensureTemplate((int) $id, $client, $auth);
 
             return ShopeeCategoryTemplate::query()->where('category_id', (int) $id)->exists();
         }, $limit);
