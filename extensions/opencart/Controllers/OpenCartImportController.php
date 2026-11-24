@@ -128,7 +128,7 @@ class OpenCartImportController extends Controller
 
         OpenCartListingLink::updateOrCreate(
             ['store_id' => $store, 'opencart_product_id' => (int) $data['ref']],
-            ['product_id' => (int) $data['product_id'], 'sku' => trim((string) ($data['sku'] ?? '')) ?: null]
+            ['product_id' => (int) $data['product_id'], 'sku' => trim((string) ($data['sku'] ?? '')) ?: null, 'unlinked_at' => null]
         );
         \Extensions\OpenCart\Models\OpenCartListing::query()->firstOrCreate(['store_id' => $store, 'product_id' => (int) $data['product_id']]);
 

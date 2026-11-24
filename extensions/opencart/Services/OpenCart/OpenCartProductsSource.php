@@ -31,6 +31,11 @@ final class OpenCartProductsSource extends LinkTableProductsSource
         return 'ch_opencart_listing_links';
     }
 
+    protected function links(): \Illuminate\Database\Query\Builder
+    {
+        return parent::links()->whereNull('unlinked_at');
+    }
+
     protected function errored(): array
     {
         return OpenCartListingStates::for($this->storeId)->erroredProductIds();

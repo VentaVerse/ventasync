@@ -36,6 +36,11 @@ class OpenCartGroupMove extends MemberGroupMove
         return 'ch_opencart_listing_links';
     }
 
+    protected function liveLinks(\Illuminate\Database\Query\Builder $links): \Illuminate\Database\Query\Builder
+    {
+        return $links->whereNull('k.unlinked_at');
+    }
+
     protected function memberHasStatus(): bool
     {
         return false;

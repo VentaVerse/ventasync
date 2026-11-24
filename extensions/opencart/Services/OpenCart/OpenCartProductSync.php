@@ -236,6 +236,7 @@ class OpenCartProductSync
             ->whereIn('product_id', $productIds ?: [0])->get()->keyBy(fn ($l) => (int) $l->product_id);
         $links = OpenCartListingLink::where('store_id', $this->store->id)
             ->whereIn('product_id', $listings->keys()->all() ?: [0])
+            ->orderByRaw('unlinked_at IS NULL')->orderBy('id')
             ->get()
             ->keyBy(fn ($l) => (int) $l->product_id);
 
@@ -291,33 +292,38 @@ class OpenCartProductSync
             }
 
             $resp = $this->client->bulkUpdateProducts($products);
+            $data = $resp['body']['data'] ?? null;
 
-            if (empty($resp['ok'])) {
-                Log::warning('OpenCart bulk update failed, queueing for re-create', [
-                    'store' => $this->store->id,
-                    'status' => $resp['status'] ?? 0,
-                ]);
-                $staleLinks = array_merge($staleLinks, array_values($chunkMap));
+            if (empty($resp['ok']) || ! is_array($data) || $data === []) {
+                Log::warning('OpenCart bulk update failed', ['store' => $this->store->id, 'status' => $resp['status'] ?? 0]);
+                $reason = (string) ($resp['body']['error'] ?? ('OpenCart did not answer the update' . (($resp['status'] ?? 0) ? ' (HTTP ' . (int) $resp['status'] . ')' : '') . '.'));
+                foreach ($chunkMap as $pid) {
+                    $refuse($pid, $reason);
+                }
                 continue;
             }
-
-            $data = $resp['body']['data'] ?? [];
-            if (! is_array($data) || empty($data)) {
-                $staleLinks = array_merge($staleLinks, array_values($chunkMap));
-                continue;
-            }
+            $answered = [];
             foreach ($data as $r) {
                 $openCartPid = (int) ($r['product_id'] ?? 0);
                 $pid = $chunkMap[$openCartPid] ?? null;
+                if ($pid === null) {
+                    continue;
+                }
+                $answered[$pid] = true;
                 if (! empty($r['success'])) {
                     $updated++;
-                    if ($pid !== null) {
-                        $outcomes[$pid] = null;
+                    $outcomes[$pid] = null;
+                    $link = $links->get($pid);
+                    if ($link->unlinked_at !== null) {
+                        $link->forceFill(['unlinked_at' => null])->save();
                     }
-                } elseif ($pid !== null) {
-                    $staleLinks[] = $pid;
                 } else {
-                    $failed++;
+                    $staleLinks[] = $pid;
+                }
+            }
+            foreach ($chunkMap as $pid) {
+                if (! isset($answered[$pid])) {
+                    $refuse($pid, 'OpenCart gave no answer for it.');
                 }
             }
         }
@@ -350,7 +356,7 @@ class OpenCartProductSync
                     if ($openCartProductId > 0) {
                         OpenCartListingLink::updateOrCreate(
                             ['store_id' => $this->store->id, 'opencart_product_id' => $openCartProductId],
-                            ['product_id' => $pid, 'sku' => $payload['sku'] ?? '']
+                            ['product_id' => $pid, 'sku' => $payload['sku'] ?? '', 'unlinked_at' => null]
                         );
                         $created++;
                         $outcomes[$pid] = null;
@@ -493,17 +499,6 @@ class OpenCartProductSync
             $payload['category_names'] = $categoryNames;
         }
 
-        $specials = DB::table('product_specials')->where('product_id', $productId)->get();
-        if ($specials->isNotEmpty()) {
-            $payload['specials'] = $specials->map(fn ($sp) => [
-                'customer_group_id' => (int) $sp->customer_group_id,
-                'priority' => (int) $sp->priority,
-                'price' => (float) $sp->price,
-                'date_start' => $sp->date_start,
-                'date_end' => $sp->date_end,
-            ])->toArray();
-        }
-
         return $payload;
     }
 
@@ -627,7 +622,17 @@ class OpenCartProductSync
             ? $this->brandMap[$openCartMfgId]
             : 0;
 
-        DB::transaction(function () use ($raw, $langId, $sku, $openCartProductId, $coreMfgId, &$created, &$coreProductId, &$linkedToOtherStore) {
+        $released = fn (int $productId = 0) => OpenCartListingLink::query()->where('store_id', $this->store->id)
+            ->whereNotNull('unlinked_at')
+            ->where(fn ($q) => $q->where('opencart_product_id', $openCartProductId)->when($productId > 0, fn ($w) => $w->orWhere('product_id', $productId)))
+            ->exists() && ! ($productId > 0 && OpenCartStoreProducts::has((int) $this->store->id, $productId));
+        if ($released()) {
+            return false;
+        }
+        $skip = false;
+        $onThisStore = false;
+
+        DB::transaction(function () use ($raw, $langId, $sku, $openCartProductId, $coreMfgId, $released, &$created, &$coreProductId, &$linkedToOtherStore, &$skip, &$onThisStore) {
             $data = [
                 'sku'             => $sku,
                 'upc'             => $raw['upc'] ?? '',
@@ -669,6 +674,12 @@ class OpenCartProductSync
 
             if ($existing) {
                 $coreProductId = (int) $existing->product_id;
+                if ($released($coreProductId)) {
+                    $skip = true;
+
+                    return;
+                }
+                $onThisStore = OpenCartStoreProducts::has((int) $this->store->id, $coreProductId);
 
                 $existingLink = OpenCartListingLink::where('product_id', $coreProductId)
                     ->where('store_id', '!=', $this->store->id)
@@ -676,7 +687,7 @@ class OpenCartProductSync
 
                 if ($existingLink) {
                     $linkedToOtherStore = true;
-                } else {
+                } elseif (! $onThisStore) {
                     DB::table('products')
                         ->where('product_id', $coreProductId)
                         ->update($data);
@@ -691,6 +702,10 @@ class OpenCartProductSync
             }
         });
 
+        if ($skip) {
+            return false;
+        }
+
         OpenCartListingLink::updateOrCreate(
             [
                 'store_id' => $this->store->id,
@@ -703,7 +718,7 @@ class OpenCartProductSync
         );
         OpenCartListing::query()->firstOrCreate(['store_id' => $this->store->id, 'product_id' => $coreProductId]);
 
-        if ($linkedToOtherStore) {
+        if ($linkedToOtherStore || $onThisStore) {
             return false;
         }
 
@@ -853,7 +868,7 @@ class OpenCartProductSync
 
     private function pushableLinks(array $onlyProductIds): \Illuminate\Support\Collection
     {
-        return OpenCartListingLink::where('store_id', $this->store->id)
+        return OpenCartListingLink::query()->linked()->where('store_id', $this->store->id)
             ->whereIn('product_id', OpenCartStoreProducts::pushable((int) $this->store->id))
             ->when($onlyProductIds !== [], fn ($q) => $q->whereIn('product_id', $onlyProductIds))
             ->get();
@@ -1060,6 +1075,10 @@ class OpenCartProductSync
                         continue;
                     }
                     $listing = $listings->get($pid);
+                    if ($listing === null) {
+                        $skipped++;
+                        continue;
+                    }
                     $catalogBase = (float) $localPrice[$pid];
                     $basePrice = $listing->itemPriceFor($catalogBase, isset($withVariations[$pid]));
                     $payload = [
@@ -1128,7 +1147,7 @@ class OpenCartProductSync
             $failed = 0;
             $errors = [];
 
-            $linkMap = OpenCartListingLink::where('store_id', $this->store->id)
+            $linkMap = OpenCartListingLink::query()->linked()->where('store_id', $this->store->id)
                 ->pluck('product_id', 'opencart_product_id')
                 ->toArray();
 

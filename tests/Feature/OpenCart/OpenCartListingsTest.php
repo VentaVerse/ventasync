@@ -29,6 +29,10 @@ class OpenCartListingsTest extends TestCase
 
     private int $nextId = 900;
 
+    private array $remote = [];
+
+    private int $bulkStatus = 200;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -48,7 +52,10 @@ class OpenCartListingsTest extends TestCase
 
             return match ($route) {
                 'api/erp/ping' => Http::response(['success' => true]),
-                'api/erp/product_bulk_update' => Http::response(['success' => true, 'data' => array_map(fn ($p) => ['product_id' => $p['product_id'], 'success' => true], (array) ($body['products'] ?? []))]),
+                'api/erp/product_bulk_update' => $this->bulkStatus !== 200
+                    ? Http::response(['error' => 'Gateway timeout'], $this->bulkStatus)
+                    : Http::response(['success' => true, 'data' => array_map(fn ($p) => ['product_id' => $p['product_id'], 'success' => true], (array) ($body['products'] ?? []))]),
+                'api/erp/products' => Http::response(['success' => true, 'data' => $this->remote, 'pagination' => ['total_pages' => 1]]),
                 'api/erp/product_create' => Http::response(['success' => true, 'data' => ['product_id' => ++$this->nextId]]),
                 default => Http::response(['error' => 'unknown route'], 404),
             };
@@ -190,6 +197,7 @@ class OpenCartListingsTest extends TestCase
         $this->listing($linked, ['markup_percent' => 20, 'markup_fixed' => 10, 'name' => 'Muff Own Title', 'description_prefix_id' => $prefix]);
         $this->listing($fresh, ['markup_fixed' => 5]);
         $this->link($linked, 501);
+        DB::table('product_specials')->insert(['product_id' => $fresh, 'customer_group_id' => 1, 'priority' => 1, 'price' => 150, 'date_start' => '2026-01-01', 'date_end' => '2027-01-01']);
 
         $this->actingAs($this->user())->from($this->index())
             ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$linked, $fresh, $off]])
@@ -205,6 +213,7 @@ class OpenCartListingsTest extends TestCase
         $this->assertCount(1, $created, 'only the listing without a link is created');
         $this->assertEqualsWithDelta(205.0, (float) $created[0]['body']['price'], 0.001);
         $this->assertSame('SMALL-CLONE', $created[0]['body']['sku']);
+        $this->assertArrayNotHasKey('specials', $created[0]['body'], 'a Master Catalog special never goes over the listing price');
         $this->assertTrue(DB::table('ch_opencart_listing_links')->where('store_id', $this->store->id)->where('product_id', $fresh)->exists(), 'the create links the listing');
 
         foreach ($this->sent as $s) {
@@ -270,6 +279,170 @@ class OpenCartListingsTest extends TestCase
         $step = OpenCartPushSteps::step('price', [$this->store->id . ':' . $listed, $this->store->id . ':' . $linkOnly]);
         $this->assertSame(1, $step['ok']);
         $this->assertSame([601], array_keys($this->bulkRows()), 'a step for a product with no listing sends nothing for it');
+    }
+
+    private function catalog(int $pid): array
+    {
+        $p = DB::table('products')->where('product_id', $pid)->first();
+        $d = DB::table('product_descriptions')->where('product_id', $pid)->first();
+
+        return [(float) $p->price, (string) $d->name, (string) $d->description];
+    }
+
+    private function remoteRow(int $ocId, string $sku, array $sent): array
+    {
+        return [
+            'product_id' => $ocId, 'sku' => $sku, 'model' => $sku, 'quantity' => 7, 'status' => 1, 'image' => '',
+            'price' => $sent['price'], 'weight' => 0.5, 'length' => 10, 'width' => 10, 'height' => 5, 'subtract' => 1,
+            'name' => $sent['name'], 'description' => $sent['description'], 'meta_title' => '', 'meta_description' => '', 'tag' => '',
+            'date_modified' => now()->toDateTimeString(),
+        ];
+    }
+
+    public function test_a_pull_never_rewrites_the_catalog_from_a_pushed_listing(): void
+    {
+        $pid = $this->product('Rat Distortion', 100);
+        $prefix = (int) DescriptionTemplate::query()->create(['channel' => 'opencart', 'store_id' => (int) $this->store->id, 'name' => 'Warranty', 'body' => 'One year warranty.'])->id;
+        $this->listing($pid, ['markup_percent' => 20, 'name' => 'Rat Own Title', 'description_prefix_id' => $prefix]);
+        $this->link($pid, 801);
+        $before = $this->catalog($pid);
+
+        $this->actingAs($this->user())->from($this->index())
+            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$pid]]);
+        $first = $this->bulkRows()[801];
+        $this->assertEqualsWithDelta(120.0, (float) $first['price'], 0.001);
+
+        $this->remote = [$this->remoteRow(801, 'RAT-DISTORTION', $first)];
+        $log = (new \Extensions\OpenCart\Services\OpenCart\OpenCartProductSync(new \Extensions\OpenCart\Services\OpenCart\OpenCartClient($this->store), $this->store))->pull(null, true);
+        $this->assertSame('completed', $log->status);
+        $this->assertSame($before, $this->catalog($pid), 'a pull leaves the Master Catalog price, name and description as they were');
+
+        $this->sent = [];
+        $this->actingAs($this->user())->from($this->index())
+            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$pid]]);
+        $second = $this->bulkRows()[801];
+        $this->assertSame([$first['price'], $first['name'], $first['description']], [$second['price'], $second['name'], $second['description']], 'the next push sends the same figures');
+    }
+
+    public function test_remove_then_add_then_send_restores_the_link_and_never_creates(): void
+    {
+        $pid = $this->product('Phase 90', 100);
+        $this->listing($pid, ['markup_percent' => 10]);
+        $this->link($pid, 811);
+        $user = $this->user();
+
+        $this->actingAs($user)->from($this->index())
+            ->post(route('ext.opencart.products.remove_from_store', ['store' => $this->store->id, 'productId' => $pid]))->assertRedirect();
+        $this->assertFalse(OpenCartListing::query()->where('product_id', $pid)->exists());
+        $this->assertNotNull(DB::table('ch_opencart_listing_links')->where('opencart_product_id', 811)->value('unlinked_at'), 'the link is kept, marked unlinked');
+        $this->assertSame([], OpenCartPushSteps::units((new ScheduledJob())->forceFill(['command' => 'opencart:push-qty', 'options' => ['store' => $this->store->id]])));
+        $this->artisan('opencart:push-qty', ['--store' => $this->store->id])->assertExitCode(0);
+        $this->assertSame([], $this->bulkRows(), 'an unlinked product gets no stock push');
+        $this->actingAs($user)->get($this->index())->assertOk()->assertDontSee('Phase 90');
+
+        $this->remote = [$this->remoteRow(811, 'PHASE-90', ['price' => 110, 'name' => 'Phase 90', 'description' => ''])];
+        (new \Extensions\OpenCart\Services\OpenCart\OpenCartProductSync(new \Extensions\OpenCart\Services\OpenCart\OpenCartClient($this->store), $this->store))->pull(null, true);
+        $this->assertFalse(OpenCartListing::query()->where('product_id', $pid)->exists(), 'a pull does not list a removed product again');
+
+        $this->actingAs($user)->post(route('ext.opencart.products.add_to_store', ['store' => $this->store->id]), ['product_ids' => [$pid]])->assertRedirect();
+        $this->sent = [];
+        $this->actingAs($user)->from($this->index())
+            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$pid]])->assertRedirect();
+
+        $this->assertSame([], $this->sentTo('api/erp/product_create'), 'Send after a remove updates the product already there');
+        $this->assertArrayHasKey(811, $this->bulkRows());
+        $this->assertNull(DB::table('ch_opencart_listing_links')->where('opencart_product_id', 811)->value('unlinked_at'), 'the link is live again');
+        $this->assertSame(1, DB::table('ch_opencart_listing_links')->where('store_id', $this->store->id)->where('product_id', $pid)->count());
+    }
+
+    public function test_a_failed_update_keeps_the_link_and_creates_nothing(): void
+    {
+        $pid = $this->product('Small Stone', 100);
+        $this->listing($pid);
+        $this->link($pid, 821);
+        $this->bulkStatus = 504;
+
+        $this->actingAs($this->user())->from($this->index())
+            ->post(route('ext.opencart.listings.bulk_push', ['store' => $this->store->id]), ['product_ids' => [$pid]])->assertRedirect();
+
+        $this->assertSame([], $this->sentTo('api/erp/product_create'), 'a timeout never recreates the product');
+        $this->assertTrue(DB::table('ch_opencart_listing_links')->where('opencart_product_id', 821)->whereNull('unlinked_at')->exists(), 'the link stays');
+        $this->assertNotNull(OpenCartListing::query()->where('product_id', $pid)->value('last_push_error'), 'the failure is on the listing');
+    }
+
+    public function test_the_push_and_the_price_cron_send_the_same_money(): void
+    {
+        $langId = (int) config('catalog.default_language_id');
+        $typeId = (int) DB::table('variation_types')->insertGetId(['type' => 'select', 'sort_order' => 0]);
+        DB::table('variation_type_descriptions')->insert(['variation_type_id' => $typeId, 'language_id' => $langId, 'name' => 'Size']);
+        $values = [];
+        foreach (['Big', 'Small'] as $label) {
+            $values[$label] = (int) DB::table('variation_values')->insertGetId(['variation_type_id' => $typeId, 'image' => '', 'sort_order' => 0]);
+            DB::table('variation_value_descriptions')->insert(['variation_value_id' => $values[$label], 'language_id' => $langId, 'variation_type_id' => $typeId, 'name' => $label]);
+        }
+        $pid = $this->product('Memory Man', 100);
+        $povType = (int) DB::table('product_variation_types')->insertGetId(['product_id' => $pid, 'variation_type_id' => $typeId, 'value' => '', 'required' => 1]);
+        $pov = fn (string $label, string $sku, array $price) => DB::table('product_variation_values')->insert($price + [
+            'product_variation_type_id' => $povType, 'product_id' => $pid, 'variation_type_id' => $typeId, 'variation_value_id' => $values[$label],
+            'quantity' => 2, 'subtract_stock' => 1, 'points' => 0, 'points_prefix' => '+', 'weight' => 0, 'weight_prefix' => '+', 'sku' => $sku,
+        ]);
+        $pov('Big', 'MM-BIG', ['price' => 0, 'price_prefix' => '+', 'absolute_price' => 150]);
+        $pov('Small', 'MM-SMALL', ['price' => 20, 'price_prefix' => '-', 'absolute_price' => null]);
+        $this->listing($pid, ['markup_percent' => 10, 'markup_fixed' => 5, 'price' => 999]);
+        $this->link($pid, 831);
+        $other = OpenCartStore::query()->create(['store_name' => 'Other Shop', 'enabled' => true, 'base_url' => 'https://oc-other.test', 'api_key' => 'k2']);
+        OpenCartListing::query()->create(['store_id' => $other->id, 'product_id' => $pid, 'markup_percent' => 50]);
+        DB::table('ch_opencart_listing_links')->insert(['store_id' => $other->id, 'product_id' => $pid, 'opencart_product_id' => 931, 'sku' => 'O1', 'created_at' => now(), 'updated_at' => now()]);
+        $otherBefore = DB::table('ch_opencart_listings')->where('store_id', $other->id)->first();
+
+        $this->actingAs($this->user())->from($this->index())
+            ->post(route('ext.opencart.listings.push', ['store' => $this->store->id, 'productId' => $pid]))->assertRedirect();
+        $pushed = $this->bulkRows()[831];
+        $base = 100 * 1.1 + 5;
+        $this->assertEqualsWithDelta($base, (float) $pushed['price'], 0.001, 'with variations the listing price is ignored and the catalog price goes through the rule');
+        $deltas = [];
+        foreach ($pushed['options'][0]['values'] as $v) {
+            $deltas[$v['sku']] = [round((float) $v['price'], 2), $v['price_prefix']];
+        }
+        $this->assertSame(['MM-BIG' => [round(150 * 1.1 + 5 - $base, 2), '+'], 'MM-SMALL' => [round($base - (80 * 1.1 + 5), 2), '-']], $deltas);
+
+        $this->sent = [];
+        $this->artisan('opencart:push-price', ['--store' => $this->store->id])->assertExitCode(0);
+        $cron = $this->bulkRows();
+        $this->assertSame([831], array_keys($cron), 'the other store is not touched');
+        $this->assertEqualsWithDelta((float) $pushed['price'], (float) $cron[831]['price'], 0.001, 'the cron sends the same product price');
+        $cronDeltas = [];
+        foreach ($cron[831]['option_values'] as $v) {
+            $cronDeltas[$v['sku']] = [round((float) $v['price'], 2), $v['price_prefix']];
+        }
+        $this->assertSame($deltas, $cronDeltas, 'the cron sends the same variation deltas');
+
+        DB::table('ch_listing_variation_prices')->insert(['channel' => 'opencart', 'store_id' => $this->store->id, 'product_id' => $pid, 'sku' => \App\Channels\Listings\ListingVariations::key('MM-BIG'), 'price' => 200]);
+        $this->sent = [];
+        $this->actingAs($this->user())->from($this->index())
+            ->post(route('ext.opencart.listings.push', ['store' => $this->store->id, 'productId' => $pid]))->assertRedirect();
+        $own = collect($this->bulkRows()[831]['options'][0]['values'])->firstWhere('sku', 'MM-BIG');
+        $this->sent = [];
+        $this->artisan('opencart:push-price', ['--store' => $this->store->id])->assertExitCode(0);
+        $ownCron = collect($this->bulkRows()[831]['option_values'])->firstWhere('sku', 'MM-BIG');
+        $this->assertEqualsWithDelta(200 * 1.1 + 5 - $base, (float) $own['price'], 0.001, 'the listing\'s own variation price wins on the push');
+        $this->assertEqualsWithDelta((float) $own['price'], (float) $ownCron['price'], 0.001, 'and on the cron');
+
+        $plain = $this->product('Plain Delay', 100);
+        $this->listing($plain, ['markup_percent' => 10, 'price' => 80]);
+        $this->link($plain, 841);
+        $this->sent = [];
+        $this->actingAs($this->user())->from($this->index())
+            ->post(route('ext.opencart.listings.push', ['store' => $this->store->id, 'productId' => $plain]))->assertRedirect();
+        $this->assertEqualsWithDelta(88.0, (float) $this->bulkRows()[841]['price'], 0.001, 'without variations the listing\'s own price wins');
+        $this->sent = [];
+        $this->artisan('opencart:push-price', ['--store' => $this->store->id])->assertExitCode(0);
+        $this->assertEqualsWithDelta(88.0, (float) $this->bulkRows()[841]['price'], 0.001);
+
+        $this->assertEquals($otherBefore, DB::table('ch_opencart_listings')->where('store_id', $other->id)->first(), 'the other store\'s listing is untouched');
+        foreach ($this->sent as $s) {
+            $this->assertNotContains(931, array_column((array) ($s['body']['products'] ?? []), 'product_id'));
+        }
     }
 
     public function test_selection_bar_push_replaces_group_push(): void

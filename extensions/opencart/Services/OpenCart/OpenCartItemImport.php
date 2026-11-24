@@ -89,7 +89,7 @@ class OpenCartItemImport
 
                 OpenCartListingLink::updateOrCreate(
                     ['store_id' => $store->id, 'opencart_product_id' => (int) $openCartProductId],
-                    ['product_id' => $productId, 'sku' => $sku ?: null]
+                    ['product_id' => $productId, 'sku' => $sku ?: null, 'unlinked_at' => null]
                 );
                 \Extensions\OpenCart\Models\OpenCartListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => $productId]);
 

@@ -40,7 +40,7 @@ class OpenCartListingStates
         if ($productIds === []) {
             return [];
         }
-        $links = OpenCartListingLink::query()->where('store_id', $this->storeId)->whereIn('product_id', $productIds)->get()->keyBy(fn ($l) => (int) $l->product_id);
+        $links = OpenCartListingLink::query()->linked()->where('store_id', $this->storeId)->whereIn('product_id', $productIds)->get()->keyBy(fn ($l) => (int) $l->product_id);
         $listings = OpenCartListing::query()->where('store_id', $this->storeId)->whereIn('product_id', $productIds)->get()->keyBy(fn ($l) => (int) $l->product_id);
         $enabled = DB::table('products')->whereIn('product_id', $productIds)->pluck('status', 'product_id');
         $catalogChanges = CatalogCopy::pending($listings->values(), 'ch_opencart_listings', OpenCartListing::copyColumns());

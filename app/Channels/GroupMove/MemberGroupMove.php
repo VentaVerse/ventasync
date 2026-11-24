@@ -389,6 +389,11 @@ abstract class MemberGroupMove implements GroupMoveChannel
         return $out;
     }
 
+    protected function liveLinks(Builder $links): Builder
+    {
+        return $links;
+    }
+
     /** @return array<string, string> link ids per "store:product" that has a link and no listing */
     private function linksWithoutListing(): array
     {
@@ -396,7 +401,7 @@ abstract class MemberGroupMove implements GroupMoveChannel
             return [];
         }
 
-        $rows = DB::table($this->linkTable() . ' as k')
+        $rows = $this->liveLinks(DB::table($this->linkTable() . ' as k'))
             ->whereNotNull('k.store_id')->whereNotNull('k.product_id')
             ->whereNotExists(fn (Builder $q) => $q->selectRaw('1')->from($this->listingTable() . ' as l')
                 ->whereColumn('l.store_id', 'k.store_id')->whereColumn('l.product_id', 'k.product_id'))

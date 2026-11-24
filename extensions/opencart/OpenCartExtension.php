@@ -261,7 +261,7 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
 
         $results = [];
         foreach ($stores as $store) {
-            $link = OpenCartListingLink::where('store_id', $store->id)
+            $link = OpenCartListingLink::query()->linked()->where('store_id', $store->id)
                 ->where('product_id', $productId)
                 ->first();
             if (!$link) {

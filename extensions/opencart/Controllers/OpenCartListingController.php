@@ -79,7 +79,7 @@ class OpenCartListingController extends Controller
             $row->name = html_entity_decode((string) ($row->name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         }
         $pageIds = $products->pluck('product_id')->map(fn ($v) => (int) $v)->all();
-        $linksByProductId = OpenCartListingLink::query()->where('store_id', $storeId)->whereIn('product_id', $pageIds ?: [0])
+        $linksByProductId = OpenCartListingLink::query()->linked()->where('store_id', $storeId)->whereIn('product_id', $pageIds ?: [0])
             ->whereNotNull('opencart_product_id')->get()->keyBy(fn ($l) => (int) $l->product_id);
         $listingsByProductId = OpenCartListing::query()->where('store_id', $storeId)->whereIn('product_id', $pageIds ?: [0])->get()->keyBy(fn ($l) => (int) $l->product_id);
 
@@ -168,7 +168,7 @@ class OpenCartListingController extends Controller
         if ($listing === null) {
             return AddToStore::openFor($this->toAddPanel());
         }
-        $link = OpenCartListingLink::query()->where('store_id', $store->id)->where('product_id', $productId)->first();
+        $link = OpenCartListingLink::query()->linked()->where('store_id', $store->id)->where('product_id', $productId)->first();
         $hasVariations = OpenCartListing::catalogHasVariations($productId);
 
         return view('ext-opencart::listings.edit', \App\Channels\Listings\ListingImages::cardData($productId, $listing->image_order, $listing, 'opencart', (int) $store->id) + [
@@ -388,7 +388,7 @@ class OpenCartListingController extends Controller
             OpenCartProductGroupProduct::query()->where('product_id', $productId)
                 ->whereIn('opencart_product_group_id', OpenCartProductGroup::query()->where('store_id', $storeId)->select('id'))->delete();
             OpenCartListing::query()->where('store_id', $storeId)->where('product_id', $productId)->delete();
-            OpenCartListingLink::query()->where('store_id', $storeId)->where('product_id', $productId)->delete();
+            OpenCartListingLink::query()->linked()->where('store_id', $storeId)->where('product_id', $productId)->update(['unlinked_at' => now()]);
         });
     }
 
