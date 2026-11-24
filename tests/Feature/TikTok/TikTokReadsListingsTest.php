@@ -91,43 +91,51 @@ class TikTokReadsListingsTest extends TestCase
         ]);
     }
 
-    private function listingLink(int $productId, string $ttId, ?string $skuMap = null): void
+    private function listingLink(int $productId, string $ttId, ?string $skuMap = null, array $more = []): void
     {
         TikTokListing::query()->create([
             'store_id' => $this->store->id, 'product_id' => $productId,
             'tiktok_product_id' => $ttId, 'tiktok_sku_id' => $skuMap,
-        ]);
+        ] + $more);
     }
 
     public function test_sku_change_reaches_an_ungrouped_listing(): void
     {
-        $listed = $this->product('OLD-1');
-        $this->listingLink($listed, 'tt-listed', json_encode(['OLD-1' => 'sku-listed']));
-        $memberOnly = $this->product('OLD-2');
+        \Extensions\TikTok\Models\TikTokCategory::create(['id' => '900009', 'name' => 'Guitar Accessories', 'parent_id' => null, 'is_leaf' => true]);
+        \Extensions\TikTok\Models\TikTokCategoryTemplate::create(['category_id' => '900009', 'attributes' => [], 'fetched_at' => now()]);
+        $listed = $this->product('NEW-1');
+        $this->listingLink($listed, 'tt-listed', json_encode(['old-1' => 'sku-listed', 'STALE-1' => 'sku-stale']), ['tiktok_category_id' => '900009', 'title' => 'Ungrouped listing with a long enough title']);
+        $memberOnly = $this->product('NEW-2');
         $this->memberLink($memberOnly, 'tt-member', 'sku-member');
 
         $line = (new TikTokExtension($this->app))->pushSkuChanges($listed, ['product_sku' => ['old' => 'OLD-1', 'new' => 'NEW-1'], 'variation_skus' => []]);
 
         $puts = $this->callsFor('PUT', '/product/202309/products/tt-listed');
         $this->assertCount(1, $puts, 'a listing outside any group gets the new SKU');
-        $this->assertSame([['id' => 'sku-listed', 'seller_sku' => 'NEW-1']], $puts[0]['body']['skus']);
+        $body = $puts[0]['body'];
+        $this->assertSame('Ungrouped listing with a long enough title', $body['title'], 'the full listing goes up, never a SKU-only body that would blank the rest');
+        $this->assertSame('900009', $body['category_id']);
+        $this->assertArrayHasKey('description', $body);
+        $this->assertCount(1, $body['skus']);
+        $this->assertSame('sku-listed', $body['skus'][0]['id'], 'the old SKU is found in the map whatever its case');
+        $this->assertSame('NEW-1', $body['skus'][0]['seller_sku']);
+        $this->assertArrayHasKey('price', $body['skus'][0]);
+        $this->assertArrayHasKey('inventory', $body['skus'][0]);
         $this->assertSame('TikTok: Product tt-listed: OK', $line);
 
         $this->assertNull((new TikTokExtension($this->app))->pushSkuChanges($memberOnly, ['product_sku' => ['old' => 'OLD-2', 'new' => 'NEW-2'], 'variation_skus' => []]));
         $this->assertSame([], $this->callsFor('PUT', '/product/202309/products/tt-member'), 'a link kept only on a group member row is not read');
     }
 
-    public function test_a_product_sku_change_leaves_a_variation_product_alone(): void
+    public function test_a_sku_change_on_an_unready_listing_sends_nothing_and_says_why(): void
     {
-        $varied = $this->product('VAR');
-        DB::table('product_variations')->insert([
-            'product_id' => $varied, 'sku' => 'VAR-RED', 'quantity' => 1, 'absolute_price' => 300, 'status' => 1,
-            'sort_order' => 0, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $this->listingLink($varied, 'tt-var', json_encode(['VAR-RED' => 'sku-red']));
+        $listed = $this->product('NEW-3');
+        $this->listingLink($listed, 'tt-unready', json_encode(['OLD-3' => 'sku-3']));
 
-        $this->assertNull((new TikTokExtension($this->app))->pushSkuChanges($varied, ['product_sku' => ['old' => 'VAR', 'new' => 'VAR-2'], 'variation_skus' => []]));
-        $this->assertSame([], $this->callsFor('PUT', '/product/202309/products/tt-var'), 'the one TikTok SKU is the variation, not the product');
+        $line = (new TikTokExtension($this->app))->pushSkuChanges($listed, ['product_sku' => ['old' => 'OLD-3', 'new' => 'NEW-3'], 'variation_skus' => []]);
+
+        $this->assertSame([], $this->callsFor('PUT', '/product/202309/products/tt-unready'));
+        $this->assertStringStartsWith('TikTok: Product tt-unready: Failed (Update failed: this listing still needs', (string) $line);
     }
 
     public function test_stock_and_price_crons_pick_listings_with_a_product_id(): void
