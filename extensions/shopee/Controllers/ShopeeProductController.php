@@ -644,7 +644,7 @@ class ShopeeProductController extends Controller
 
         if (!$listing || !$listing->pushable()) {
             return ['ok' => false, 'message' => 'Push failed: this product has no Shopee listing settings yet. '
-                . 'Open its listing (Products → Open listing) and save its category and couriers, or apply a listing template.'];
+                . 'Open its listing (Products → Open listing) and save its category and couriers.'];
         }
 
         $logisticIds = $listing->logistic_ids ?? [];

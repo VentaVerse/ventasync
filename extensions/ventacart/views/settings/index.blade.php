@@ -45,7 +45,7 @@
          'hint' => 'Asks the store for its category list with the saved token. A refusal here means the token or the address is wrong.',
          'state' => $store->connected_at ? 'Reached ' . $store->connected_at->diffForHumans() : 'Not checked yet'],
         ['title' => 'Set up the store', 'tone' => $csSetUp ? 'done' : 'todo',
-         'hint' => 'Reads the categories and brands a product group picks from, and the order statuses the mapping needs. It runs on its own the first time the token is saved; press it again to refresh them. Nothing is written to the store.',
+         'hint' => 'Reads the categories and brands a listing picks from, and the order statuses the mapping needs. It runs on its own the first time the token is saved; press it again to refresh them. Nothing is written to the store.',
          'button' => $csHasToken ? ['label' => 'Set up store', 'variant' => $csSetUp ? 'secondary' : 'primary', 'attr' => 'data-setup-open'] : null,
          'state' => $csSetupState],
         ['title' => 'Turn syncing on', 'tone' => $store->enabled ? 'done' : 'todo',

@@ -37,7 +37,6 @@ final class TemplateUsage
 
         return self::shape($ids, [
             'listing' => self::counts('ch_' . $channel . '_listings', 'watermark_template_id', $storeId, $ids),
-            'listing template' => self::counts('ch_' . $channel . '_listing_templates', 'watermark_template_id', $storeId, $ids),
         ]);
     }
 

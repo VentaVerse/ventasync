@@ -86,7 +86,7 @@ class ShopeeStockPricePush
                 $price = $priceFor((int) $row['link']->product_id, (float) $row['price']);
                 if ($price === null) {
                     $pid = (int) $row['link']->product_id;
-                    $out['skipped_products'][$pid] = '#' . $pid . ': no listing price rule - sync from its product group, or push once from the form';
+                    $out['skipped_products'][$pid] = '#' . $pid . ': no listing price rule - open its listing and push it once';
                     continue;
                 }
                 $list[] = ['model_id' => (int) $row['model_id'], 'original_price' => round((float) $price, 2)];

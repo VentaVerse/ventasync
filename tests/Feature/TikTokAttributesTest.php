@@ -20,6 +20,7 @@ use Tests\TestCase;
 class TikTokAttributesTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\PutsProductsOnStores;
 
     private array $sentCalls = [];
     public array $callResponses = [];
@@ -104,7 +105,7 @@ class TikTokAttributesTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'TikTok attribute answerers ' . (++$this->groupSeq)]);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_tiktok/product_group', 'view_tiktok/product_group', 'manage_tiktok/listing_template', 'view_tiktok/listing_template', 'manage_tiktok/product', 'view_tiktok/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_tiktok/listing', 'view_tiktok/listing', 'manage_tiktok/product', 'view_tiktok/product'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }
@@ -134,21 +135,23 @@ class TikTokAttributesTest extends TestCase
         return $productId;
     }
 
-    public function test_opening_a_template_reads_and_caches_the_sheet_and_lists_only_product_properties(): void
+    public function test_opening_a_listing_reads_and_caches_the_sheet_and_lists_only_product_properties(): void
     {
-        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
-        $template = \Extensions\TikTok\Models\TikTokListingTemplate::query()->create(['store_id' => \Extensions\TikTok\Models\TikTokStore::defaultStore()->id, 'name' => 'Sheet template', 'tiktok_category_id' => '900009']);
+        $productId = $this->seedProduct();
+        $this->applyTemplate($productId, []);
+        $this->putEveryProductOnTheStores();
+        $url = route('ext.tiktok.listings.edit', $productId);
 
-        $r = $this->actingAs($this->manager())->get(route('ext.tiktok.listing-templates.edit', ['template' => $template->id]));
+        $r = $this->actingAs($this->manager())->get($url)->assertOk();
 
-        $r->assertOk();
         $r->assertSee('Brand Origin');
         $r->assertSee('Material');
         $r->assertDontSee('TikTok attribute 100003');
+        $r->assertDontSee('>Color<', false);
         $this->assertCount(1, $this->callsFor('GET', '/product/202309/categories/900009/attributes'));
         $this->assertNotNull(TikTokCategoryTemplate::where('category_id', '900009')->first());
 
-        $this->actingAs($this->manager())->get(route('ext.tiktok.listing-templates.edit', ['template' => $template->id]))->assertOk();
+        $this->actingAs($this->manager())->get($url)->assertOk();
         $this->assertCount(1, $this->callsFor('GET', '/product/202309/categories/900009/attributes'));
     }
 

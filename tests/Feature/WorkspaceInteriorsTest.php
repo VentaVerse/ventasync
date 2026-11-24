@@ -9,7 +9,6 @@ use App\Models\User;
 use Extensions\Shopee\Models\ShopeeApiLog;
 use Extensions\Shopee\Models\ShopeeCategory;
 use Extensions\Shopee\Models\ShopeeLogistic;
-use Extensions\Shopee\Models\ShopeeProductGroup;
 use Extensions\Shopee\Models\ShopeeStore;
 use Extensions\Shopee\ShopeeExtension;
 use Extensions\Lazada\LazadaExtension;
@@ -17,21 +16,17 @@ use Extensions\Lazada\Models\LazadaApiLog;
 use Extensions\Lazada\Models\LazadaBrand;
 use Extensions\Lazada\Models\LazadaCategory;
 use Extensions\Lazada\Models\LazadaListing;
-use Extensions\Lazada\Models\LazadaProductGroup;
 use Extensions\Lazada\Models\LazadaStore;
 use Extensions\OpenCart\Models\OpenCartOrderStatusMap;
-use Extensions\OpenCart\Models\OpenCartProductGroup;
 use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Models\OpenCartSyncLog;
 use Extensions\OpenCart\OpenCartExtension;
 use Extensions\TikTok\Models\TikTokApiLog;
 use Extensions\TikTok\Models\TikTokCategory;
-use Extensions\TikTok\Models\TikTokProductGroup;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\TikTokExtension;
 use Extensions\VentaCart\Models\VentaCartApiLog;
 use Extensions\VentaCart\Models\VentaCartOrderStatusMap;
-use Extensions\VentaCart\Models\VentaCartProductGroup;
 use Extensions\VentaCart\Models\VentaCartStore;
 use Extensions\VentaCart\Models\VentaCartSyncLog;
 use Extensions\VentaCart\VentaCartExtension;
@@ -73,7 +68,7 @@ class WorkspaceInteriorsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Interiors Viewer']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product_group', 'view_shopee/product', 'view_shopee/dashboard'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product', 'view_shopee/dashboard'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -83,7 +78,7 @@ class WorkspaceInteriorsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Interiors Manager']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['manage_shopee/settings', 'manage_shopee/category', 'manage_shopee/category_attribute', 'manage_shopee/logistics', 'manage_shopee/product_group', 'manage_shopee/product', 'manage_shopee/dashboard'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_shopee/settings', 'manage_shopee/category', 'manage_shopee/category_attribute', 'manage_shopee/logistics', 'manage_shopee/product', 'manage_shopee/dashboard'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -201,8 +196,6 @@ class WorkspaceInteriorsTest extends TestCase
             'item_max_dimension' => ['length' => 40, 'width' => 30, 'height' => 20, 'unit' => 'cm'],
         ]);
 
-        ShopeeProductGroup::create(['name' => 'Pedals & Effects']);
-
         $user = $this->manager();
 
         $this->actingAs($user)->get(route('ext.shopee.categories.index'))
@@ -233,8 +226,6 @@ class WorkspaceInteriorsTest extends TestCase
             'logistics_channel_name' => '<img src=x onerror=alert(2)>',
             'enabled' => true,
         ]);
-
-        ShopeeProductGroup::create(['name' => '<b>bold group</b>']);
 
         $xssProduct = $this->seedCatalogProduct('<svg onload=alert(4)>', 'CS-XSS-1');
         \Extensions\Shopee\Models\ShopeeListing::create(['product_id' => $xssProduct]);
@@ -713,7 +704,7 @@ class WorkspaceInteriorsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Lazada Interiors Viewer']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_lazada/settings', 'view_lazada/product', 'view_lazada/brand', 'view_lazada/category', 'view_lazada/category_attribute', 'view_lazada/product_group', 'view_lazada/dashboard'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_lazada/settings', 'view_lazada/product', 'view_lazada/brand', 'view_lazada/category', 'view_lazada/category_attribute', 'view_lazada/dashboard'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -723,7 +714,7 @@ class WorkspaceInteriorsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Lazada Interiors Manager']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['manage_lazada/settings', 'manage_lazada/product', 'manage_lazada/brand', 'manage_lazada/category', 'manage_lazada/category_attribute', 'manage_lazada/product_group', 'manage_lazada/dashboard'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_lazada/settings', 'manage_lazada/product', 'manage_lazada/brand', 'manage_lazada/category', 'manage_lazada/category_attribute', 'manage_lazada/dashboard'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -815,8 +806,6 @@ class WorkspaceInteriorsTest extends TestCase
             'name' => 'Morley & Sons',
         ]);
 
-        LazadaProductGroup::create(['name' => 'Pedals & Effects']);
-
         $listing = LazadaListing::create([
             'product_id' => 4242,
             'primary_category_id' => 9257,
@@ -858,8 +847,6 @@ class WorkspaceInteriorsTest extends TestCase
             'brand_id' => 4022,
             'name' => '<img src=x onerror=alert(2)>',
         ]);
-
-        LazadaProductGroup::create(['name' => '<b>bold group</b>']);
 
         $user = $this->lazadaManager();
 
@@ -1263,8 +1250,8 @@ class WorkspaceInteriorsTest extends TestCase
         return User::factory()->create(['user_group_id' => $group->id]);
     }
 
-    private function tiktokViewer(): User { return $this->tierUser('TikTok Viewer', ['view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/category', 'view_tiktok/dashboard']); }
-    private function tiktokManager(): User { return $this->tierUser('TikTok Manager', ['manage_tiktok/settings', 'manage_tiktok/product_group', 'manage_tiktok/category', 'manage_tiktok/dashboard']); }
+    private function tiktokViewer(): User { return $this->tierUser('TikTok Viewer', ['view_tiktok/settings', 'view_tiktok/category', 'view_tiktok/dashboard']); }
+    private function tiktokManager(): User { return $this->tierUser('TikTok Manager', ['manage_tiktok/settings', 'manage_tiktok/category', 'manage_tiktok/dashboard']); }
     private function ventaCartViewer(): User { return $this->tierUser('VentaCart Viewer', ['view_ventacart/settings', 'view_ventacart/listing', 'view_ventacart/dashboard']); }
     private function ventaCartManager(): User { return $this->tierUser('VentaCart Manager', ['manage_ventacart/settings', 'manage_ventacart/listing', 'manage_ventacart/review', 'manage_ventacart/dashboard']); }
     private function opencartViewer(): User { return $this->tierUser('OpenCart Viewer', ['view_opencart/settings', 'view_opencart/dashboard', 'view_opencart/listing']); }
@@ -1368,14 +1355,14 @@ class WorkspaceInteriorsTest extends TestCase
         ];
     }
 
-    private function ventaCartInteriorUrls(int $store, int $group): array
+    private function ventaCartInteriorUrls(int $store): array
     {
         return [
             'settings'          => route('ext.ventacart.settings.show', ['store' => $store]),
         ];
     }
 
-    private function opencartInteriorUrls(int $store, int $group): array
+    private function opencartInteriorUrls(int $store): array
     {
         return [
             'settings'          => route('ext.opencart.settings.show', ['store' => $store]),
@@ -1441,8 +1428,6 @@ class WorkspaceInteriorsTest extends TestCase
             'is_leaf' => true, 'permission_statuses' => ['AVAILABLE', 'INVITE_ONLY'],
         ]);
 
-        $group = TikTokProductGroup::create(['name' => 'Pedal Batch']);
-
         TikTokApiLog::create([
             'method' => 'GET', 'api_path' => '/authorization/202309/shops',
             'auth_required' => true, 'request_params' => ['a' => 1],
@@ -1459,8 +1444,6 @@ class WorkspaceInteriorsTest extends TestCase
         $settings = $this->actingAs($user)->get(route('ext.tiktok.index'))->assertOk();
         $settings->assertSee('/authorization/202309/shops');
         $settings->assertSee('TTP_cipher_abc');
-
-        $this->assertGreaterThan(0, $group->id);
     }
 
     public function test_tiktok_channel_sourced_names_are_escaped(): void
@@ -1473,7 +1456,6 @@ class WorkspaceInteriorsTest extends TestCase
             'id' => '600999', 'parent_id' => null, 'name' => $payload,
             'is_leaf' => false, 'permission_statuses' => [$payload],
         ]);
-        TikTokProductGroup::create(['name' => $payload]);
 
         $user = $this->tiktokManager();
 
@@ -1508,7 +1490,6 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_the_tiktok_read_tier_is_not_offered_write_controls(): void
     {
         $this->seedTiktokSetting();
-        TikTokProductGroup::create(['name' => 'Pedal Batch']);
         $user = $this->tiktokViewer();
 
         $categories = $this->actingAs($user)->get(route('ext.tiktok.categories.index'))->assertOk();
@@ -1737,10 +1718,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_every_ventacart_interior_renders_for_both_tiers(): void
     {
         [$one] = $this->seedVentaStores();
-        $group = VentaCartProductGroup::create(['store_id' => $one, 'name' => 'Pedals']);
 
         foreach ([$this->ventaCartManager(), $this->ventaCartViewer()] as $user) {
-            foreach ($this->ventaCartInteriorUrls($one, $group->id) as $label => $url) {
+            foreach ($this->ventaCartInteriorUrls($one) as $label => $url) {
                 $this->actingAs($user)->get($url)->assertOk();
             }
         }
@@ -1749,10 +1729,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_no_ventacart_interior_still_carries_the_legacy_boundary(): void
     {
         [$one] = $this->seedVentaStores();
-        $group = VentaCartProductGroup::create(['store_id' => $one, 'name' => 'Pedals']);
         $user = $this->ventaCartManager();
 
-        foreach ($this->ventaCartInteriorUrls($one, $group->id) as $label => $url) {
+        foreach ($this->ventaCartInteriorUrls($one) as $label => $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
             $this->assertBoundaryDropped($html, "VentaCart {$label}");
         }
@@ -1761,10 +1740,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_every_ventacart_self_link_carries_the_store_it_arrived_on(): void
     {
         [$one, $two] = $this->seedVentaStores();
-        $groupTwo = VentaCartProductGroup::create(['store_id' => $two, 'name' => 'Switches']);
         $user = $this->ventaCartManager();
 
-        foreach ($this->ventaCartInteriorUrls($two, $groupTwo->id) as $label => $url) {
+        foreach ($this->ventaCartInteriorUrls($two) as $label => $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
             $content = $this->pageContent($html, "VentaCart {$label}");
 
@@ -1788,10 +1766,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_every_ventacart_interior_names_its_store_in_the_content(): void
     {
         [, $two] = $this->seedVentaStores();
-        $groupTwo = VentaCartProductGroup::create(['store_id' => $two, 'name' => 'Switches']);
         $user = $this->ventaCartManager();
 
-        foreach ($this->ventaCartInteriorUrls($two, $groupTwo->id) as $label => $url) {
+        foreach ($this->ventaCartInteriorUrls($two) as $label => $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
             $content = $this->pageContent($html, "VentaCart {$label}");
 
@@ -1805,10 +1782,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_an_operator_with_no_ventacart_permission_is_refused_every_ventacart_interior(): void
     {
         [$one] = $this->seedVentaStores();
-        $group = VentaCartProductGroup::create(['store_id' => $one, 'name' => 'Pedals']);
         $user = $this->outsider();
 
-        foreach ($this->ventaCartInteriorUrls($one, $group->id) as $label => $url) {
+        foreach ($this->ventaCartInteriorUrls($one) as $label => $url) {
             $this->assertDenied($this->actingAs($user)->get($url), $label);
         }
     }
@@ -1816,9 +1792,8 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_guests_are_redirected_away_from_every_ventacart_interior(): void
     {
         [$one] = $this->seedVentaStores();
-        $group = VentaCartProductGroup::create(['store_id' => $one, 'name' => 'Pedals']);
 
-        foreach ($this->ventaCartInteriorUrls($one, $group->id) as $label => $url) {
+        foreach ($this->ventaCartInteriorUrls($one) as $label => $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -1835,7 +1810,6 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_the_ventacart_manage_tier_is_offered_those_same_controls(): void
     {
         [$one] = $this->seedVentaStores();
-        $group = VentaCartProductGroup::create(['store_id' => $one, 'name' => 'Pedals']);
         VentaCartApiLog::create([
             'store_id' => $one, 'method' => 'GET', 'endpoint' => '/api/orders',
             'status_code' => 200, 'response_time_ms' => 12, 'ok' => true,
@@ -1859,7 +1833,6 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_the_ventacart_write_routes_refuse_the_read_tier_on_their_own(): void
     {
         [$one] = $this->seedVentaStores();
-        $group = VentaCartProductGroup::create(['store_id' => $one, 'name' => 'Pedals']);
         $user = $this->ventaCartViewer();
 
         $this->assertDenied($this->actingAs($user)->post(route('ext.ventacart.save'), [
@@ -2015,15 +1988,6 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_ventacart_interiors_render_their_seeded_records(): void
     {
         [$one] = $this->seedVentaStores();
-        $productId = $this->seedCatalogProduct('Overdrive Pedal', 'OD-808');
-
-        $group = VentaCartProductGroup::create([
-            'store_id' => $one, 'name' => 'Pedal Batch']);
-        DB::table('ch_ventacart_product_group_products')->insert([
-            'ventacart_product_group_id' => $group->id, 'product_id' => $productId,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-
         VentaCartOrderStatusMap::create([
             'store_id' => $one, 'ventacart_status_id' => 7,
             'ventacart_status_name' => 'Awaiting pickup', 'order_status_id' => 0,
@@ -2057,7 +2021,6 @@ class WorkspaceInteriorsTest extends TestCase
         [$one] = $this->seedVentaStores();
         $payload = '<img src=x onerror=alert(1)>';
 
-        $group = VentaCartProductGroup::create(['store_id' => $one, 'name' => $payload]);
         VentaCartOrderStatusMap::create([
             'store_id' => $one, 'ventacart_status_id' => 9,
             'ventacart_status_name' => $payload, 'order_status_id' => 0,
@@ -2081,10 +2044,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_every_opencart_interior_renders_for_both_tiers(): void
     {
         [$one] = $this->seedOpencartStores();
-        $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => 'Cables']);
 
         foreach ([$this->opencartManager(), $this->opencartViewer()] as $user) {
-            foreach ($this->opencartInteriorUrls($one, $group->id) as $label => $url) {
+            foreach ($this->opencartInteriorUrls($one) as $label => $url) {
                 $this->actingAs($user)->get($url)->assertOk();
             }
         }
@@ -2093,10 +2055,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_no_opencart_interior_still_carries_the_legacy_boundary(): void
     {
         [$one] = $this->seedOpencartStores();
-        $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => 'Cables']);
         $user = $this->opencartManager();
 
-        foreach ($this->opencartInteriorUrls($one, $group->id) as $label => $url) {
+        foreach ($this->opencartInteriorUrls($one) as $label => $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
             $this->assertBoundaryDropped($html, "OpenCart {$label}");
         }
@@ -2105,10 +2066,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_every_opencart_self_link_carries_the_store_it_arrived_on(): void
     {
         [$one, $two] = $this->seedOpencartStores();
-        $groupTwo = OpenCartProductGroup::create(['store_id' => $two, 'name' => 'Looms']);
         $user = $this->opencartManager();
 
-        foreach ($this->opencartInteriorUrls($two, $groupTwo->id) as $label => $url) {
+        foreach ($this->opencartInteriorUrls($two) as $label => $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
             $content = $this->pageContent($html, "OpenCart {$label}");
 
@@ -2145,10 +2105,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_every_opencart_interior_names_its_store_in_the_content(): void
     {
         [, $two] = $this->seedOpencartStores();
-        $groupTwo = OpenCartProductGroup::create(['store_id' => $two, 'name' => 'Looms']);
         $user = $this->opencartManager();
 
-        foreach ($this->opencartInteriorUrls($two, $groupTwo->id) as $label => $url) {
+        foreach ($this->opencartInteriorUrls($two) as $label => $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
             $content = $this->pageContent($html, "OpenCart {$label}");
 
@@ -2162,10 +2121,9 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_an_operator_with_no_opencart_permission_is_refused_every_opencart_interior(): void
     {
         [$one] = $this->seedOpencartStores();
-        $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => 'Cables']);
         $user = $this->outsider();
 
-        foreach ($this->opencartInteriorUrls($one, $group->id) as $label => $url) {
+        foreach ($this->opencartInteriorUrls($one) as $label => $url) {
             $this->assertDenied($this->actingAs($user)->get($url), $label);
         }
     }
@@ -2173,9 +2131,8 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_guests_are_redirected_away_from_every_opencart_interior(): void
     {
         [$one] = $this->seedOpencartStores();
-        $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => 'Cables']);
 
-        foreach ($this->opencartInteriorUrls($one, $group->id) as $label => $url) {
+        foreach ($this->opencartInteriorUrls($one) as $label => $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -2228,7 +2185,6 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_the_opencart_manage_tier_is_offered_those_same_controls(): void
     {
         [$one] = $this->seedOpencartStores();
-        $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => 'Cables']);
         $user = $this->opencartManager();
 
         $this->actingAs($user)->get(route('ext.opencart.listings.index', ['store' => $one]))->assertOk()
@@ -2255,7 +2211,6 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_the_opencart_write_routes_refuse_the_read_tier_on_their_own(): void
     {
         [$one] = $this->seedOpencartStores();
-        $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => 'Cables']);
         $user = $this->opencartViewer();
 
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.save'), [
@@ -2407,13 +2362,6 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_opencart_interiors_render_their_seeded_records(): void
     {
         [$one] = $this->seedOpencartStores();
-        $productId = $this->seedCatalogProduct('Patch Cable', 'PC-15');
-
-        $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => 'Cable Batch']);
-        DB::table('ch_opencart_product_group_products')->insert([
-            'opencart_product_group_id' => $group->id, 'product_id' => $productId,
-        ]);
-
         OpenCartOrderStatusMap::create([
             'store_id' => $one, 'opencart_status_id' => 5,
             'opencart_status_name' => 'Complete', 'order_status_id' => 0,
@@ -2440,7 +2388,6 @@ class WorkspaceInteriorsTest extends TestCase
         [$one] = $this->seedOpencartStores();
         $payload = '<img src=x onerror=alert(1)>';
 
-        $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => $payload]);
         OpenCartOrderStatusMap::create([
             'store_id' => $one, 'opencart_status_id' => 11,
             'opencart_status_name' => $payload, 'order_status_id' => 0,
@@ -2469,13 +2416,10 @@ class WorkspaceInteriorsTest extends TestCase
         [$ventaCartStore] = $this->seedVentaStores();
         [$opencartStore] = $this->seedOpencartStores();
 
-        $ventaCartGroup = VentaCartProductGroup::create(['store_id' => $ventaCartStore, 'name' => 'Pedals']);
-        $opencartGroup = OpenCartProductGroup::create(['store_id' => $opencartStore, 'name' => 'Cables']);
-
         $shopeeUrls = $this->interiorUrls();
         $tiktokUrls = $this->tiktokInteriorUrls();
-        $ventaCartUrls = $this->ventaCartInteriorUrls($ventaCartStore, $ventaCartGroup->id);
-        $opencartUrls = $this->opencartInteriorUrls($opencartStore, $opencartGroup->id);
+        $ventaCartUrls = $this->ventaCartInteriorUrls($ventaCartStore);
+        $opencartUrls = $this->opencartInteriorUrls($opencartStore);
 
         $matrix = [
             'shopee manager' => [$this->manager(), array_merge($tiktokUrls, $ventaCartUrls, $opencartUrls)],
@@ -2517,17 +2461,15 @@ class WorkspaceInteriorsTest extends TestCase
         $this->seedTiktokSetting(['expires_at' => now()->subWeeks(2)]);
 
         [$ventaCartStore] = $this->seedVentaStores();
-        $ventaCartGroup = VentaCartProductGroup::create(['store_id' => $ventaCartStore, 'name' => 'Pedals']);
 
-        foreach ($this->ventaCartInteriorUrls($ventaCartStore, $ventaCartGroup->id) as $label => $url) {
+        foreach ($this->ventaCartInteriorUrls($ventaCartStore) as $label => $url) {
             $this->actingAs($this->ventaCartManager())->get($url)->assertOk()
                 ->assertDontSee('TikTok Shop: Sign-in expired.', false);
         }
 
         [$openCartStore] = $this->seedOpencartStores();
-        $openCartGroup = OpenCartProductGroup::create(['store_id' => $openCartStore, 'name' => 'Pedals']);
 
-        foreach ($this->opencartInteriorUrls($openCartStore, $openCartGroup->id) as $label => $url) {
+        foreach ($this->opencartInteriorUrls($openCartStore) as $label => $url) {
             $this->actingAs($this->opencartManager())->get($url)->assertOk()
                 ->assertDontSee('TikTok Shop: Sign-in expired.', false);
         }

@@ -22,7 +22,7 @@
          'button' => $store->isConnected() ? ['label' => 'Check connection', 'variant' => $store->currency ? 'secondary' : 'primary', 'attr' => 'data-test-connection'] : null,
          'state' => $store->currency ? trim(($store->magento_version ?: 'Magento') . ', ' . $store->currency) : 'Not checked yet'],
         ['title' => 'Set up the store', 'tone' => $categoryCount > 0 ? 'done' : 'todo',
-         'hint' => 'Reads the categories your store already has; a product group picks one of them. It runs on its own the first time the keys are saved; press it again to refresh them. Nothing is written to the store\'s categories.',
+         'hint' => 'Reads the categories your store already has; a listing picks one of them. It runs on its own the first time the keys are saved; press it again to refresh them. Nothing is written to the store\'s categories.',
          'button' => $store->isConnected() ? ['label' => 'Set up store', 'variant' => $categoryCount > 0 ? 'secondary' : 'primary', 'attr' => 'data-setup-open'] : null,
          'state' => $categoryCount > 0 ? number_format($categoryCount) . ' ' . \Illuminate\Support\Str::plural('category', $categoryCount) . ' on file' : 'Nothing fetched yet'],
         ['title' => 'Map statuses', 'tone' => $statusMap->isNotEmpty() ? 'done' : 'todo',
@@ -457,7 +457,7 @@
             <div class="fm-section__head"><h2 class="fm-section__title">4. Products</h2></div>
             <ol class="cs-guide">
                 <li>On <span class="cs-code">Products</span>, press <span class="cs-code">Add products</span> to bring Master Catalog products onto this store's list, then push them. A push creates the product on the store by SKU, or updates the one already there. A product with variations goes up as a configurable product with one simple product per variation.</li>
-                <li>Each listing has its own page: a price rule, and a name or description for this store only. Saving never changes the Master Catalog product.</li>
+                <li>Each listing has its own page: the store category, a price rule, and a name or description for this store only. Saving never changes the Master Catalog product.</li>
                 <li>Push Stock keeps stock current on every linked product and Push Price the rule-priced prices. Refresh Listing Status reads back what is enabled, disabled or missing.</li>
             </ol>
         </section>

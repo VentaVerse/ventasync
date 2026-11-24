@@ -40,7 +40,7 @@
                     <div class="fm-section__head"><h2 class="fm-section__title">The mark</h2></div>
                     <div class="fm-fields">
                         <x-ui.field label="Name" for="wm-name" name="name" :required="true" wide
-                                    hint="What you will call it when choosing it on a listing or a product group.">
+                                    hint="What you will call it when choosing it on a listing.">
                             <x-ui.input id="wm-name" name="name" maxlength="120" required
                                         :value="old('name', $template->name)" placeholder="Shop logo, bottom right" />
                         </x-ui.field>
