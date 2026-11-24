@@ -94,10 +94,6 @@ class TikTokListingController extends Controller
             'missing' => array_values(array_filter($covSkus, fn ($sku) => !isset($covKeys[strtolower($sku)]))),
         ];
 
-        $groupBand = \App\Channels\Listings\ListingGroup::band([
-            'pivot' => 'ch_tiktok_product_group_products', 'fk' => 'tiktok_product_group_id',
-            'groups' => 'ch_tiktok_product_groups', 'storeFk' => 'store_id', 'storeId' => $covStoreId,
-        ], $productId, 'ext.tiktok.product-groups.edit');
 
         $hasVariations = isset(\Extensions\TikTok\Services\TikTok\TikTokVariationPush::withVariations([$productId])[$productId]);
 
@@ -122,7 +118,6 @@ class TikTokListingController extends Controller
             'savedAttributes' => $shown->attribute_values ?? [],
             'readinessMissing' => $readiness['missing'],
             'readiness' => $readiness,
-            'groupBand' => $groupBand,
             'storeId' => (int) (TikTokStore::defaultStore()?->id ?? 0),
             'descriptionTemplates' => \App\Models\DescriptionTemplate::forStore('tiktok', (int) (TikTokStore::defaultStore()?->id ?? 0)),
         ]);

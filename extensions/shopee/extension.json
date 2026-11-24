@@ -2,7 +2,7 @@
     "id": "shopee",
     "name": "Shopee",
     "version": "1.0.0",
-    "description": "Shopee marketplace channel: OAuth, products, product groups, orders, returns, logistics, reviews",
+    "description": "Shopee marketplace channel: OAuth, products, orders, returns, logistics, reviews",
     "logs": {
         "ch_shopee_api_logs": {
             "label": "API calls"

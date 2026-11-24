@@ -246,7 +246,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
         $pageListingIds = $products->pluck('listing_id')->filter()->map(fn ($v) => (int) $v)->all();
 
         $listingsById = LazadaListing::query()
-            ->with('groups')
             ->whereIn('id', $pageListingIds ?: [0])
             ->get()
             ->keyBy('id');
@@ -1551,7 +1550,6 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
             ? (app(\Extensions\Lazada\Services\Lazada\LazadaListingReadiness::class)->forListings(collect([$listing]))[(int) $listing->id] ?? null)
             : null;
 
-        $groupBand = $listing->exists ? $this->groupBandFor($listing) : ['current' => null, 'groups' => [], 'values' => []];
 
         return view('ext-lazada::products.form', \App\Channels\Listings\ListingImages::cardData((int) $listing->product_id, $listing->image_order ?? null, $listing ?? null, 'lazada', \App\Channels\Listings\ListingStore::id('lazada')) + [
             'readiness' => $readiness,
@@ -1561,7 +1559,6 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
                 'lazada', (int) ($listing->store_id ?? 0), (int) $listing->product_id,
                 !empty($listing->lazada_item_id) ? $listing->variants->pluck('seller_sku')->all() : []
             ),
-            'groupBand' => $groupBand,
             'storeId' => (int) (LazadaStore::defaultStore()?->id ?? 0),
             'descriptionTemplates' => \App\Models\DescriptionTemplate::forStore('lazada', (int) (LazadaStore::defaultStore()?->id ?? 0)),
             'mode' => $listing->exists ? 'edit' : 'create',
@@ -1588,13 +1585,6 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
         ]);
     }
 
-    private function groupBandFor(LazadaListing $listing): array
-    {
-        return \App\Channels\Listings\ListingGroup::band([
-            'pivot' => 'ch_lazada_product_group_products', 'fk' => 'lazada_product_group_id',
-            'groups' => 'ch_lazada_product_groups', 'storeFk' => 'store_id', 'storeId' => (int) ($listing->store_id ?? 0),
-        ], (int) $listing->product_id, 'ext.lazada.product-groups.edit');
-    }
 
     public function update(Request $request, int $productId)
     {

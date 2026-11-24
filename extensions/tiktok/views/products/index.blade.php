@@ -43,7 +43,6 @@
     </div>
     @if($canManage)
         <div class="cc-head-actions">
-            <x-ui.button :href="route('ext.tiktok.listing-templates.index')">Listing templates</x-ui.button>
             <x-ui.button type="button" variant="primary" data-add-panel-open>
                 <x-ui.icon name="plus" size="14" /> Add products
             </x-ui.button>
@@ -146,7 +145,6 @@
             ['action' => route('ext.tiktok.products.bulk_toggle'), 'verb' => 'deactivate', 'codes' => 'ACTIVATE', 'label' => 'Deactivate :n on TikTok Shop', 'button' => 'Deactivate on TikTok Shop', 'fields' => ['action' => 'deactivate'], 'confirm' => 'Deactivate the selected products on TikTok Shop? Customers stop seeing them. They can be activated again at any time.'],
             ['action' => route('ext.tiktok.products.bulk_toggle'), 'verb' => 'activate', 'codes' => 'SELLER_DEACTIVATED', 'label' => 'Activate :n on TikTok Shop', 'button' => 'Activate on TikTok Shop', 'fields' => ['action' => 'activate'], 'confirm' => 'Activate the selected products on TikTok Shop? Customers see them again once TikTok applies it.'],
         ],
-        'template' => ['action' => route('ext.tiktok.listing-templates.preview'), 'label' => 'Apply template'],
         'link' => ['action' => route('ext.tiktok.products.check'), 'label' => 'Link IDs'],
         'delete' => ['action' => route('ext.tiktok.products.bulk_delete'), 'label' => 'Delete from TikTok Shop', 'confirm' => 'Delete the selected products from TikTok Shop? They are removed at the marketplace and this cannot be undone.'],
         'remove' => ['action' => route('ext.tiktok.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on TikTok Shop stays up until you delete it there.'],
@@ -222,7 +220,6 @@
             $listing = $listingsByProductId->get($pid);
             $ttId = $listing?->tiktok_product_id;
             $listed = (bool) $ttId;
-            $pGroups = $groupsByProductId->get($pid, []);
             $optRows = $variationRowsByProductId->get($pid);
             $img = trim((string) ($p->image ?? ''));
             $thumbSrc = $marks->thumb((int) $p->product_id, $img) ?? '';
@@ -256,9 +253,6 @@
                         <div class="co-item__meta">
                             <span class="co-item__sku">{{ $p->sku ?: 'No SKU' }}</span>
                             @if($p->brand_name)<span>{{ $p->brand_name }}</span>@endif
-                            @if(count($pGroups) > 0)
-                                <a class="co-item__var" href="{{ route('ext.tiktok.product-groups.edit', ['id' => $pGroups[0]['id']]) }}">Product group: {{ $pGroups[0]['name'] }}</a>
-                            @endif
                         </div>
                     </div>
                 </div>

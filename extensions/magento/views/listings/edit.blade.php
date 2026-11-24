@@ -102,10 +102,6 @@
         <x-channel.listing-body>
             <x-slot:main>
 
-                @include('partials.listing-group-band', [
-                    'canManage' => $canManage,
-                ])
-
                 <section class="fm-section">
                     <div class="fm-section__head"><h2 class="fm-section__title">Content on this store</h2></div>
                     <div class="fm-fields">

@@ -69,6 +69,7 @@ class ProductGroupPageTest extends TestCase
 
     public function test_the_group_page_holds_its_name_and_products_and_no_template(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         ShopeeListingTemplate::create(['store_id' => $this->storeId(), 'name' => 'Pedals, 10% up', 'markup_percent' => 10]);
         $group = ShopeeProductGroup::create(['name' => 'Pedals']);
         $pid = $this->product('Fuzz pedal', 'FUZZ-1');
@@ -92,6 +93,7 @@ class ProductGroupPageTest extends TestCase
 
     public function test_saving_a_group_keeps_only_its_name(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $group = ShopeeProductGroup::create(['name' => 'Pedals']);
 
         $this->actingAs($this->user())->put(route('ext.shopee.product-groups.update', ['id' => $group->id]), ['name' => 'Fuzz pedals', 'listing_template_id' => 5])
@@ -103,6 +105,7 @@ class ProductGroupPageTest extends TestCase
 
     public function test_the_search_says_where_each_product_stands(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $group = ShopeeProductGroup::create(['name' => 'Pedals']);
         $other = ShopeeProductGroup::create(['name' => 'Cables']);
         $in = $this->product('Pedal in group', 'P-IN');
@@ -141,6 +144,7 @@ class ProductGroupPageTest extends TestCase
 
     public function test_remove_takes_the_product_out_and_keeps_its_listing(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $group = ShopeeProductGroup::create(['name' => 'Pedals']);
         $pid = $this->product('Chorus pedal', 'CHR-1');
         $this->member($group, $pid);
@@ -155,6 +159,7 @@ class ProductGroupPageTest extends TestCase
 
     public function test_a_reader_cannot_change_the_group(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $group = ShopeeProductGroup::create(['name' => 'Pedals']);
         $pid = $this->product('Chorus pedal', 'CHR-1');
         $this->member($group, $pid);
@@ -168,6 +173,7 @@ class ProductGroupPageTest extends TestCase
 
     public function test_the_templates_page_is_a_list_and_any_template_can_be_deleted(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $first = ShopeeListingTemplate::create(['store_id' => $this->storeId(), 'name' => 'Pedals, 10% up', 'markup_percent' => 10]);
         $free = ShopeeListingTemplate::create(['store_id' => $this->storeId(), 'name' => 'Cables, 5% up']);
         ShopeeProductGroup::create(['name' => 'Pedals']);

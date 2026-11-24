@@ -243,6 +243,7 @@ class TikTokAddToStoreTest extends TestCase
 
     public function test_the_edit_form_is_the_groups_settings_only(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         \Extensions\TikTok\Models\TikTokCategory::create(['id' => '900001', 'name' => 'Helmets', 'parent_id' => null, 'is_leaf' => true]);
         \Extensions\TikTok\Models\TikTokCategoryTemplate::create(['category_id' => '900001', 'attributes' => [], 'fetched_at' => now()]);
         $group = $this->group();

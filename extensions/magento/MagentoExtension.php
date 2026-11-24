@@ -91,8 +91,6 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
                         ['label' => 'Guide', 'section' => 'guide'],
                     ]),
                     new MenuItem('Products', 'ext.magento.listings.index', 'view_magento/listing', null, ['store' => $store->id], 'Catalog'),
-                    new MenuItem('Product Groups', 'ext.magento.product-groups.index', 'view_magento/product_group', null, ['store' => $store->id], 'Catalog'),
-                    new MenuItem('Listing Templates', 'ext.magento.listing-templates.index', 'view_magento/listing_template', null, ['store' => $store->id], 'Catalog'),
                     new MenuItem('Description Templates', 'ext.magento.description-templates.index', 'view_magento/description_template', null, ['store' => $store->id], 'Catalog'),
                     new MenuItem('Watermarks', 'ext.magento.watermarks.index', 'view_magento/watermark_template', null, ['store' => $store->id], 'Catalog'),
                     new MenuItem('Categories', 'ext.magento.categories.index', 'view_magento/category', null, ['store' => $store->id], 'Catalog'),

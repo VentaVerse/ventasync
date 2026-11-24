@@ -194,12 +194,6 @@
 
         <x-channel.listing-body>
             <x-slot:main>
-                @if($mode === 'edit')
-                    @include('partials.listing-group-band', [
-                        'canManage' => true,
-                    ])
-                @endif
-
                 @if($mode === 'create')
                 <section class="fm-section">
                     <div class="fm-section__head">

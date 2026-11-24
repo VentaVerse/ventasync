@@ -60,12 +60,6 @@ class TikTokProductController extends Controller
         $sort = array_key_exists((string) $request->get('sort', 'id'), $sortColumns) ? (string) $request->get('sort', 'id') : 'id';
         $dir = strtolower((string) $request->get('dir', 'asc')) === 'desc' ? 'desc' : 'asc';
 
-        $groupsByProductId = DB::table('ch_tiktok_product_group_products as tp')
-            ->join('ch_tiktok_product_groups as tg', 'tg.id', '=', 'tp.tiktok_product_group_id')
-            ->where('tg.store_id', (int) (TikTokStore::defaultStore()?->id ?? 0))
-            ->get(['tp.product_id', 'tg.id', 'tg.name'])
-            ->groupBy('product_id')
-            ->map(fn ($rows) => $rows->map(fn ($r) => ['id' => (int) $r->id, 'name' => (string) $r->name])->all());
 
         $applyTab = function ($query) use ($tiktokTab, $liveCounts) {
             if ($tiktokTab !== 'all' && $liveCounts !== null) {
@@ -179,7 +173,6 @@ class TikTokProductController extends Controller
             'rowErrors' => $rowErrors,
             'sort' => $sort, 'dir' => $dir,
             'filters' => $filters,
-            'groupsByProductId' => $groupsByProductId,
             'variationRowsByProductId' => \App\Support\VariationRows::forListing($pageIds, 'tiktok', (int) (TikTokStore::defaultStore()?->id ?? 0)),
             'listingsByProductId' => $listingsByProductId,
             'tiktokTab' => $tiktokTab,

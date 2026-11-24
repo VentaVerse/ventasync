@@ -118,7 +118,6 @@ class WorkspaceInteriorsTest extends TestCase
         return [
             'settings'       => route('ext.shopee.settings.show'),
             'listings'       => route('ext.shopee.products.index'),
-            'product-groups' => route('ext.shopee.product-groups.index'),
             'categories'     => route('ext.shopee.categories.index'),
             'logistics'      => route('ext.shopee.logistics.index'),
         ];
@@ -215,9 +214,6 @@ class WorkspaceInteriorsTest extends TestCase
             ->assertSee('J&amp;T Express', false)
             ->assertSee('88017');
 
-        $this->actingAs($user)->get(route('ext.shopee.product-groups.index'))
-            ->assertOk()
-            ->assertSee('Pedals &amp; Effects', false);
     }
 
     public function test_channel_sourced_names_are_escaped(): void
@@ -253,7 +249,6 @@ class WorkspaceInteriorsTest extends TestCase
         foreach ([
             route('ext.shopee.categories.index') => ['<script>alert(1)</script>', '&lt;script&gt;alert(1)&lt;/script&gt;'],
             route('ext.shopee.logistics.index') => ['<img src=x onerror=alert(2)>', '&lt;img src=x onerror=alert(2)&gt;'],
-            route('ext.shopee.product-groups.index') => ['<b>bold group</b>', '&lt;b&gt;bold group&lt;/b&gt;'],
             route('ext.shopee.products.index', ['sync_status' => 'all']) => ['<svg onload=alert(4)>', '&lt;svg onload=alert(4)&gt;'],
             route('ext.shopee.settings.show') => ['<i>alert(5)</i>', '&lt;i&gt;alert(5)&lt;/i&gt;'],
         ] as $url => [$raw, $escaped]) {
@@ -296,9 +291,6 @@ class WorkspaceInteriorsTest extends TestCase
         $logistics = $this->actingAs($user)->get(route('ext.shopee.logistics.index'))->assertOk();
         $logistics->assertDontSee(route('ext.shopee.logistics.fetch'), false);
 
-        $groups = $this->actingAs($user)->get(route('ext.shopee.product-groups.index'))->assertOk();
-        $groups->assertDontSee(route('ext.shopee.product-groups.create'), false);
-
         $listings = $this->actingAs($user)->get(route('ext.shopee.products.index'))->assertOk();
 
         $settings = $this->actingAs($user)->get(route('ext.shopee.settings.show'))->assertOk();
@@ -337,9 +329,6 @@ class WorkspaceInteriorsTest extends TestCase
 
         $this->actingAs($user)->get(route('ext.shopee.logistics.index'))
             ->assertOk()->assertSee(route('ext.shopee.logistics.fetch'), false);
-
-        $this->actingAs($user)->get(route('ext.shopee.product-groups.index'))
-            ->assertOk()->assertSee(route('ext.shopee.product-groups.create'), false);
 
         $this->actingAs($user)->get(route('ext.shopee.products.index'))
             ->assertOk();
@@ -380,7 +369,6 @@ class WorkspaceInteriorsTest extends TestCase
         }
 
         $this->assertDenied($this->actingAs($user)->delete(route('ext.shopee.clear_api_logs')), 'clear logs');
-        $this->assertDenied($this->actingAs($user)->get(route('ext.shopee.product-groups.create')), 'group create');
 
         $this->assertSame('live', ShopeeStore::query()->first()->mode);
     }
@@ -750,7 +738,6 @@ class WorkspaceInteriorsTest extends TestCase
         return [
             'settings'       => route('ext.lazada.index'),
             'listings'       => route('ext.lazada.products.index'),
-            'product-groups' => route('ext.lazada.product-groups.index'),
             'categories'     => route('ext.lazada.categories.index'),
             'brands'         => route('ext.lazada.brands.index'),
         ];
@@ -848,10 +835,6 @@ class WorkspaceInteriorsTest extends TestCase
             ->assertSee('Morley &amp; Sons', false)
             ->assertSee('4021');
 
-        $this->actingAs($user)->get(route('ext.lazada.product-groups.index'))
-            ->assertOk()
-            ->assertSee('Pedals &amp; Effects', false);
-
         $this->actingAs($user)->get(route('ext.lazada.products.index'))
             ->assertOk()
             ->assertDontSee('778899')
@@ -878,13 +861,11 @@ class WorkspaceInteriorsTest extends TestCase
 
         LazadaProductGroup::create(['name' => '<b>bold group</b>']);
 
-
         $user = $this->lazadaManager();
 
         foreach ([
             route('ext.lazada.categories.index'),
             route('ext.lazada.brands.index'),
-            route('ext.lazada.product-groups.index'),
             route('ext.lazada.products.index'),
         ] as $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
@@ -940,10 +921,6 @@ class WorkspaceInteriorsTest extends TestCase
         $brands = $this->actingAs($user)->get(route('ext.lazada.brands.index'))->assertOk();
         $brands->assertDontSee(route('ext.lazada.brands.fetch'), false);
 
-        $groups = $this->actingAs($user)->get(route('ext.lazada.product-groups.index'))->assertOk();
-        $groups->assertDontSee(route('ext.lazada.product-groups.create'), false);
-        $groups->assertDontSee('Delete group');
-
         $listings = $this->actingAs($user)->get(route('ext.lazada.products.index'))->assertOk();
         $listings->assertDontSee(route('ext.lazada.products.bulk_delete'), false);
         $listings->assertDontSee(route('ext.lazada.products.edit', ['productId' => 1]), false);
@@ -982,9 +959,6 @@ class WorkspaceInteriorsTest extends TestCase
 
         $this->actingAs($user)->get(route('ext.lazada.brands.index'))
             ->assertOk()->assertSee(route('ext.lazada.brands.fetch'), false);
-
-        $this->actingAs($user)->get(route('ext.lazada.product-groups.index'))
-            ->assertOk()->assertSee(route('ext.lazada.product-groups.create'), false);
 
         $this->actingAs($user)->get(route('ext.lazada.products.index'))
             ->assertOk();
@@ -1026,7 +1000,6 @@ class WorkspaceInteriorsTest extends TestCase
         }
 
         $this->assertDenied($this->actingAs($user)->delete(route('ext.lazada.clear_api_logs')), 'clear logs');
-        $this->assertDenied($this->actingAs($user)->get(route('ext.lazada.product-groups.create')), 'group create');
         $this->assertDenied($this->actingAs($user)->get(route('ext.lazada.products.edit', ['productId' => 1])), 'listing create');
         $this->assertDenied($this->actingAs($user)->get(route('ext.lazada.authorize')), 'authorize');
 
@@ -1292,10 +1265,10 @@ class WorkspaceInteriorsTest extends TestCase
 
     private function tiktokViewer(): User { return $this->tierUser('TikTok Viewer', ['view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/category', 'view_tiktok/dashboard']); }
     private function tiktokManager(): User { return $this->tierUser('TikTok Manager', ['manage_tiktok/settings', 'manage_tiktok/product_group', 'manage_tiktok/category', 'manage_tiktok/dashboard']); }
-    private function ventaCartViewer(): User { return $this->tierUser('VentaCart Viewer', ['view_ventacart/settings', 'view_ventacart/product_group', 'view_ventacart/dashboard']); }
-    private function ventaCartManager(): User { return $this->tierUser('VentaCart Manager', ['manage_ventacart/settings', 'manage_ventacart/product_group', 'manage_ventacart/review', 'manage_ventacart/dashboard']); }
-    private function opencartViewer(): User { return $this->tierUser('OpenCart Viewer', ['view_opencart/settings', 'view_opencart/product_group', 'view_opencart/dashboard', 'view_opencart/listing']); }
-    private function opencartManager(): User { return $this->tierUser('OpenCart Manager', ['manage_opencart/settings', 'manage_opencart/product_group', 'manage_opencart/dashboard', 'manage_opencart/listing']); }
+    private function ventaCartViewer(): User { return $this->tierUser('VentaCart Viewer', ['view_ventacart/settings', 'view_ventacart/listing', 'view_ventacart/dashboard']); }
+    private function ventaCartManager(): User { return $this->tierUser('VentaCart Manager', ['manage_ventacart/settings', 'manage_ventacart/listing', 'manage_ventacart/review', 'manage_ventacart/dashboard']); }
+    private function opencartViewer(): User { return $this->tierUser('OpenCart Viewer', ['view_opencart/settings', 'view_opencart/dashboard', 'view_opencart/listing']); }
+    private function opencartManager(): User { return $this->tierUser('OpenCart Manager', ['manage_opencart/settings', 'manage_opencart/dashboard', 'manage_opencart/listing']); }
 
     private function seedTiktokSetting(array $overrides = []): TikTokStore
     {
@@ -1392,7 +1365,6 @@ class WorkspaceInteriorsTest extends TestCase
         return [
             'settings'       => route('ext.tiktok.index'),
             'categories'     => route('ext.tiktok.categories.index'),
-            'product-groups' => route('ext.tiktok.product-groups.index'),
         ];
     }
 
@@ -1400,8 +1372,6 @@ class WorkspaceInteriorsTest extends TestCase
     {
         return [
             'settings'          => route('ext.ventacart.settings.show', ['store' => $store]),
-            'product-groups'    => route('ext.ventacart.product-groups.index', $store),
-            'group-form'        => route('ext.ventacart.product-groups.edit', [$store, $group]),
         ];
     }
 
@@ -1409,9 +1379,6 @@ class WorkspaceInteriorsTest extends TestCase
     {
         return [
             'settings'          => route('ext.opencart.settings.show', ['store' => $store]),
-            'product-groups'    => route('ext.opencart.product-groups.index', $store),
-            'group-form'        => route('ext.opencart.product-groups.edit', [$store, $group]),
-            'group-products'    => route('ext.opencart.product-groups.products', [$store, $group]),
             'products'          => route('ext.opencart.listings.index', ['store' => $store]),
         ];
     }
@@ -1489,9 +1456,6 @@ class WorkspaceInteriorsTest extends TestCase
         $categories->assertSee('600123');
         $categories->assertSee('AVAILABLE, INVITE_ONLY');
 
-        $groups = $this->actingAs($user)->get(route('ext.tiktok.product-groups.index'))->assertOk();
-        $groups->assertSee('Pedal Batch');
-
         $settings = $this->actingAs($user)->get(route('ext.tiktok.index'))->assertOk();
         $settings->assertSee('/authorization/202309/shops');
         $settings->assertSee('TTP_cipher_abc');
@@ -1515,7 +1479,6 @@ class WorkspaceInteriorsTest extends TestCase
 
         foreach ([
             route('ext.tiktok.categories.index'),
-            route('ext.tiktok.product-groups.index'),
         ] as $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
             $this->assertStringNotContainsString('<img src=x onerror=', $html, "Unescaped output on {$url}");
@@ -1550,10 +1513,6 @@ class WorkspaceInteriorsTest extends TestCase
 
         $categories = $this->actingAs($user)->get(route('ext.tiktok.categories.index'))->assertOk();
         $categories->assertDontSee(route('ext.tiktok.categories.sync'), false);
-
-        $groups = $this->actingAs($user)->get(route('ext.tiktok.product-groups.index'))->assertOk();
-        $groups->assertDontSee(route('ext.tiktok.product-groups.create'), false);
-        $groups->assertDontSee('Delete group');
 
         $settings = $this->actingAs($user)->get(route('ext.tiktok.index'))->assertOk();
 
@@ -1594,9 +1553,6 @@ class WorkspaceInteriorsTest extends TestCase
         $this->actingAs($user)->get(route('ext.tiktok.categories.index'))
             ->assertOk()->assertSee(route('ext.tiktok.categories.sync'), false);
 
-        $this->actingAs($user)->get(route('ext.tiktok.product-groups.index'))
-            ->assertOk()->assertSee(route('ext.tiktok.product-groups.create'), false);
-
         $settings = $this->actingAs($user)->get(route('ext.tiktok.index'))->assertOk();
         foreach ([
             'ext.tiktok.toggle_mode', 'ext.tiktok.save', 'ext.tiktok.token_get',
@@ -1621,7 +1577,6 @@ class WorkspaceInteriorsTest extends TestCase
         $this->assertDenied($this->actingAs($user)->post(route('ext.tiktok.token_refresh')), 'token_refresh');
         $this->assertDenied($this->actingAs($user)->post(route('ext.tiktok.purge_raw'), ['days' => 30]), 'purge_raw');
         $this->assertDenied($this->actingAs($user)->delete(route('ext.tiktok.clear_api_logs')), 'clear_api_logs');
-        $this->assertDenied($this->actingAs($user)->get(route('ext.tiktok.product-groups.create')), 'product-groups.create');
     }
 
     public function test_the_tiktok_settings_page_carries_the_whole_field_census(): void
@@ -1871,16 +1826,10 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_the_ventacart_read_tier_is_not_offered_write_controls(): void
     {
         [$one] = $this->seedVentaStores();
-        $group = VentaCartProductGroup::create(['store_id' => $one, 'name' => 'Pedals']);
         $user = $this->ventaCartViewer();
 
-        $groups = $this->actingAs($user)->get(route('ext.ventacart.product-groups.index', $one))->assertOk();
-        $groups->assertDontSee(route('ext.ventacart.product-groups.create', $one), false);
-        $groups->assertDontSee('Delete group');
-
-        $form = $this->actingAs($user)->get(route('ext.ventacart.product-groups.edit', [$one, $group->id]))->assertOk();
-        $form->assertDontSee('Save product group');
-        $this->assertMatchesRegularExpression('/name="name"[^>]*\bdisabled\b/', $form->getContent());
+        $this->actingAs($user)->get(route('ext.ventacart.listings.index', ['store' => $one]))->assertOk()
+            ->assertDontSee('data-bulkbar', false)->assertDontSee('data-add-panel-open', false);
     }
 
     public function test_the_ventacart_manage_tier_is_offered_those_same_controls(): void
@@ -1893,12 +1842,6 @@ class WorkspaceInteriorsTest extends TestCase
             'request_body' => null, 'response_body' => [],
         ]);
         $user = $this->ventaCartManager();
-
-        $this->actingAs($user)->get(route('ext.ventacart.product-groups.index', $one))
-            ->assertOk()->assertSee(route('ext.ventacart.product-groups.create', $one), false);
-
-        $this->actingAs($user)->get(route('ext.ventacart.product-groups.edit', [$one, $group->id]))
-            ->assertOk()->assertSee('Save product group');
 
         $settings = $this->actingAs($user)->get(route('ext.ventacart.settings.show', ['store' => $one]))->assertOk();
         foreach ([
@@ -1928,8 +1871,6 @@ class WorkspaceInteriorsTest extends TestCase
         $this->assertDenied($this->actingAs($user)->post(route('ext.ventacart.save_status_map'), ['store_id' => $one]), 'save_status_map');
         $this->assertDenied($this->actingAs($user)->post(route('ext.ventacart.api_log_mode', $one)), 'api_log_mode');
         $this->assertDenied($this->actingAs($user)->delete(route('ext.ventacart.clear_api_logs', $one)), 'clear_api_logs');
-        $this->assertDenied($this->actingAs($user)->get(route('ext.ventacart.product-groups.create', $one)), 'product-groups.create');
-        $this->assertDenied($this->actingAs($user)->post(route('ext.ventacart.product-groups.remove', [$one, $group->id]), ['ids' => [1]]), 'product-groups.remove');
     }
 
     public function test_a_ventacart_save_for_one_store_leaves_the_other_store_untouched(): void
@@ -2100,9 +2041,6 @@ class WorkspaceInteriorsTest extends TestCase
 
         $user = $this->ventaCartManager();
 
-        $groups = $this->actingAs($user)->get(route('ext.ventacart.product-groups.index', $one))->assertOk();
-        $groups->assertSee('Pedal Batch');
-
         $settings = $this->actingAs($user)->get(route('ext.ventacart.settings.show', ['store' => $one]))->assertOk();
         $settings->assertSee('Awaiting pickup');
         $settings->assertSee('/api/orders');
@@ -2133,8 +2071,6 @@ class WorkspaceInteriorsTest extends TestCase
         $user = $this->ventaCartManager();
 
         foreach ([
-            route('ext.ventacart.product-groups.index', $one),
-            route('ext.ventacart.product-groups.edit', [$one, $group->id]),
             route('ext.ventacart.settings.show', ['store' => $one]),
         ] as $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
@@ -2247,19 +2183,8 @@ class WorkspaceInteriorsTest extends TestCase
     public function test_the_opencart_read_tier_is_not_offered_write_controls(): void
     {
         [$one] = $this->seedOpencartStores();
-        $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => 'Cables']);
         $user = $this->opencartViewer();
 
-        $groups = $this->actingAs($user)->get(route('ext.opencart.product-groups.index', $one))->assertOk();
-        $groups->assertDontSee(route('ext.opencart.product-groups.create', $one), false);
-        $groups->assertDontSee('Delete group');
-
-        $form = $this->actingAs($user)->get(route('ext.opencart.product-groups.edit', [$one, $group->id]))->assertOk();
-        $form->assertDontSee('Save product group');
-        $this->assertMatchesRegularExpression('/name="name"[^>]*\bdisabled\b/', $form->getContent());
-
-        $products = $this->actingAs($user)->get(route('ext.opencart.product-groups.products', [$one, $group->id]))->assertOk();
-        $products->assertDontSee('Push to')->assertDontSee('Add selected');
         $this->actingAs($user)->get(route('ext.opencart.listings.index', ['store' => $one]))->assertOk()
             ->assertDontSee('data-bulkbar', false)->assertDontSee('data-add-panel-open', false);
 
@@ -2306,14 +2231,6 @@ class WorkspaceInteriorsTest extends TestCase
         $group = OpenCartProductGroup::create(['store_id' => $one, 'name' => 'Cables']);
         $user = $this->opencartManager();
 
-        $this->actingAs($user)->get(route('ext.opencart.product-groups.index', $one))
-            ->assertOk()->assertSee(route('ext.opencart.product-groups.create', $one), false);
-
-        $this->actingAs($user)->get(route('ext.opencart.product-groups.edit', [$one, $group->id]))
-            ->assertOk()->assertSee('Save product group');
-
-        $products = $this->actingAs($user)->get(route('ext.opencart.product-groups.products', [$one, $group->id]))->assertOk();
-        $products->assertDontSee('Push to', false)->assertDontSee('Add selected');
         $this->actingAs($user)->get(route('ext.opencart.listings.index', ['store' => $one]))->assertOk()
             ->assertSee(route('ext.opencart.listings.bulk_push', ['store' => $one]), false)->assertSee('data-add-panel-open', false);
 
@@ -2354,7 +2271,6 @@ class WorkspaceInteriorsTest extends TestCase
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.save_status_map'), ['store_id' => $one]), 'save_status_map');
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.sync_date'), ['store_id' => $one]), 'sync_date');
         $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.save_review_settings'), ['store_id' => $one]), 'save_review_settings');
-        $this->assertDenied($this->actingAs($user)->get(route('ext.opencart.product-groups.create', $one)), 'product-groups.create');
     }
 
     public function test_an_opencart_save_for_one_store_leaves_the_other_store_untouched(): void
@@ -2510,13 +2426,6 @@ class WorkspaceInteriorsTest extends TestCase
 
         $user = $this->opencartManager();
 
-        $groups = $this->actingAs($user)->get(route('ext.opencart.product-groups.index', $one))->assertOk();
-        $groups->assertSee('Cable Batch');
-
-        $products = $this->actingAs($user)->get(route('ext.opencart.product-groups.products', [$one, $group->id]))->assertOk();
-        $products->assertSee('Patch Cable');
-        $products->assertSee('PC-15');
-
         $settings = $this->actingAs($user)->get(route('ext.opencart.settings.show', ['store' => $one]))->assertOk();
         $settings->assertSee('Complete');
         $settings->assertSee('Sync Orders');
@@ -2546,8 +2455,6 @@ class WorkspaceInteriorsTest extends TestCase
         $user = $this->opencartManager();
 
         foreach ([
-            route('ext.opencart.product-groups.index', $one),
-            route('ext.opencart.product-groups.edit', [$one, $group->id]),
             route('ext.opencart.settings.show', ['store' => $one]),
         ] as $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();

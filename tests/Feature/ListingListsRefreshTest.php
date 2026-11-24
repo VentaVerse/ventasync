@@ -49,6 +49,7 @@ class ListingListsRefreshTest extends TestCase
 
     public function test_the_template_lists_every_courier_and_labels_the_ones_switched_off(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $this->courier(1, 'SPX Express', true);
         $this->courier(2, 'Flash Express', false);
         $this->courier(3, 'Instant Delivery', false, true);
@@ -67,6 +68,7 @@ class ListingListsRefreshTest extends TestCase
 
     public function test_refresh_answers_with_the_couriers_and_their_state(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $this->courier(2, 'Flash Express', false);
         $this->app->instance(ShopeeStoreSetup::class, new class extends ShopeeStoreSetup {
             public function __construct() {}
@@ -85,6 +87,7 @@ class ListingListsRefreshTest extends TestCase
 
     public function test_refresh_refuses_a_list_the_channel_does_not_have_and_a_reader(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $this->actingAs($this->user())->postJson(str_replace('/lists/couriers', '/lists/brands', route('ext.shopee.listing-templates.refresh_list', ['list' => 'couriers'])))
             ->assertClientError();
         $called = false;

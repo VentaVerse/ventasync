@@ -213,6 +213,7 @@ class ShopeeListingPageTest extends TestCase
 
     public function test_the_band_picks_the_group_and_the_fields_show_only_the_listings_own(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $productId = $this->seedProduct();
         $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Guitar pedals']);
         \Extensions\Shopee\Models\ShopeeProductGroupProduct::create([

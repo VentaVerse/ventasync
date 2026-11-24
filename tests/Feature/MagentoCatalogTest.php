@@ -461,13 +461,6 @@ class MagentoCatalogTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1');
         $user = $this->manager();
-        $user->userGroup->permissions()->attach(Permission::whereIn('key', ['view_magento/listing_template', 'manage_magento/listing_template'])->pluck('id')->all());
-
-        $this->actingAs($user)
-            ->from(route('ext.magento.listing-templates.create', ['store' => $store->id]))
-            ->post(route('ext.magento.listing-templates.store', ['store' => $store->id]), ['name' => 'Shirts', 'magento_category_id' => 999])
-            ->assertRedirect(route('ext.magento.listing-templates.create', ['store' => $store->id]))
-            ->assertSessionHasErrors('magento_category_id');
         $this->putEveryProductOnTheStores();
 
         $this->actingAs($user)

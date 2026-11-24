@@ -41,7 +41,6 @@
     </div>
     @if($canManage)
         <div class="cc-head-actions">
-            <x-ui.button :href="route('ext.magento.listing-templates.index', ['store' => $setting->id])">Listing templates</x-ui.button>
             @if($live)
             <form method="POST" action="{{ route('ext.magento.listings.check', ['store' => $setting->id]) }}"
                   data-confirm="Check every linked product against {{ $storeName }}? Nothing is sent or changed on {{ $storeName }}; VentaSync updates its own records to match what it finds, 200 products at a time." data-confirm-tone="primary" data-confirm-verb="Check">
@@ -144,10 +143,9 @@
             ['action' => route('ext.magento.listings.bulk_toggle', ['store' => $setting->id]), 'verb' => 'draft', 'codes' => 'publish', 'label' => 'Set :n to draft on ' . $storeName, 'button' => 'Set to draft on ' . $storeName, 'fields' => ['action' => 'draft'], 'confirm' => "Set the selected products to draft on {$storeName}? Customers stop seeing them. They can be published at any time."],
             ['action' => route('ext.magento.listings.bulk_toggle', ['store' => $setting->id]), 'verb' => 'publish', 'codes' => 'draft', 'label' => 'Publish :n on ' . $storeName, 'button' => 'Publish on ' . $storeName, 'fields' => ['action' => 'publish'], 'confirm' => "Publish the selected products on {$storeName}? Customers see them at once."],
         ],
-        'template' => ['action' => route('ext.magento.listing-templates.preview', ['store' => $setting->id]), 'label' => 'Apply template'],
         'link' => ['action' => route('ext.magento.listings.check', ['store' => $setting->id]), 'label' => 'Link IDs'],
         'delete' => ['action' => route('ext.magento.products.bulk_delete', ['store' => $setting->id]), 'label' => 'Delete from ' . $storeName, 'confirm' => "Delete the selected products from {$storeName}? They are removed at the store and this cannot be undone."],
-        'remove' => ['action' => route('ext.magento.products.bulk_remove_from_store', ['store' => $setting->id]), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and their groups and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
+        'remove' => ['action' => route('ext.magento.products.bulk_remove_from_store', ['store' => $setting->id]), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
     ];
     if (! $live) {
         $bulk = ['edit' => $bulk['edit']];
@@ -205,7 +203,6 @@
             $listing = $listingsByProductId->get($pid);
             $listed = (bool) ($link?->magento_product_id);
             $state = $listingStates[$pid] ?? null;
-            $pGroups = $groupsByProductId->get($pid, []);
             $optRows = $variationRowsByProductId->get($pid);
             $img = trim((string) ($p->image ?? ''));
             $thumbSrc = $marks->thumb((int) $p->product_id, $img) ?? '';
@@ -233,7 +230,6 @@
                         <div class="co-item__meta">
                             <span class="co-item__sku">{{ $p->sku ?: 'No SKU' }}</span>
                             @if($p->brand_name)<span>{{ $p->brand_name }}</span>@endif
-                            @if(count($pGroups) > 0)<a class="co-item__var" href="{{ route('ext.magento.product-groups.edit', ['store' => (int) request()->route('store'), 'group' => $pGroups[0]['id']]) }}">Product group: {{ $pGroups[0]['name'] }}</a>@endif
                         </div>
                     </div>
                 </div>
@@ -287,7 +283,7 @@
                         }
                     }
                     if ($canManage) {
-                        $menu['remove'] = ['action' => route('ext.magento.products.remove_from_store', $magentoArgs), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => "Remove this product from this channel? It leaves this list and its group and stops syncing. Anything already on {$storeName} stays up until you delete it there."];
+                        $menu['remove'] = ['action' => route('ext.magento.products.remove_from_store', $magentoArgs), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => "Remove this product from this channel? It leaves this list and stops syncing. Anything already on {$storeName} stays up until you delete it there."];
                     }
                 @endphp
                 @include('partials.channel-row-menu', ['menu' => $menu])

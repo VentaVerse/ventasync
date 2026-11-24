@@ -139,7 +139,7 @@ class VentaCartListingsIndexTest extends TestCase
         $user = $this->manager();
 
         $this->actingAs($user)->get(route('ext.ventacart.listings.index', $store->id))->assertOk()
-            ->assertSee('Product group')->assertSee('Filters')->assertSee('data-lsm', false)
+            ->assertDontSee('Product group:')->assertSee('Filters')->assertSee('data-lsm', false)
             ->assertDontSee('<select name="sync_status"', false);
 
         $this->actingAs($user)->get(route('ext.ventacart.listings.index', ['store' => $store->id, 'failed' => 1]))->assertOk()

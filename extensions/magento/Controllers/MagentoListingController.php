@@ -69,11 +69,6 @@ class MagentoListingController extends Controller
 
         $liveTabError = ($store->enabled && $store->isConnected()) ? null : 'Missing ' . $store->store_name . ' settings.';
 
-        $groupsByProductId = DB::table('ch_magento_product_group_products as gp')
-            ->join('ch_magento_product_groups as g', 'g.id', '=', 'gp.magento_product_group_id')
-            ->where('g.store_id', $store->id)
-            ->get(['gp.product_id', 'g.id', 'g.name'])->groupBy('product_id')
-            ->map(fn ($rows) => $rows->map(fn ($r) => ['id' => (int) $r->id, 'name' => (string) $r->name])->all());
 
         $states = MagentoListingStates::for((int) $store->id);
         $troubleFilter = \App\Channels\Listings\ListingTrouble::asked($request->query('state'));
@@ -147,7 +142,6 @@ class MagentoListingController extends Controller
             'rowTitles' => \App\Channels\Listings\ListingContent::rowTitles($products, $listingsByProductId),
             'sort' => $sort, 'dir' => $dir, 'filters' => $filters,
             'order' => $order, 'orderVariations' => \App\Channels\Listings\ListingSort::options(array_keys($sortMenu)),
-            'groupsByProductId' => $groupsByProductId,
             'variationRowsByProductId' => \App\Support\VariationRows::forListing($pageIds, 'magento', (int) $store->id),
             'linksByProductId' => $linksByProductId,
             'listingsByProductId' => $listingsByProductId,
@@ -645,10 +639,6 @@ class MagentoListingController extends Controller
                 }
             }
         }
-        $groupBand = \App\Channels\Listings\ListingGroup::band([
-            'pivot' => 'ch_magento_product_group_products', 'fk' => 'magento_product_group_id',
-            'groups' => 'ch_magento_product_groups', 'storeFk' => 'store_id', 'storeId' => (int) $store->id,
-        ], $productId, 'ext.magento.product-groups.edit', ['store' => $store->id], 'group');
 
         $shownCategoryId = MagentoListing::categoryFor($listing);
         $markupPercent = $listing->markup_percent;
@@ -664,7 +654,6 @@ class MagentoListingController extends Controller
                 'magento', (int) $store->id, $productId,
                 ($live['state'] ?? '') === 'found' ? collect($live['variations'] ?? [])->pluck('sku')->all() : ($link ? null : [])
             ),
-            'groupBand' => $groupBand,
             'storeCategories' => DB::table('ch_magento_categories')->where('store_id', $store->id)->orderBy('name')->get(['magento_category_id', 'name']),
             'shownCategoryId' => $shownCategoryId,
             'markupPercent' => $markupPercent, 'markupFixed' => $markupFixed,

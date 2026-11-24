@@ -45,7 +45,6 @@
     </div>
     @if($canManage)
         <div class="cc-head-actions">
-            <x-ui.button :href="route('ext.ventacart.listing-templates.index', ['store' => $setting->id])">Listing templates</x-ui.button>
             <x-ui.button type="button" variant="primary" data-add-panel-open>
                 <x-ui.icon name="plus" size="14" /> Add products
             </x-ui.button>
@@ -147,10 +146,9 @@
             ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'unlist', 'codes' => 'active', 'label' => 'Unlist :n on ' . $storeName, 'button' => 'Unlist on ' . $storeName, 'fields' => ['action' => 'unlist'], 'confirm' => "Unlist the selected products on {$storeName}? Customers stop seeing them. They can be relisted at any time."],
             ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'relist', 'codes' => 'inactive', 'label' => 'Relist :n on ' . $storeName, 'button' => 'Relist on ' . $storeName, 'fields' => ['action' => 'relist'], 'confirm' => "Relist the selected products on {$storeName}? Customers see them again at once."],
         ],
-        'template' => ['action' => route('ext.ventacart.listing-templates.preview', ['store' => $setting->id]), 'label' => 'Apply template'],
         'link' => ['action' => route('ext.ventacart.listings.check', $setting->id), 'label' => 'Link IDs'],
         'delete' => ['action' => route('ext.ventacart.products.bulk_delete', $setting->id), 'label' => 'Delete from ' . $storeName, 'confirm' => "Delete the selected products from {$storeName}? They are removed at the storefront and this cannot be undone."],
-        'remove' => ['action' => route('ext.ventacart.products.bulk_remove_from_store', $setting->id), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and their groups and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
+        'remove' => ['action' => route('ext.ventacart.products.bulk_remove_from_store', $setting->id), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
     ];
     if (! $setting->enabled) {
         $bulk = ['edit' => $bulk['edit']];
@@ -215,7 +213,6 @@
             $link = $linksByProductId->get($pid);
             $listing = $listingsByProductId->get($pid);
             $listed = (bool) ($link?->ventacart_product_id);
-            $pGroups = $groupsByProductId->get($pid, []);
             $optRows = $variationRowsByProductId->get($pid);
             $img = trim((string) ($p->image ?? ''));
             $thumbSrc = $marks->thumb((int) $p->product_id, $img) ?? '';
@@ -243,9 +240,6 @@
                         <div class="co-item__meta">
                             <span class="co-item__sku">{{ $p->sku ?: 'No SKU' }}</span>
                             @if($p->brand_name)<span>{{ $p->brand_name }}</span>@endif
-                            @if(count($pGroups) > 0)
-                                <a class="co-item__var" href="{{ route('ext.ventacart.product-groups.edit', ['store' => (int) request()->route('store'), 'group' => $pGroups[0]['id']]) }}">Product group: {{ $pGroups[0]['name'] }}</a>
-                            @endif
                         </div>
                     </div>
                 </div>
@@ -299,7 +293,7 @@
                         }
                     }
                     if ($canManage) {
-                        $menu['remove'] = ['action' => route('ext.ventacart.products.remove_from_store', [$setting->id, $pid]), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => "Remove this product from this channel? It leaves this list and its group and stops syncing. Anything already on {$storeName} stays up until you delete it there."];
+                        $menu['remove'] = ['action' => route('ext.ventacart.products.remove_from_store', [$setting->id, $pid]), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => "Remove this product from this channel? It leaves this list and stops syncing. Anything already on {$storeName} stays up until you delete it there."];
                     }
                 @endphp
                 @include('partials.channel-row-menu', ['menu' => $menu])

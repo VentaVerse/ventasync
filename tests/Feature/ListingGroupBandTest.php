@@ -71,6 +71,7 @@ class ListingGroupBandTest extends TestCase
 
     public function test_the_listing_page_names_its_group_and_links_to_it(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $pid = $this->product();
         $mine = ShopeeProductGroup::create(['name' => 'Multi-effects pedals']);
         ShopeeProductGroup::create(['name' => 'Overdrive pedals']);
@@ -91,6 +92,7 @@ class ListingGroupBandTest extends TestCase
 
     public function test_a_reader_sees_the_group_but_cannot_move_the_product(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $pid = $this->product();
         $mine = ShopeeProductGroup::create(['name' => 'Multi-effects pedals']);
         DB::table('ch_shopee_product_group_products')->insert(['shopee_product_group_id' => $mine->id, 'product_id' => $pid]);

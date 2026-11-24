@@ -8,7 +8,6 @@ use Extensions\Shopee\Controllers\ShopeeOrderController;
 use Extensions\Shopee\Controllers\ShopeeCategoryController;
 use Extensions\Shopee\Controllers\ShopeeCategoryAttributeController;
 use Extensions\Shopee\Controllers\ShopeeCategoryLookupController;
-use Extensions\Shopee\Controllers\ShopeeProductGroupController;
 use Extensions\Shopee\Controllers\ShopeeProductController;
 use Extensions\Shopee\Controllers\ShopeeLogisticsController;
 use Illuminate\Support\Facades\Route;
@@ -39,17 +38,7 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::get('/shopee/{store}/brands/search', [ShopeeCategoryLookupController::class, 'brands'])->defaults('permission_key', 'shopee/product')->name('ext.shopee.brands.search');
         Route::get('/shopee/{store}/logistics', [ShopeeLogisticsController::class, 'index'])->name('ext.shopee.logistics.index');
 
-        Route::get('/shopee/{store}/product-groups', [ShopeeProductGroupController::class, 'index'])->name('ext.shopee.product-groups.index');
         
-        Route::get('/shopee/{store}/listing-templates', [\Extensions\Shopee\Controllers\ShopeeListingTemplateController::class, 'index'])->name('ext.shopee.listing-templates.index');
-        Route::get('/shopee/{store}/listing-templates/create', [\Extensions\Shopee\Controllers\ShopeeListingTemplateController::class, 'create'])->name('ext.shopee.listing-templates.create')->defaults('permission_tier', 'manage');
-        Route::get('/shopee/{store}/listing-templates/{template}/edit', [\Extensions\Shopee\Controllers\ShopeeListingTemplateController::class, 'edit'])->whereNumber('template')->name('ext.shopee.listing-templates.edit');
-        Route::post('/shopee/{store}/listing-templates', [\Extensions\Shopee\Controllers\ShopeeListingTemplateController::class, 'store'])->name('ext.shopee.listing-templates.store')->defaults('permission_tier', 'manage');
-        Route::put('/shopee/{store}/listing-templates/{template}', [\Extensions\Shopee\Controllers\ShopeeListingTemplateController::class, 'update'])->whereNumber('template')->name('ext.shopee.listing-templates.update')->defaults('permission_tier', 'manage');
-        Route::delete('/shopee/{store}/listing-templates/{template}', [\Extensions\Shopee\Controllers\ShopeeListingTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.shopee.listing-templates.destroy')->defaults('permission_tier', 'manage');
-        Route::post('/shopee/{store}/listing-templates/preview', [\Extensions\Shopee\Controllers\ShopeeListingTemplateController::class, 'preview'])->name('ext.shopee.listing-templates.preview')->defaults('permission_tier', 'manage');
-        Route::post('/shopee/{store}/listing-templates/apply', [\Extensions\Shopee\Controllers\ShopeeListingTemplateController::class, 'apply'])->name('ext.shopee.listing-templates.apply')->defaults('permission_tier', 'manage');
-        Route::post('/shopee/{store}/listing-templates/lists/{list}', [\Extensions\Shopee\Controllers\ShopeeListingTemplateController::class, 'refreshList'])->where('list', 'categories|couriers')->name('ext.shopee.listing-templates.refresh_list')->defaults('permission_tier', 'manage');
         Route::get('/shopee/{store}/description-templates', [ShopeeDescriptionTemplateController::class, 'index'])->name('ext.shopee.description-templates.index');
         Route::post('/shopee/{store}/description-templates', [ShopeeDescriptionTemplateController::class, 'store'])->name('ext.shopee.description-templates.store')->defaults('permission_tier', 'manage');
         Route::put('/shopee/{store}/description-templates/{template}', [ShopeeDescriptionTemplateController::class, 'update'])->whereNumber('template')->name('ext.shopee.description-templates.update')->defaults('permission_tier', 'manage');
@@ -64,9 +53,6 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::get('/shopee/{store}/watermarks/{template}/edit', [ShopeeWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.shopee.watermarks.edit')->defaults('permission_tier', 'manage');
         Route::put('/shopee/{store}/watermarks/{template}', [ShopeeWatermarkTemplateController::class, 'update'])->whereNumber('template')->name('ext.shopee.watermarks.update')->defaults('permission_tier', 'manage');
         Route::delete('/shopee/{store}/watermarks/{template}', [ShopeeWatermarkTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.shopee.watermarks.destroy')->defaults('permission_tier', 'manage');
-        Route::get('/shopee/{store}/product-groups/{id}/edit', [ShopeeProductGroupController::class, 'edit'])->name('ext.shopee.product-groups.edit');
-        Route::get('/shopee/{store}/product-groups/{id}/products', [ShopeeProductGroupController::class, 'products'])->name('ext.shopee.product-groups.products');
-        Route::get('/shopee/{store}/product-groups/{id}/products/search', [ShopeeProductGroupController::class, 'productSearch'])->whereNumber('id')->name('ext.shopee.product-groups.search');
 
         Route::get('/shopee/{store}/products', [ShopeeProductController::class, 'index'])->name('ext.shopee.products.index');
         Route::get('/shopee/{store}/products/search-catalog', [ShopeeProductController::class, 'searchCatalogProducts'])->name('ext.shopee.products.search_catalog');
@@ -75,7 +61,6 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::get('/shopee/{store}/products/{productId}/push-review', [ShopeeProductController::class, 'pushReview'])->whereNumber('productId')->name('ext.shopee.products.push_review');
 
         Route::get('/shopee/{store}/vouchers', [\Extensions\Shopee\Controllers\ShopeeVoucherController::class, 'index'])->name('ext.shopee.vouchers.index');
-
 
         Route::get('/shopee/{store}/listings/{productId}', [ShopeeProductController::class, 'listing'])
             ->whereNumber('productId')->name('ext.shopee.listings.edit');
@@ -108,14 +93,6 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::post('/shopee/{store}/categories/{id}/attributes/fetch', [ShopeeCategoryAttributeController::class, 'fetch'])->name('ext.shopee.categories.attributes.fetch');
 
         Route::post('/shopee/{store}/logistics/fetch', [ShopeeLogisticsController::class, 'fetch'])->name('ext.shopee.logistics.fetch');
-
-        Route::get('/shopee/{store}/product-groups/create', [ShopeeProductGroupController::class, 'create'])->name('ext.shopee.product-groups.create')
-        // A form page is a manage surface even though it is a GET; do not demote it to the view tier.
-        ->defaults('permission_tier', 'manage');
-        Route::post('/shopee/{store}/product-groups', [ShopeeProductGroupController::class, 'store'])->name('ext.shopee.product-groups.store');
-        Route::put('/shopee/{store}/product-groups/{id}', [ShopeeProductGroupController::class, 'update'])->name('ext.shopee.product-groups.update');
-        Route::delete('/shopee/{store}/product-groups/{id}', [ShopeeProductGroupController::class, 'destroy'])->name('ext.shopee.product-groups.destroy');
-        Route::post('/shopee/{store}/product-groups/{id}/products/remove', [ShopeeProductGroupController::class, 'removeProducts'])->whereNumber('id')->name('ext.shopee.product-groups.remove');
 
         Route::post('/shopee/{store}/products/check', [ShopeeProductController::class, 'checkAgainstShopee'])->name('ext.shopee.products.check');
         Route::post('/shopee/{store}/products/bulk/sync/quantity', [ShopeeProductController::class, 'bulkSyncQuantity'])->name('ext.shopee.products.bulk_sync_quantity');
@@ -193,7 +170,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
         $qs = $request->getQueryString();
 
         return redirect('/channels/shopee/' . $store . '/' . $legacyPath . ($qs ? ('?' . $qs) : ''), 301);
-    })->where('legacyPath', '.*')->name('ext.shopee.legacy_storeless');
+    })->where('legacyPath', '[^0-9].*')->name('ext.shopee.legacy_storeless');
 });
 
 Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {

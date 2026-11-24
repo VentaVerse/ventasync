@@ -299,6 +299,7 @@ class VentaCartListingPageTest extends TestCase
 
     public function test_a_ventacart_listing_template_picks_the_stores_own_category(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $store = $this->store();
         \Extensions\VentaCart\Models\VentaCartCategory::create([
             'store_id' => $store->id, 'ventacart_category_id' => 42, 'name' => 'Pedals', 'parent_id' => 0,

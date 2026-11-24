@@ -111,14 +111,10 @@ class TikTokAttributesTest extends TestCase
 
     private function applyTemplate(int $productId, array $attributes): void
     {
-        $template = \Extensions\TikTok\Models\TikTokListingTemplate::query()->create([
-            'store_id' => \Extensions\TikTok\Models\TikTokStore::defaultStore()->id, 'name' => 'Answers ' . $productId, 'tiktok_category_id' => '900009',
-        ]);
-        foreach ($attributes as $key => $value) {
-            $template->templateAttributes()->create(['attribute_key' => (string) $key, 'value' => $value]);
-        }
-        $this->actingAs($this->manager())->post(route('ext.tiktok.listing-templates.apply'), ['product_ids' => [$productId], 'template_id' => $template->id])
-            ->assertSessionHas('status');
+        TikTokListing::query()->updateOrCreate(
+            ['store_id' => \Extensions\TikTok\Models\TikTokStore::defaultStore()->id, 'product_id' => $productId],
+            ['tiktok_category_id' => '900009', 'attribute_values' => $attributes]
+        );
     }
 
     private function seedProduct(): int
@@ -140,6 +136,7 @@ class TikTokAttributesTest extends TestCase
 
     public function test_opening_a_template_reads_and_caches_the_sheet_and_lists_only_product_properties(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $template = \Extensions\TikTok\Models\TikTokListingTemplate::query()->create(['store_id' => \Extensions\TikTok\Models\TikTokStore::defaultStore()->id, 'name' => 'Sheet template', 'tiktok_category_id' => '900009']);
 
         $r = $this->actingAs($this->manager())->get(route('ext.tiktok.listing-templates.edit', ['template' => $template->id]));
@@ -202,6 +199,7 @@ class TikTokAttributesTest extends TestCase
 
     public function test_a_template_saves_its_brand_and_gives_it_to_a_listing(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $store = \Extensions\TikTok\Models\TikTokStore::defaultStore();
         $this->actingAs($this->manager())->post(route('ext.tiktok.listing-templates.store'), [
             'name' => 'Boss pedals', 'tiktok_category_id' => '900009', 'brand_id' => 'b-7', 'brand_name' => 'Boss',

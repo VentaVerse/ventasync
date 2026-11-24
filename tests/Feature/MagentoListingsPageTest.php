@@ -233,12 +233,13 @@ class MagentoListingsPageTest extends TestCase
             ->assertOk()->assertSee('Pick tin');
     }
 
-    public function test_the_store_menu_carries_listings_and_product_groups(): void
+    public function test_the_store_menu_carries_listings_and_no_product_groups(): void
     {
         $store = $this->magentoStore();
         $menu = collect((new MagentoExtension($this->app))->channelCards()[0]->stores[0]->menu)->pluck('label')->all();
         $this->assertContains('Products', $menu);
-        $this->assertContains('Product Groups', $menu);
+        $this->assertNotContains('Product Groups', $menu);
+        $this->assertNotContains('Listing Templates', $menu);
         $this->actingAs($this->userWith(['view_magento/order']))
             ->get(route('ext.magento.listings.index', ['store' => $store->id]))
             ->assertForbidden();
@@ -258,6 +259,7 @@ class MagentoListingsPageTest extends TestCase
 
     public function test_remove_from_a_group_returns_to_the_group_page_and_ignores_any_return_path(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Strap', 'STRAP-1');
         $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Straps']);

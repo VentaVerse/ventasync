@@ -96,9 +96,7 @@ class LazadaWorkspaceTest extends TestCase
             'ext.lazada.vouchers.index',
             'ext.lazada.products.index',
             'ext.lazada.products.import',
-            'ext.lazada.product-groups.index',
             'ext.lazada.description-templates.index',
-            'ext.lazada.listing-templates.index',
             'ext.lazada.watermarks.index',
             'ext.lazada.categories.index',
             'ext.lazada.brands.index',
@@ -144,7 +142,7 @@ class LazadaWorkspaceTest extends TestCase
             array_column($groups[0]['items'], 'label')
         );
         $this->assertSame(
-            ['Products', 'Product Groups', 'Categories', 'Brands', 'Import'],
+            ['Products', 'Categories', 'Brands', 'Import'],
             array_column($groups[1]['items'], 'label')
         );
         $this->assertSame(
@@ -168,7 +166,7 @@ class LazadaWorkspaceTest extends TestCase
             }
         }
 
-        $this->assertCount(8, $urls);
+        $this->assertCount(7, $urls);
     }
 
     public function test_workspace_renders_for_a_permitted_user(): void
@@ -219,7 +217,6 @@ class LazadaWorkspaceTest extends TestCase
             'orders' => ['orders'],
             'returns' => ['orders/returns'],
             'listings' => ['products'],
-            'product groups' => ['product-groups'],
             'categories' => ['categories'],
             'brands' => ['brands'],
             'settings' => ['settings'],

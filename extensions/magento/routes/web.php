@@ -6,7 +6,6 @@ use Extensions\Magento\Controllers\MagentoController;
 use Extensions\Magento\Controllers\MagentoDashboardController;
 use Extensions\Magento\Controllers\MagentoListingController;
 use Extensions\Magento\Controllers\MagentoOrderController;
-use Extensions\Magento\Controllers\MagentoProductGroupController;
 use Extensions\Magento\Controllers\MagentoSettingsController;
 use Extensions\Magento\Http\ResolveMagentoStore;
 use Illuminate\Support\Facades\Route;
@@ -75,17 +74,6 @@ Route::middleware(['auth', ResolveMagentoStore::class])->prefix('channels')->gro
     Route::post('/magento/{store}/products/add-to-store', [MagentoListingController::class, 'addToStore'])->whereNumber('store')->name('ext.magento.products.add_to_store');
     Route::post('/magento/{store}/products/remove-from-store/{productId}', [MagentoListingController::class, 'removeFromStore'])->whereNumber('store')->whereNumber('productId')->name('ext.magento.products.remove_from_store');
 
-    Route::get('/magento/{store}/product-groups', [MagentoProductGroupController::class, 'index'])->whereNumber('store')->name('ext.magento.product-groups.index');
-
-    Route::get('/magento/{store}/listing-templates', [\Extensions\Magento\Controllers\MagentoListingTemplateController::class, 'index'])->whereNumber('store')->name('ext.magento.listing-templates.index');
-    Route::get('/magento/{store}/listing-templates/create', [\Extensions\Magento\Controllers\MagentoListingTemplateController::class, 'create'])->whereNumber('store')->name('ext.magento.listing-templates.create')->defaults('permission_tier', 'manage');
-    Route::get('/magento/{store}/listing-templates/{template}/edit', [\Extensions\Magento\Controllers\MagentoListingTemplateController::class, 'edit'])->whereNumber('store')->whereNumber('template')->name('ext.magento.listing-templates.edit');
-    Route::post('/magento/{store}/listing-templates', [\Extensions\Magento\Controllers\MagentoListingTemplateController::class, 'store'])->whereNumber('store')->name('ext.magento.listing-templates.store')->defaults('permission_tier', 'manage');
-    Route::put('/magento/{store}/listing-templates/{template}', [\Extensions\Magento\Controllers\MagentoListingTemplateController::class, 'update'])->whereNumber('store')->whereNumber('template')->name('ext.magento.listing-templates.update')->defaults('permission_tier', 'manage');
-    Route::delete('/magento/{store}/listing-templates/{template}', [\Extensions\Magento\Controllers\MagentoListingTemplateController::class, 'destroy'])->whereNumber('store')->whereNumber('template')->name('ext.magento.listing-templates.destroy')->defaults('permission_tier', 'manage');
-    Route::post('/magento/{store}/listing-templates/preview', [\Extensions\Magento\Controllers\MagentoListingTemplateController::class, 'preview'])->whereNumber('store')->name('ext.magento.listing-templates.preview')->defaults('permission_tier', 'manage');
-    Route::post('/magento/{store}/listing-templates/apply', [\Extensions\Magento\Controllers\MagentoListingTemplateController::class, 'apply'])->whereNumber('store')->name('ext.magento.listing-templates.apply')->defaults('permission_tier', 'manage');
-    Route::post('/magento/{store}/listing-templates/lists/{list}', [\Extensions\Magento\Controllers\MagentoListingTemplateController::class, 'refreshList'])->whereNumber('store')->where('list', 'categories')->name('ext.magento.listing-templates.refresh_list')->defaults('permission_tier', 'manage');
     Route::get('/magento/{store}/description-templates', [MagentoDescriptionTemplateController::class, 'index'])->whereNumber('store')->name('ext.magento.description-templates.index');
     Route::post('/magento/{store}/description-templates', [MagentoDescriptionTemplateController::class, 'store'])->whereNumber('store')->name('ext.magento.description-templates.store')->defaults('permission_tier', 'manage');
     Route::put('/magento/{store}/description-templates/{template}', [MagentoDescriptionTemplateController::class, 'update'])->whereNumber('store')->whereNumber('template')->name('ext.magento.description-templates.update')->defaults('permission_tier', 'manage');
@@ -103,14 +91,6 @@ Route::middleware(['auth', ResolveMagentoStore::class])->prefix('channels')->gro
     Route::get('/magento/{store}/watermarks/{template}/edit', [MagentoWatermarkTemplateController::class, 'edit'])->whereNumber('store')->whereNumber('template')->name('ext.magento.watermarks.edit')->defaults('permission_tier', 'manage');
     Route::put('/magento/{store}/watermarks/{template}', [MagentoWatermarkTemplateController::class, 'update'])->whereNumber('store')->whereNumber('template')->name('ext.magento.watermarks.update')->defaults('permission_tier', 'manage');
     Route::delete('/magento/{store}/watermarks/{template}', [MagentoWatermarkTemplateController::class, 'destroy'])->whereNumber('store')->whereNumber('template')->name('ext.magento.watermarks.destroy')->defaults('permission_tier', 'manage');
-    Route::get('/magento/{store}/product-groups/create', [MagentoProductGroupController::class, 'create'])->whereNumber('store')->name('ext.magento.product-groups.create');
-    Route::post('/magento/{store}/product-groups', [MagentoProductGroupController::class, 'store'])->whereNumber('store')->name('ext.magento.product-groups.store');
-    Route::get('/magento/{store}/product-groups/{group}/edit', [MagentoProductGroupController::class, 'edit'])->whereNumber('store')->whereNumber('group')->name('ext.magento.product-groups.edit');
-    Route::put('/magento/{store}/product-groups/{group}', [MagentoProductGroupController::class, 'update'])->whereNumber('store')->whereNumber('group')->name('ext.magento.product-groups.update');
-    Route::delete('/magento/{store}/product-groups/{group}', [MagentoProductGroupController::class, 'destroy'])->whereNumber('store')->whereNumber('group')->name('ext.magento.product-groups.destroy');
-    Route::post('/magento/{store}/product-groups/{group}/products/remove', [MagentoProductGroupController::class, 'removeProducts'])->whereNumber('store')->whereNumber('group')->name('ext.magento.product-groups.remove');
-    Route::get('/magento/{store}/product-groups/{group}/products', [MagentoProductGroupController::class, 'products'])->whereNumber('store')->whereNumber('group')->name('ext.magento.product-groups.products');
-    Route::get('/magento/{store}/product-groups/{group}/products/search', [MagentoProductGroupController::class, 'productSearch'])->whereNumber('store')->whereNumber('group')->name('ext.magento.product-groups.search');
 });
 
 Route::middleware(['auth', \Extensions\Magento\Http\ResolveMagentoStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {

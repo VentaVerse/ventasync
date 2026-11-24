@@ -29,10 +29,6 @@
     if (! empty($b['link'])) {
         $more .= $bulkForm($b['link'], $b['link']['label'] ?? 'Link IDs', 'secondary', '', $item);
     }
-    if (! empty($b['template'])) {
-        $more .= $bulkForm(array_merge($b['template'], ['fields' => array_merge((array) ($b['template']['fields'] ?? []), ['_return' => request()->getRequestUri()])]),
-            $b['template']['label'] ?? 'Apply template', 'secondary', ' data-bulk-plain', $item);
-    }
     if (! empty($b['delete']) || ! empty($b['remove'])) {
         $more .= '<div class="x-menu__sep" role="separator"></div>';
     }

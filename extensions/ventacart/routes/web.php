@@ -4,7 +4,6 @@ use Extensions\VentaCart\Controllers\VentaCartDescriptionTemplateController;
 use Extensions\VentaCart\Controllers\VentaCartWatermarkTemplateController;
 use Extensions\VentaCart\Controllers\VentaCartListingController;
 use Extensions\VentaCart\Controllers\VentaCartSettingsController;
-use Extensions\VentaCart\Controllers\VentaCartProductGroupController;
 use Extensions\VentaCart\Controllers\VentaCartOrderController;
 use Extensions\VentaCart\Controllers\VentaCartReviewController;
 use Illuminate\Support\Facades\Route;
@@ -14,17 +13,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
 
     Route::get('/ventacart/settings', [VentaCartSettingsController::class, 'index'])->name('ext.ventacart.index');
 
-    Route::get('/ventacart/{store}/product-groups', [VentaCartProductGroupController::class, 'index'])->name('ext.ventacart.product-groups.index');
     
-    Route::get('/ventacart/{store}/listing-templates', [\Extensions\VentaCart\Controllers\VentaCartListingTemplateController::class, 'index'])->name('ext.ventacart.listing-templates.index');
-    Route::get('/ventacart/{store}/listing-templates/create', [\Extensions\VentaCart\Controllers\VentaCartListingTemplateController::class, 'create'])->name('ext.ventacart.listing-templates.create')->defaults('permission_tier', 'manage');
-    Route::get('/ventacart/{store}/listing-templates/{template}/edit', [\Extensions\VentaCart\Controllers\VentaCartListingTemplateController::class, 'edit'])->whereNumber('template')->name('ext.ventacart.listing-templates.edit');
-    Route::post('/ventacart/{store}/listing-templates', [\Extensions\VentaCart\Controllers\VentaCartListingTemplateController::class, 'store'])->name('ext.ventacart.listing-templates.store')->defaults('permission_tier', 'manage');
-    Route::put('/ventacart/{store}/listing-templates/{template}', [\Extensions\VentaCart\Controllers\VentaCartListingTemplateController::class, 'update'])->whereNumber('template')->name('ext.ventacart.listing-templates.update')->defaults('permission_tier', 'manage');
-    Route::delete('/ventacart/{store}/listing-templates/{template}', [\Extensions\VentaCart\Controllers\VentaCartListingTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.ventacart.listing-templates.destroy')->defaults('permission_tier', 'manage');
-    Route::post('/ventacart/{store}/listing-templates/preview', [\Extensions\VentaCart\Controllers\VentaCartListingTemplateController::class, 'preview'])->name('ext.ventacart.listing-templates.preview')->defaults('permission_tier', 'manage');
-    Route::post('/ventacart/{store}/listing-templates/apply', [\Extensions\VentaCart\Controllers\VentaCartListingTemplateController::class, 'apply'])->name('ext.ventacart.listing-templates.apply')->defaults('permission_tier', 'manage');
-    Route::post('/ventacart/{store}/listing-templates/lists/{list}', [\Extensions\VentaCart\Controllers\VentaCartListingTemplateController::class, 'refreshList'])->where('list', 'categories')->name('ext.ventacart.listing-templates.refresh_list')->defaults('permission_tier', 'manage');
     Route::get('/ventacart/{store}/description-templates', [VentaCartDescriptionTemplateController::class, 'index'])->name('ext.ventacart.description-templates.index');
     Route::post('/ventacart/{store}/description-templates', [VentaCartDescriptionTemplateController::class, 'store'])->name('ext.ventacart.description-templates.store')->defaults('permission_tier', 'manage');
     Route::put('/ventacart/{store}/description-templates/{template}', [VentaCartDescriptionTemplateController::class, 'update'])->whereNumber('template')->name('ext.ventacart.description-templates.update')->defaults('permission_tier', 'manage');
@@ -42,10 +31,6 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::get('/ventacart/{store}/watermarks/{template}/edit', [VentaCartWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.ventacart.watermarks.edit')->defaults('permission_tier', 'manage');
     Route::put('/ventacart/{store}/watermarks/{template}', [VentaCartWatermarkTemplateController::class, 'update'])->whereNumber('template')->name('ext.ventacart.watermarks.update')->defaults('permission_tier', 'manage');
     Route::delete('/ventacart/{store}/watermarks/{template}', [VentaCartWatermarkTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.ventacart.watermarks.destroy')->defaults('permission_tier', 'manage');
-    Route::get('/ventacart/{store}/product-groups/{group}/edit', [VentaCartProductGroupController::class, 'edit'])->name('ext.ventacart.product-groups.edit');
-    Route::get('/ventacart/{store}/product-groups/{group}/products', [VentaCartProductGroupController::class, 'products'])->name('ext.ventacart.product-groups.products');
-    Route::get('/ventacart/{store}/product-groups/{group}/products/search', [VentaCartProductGroupController::class, 'productSearch'])->whereNumber('group')->name('ext.ventacart.product-groups.search');
-
 
     Route::get('/ventacart/{store}/listings', [VentaCartListingController::class, 'index'])->name('ext.ventacart.listings.index');
     Route::post('/ventacart/{store}/listings/check', [VentaCartListingController::class, 'checkAgainstVenta'])->name('ext.ventacart.listings.check');
@@ -88,16 +73,6 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::post('/ventacart/fetch-statuses', [VentaCartSettingsController::class, 'fetchVentaStatuses'])->name('ext.ventacart.fetch_statuses');
 
     Route::post('/ventacart/fetch-categories', [VentaCartSettingsController::class, 'fetchCategories'])->name('ext.ventacart.fetch_categories');
-
-    Route::get('/ventacart/{store}/product-groups/create', [VentaCartProductGroupController::class, 'create'])->name('ext.ventacart.product-groups.create')
-        // A form page is a manage surface even though it is a GET; do not demote it to the view tier.
-        ->defaults('permission_tier', 'manage');
-    Route::post('/ventacart/{store}/product-groups', [VentaCartProductGroupController::class, 'store'])->name('ext.ventacart.product-groups.store');
-    Route::put('/ventacart/{store}/product-groups/{group}', [VentaCartProductGroupController::class, 'update'])->name('ext.ventacart.product-groups.update');
-    Route::delete('/ventacart/{store}/product-groups/{group}', [VentaCartProductGroupController::class, 'destroy'])->name('ext.ventacart.product-groups.destroy');
-    Route::post('/ventacart/{store}/product-groups/{group}/products/remove', [VentaCartProductGroupController::class, 'removeProducts'])->whereNumber('group')->name('ext.ventacart.product-groups.remove');
-
-
 
     Route::post('/ventacart/{store}/listings/refresh-status', [VentaCartListingController::class, 'refreshStatus'])->name('ext.ventacart.listings.refresh_status');
     Route::post('/ventacart/{store}/listings/bulk-toggle', [VentaCartListingController::class, 'bulkToggle'])->name('ext.ventacart.listings.bulk_toggle');

@@ -192,12 +192,6 @@ class ShopeeProductController extends Controller
         $listingStates = app(\Extensions\Shopee\Services\Shopee\ShopeeListingStates::class)
             ->forProducts(array_map('intval', $pageIds));
 
-        $groupMap = $this->getGroupProductMapping()['map'];
-        $pageGroupMap = collect();
-        foreach ($products as $p) {
-            $pid = (int) $p->product_id;
-            $pageGroupMap[$pid] = $groupMap[$pid] ?? [];
-        }
 
         $unlistedIds = $products->filter(fn ($p) => !isset($shopeeLinks[(int) $p->product_id]))
             ->pluck('product_id')->map(fn ($v) => (int) $v)->values()->all();
@@ -220,7 +214,6 @@ class ShopeeProductController extends Controller
             'orderVariations' => \App\Channels\Listings\ListingSort::options(array_keys($sortMenu)),
             'filters' => $filters,
             'pageListings' => $pageListings,
-            'groupsByProductId' => $pageGroupMap,
             'variationRowsByProductId' => $variationRowsByProductId,
             'shopeeTab' => $shopeeTab,
             'liveCounts' => $liveCounts,
@@ -1424,25 +1417,6 @@ class ShopeeProductController extends Controller
         return 0;
     }
 
-    private function getGroupProductMapping(): array
-    {
-        if (!ShopeeProductGroup::query()->exists()) {
-            return ['ids' => null, 'map' => []];
-        }
-
-        $rows = DB::table('ch_shopee_product_group_products as pgp')
-            ->join('ch_shopee_product_groups as g', 'g.id', '=', 'pgp.shopee_product_group_id')
-            ->whereIn('g.id', ShopeeProductGroup::query()->pluck('id'))
-            ->get(['pgp.product_id', 'g.id', 'g.name']);
-
-        $map = [];
-        foreach ($rows as $r) {
-            $map[(int) $r->product_id][] = ['id' => (int) $r->id, 'name' => (string) $r->name];
-        }
-
-        return ['ids' => array_keys($map), 'map' => $map];
-    }
-
     private function fetchLogistics(): array
     {
         return \Extensions\Shopee\Services\Shopee\ShopeeListingLists::couriers();
@@ -1655,19 +1629,11 @@ class ShopeeProductController extends Controller
             'logistics' => $this->fetchLogistics(),
             'shown' => $shown,
             'hasVariations' => ShopeeListing::hasVariations($productId),
-            'groupBand' => $this->groupBandFor($productId, $shopeeStoreId),
             'storeId' => (int) (\Extensions\Shopee\Models\ShopeeStore::defaultStore()?->id ?? 0),
             'descriptionTemplates' => \App\Models\DescriptionTemplate::forStore('shopee', (int) (\Extensions\Shopee\Models\ShopeeStore::defaultStore()?->id ?? 0)),
         ]);
     }
 
-    private function groupBandFor(int $productId, int $storeId): array
-    {
-        return \App\Channels\Listings\ListingGroup::band([
-            'pivot' => 'ch_shopee_product_group_products', 'fk' => 'shopee_product_group_id',
-            'groups' => 'ch_shopee_product_groups', 'storeFk' => 'store_id', 'storeId' => $storeId,
-        ], $productId, 'ext.shopee.product-groups.edit');
-    }
 
     public function rereadVariations(int $productId)
     {

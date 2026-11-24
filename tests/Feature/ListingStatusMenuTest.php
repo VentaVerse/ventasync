@@ -198,7 +198,7 @@ class ListingStatusMenuTest extends TestCase
         $user = $this->manager();
 
         $all = $this->actingAs($user)->get(route('ext.lazada.products.index'))->assertOk();
-        $all->assertSee('Product group: Cables');
+        $all->assertDontSee('Product group: Cables');
         $all->assertDontSee('lsm-grp', false)->assertDontSee('Ungrouped');
         $this->assertStringNotContainsString(e(route('ext.lazada.products.index', ['group' => $group->id])), $all->getContent(), 'the rail no longer filters by group');
 

@@ -8,7 +8,6 @@ use Extensions\TikTok\Controllers\TikTokOrderController;
 use Extensions\TikTok\Controllers\TikTokCouponController;
 use Extensions\TikTok\Controllers\TikTokListingController;
 use Extensions\TikTok\Controllers\TikTokProductController;
-use Extensions\TikTok\Controllers\TikTokProductGroupController;
 use Extensions\TikTok\Controllers\TikTokCategoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,17 +30,7 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
 
         Route::get('/tiktok/{store}/categories', [TikTokCategoryController::class, 'index'])->name('ext.tiktok.categories.index');
 
-        Route::get('/tiktok/{store}/product-groups', [TikTokProductGroupController::class, 'index'])->name('ext.tiktok.product-groups.index');
         
-        Route::get('/tiktok/{store}/listing-templates', [\Extensions\TikTok\Controllers\TikTokListingTemplateController::class, 'index'])->name('ext.tiktok.listing-templates.index');
-        Route::get('/tiktok/{store}/listing-templates/create', [\Extensions\TikTok\Controllers\TikTokListingTemplateController::class, 'create'])->name('ext.tiktok.listing-templates.create')->defaults('permission_tier', 'manage');
-        Route::get('/tiktok/{store}/listing-templates/{template}/edit', [\Extensions\TikTok\Controllers\TikTokListingTemplateController::class, 'edit'])->whereNumber('template')->name('ext.tiktok.listing-templates.edit');
-        Route::post('/tiktok/{store}/listing-templates', [\Extensions\TikTok\Controllers\TikTokListingTemplateController::class, 'store'])->name('ext.tiktok.listing-templates.store')->defaults('permission_tier', 'manage');
-        Route::put('/tiktok/{store}/listing-templates/{template}', [\Extensions\TikTok\Controllers\TikTokListingTemplateController::class, 'update'])->whereNumber('template')->name('ext.tiktok.listing-templates.update')->defaults('permission_tier', 'manage');
-        Route::delete('/tiktok/{store}/listing-templates/{template}', [\Extensions\TikTok\Controllers\TikTokListingTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.tiktok.listing-templates.destroy')->defaults('permission_tier', 'manage');
-        Route::post('/tiktok/{store}/listing-templates/preview', [\Extensions\TikTok\Controllers\TikTokListingTemplateController::class, 'preview'])->name('ext.tiktok.listing-templates.preview')->defaults('permission_tier', 'manage');
-        Route::post('/tiktok/{store}/listing-templates/apply', [\Extensions\TikTok\Controllers\TikTokListingTemplateController::class, 'apply'])->name('ext.tiktok.listing-templates.apply')->defaults('permission_tier', 'manage');
-        Route::post('/tiktok/{store}/listing-templates/lists/{list}', [\Extensions\TikTok\Controllers\TikTokListingTemplateController::class, 'refreshList'])->where('list', 'categories')->name('ext.tiktok.listing-templates.refresh_list')->defaults('permission_tier', 'manage');
         Route::get('/tiktok/{store}/description-templates', [TikTokDescriptionTemplateController::class, 'index'])->name('ext.tiktok.description-templates.index');
         Route::post('/tiktok/{store}/description-templates', [TikTokDescriptionTemplateController::class, 'store'])->name('ext.tiktok.description-templates.store')->defaults('permission_tier', 'manage');
         Route::put('/tiktok/{store}/description-templates/{template}', [TikTokDescriptionTemplateController::class, 'update'])->whereNumber('template')->name('ext.tiktok.description-templates.update')->defaults('permission_tier', 'manage');
@@ -56,9 +45,6 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
         Route::get('/tiktok/{store}/watermarks/{template}/edit', [TikTokWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.tiktok.watermarks.edit')->defaults('permission_tier', 'manage');
         Route::put('/tiktok/{store}/watermarks/{template}', [TikTokWatermarkTemplateController::class, 'update'])->whereNumber('template')->name('ext.tiktok.watermarks.update')->defaults('permission_tier', 'manage');
         Route::delete('/tiktok/{store}/watermarks/{template}', [TikTokWatermarkTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.tiktok.watermarks.destroy')->defaults('permission_tier', 'manage');
-        Route::get('/tiktok/{store}/product-groups/{id}/edit', [TikTokProductGroupController::class, 'edit'])->name('ext.tiktok.product-groups.edit');
-        Route::get('/tiktok/{store}/product-groups/{id}/products', [TikTokProductGroupController::class, 'products'])->name('ext.tiktok.product-groups.products');
-        Route::get('/tiktok/{store}/product-groups/{id}/products/search', [TikTokProductGroupController::class, 'productSearch'])->whereNumber('id')->name('ext.tiktok.product-groups.search');
 
         Route::get('/tiktok/{store}/coupons', [TikTokCouponController::class, 'index'])->name('ext.tiktok.coupons.index');
 
@@ -95,13 +81,6 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
 
         Route::post('/tiktok/{store}/categories/sync', [TikTokCategoryController::class, 'sync'])->name('ext.tiktok.categories.sync');
         Route::post('/tiktok/{store}/attributes/fetch', [TikTokCategoryController::class, 'attributes'])->defaults('permission_key', 'tiktok/product')->name('ext.tiktok.attributes.fetch');
-
-        Route::get('/tiktok/{store}/product-groups/create', [TikTokProductGroupController::class, 'create'])->name('ext.tiktok.product-groups.create')
-        ->defaults('permission_tier', 'manage');
-        Route::post('/tiktok/{store}/product-groups', [TikTokProductGroupController::class, 'store'])->name('ext.tiktok.product-groups.store');
-        Route::put('/tiktok/{store}/product-groups/{id}', [TikTokProductGroupController::class, 'update'])->name('ext.tiktok.product-groups.update');
-        Route::delete('/tiktok/{store}/product-groups/{id}', [TikTokProductGroupController::class, 'destroy'])->name('ext.tiktok.product-groups.destroy');
-        Route::post('/tiktok/{store}/product-groups/{id}/products/remove', [TikTokProductGroupController::class, 'removeProducts'])->whereNumber('id')->name('ext.tiktok.product-groups.remove');
 
         Route::get('/tiktok/{store}/products/search-catalog', [TikTokProductController::class, 'searchCatalogProducts'])->name('ext.tiktok.products.search_catalog');
         Route::post('/tiktok/{store}/products/import-one', [TikTokProductController::class, 'importOne'])->name('ext.tiktok.products.import_one');
@@ -170,7 +149,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
         $qs = $request->getQueryString();
 
         return redirect('/channels/tiktok/' . $store . '/' . $legacyPath . ($qs ? ('?' . $qs) : ''), 301);
-    })->where('legacyPath', '.*')->name('ext.tiktok.legacy_storeless');
+    })->where('legacyPath', '[^0-9].*')->name('ext.tiktok.legacy_storeless');
 });
 
 Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {

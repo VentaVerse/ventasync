@@ -464,8 +464,7 @@ class OpenCartListingsTest extends TestCase
         DB::table('ch_opencart_product_group_products')->insert(['opencart_product_group_id' => $group, 'product_id' => $pid]);
         $user = $this->user();
 
-        $groupPage = $this->actingAs($user)->get(route('ext.opencart.product-groups.products', ['store' => $this->store->id, 'group' => $group]))->assertOk();
-        $groupPage->assertDontSee('Push to Gear Shop')->assertDontSee('/push"', false);
+        $this->actingAs($user)->get('/channels/opencart/' . $this->store->id . '/product-groups/' . $group . '/products')->assertNotFound();
 
         $page = $this->actingAs($user)->get($this->index())->assertOk()->getContent();
         $bar = substr($page, (int) strpos($page, 'data-bulkbar'));

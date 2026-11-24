@@ -52,7 +52,6 @@
     </div>
     @if($canManageLazada)
         <div class="cc-head-actions">
-            <x-ui.button :href="route('ext.lazada.listing-templates.index')">Listing templates</x-ui.button>
             <x-ui.button type="button" variant="primary" data-add-panel-open>
                 <x-ui.icon name="plus" size="14" /> Add products
             </x-ui.button>
@@ -178,7 +177,6 @@
             ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'deactivate', 'codes' => 'active', 'label' => 'Deactivate :n on Lazada', 'button' => 'Deactivate on Lazada', 'fields' => ['action' => 'deactivate'], 'confirm' => 'Deactivate the selected items on Lazada? Customers stop seeing them. They stay here and can be activated again at any time.'],
             ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'activate', 'codes' => 'inactive', 'label' => 'Activate :n on Lazada', 'button' => 'Activate on Lazada', 'fields' => ['action' => 'activate'], 'confirm' => 'Activate the selected items on Lazada? Customers see them again once Lazada applies it.'],
         ],
-        'template' => ['action' => route('ext.lazada.listing-templates.preview'), 'label' => 'Apply template'],
         'link' => ['action' => route('ext.lazada.products.check'), 'label' => 'Link IDs'],
         'delete' => ['action' => route('ext.lazada.products.bulk_delete'), 'label' => 'Delete from Lazada', 'confirm' => 'Delete the selected listings from Lazada? The listings are removed at the marketplace and this cannot be undone.'],
         'remove' => ['action' => route('ext.lazada.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on Lazada stays up until you delete it there.'],
@@ -322,9 +320,6 @@
                             <span class="co-item__sku">{{ $pSku ?: 'No SKU' }}</span>
                             @if($pMfg !== '')
                                 <span>{{ $pMfg }}</span>
-                            @endif
-                            @if($listing && $listing->groups->count() > 0)
-                                <a class="co-item__var" href="{{ route('ext.lazada.product-groups.edit', ['id' => $listing->groups->first()->id]) }}">Product group: {{ $listing->groups->first()->name }}</a>
                             @endif
                             @if($isUnlinked)
                                 <span>Unlinked</span>

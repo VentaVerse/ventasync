@@ -257,12 +257,6 @@ class VentaCartListingController extends Controller
 
         $liveTabError = ($setting->enabled && $setting->isConnected()) ? null : 'Missing ' . $setting->store_name . ' settings.';
 
-        $groupsByProductId = DB::table('ch_ventacart_product_group_products as gp')
-            ->join('ch_ventacart_product_groups as g', 'g.id', '=', 'gp.ventacart_product_group_id')
-            ->where('g.store_id', $store)
-            ->get(['gp.product_id', 'g.id', 'g.name'])
-            ->groupBy('product_id')
-            ->map(fn ($rows) => $rows->map(fn ($r) => ['id' => (int) $r->id, 'name' => (string) $r->name])->all());
 
         $states = \Extensions\VentaCart\Services\VentaCart\VentaCartListingStates::for($store);
         $troubleFilter = \App\Channels\Listings\ListingTrouble::asked($request->query('state'));
@@ -343,7 +337,6 @@ class VentaCartListingController extends Controller
             'rowTitles' => $rowTitles,
             'sort' => $sort, 'dir' => $dir, 'filters' => $filters,
             'order' => $order, 'orderVariations' => \App\Channels\Listings\ListingSort::options(array_keys($sortMenu)),
-            'groupsByProductId' => $groupsByProductId,
             'variationRowsByProductId' => \App\Support\VariationRows::forListing($pageIds, 'ventacart', $store),
             'linksByProductId' => $linksByProductId,
             'listingsByProductId' => $listingsByProductId,
@@ -635,10 +628,6 @@ class VentaCartListingController extends Controller
             }
         }
 
-        $groupBand = \App\Channels\Listings\ListingGroup::band([
-            'pivot' => 'ch_ventacart_product_group_products', 'fk' => 'ventacart_product_group_id',
-            'groups' => 'ch_ventacart_product_groups', 'storeFk' => 'store_id', 'storeId' => $store,
-        ], $productId, 'ext.ventacart.product-groups.edit', ['store' => $store], 'group');
         $num = fn ($v) => $v !== null ? (float) $v : null;
 
         $shownCategoryId = VentaCartListing::categoryFor($listing);
@@ -660,7 +649,6 @@ class VentaCartListingController extends Controller
                 'ventacart', $store, $productId,
                 ($live['state'] ?? '') === 'found' ? collect($live['variants'] ?? [])->pluck('sku')->all() : ($link ? null : [])
             ),
-            'groupBand' => $groupBand,
             'storeCategories' => \Extensions\VentaCart\Models\VentaCartCategory::query()->where('store_id', $store)
                 ->orderBy('name')->get(['ventacart_category_id', 'name']),
             'shownCategoryId' => $shownCategoryId,

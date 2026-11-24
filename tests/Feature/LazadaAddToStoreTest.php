@@ -252,6 +252,7 @@ class LazadaAddToStoreTest extends TestCase
 
     public function test_the_edit_form_is_the_groups_settings_only(): void
     {
+        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
         $group = $this->group();
         $listing = LazadaListing::create(['store_id' => $this->store->id, 'product_id' => $this->seedProduct('Already grouped', 'G-1')]);
         $this->inGroup($group, $listing);

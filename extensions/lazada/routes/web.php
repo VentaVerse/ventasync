@@ -8,7 +8,6 @@ use Extensions\Lazada\Controllers\LazadaProductController;
 use Extensions\Lazada\Controllers\LazadaCategoryController;
 use Extensions\Lazada\Controllers\LazadaCategoryAttributeController;
 use Extensions\Lazada\Controllers\LazadaOrderController;
-use Extensions\Lazada\Controllers\LazadaProductGroupController;
 use Extensions\Lazada\Controllers\LazadaBrandController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,17 +38,7 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
             ->whereNumber('category_id')
             ->name('ext.lazada.categories.attributes.show');
 
-        Route::get('/lazada/{store}/product-groups', [LazadaProductGroupController::class, 'index'])->name('ext.lazada.product-groups.index');
         
-        Route::get('/lazada/{store}/listing-templates', [\Extensions\Lazada\Controllers\LazadaListingTemplateController::class, 'index'])->name('ext.lazada.listing-templates.index');
-        Route::get('/lazada/{store}/listing-templates/create', [\Extensions\Lazada\Controllers\LazadaListingTemplateController::class, 'create'])->name('ext.lazada.listing-templates.create')->defaults('permission_tier', 'manage');
-        Route::get('/lazada/{store}/listing-templates/{template}/edit', [\Extensions\Lazada\Controllers\LazadaListingTemplateController::class, 'edit'])->whereNumber('template')->name('ext.lazada.listing-templates.edit');
-        Route::post('/lazada/{store}/listing-templates', [\Extensions\Lazada\Controllers\LazadaListingTemplateController::class, 'store'])->name('ext.lazada.listing-templates.store')->defaults('permission_tier', 'manage');
-        Route::put('/lazada/{store}/listing-templates/{template}', [\Extensions\Lazada\Controllers\LazadaListingTemplateController::class, 'update'])->whereNumber('template')->name('ext.lazada.listing-templates.update')->defaults('permission_tier', 'manage');
-        Route::delete('/lazada/{store}/listing-templates/{template}', [\Extensions\Lazada\Controllers\LazadaListingTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.lazada.listing-templates.destroy')->defaults('permission_tier', 'manage');
-        Route::post('/lazada/{store}/listing-templates/preview', [\Extensions\Lazada\Controllers\LazadaListingTemplateController::class, 'preview'])->name('ext.lazada.listing-templates.preview')->defaults('permission_tier', 'manage');
-        Route::post('/lazada/{store}/listing-templates/apply', [\Extensions\Lazada\Controllers\LazadaListingTemplateController::class, 'apply'])->name('ext.lazada.listing-templates.apply')->defaults('permission_tier', 'manage');
-        Route::post('/lazada/{store}/listing-templates/lists/{list}', [\Extensions\Lazada\Controllers\LazadaListingTemplateController::class, 'refreshList'])->where('list', 'categories|brands')->name('ext.lazada.listing-templates.refresh_list')->defaults('permission_tier', 'manage');
 
         Route::get('/lazada/{store}/description-templates', [LazadaDescriptionTemplateController::class, 'index'])->name('ext.lazada.description-templates.index');
         Route::post('/lazada/{store}/description-templates', [LazadaDescriptionTemplateController::class, 'store'])->name('ext.lazada.description-templates.store')->defaults('permission_tier', 'manage');
@@ -66,9 +55,6 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::get('/lazada/{store}/watermarks/{template}/edit', [LazadaWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.lazada.watermarks.edit')->defaults('permission_tier', 'manage');
         Route::put('/lazada/{store}/watermarks/{template}', [LazadaWatermarkTemplateController::class, 'update'])->whereNumber('template')->name('ext.lazada.watermarks.update')->defaults('permission_tier', 'manage');
         Route::delete('/lazada/{store}/watermarks/{template}', [LazadaWatermarkTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.lazada.watermarks.destroy')->defaults('permission_tier', 'manage');
-        Route::get('/lazada/{store}/product-groups/{id}/edit', [LazadaProductGroupController::class, 'edit'])->whereNumber('id')->name('ext.lazada.product-groups.edit');
-        Route::get('/lazada/{store}/product-groups/{id}/products', [LazadaProductGroupController::class, 'products'])->whereNumber('id')->name('ext.lazada.product-groups.products');
-        Route::get('/lazada/{store}/product-groups/{id}/products/search', [LazadaProductGroupController::class, 'productSearch'])->whereNumber('id')->name('ext.lazada.product-groups.search');
 
         Route::post('/lazada/{store}/product/payload-preview', [LazadaApiExplorerController::class, 'productPayloadPreview'])
             ->name('ext.lazada.product_payload_preview')
@@ -103,13 +89,6 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::post('/lazada/{store}/orders/get', [LazadaApiExplorerController::class, 'ordersGet'])->name('ext.lazada.orders_get');
         Route::post('/lazada/{store}/order/items/get', [LazadaApiExplorerController::class, 'orderItemsGet'])->name('ext.lazada.order_items_get');
         Route::post('/lazada/{store}/order/awb/pdf', [LazadaApiExplorerController::class, 'awbPdfGet'])->name('ext.lazada.awb_pdf_get');
-
-        Route::get('/lazada/{store}/product-groups/create', [LazadaProductGroupController::class, 'create'])->name('ext.lazada.product-groups.create')
-        ->defaults('permission_tier', 'manage');
-        Route::post('/lazada/{store}/product-groups', [LazadaProductGroupController::class, 'store'])->name('ext.lazada.product-groups.store');
-        Route::put('/lazada/{store}/product-groups/{id}', [LazadaProductGroupController::class, 'update'])->whereNumber('id')->name('ext.lazada.product-groups.update');
-        Route::delete('/lazada/{store}/product-groups/{id}', [LazadaProductGroupController::class, 'destroy'])->whereNumber('id')->name('ext.lazada.product-groups.destroy');
-        Route::post('/lazada/{store}/product-groups/{id}/products/remove', [LazadaProductGroupController::class, 'removeProducts'])->whereNumber('id')->name('ext.lazada.product-groups.remove');
 
         Route::get('/lazada/{store}/products/{productId}/edit', [LazadaProductController::class, 'edit'])->whereNumber('productId')->name('ext.lazada.products.edit')
         ->defaults('permission_tier', 'manage');
@@ -147,7 +126,6 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::post('/lazada/{store}/products/bulk/sync/price', [LazadaProductController::class, 'bulkSyncPrice'])->name('ext.lazada.products.bulk_sync_price');
         Route::post('/lazada/{store}/products/bulk/delete', [LazadaProductController::class, 'bulkDeleteFromLazada'])->name('ext.lazada.products.bulk_delete');
         Route::post('/lazada/{store}/products/bulk/remove-from-store', [LazadaProductController::class, 'bulkRemoveFromStore'])->name('ext.lazada.products.bulk_remove_from_store');
-
 
         Route::post('/lazada/{store}/brands/sync', [LazadaProductController::class, 'syncBrandsGlobal'])->name('ext.lazada.brands_sync');
         Route::post('/lazada/{store}/brands/fetch', [LazadaBrandController::class, 'fetch'])->name('ext.lazada.brands.fetch');
@@ -207,7 +185,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
         $qs = $request->getQueryString();
 
         return redirect('/channels/lazada/' . $store . '/' . $legacyPath . ($qs ? ('?' . $qs) : ''), 301);
-    })->where('legacyPath', '.*')->name('ext.lazada.legacy_storeless');
+    })->where('legacyPath', '[^0-9].*')->name('ext.lazada.legacy_storeless');
 });
 
 Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {

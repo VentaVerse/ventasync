@@ -1,7 +1,6 @@
 <?php
 
 use Extensions\OpenCart\Controllers\OpenCartSettingsController;
-use Extensions\OpenCart\Controllers\OpenCartProductGroupController;
 use Extensions\OpenCart\Controllers\ReviewController;
 use Extensions\OpenCart\Controllers\OpenCartDescriptionTemplateController;
 use Extensions\OpenCart\Controllers\OpenCartListingController;
@@ -13,9 +12,6 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::get('/opencart/{store}/settings', [OpenCartSettingsController::class, 'showSettings'])->name('ext.opencart.settings.show');
     Route::get('/opencart/settings', [OpenCartSettingsController::class, 'index'])->name('ext.opencart.index');
 
-    Route::get('/opencart/{store}/product-groups', [OpenCartProductGroupController::class, 'index'])->name('ext.opencart.product-groups.index');
-    Route::get('/opencart/{store}/product-groups/{group}/edit', [OpenCartProductGroupController::class, 'edit'])->name('ext.opencart.product-groups.edit');
-    Route::get('/opencart/{store}/product-groups/{group}/products', [OpenCartProductGroupController::class, 'products'])->name('ext.opencart.product-groups.products');
 });
 
 Route::middleware(['auth'])->prefix('channels')->group(function () {
@@ -34,13 +30,6 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::post('/opencart/save-status-map', [OpenCartSettingsController::class, 'saveOrderStatusMap'])->name('ext.opencart.save_status_map');
     Route::post('/opencart/save-review-settings', [OpenCartSettingsController::class, 'saveReviewSettings'])->name('ext.opencart.save_review_settings');
 
-    Route::get('/opencart/{store}/product-groups/create', [OpenCartProductGroupController::class, 'create'])->name('ext.opencart.product-groups.create')
-        // A form page is a manage surface even though it is a GET.
-        ->defaults('permission_tier', 'manage');
-    Route::post('/opencart/{store}/product-groups', [OpenCartProductGroupController::class, 'store'])->name('ext.opencart.product-groups.store');
-    Route::put('/opencart/{store}/product-groups/{group}', [OpenCartProductGroupController::class, 'update'])->name('ext.opencart.product-groups.update');
-    Route::delete('/opencart/{store}/product-groups/{group}', [OpenCartProductGroupController::class, 'destroy'])->name('ext.opencart.product-groups.destroy');
-    Route::delete('/opencart/{store}/product-groups/{group}/products/{product}', [OpenCartProductGroupController::class, 'removeProduct'])->name('ext.opencart.product-groups.removeProduct');
 });
 
 Route::middleware(['auth'])->prefix('channels')->group(function () {

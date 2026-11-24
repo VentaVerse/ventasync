@@ -166,11 +166,6 @@ class MultistoreWorkspaceTest extends TestCase
         }
         if ($channel === 'opencart') {
             $rows[] = ['Catalog', 'Products', route('ext.opencart.listings.index', ['store' => $storeId])];
-        } else {
-            $rows[] = ['Catalog', 'Product Groups', route('ext.'.$channel.'.product-groups.index', ['store' => $storeId])];
-        }
-        if (\Illuminate\Support\Facades\Route::has('ext.'.$channel.'.listing-templates.index')) {
-            $rows[] = ['Catalog', 'Listing Templates', route('ext.'.$channel.'.listing-templates.index', ['store' => $storeId])];
         }
         if (\Illuminate\Support\Facades\Route::has('ext.'.$channel.'.description-templates.index')) {
             $rows[] = ['Catalog', 'Description Templates', route('ext.'.$channel.'.description-templates.index', ['store' => $storeId])];
@@ -436,7 +431,7 @@ class MultistoreWorkspaceTest extends TestCase
     {
         return [
             'orders' => '/channels/'.$channel.'/'.$storeId.'/orders',
-            'product groups' => '/channels/'.$channel.'/'.$storeId.'/product-groups',
+            'products' => '/channels/'.$channel.'/'.$storeId.'/listings',
             'settings' => '/channels/'.$channel.'/'.$storeId.'/settings',
         ];
     }
@@ -517,7 +512,7 @@ class MultistoreWorkspaceTest extends TestCase
 
         $this->assertStringNotContainsString('data-chnav-group="Catalog"', $chrome);
         $this->assertStringNotContainsString('data-chnav-group="Settings"', $chrome);
-        $this->assertStringNotContainsString(route('ext.'.$channel.'.product-groups.index', ['store' => $first]), $chrome);
+        $this->assertStringNotContainsString(route('ext.'.$channel.'.listings.index', ['store' => $first]), $chrome);
         $this->assertStringNotContainsString(route('ext.'.$channel.'.settings.show', ['store' => $first]), $chrome);
         $this->assertStringNotContainsString(
             $this->overviewHref($channel.':'.$first),

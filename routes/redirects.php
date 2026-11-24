@@ -54,25 +54,25 @@ $channelFamily = function (string $channel, string $family) use ($withQuery): vo
     })->where('any', '.*');
 };
 
-foreach (['orders', 'products', 'product-groups', 'categories', 'logistics'] as $family) {
+foreach (['orders', 'products', 'categories', 'logistics'] as $family) {
     $channelFamily('shopee', $family);
 }
 
 Route::get('/lazada', fn () => redirect($withQuery('/channels/lazada/settings'), 301));
 
-foreach (['orders', 'products', 'product-groups', 'categories', 'brands'] as $family) {
+foreach (['orders', 'products', 'categories', 'brands'] as $family) {
     $channelFamily('lazada', $family);
 }
 
 Route::get('/tiktok', fn () => redirect($withQuery('/channels/tiktok/settings'), 301));
 
-foreach (['orders', 'product-groups', 'categories'] as $family) {
+foreach (['orders', 'categories'] as $family) {
     $channelFamily('tiktok', $family);
 }
 
 Route::get('/pedallion', fn () => redirect($withQuery('/channels/pedallion/settings'), 301));
 
-foreach (['orders', 'products', 'product-groups', 'categories'] as $family) {
+foreach (['orders', 'products', 'categories'] as $family) {
     $channelFamily('pedallion', $family);
 }
 

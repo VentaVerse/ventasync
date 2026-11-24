@@ -122,7 +122,7 @@ class LookupsLeaveGroupControllersTest extends TestCase
         $holders = [];
         foreach ($tiers as $tier) {
             $holders[$tier] = UserGroup::create(['name' => "Group page {$tier}"]);
-            $holders[$tier]->permissions()->attach(Permission::where('key', "{$tier}_tiktok/product_group")->pluck('id')->all());
+            $holders[$tier]->permissions()->attach(Permission::firstOrCreate(['key' => "{$tier}_tiktok/product_group"])->id);
         }
         $outsider = UserGroup::create(['name' => 'No TikTok']);
         DB::table('permissions')->whereIn('key', ['view_tiktok/category', 'manage_tiktok/category'])->delete();

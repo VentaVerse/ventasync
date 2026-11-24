@@ -98,9 +98,7 @@ class TikTokWorkspaceTest extends TestCase
             'ext.tiktok.coupons.index',
             'ext.tiktok.products.index',
             'ext.tiktok.products.import',
-            'ext.tiktok.product-groups.index',
             'ext.tiktok.description-templates.index',
-            'ext.tiktok.listing-templates.index',
             'ext.tiktok.watermarks.index',
             'ext.tiktok.categories.index',
             'ext.tiktok.index',
@@ -156,7 +154,7 @@ class TikTokWorkspaceTest extends TestCase
             array_column($groups[0]['items'], 'label')
         );
         $this->assertSame(
-            ['Product Groups', 'Categories'],
+            ['Categories'],
             array_column($groups[1]['items'], 'label')
         );
         $this->assertSame(
@@ -180,7 +178,7 @@ class TikTokWorkspaceTest extends TestCase
             }
         }
 
-        $this->assertCount(5, $urls);
+        $this->assertCount(4, $urls);
     }
 
     public function test_workspace_renders_for_a_permitted_user(): void
@@ -226,7 +224,6 @@ class TikTokWorkspaceTest extends TestCase
     {
         return [
             'orders' => ['orders'],
-            'product groups' => ['product-groups'],
             'categories' => ['categories'],
             'settings' => ['settings'],
         ];
