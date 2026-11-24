@@ -1,6 +1,5 @@
 .nl-tab { display: flex; flex-direction: column; gap: var(--bl-space-4); }
 
-.nl-lead { margin: 0 0 var(--bl-space-3); font-size: .88rem; line-height: 1.5; color: var(--bl-ink-2); max-width: 68ch; }
 
 .nl-group { margin: 0; padding: 0; border: 0; min-width: 0; }
 .nl-group + .nl-group { margin-top: var(--bl-space-5); }

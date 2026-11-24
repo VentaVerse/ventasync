@@ -14,8 +14,8 @@ final class NewListingsScreen
         'markup' => 'Markup',
         'couriers' => 'Couriers',
         'watermark' => 'Watermark',
-        'description_prefix' => 'Prefix description',
-        'description_suffix' => 'Suffix description',
+        'description_prefix' => 'Description prefix',
+        'description_suffix' => 'Description suffix',
         'parcel' => 'Parcel',
     ];
 
@@ -61,8 +61,8 @@ final class NewListingsScreen
             'nlCouriers' => in_array('couriers', $keys, true) && $inner instanceof HasCourierOptions ? $inner->courierOptions() : [],
             'nlOffer' => self::offer($channel, $store, $map),
             'nlCanManage' => auth()->user()?->hasPermission('manage_'.$channel.'/settings') ?? false,
-            'nlSaveUrl' => route('ext.'.$channel.'.settings.new_listings', ['store' => $storeId]),
-            'nlApplyUrl' => route('ext.'.$channel.'.settings.new_listings_apply', ['store' => $storeId]),
+            'nlSaveUrl' => route('ext.' . $channel . '.settings.new_listings', ['store' => $storeId]),
+            'nlApplyUrl' => route('ext.' . $channel . '.settings.new_listings_apply', ['store' => $storeId]),
             'nlCurrency' => \App\Support\Money::defaultSymbol(),
         ];
     }

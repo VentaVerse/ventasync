@@ -112,13 +112,15 @@ final class BulkField
             self::PARCEL,
             'Parcel',
             function (Model $m) use ($columns) {
-                $values = array_map(fn ($c) => self::blank($m->{$c}) ? null : (float) $m->{$c}, $columns);
+                $raw = $m->getAttributes();
+                $values = array_map(fn ($c) => self::blank($raw[$c] ?? null) ? null : (float) $raw[$c], $columns);
 
                 return array_filter($values, fn ($v) => $v !== null) === [] ? null : $values;
             },
             function (Model $m, $value) use ($columns) {
                 foreach ($columns as $i => $column) {
-                    $m->{$column} = $value[$i] ?? null;
+                    $x = $value[$i] ?? null;
+                    $m->{$column} = $x === null ? null : round((float) $x, $i === 0 ? 3 : 2);
                 }
             },
             function ($v) {
@@ -132,7 +134,14 @@ final class BulkField
                     return false;
                 }
                 foreach ($v as $i => $x) {
-                    if ($x !== null && (! is_numeric($x) || (float) $x < 0.01 || (float) $x > ($i === 0 ? 99999.999 : 1000000))) {
+                    if ($x === null) {
+                        continue;
+                    }
+                    if (! is_numeric($x)) {
+                        return false;
+                    }
+                    $x = round((float) $x, $i === 0 ? 3 : 2);
+                    if ($x < 0.01 || $x > ($i === 0 ? 99999.999 : 1000000)) {
                         return false;
                     }
                 }

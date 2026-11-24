@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Channels;
 
+use App\Channels\Listings\Bulk\HasCourierOptions;
 use App\Channels\Listings\ListingStore;
 use App\Channels\Listings\NewListingDefaults;
 use App\Http\Controllers\Controller;
@@ -31,18 +32,27 @@ abstract class NewListingDefaultsController extends Controller
     {
         $channel = $this->channel();
         $store = $this->store();
-        $defaults = NewListingDefaults::validate($store, $request->defaults(NewListingDefaults::keys($channel)));
+        $fields = NewListingDefaults::fields($channel, (int) $store->getKey());
+        $input = $request->defaults(NewListingDefaults::keys($channel));
+        $inner = $fields->inner();
+        $keepCouriers = array_key_exists('couriers', $input) && $inner instanceof HasCourierOptions && $inner->courierOptions() === [];
+        if ($keepCouriers) {
+            unset($input['couriers']);
+        }
+        $defaults = NewListingDefaults::validate($store, $input);
 
-        $old = DB::transaction(function () use ($store, $defaults) {
+        [$old, $defaults] = DB::transaction(function () use ($store, $defaults, $keepCouriers) {
             $locked = $store->newQuery()->lockForUpdate()->findOrFail($store->getKey());
+            if ($keepCouriers && isset(NewListingDefaults::of($locked)['couriers'])) {
+                $defaults['couriers'] = NewListingDefaults::of($locked)['couriers'];
+            }
 
-            return NewListingDefaults::save($locked, $defaults);
+            return [NewListingDefaults::save($locked, $defaults), $defaults];
         });
 
-        $fields = NewListingDefaults::fields($channel, (int) $store->getKey());
         $changed = NewListingDefaults::changedKeys($old, $defaults, $fields);
         $key = self::offerKey($channel, (int) $store->getKey());
-        $offered = array_intersect_key($old, array_flip($changed));
+        $offered = array_intersect_key($old, array_flip(array_filter($changed, fn ($k) => ($defaults[$k] ?? null) !== null)));
         if ($offered !== [] && NewListingDefaults::stale($store, $offered) > 0) {
             session()->put($key, ['old' => $offered, 'new' => $defaults]);
         } else {
@@ -55,7 +65,7 @@ abstract class NewListingDefaultsController extends Controller
             'changed' => $changed,
         ]);
 
-        return $this->back()->with('status', 'Saved. New listings start from these values.');
+        return $this->back()->with('status', 'New listing defaults saved.');
     }
 
     public function apply(Request $request): RedirectResponse

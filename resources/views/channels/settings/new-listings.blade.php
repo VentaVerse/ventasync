@@ -42,7 +42,6 @@
                 <div class="fm-section__head">
                     <h2 class="fm-section__title" id="nl-title-{{ $nlChannel }}">New listings start with</h2>
                 </div>
-                <p class="nl-lead">A product added to this store copies these values once. Category and brand are always set on the listing.</p>
 
                 <fieldset class="nl-group" @disabled($ro)>
                     <legend class="fm-sub__title">Markup</legend>
@@ -87,8 +86,8 @@
                     <div class="fm-fields fm-fields--2 nl-picks">
                         @foreach([
                             ['watermark', 'Watermark', $nlWatermarks],
-                            ['description_prefix', 'Prefix description', $nlTemplates],
-                            ['description_suffix', 'Suffix description', $nlTemplates],
+                            ['description_prefix', 'Description prefix', $nlTemplates],
+                            ['description_suffix', 'Description suffix', $nlTemplates],
                         ] as [$key, $label, $options])
                             @if($hasKey($key))
                                 <div class="fm-field">
@@ -133,7 +132,6 @@
         </div>
         @if(! $ro)
             <div class="fm-bar">
-                <span class="fm-bar__meta">Saving never changes listings that already exist.</span>
                 <div class="fm-bar__actions">
                     <x-ui.button type="submit" variant="primary">Save</x-ui.button>
                 </div>

@@ -322,7 +322,11 @@ final class NewListingDefaults
         if (! is_array($value) || count($value) !== 4 || ! array_is_list($value)) {
             throw ValidationException::withMessages(['parcel' => 'Weight and sizes must be numbers above 0.']);
         }
-        $value = array_map(fn ($v) => $v === null || (is_string($v) && trim($v) === '') ? null : (is_numeric($v) ? round((float) $v, 3) : $v), $value);
+        $out = [];
+        foreach (array_values($value) as $i => $v) {
+            $out[] = $v === null || (is_string($v) && trim($v) === '') ? null : (is_numeric($v) ? round((float) $v, $i === 0 ? 3 : 2) : $v);
+        }
+        $value = $out;
 
         return array_filter($value, fn ($v) => $v !== null) === [] ? null : $value;
     }

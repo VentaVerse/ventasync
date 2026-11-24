@@ -58,7 +58,8 @@ final class FilledFrom
         $out = [];
         foreach (self::COLUMNS as $key => $columns) {
             foreach ($columns as $column) {
-                if (array_key_exists($column, $listing->getAttributes()) && $listing->isDirty($column)) {
+                if (array_key_exists($column, $listing->getAttributes()) && $listing->isDirty($column)
+                    && ! ($key === 'couriers' && self::sameSet($listing->getOriginal($column), $listing->getAttribute($column)))) {
                     $out[] = $key;
                     break;
                 }
@@ -66,5 +67,17 @@ final class FilledFrom
         }
 
         return $out;
+    }
+
+    private static function sameSet(mixed $a, mixed $b): bool
+    {
+        $norm = function ($v) {
+            $v = array_map('intval', is_array($v) ? $v : []);
+            sort($v);
+
+            return array_values(array_unique($v));
+        };
+
+        return $norm($a) === $norm($b);
     }
 }
