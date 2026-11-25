@@ -413,7 +413,6 @@ class TikTokListingController extends Controller
             'tiktok_product_id' => $listing->tiktok_product_id,
             'tiktok_sku_id' => $listing->tiktok_sku_id,
             'last_pushed_at' => $listing->last_pushed_at,
-            'group_name' => str_starts_with((string) $listing->last_push_source, 'group:') ? substr((string) $listing->last_push_source, 6) : null,
             'source' => $listing->last_push_source,
         ];
     }

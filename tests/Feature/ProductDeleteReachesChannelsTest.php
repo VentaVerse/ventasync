@@ -11,8 +11,6 @@ use Extensions\Lazada\Models\LazadaListing;
 use Extensions\Lazada\Models\LazadaStore;
 use Extensions\Lazada\Services\Lazada\LazadaClient;
 use Extensions\Shopee\Models\ShopeeListing;
-use Extensions\Shopee\Models\ShopeeProductGroup;
-use Extensions\Shopee\Models\ShopeeProductGroupProduct;
 use Extensions\Shopee\Models\ShopeeListingLink;
 use Extensions\Shopee\Models\ShopeeStore;
 use Extensions\Shopee\Services\Shopee\ShopeeClient;
@@ -128,8 +126,6 @@ class ProductDeleteReachesChannelsTest extends TestCase
     {
         ShopeeListingLink::create(['product_id' => $pid, 'shopee_item_id' => 111, 'sku' => $sku, 'live_status' => 'NORMAL', 'live_checked_at' => now()]);
         ShopeeListing::create(['product_id' => $pid, 'shopee_category_id' => 100]);
-        $grp = ShopeeProductGroup::create(['name' => 'Delete reach ' . $pid]);
-        ShopeeProductGroupProduct::create(['shopee_product_group_id' => $grp->id, 'product_id' => $pid, 'shopee_item_id' => 111, 'sync_status' => 'pushed']);
         LazadaListing::query()->create(['product_id' => $pid, 'lazada_item_id' => 'LZ1', 'live_status' => 'active']);
         TikTokListing::create(['product_id' => $pid, 'tiktok_product_id' => 'tt-1', 'tiktok_category_id' => '900009', 'live_status' => 'ACTIVATE']);
     }
@@ -161,7 +157,6 @@ class ProductDeleteReachesChannelsTest extends TestCase
         $this->assertFalse($this->productExists($pid));
         $this->assertSame(0, ShopeeListingLink::query()->where('product_id', $pid)->count());
         $this->assertSame(0, ShopeeListing::query()->where('product_id', $pid)->count());
-        $this->assertSame(0, ShopeeProductGroupProduct::query()->where('product_id', $pid)->count());
         $this->assertSame(0, LazadaListing::query()->where('product_id', $pid)->count());
         $this->assertSame(0, TikTokListing::query()->where('product_id', $pid)->count());
         $this->assertSame([], $this->calls, 'no marketplace was called');

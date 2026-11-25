@@ -7,7 +7,6 @@ use App\Models\Admin\Permission;
 use App\Models\Admin\UserGroup;
 use App\Models\User;
 use Extensions\Shopee\Models\ShopeeListing;
-use Extensions\Shopee\Models\ShopeeProductGroup;
 use Extensions\Shopee\Models\ShopeeListingLink;
 use Extensions\Shopee\Models\ShopeeStore;
 use Extensions\Shopee\Services\Shopee\ShopeeClient;
@@ -64,7 +63,6 @@ class ShopeeCoreChangedTest extends TestCase
         $group->permissions()->attach(
             Permission::whereIn('key', [
                 'manage_shopee/product', 'view_shopee/product',
-                'manage_shopee/product_group', 'view_shopee/product_group',
             ])->pluck('id')->all()
         );
 
@@ -153,13 +151,9 @@ class ShopeeCoreChangedTest extends TestCase
             'product_id' => $productId,
             'last_pushed_at' => now()->subDays(3), 'last_push_source' => 'listing',
         ]);
-        $group = ShopeeProductGroup::create(['name' => 'Core watch group']);
-        DB::table('ch_shopee_product_group_products')->insert([
-            'shopee_product_group_id' => $group->id, 'product_id' => $productId,
-        ]);
 
         $r = $this->actingAs($this->manager())
-            ->get(route('ext.shopee.products.index', ['group' => $group->id]));
+            ->get(route('ext.shopee.products.index', ['group' => 4]));
 
         $r->assertOk();
         $r->assertDontSee('catalog changed since');

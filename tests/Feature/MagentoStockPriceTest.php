@@ -9,8 +9,6 @@ use App\Models\User;
 use Extensions\Magento\MagentoExtension;
 use Extensions\Magento\Models\MagentoListing;
 use Extensions\Magento\Models\MagentoListingLink;
-use Extensions\Magento\Models\MagentoProductGroup;
-use Extensions\Magento\Models\MagentoProductGroupProduct;
 use Extensions\Magento\Models\MagentoStore;
 use Extensions\Magento\Services\Magento\MagentoListingStates;
 use Extensions\Magento\Services\Magento\MagentoStockPricePush;
@@ -45,7 +43,7 @@ class MagentoStockPriceTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'Magento figures group ' . (++$this->groupSeq)]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_magento/listing', 'manage_magento/listing', 'view_magento/product_group', 'manage_magento/product_group', 'view_magento/settings'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_magento/listing', 'manage_magento/listing', 'view_magento/settings'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }
@@ -287,8 +285,6 @@ class MagentoStockPriceTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1', 9, 100);
         $this->link($store, $pid, 501, 'TEE-1');
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Tees']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid, 'sync_status' => 'error', 'push_error' => 'Old refusal']);
         $this->magentoAnswers['PUT products/TEE-1/stockItems/1'] = [404, ['message' => 'The Product with the "%1" SKU doesn\'t exist.', 'parameters' => ['TEE-1']]];
         $states = MagentoListingStates::for((int) $store->id);
 
@@ -300,7 +296,6 @@ class MagentoStockPriceTest extends TestCase
             ->assertRedirect();
 
         $this->assertNull($states->errors([$pid])[$pid]);
-        $this->assertDatabaseHas('ch_magento_product_group_products', ['product_id' => $pid, 'sync_status' => 'error', 'push_error' => 'Old refusal']);
         $this->assertSame([], $states->erroredProductIds());
     }
 

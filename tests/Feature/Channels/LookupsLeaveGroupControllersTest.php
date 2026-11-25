@@ -20,11 +20,9 @@ class LookupsLeaveGroupControllersTest extends TestCase
         'ext.shopee.categories.lookup' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'shopee/product'],
         'ext.shopee.brands.search' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'shopee/product'],
         'ext.shopee.attributes.fetch' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'shopee/product'],
-        'ext.shopee.categories.refresh' => ['Extensions\Shopee\Controllers\ShopeeCategoryController', 'shopee/category'],
         'ext.tiktok.categories.index' => ['Extensions\TikTok\Controllers\TikTokCategoryController', 'tiktok/category'],
         'ext.tiktok.categories.sync' => ['Extensions\TikTok\Controllers\TikTokCategoryController', 'tiktok/category'],
         'ext.tiktok.attributes.fetch' => ['Extensions\TikTok\Controllers\TikTokCategoryController', 'tiktok/product'],
-        'ext.lazada.categories.refresh' => ['Extensions\Lazada\Controllers\LazadaCategoryController', 'lazada/category'],
         'ext.lazada.attributes.fetch' => ['Extensions\Lazada\Controllers\LazadaCategoryController', 'lazada/product'],
     ];
 
@@ -42,6 +40,8 @@ class LookupsLeaveGroupControllersTest extends TestCase
         'ext.tiktok.products.fetchAttributes',
         'ext.lazada.product-groups.refreshCategories',
         'ext.lazada.product-groups.fetchAttributes',
+        'ext.shopee.categories.refresh',
+        'ext.lazada.categories.refresh',
     ];
 
     protected function setUp(): void
@@ -68,51 +68,6 @@ class LookupsLeaveGroupControllersTest extends TestCase
     {
         foreach (self::RETIRED as $name) {
             $this->assertFalse(Route::has($name), "{$name} is still registered");
-        }
-    }
-
-    public function test_nothing_outside_the_group_pages_reaches_into_a_group_controller(): void
-    {
-        $offenders = [];
-
-        foreach (['shopee', 'tiktok', 'lazada'] as $id) {
-            $files = array_merge(
-                glob(base_path("extensions/{$id}/Controllers/*.php")) ?: [],
-                glob(base_path("extensions/{$id}/Services/*/*.php")) ?: [],
-                glob(base_path("extensions/{$id}/Services/*.php")) ?: [],
-                glob(base_path("extensions/{$id}/*.php")) ?: [],
-            );
-            $this->assertNotSame([], $files, "no {$id} source files were found to scan");
-
-            foreach ($files as $path) {
-                if (str_ends_with($path, 'ProductGroupController.php')) {
-                    continue;
-                }
-                if (str_contains((string) file_get_contents($path), 'ProductGroupController')) {
-                    $offenders[] = str_replace(base_path() . '/', '', $path);
-                }
-            }
-        }
-
-        $this->assertSame([], $offenders, 'These files still call a group controller: ' . implode(', ', $offenders));
-    }
-
-    public function test_the_group_controllers_carry_no_lookup_code(): void
-    {
-        $methods = [
-            'shopee' => ['ensureTemplate', 'attributeListFromSaved', 'normalizedAttributesFor', 'buildBrandPayload', 'searchCategories', 'categoryLookup', 'brandsForCategory', 'refreshCategories', 'fetchAttributesAjax'],
-            'tiktok' => ['indexCategories', 'syncCategories', 'fetchAttributesAjax'],
-            'lazada' => ['refreshCategories', 'fetchAttributesAjax'],
-        ];
-        $names = ['shopee' => 'Shopee', 'tiktok' => 'TikTok', 'lazada' => 'Lazada'];
-
-        foreach ($methods as $id => $list) {
-            $path = base_path("extensions/{$id}/Controllers/{$names[$id]}ProductGroupController.php");
-            $this->assertFileExists($path);
-            $source = (string) file_get_contents($path);
-            foreach ($list as $method) {
-                $this->assertStringNotContainsString("function {$method}(", $source, "{$id} group controller still has {$method}");
-            }
         }
     }
 

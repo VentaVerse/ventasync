@@ -66,11 +66,6 @@ class LazadaListing extends Model
         return $this->hasMany(LazadaListingAttribute::class, 'lazada_listing_id');
     }
 
-    public function groups()
-    {
-        return $this->belongsToMany(LazadaProductGroup::class, 'ch_lazada_product_group_products');
-    }
-
     public function variants()
     {
         return $this->hasMany(LazadaListingVariation::class, 'lazada_listing_id');

@@ -133,60 +133,6 @@ class LazadaCategoryController extends Controller
         }
     }
 
-    public function refresh(LazadaClient $client)
-    {
-        $store = LazadaStore::defaultStore()?->decrypted();
-        $creds = LazadaStore::activeCredentials($store);
-        if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret']) {
-            return response()->json(['ok' => false, 'message' => 'Missing Lazada settings.']);
-        }
-
-        $timestamp = (string) round(microtime(true) * 1000);
-        $params = [
-            'app_key' => (string) $creds['app_key'],
-            'sign_method' => 'sha256',
-            'timestamp' => $timestamp,
-        ];
-        $apiPath = '/category/tree/get';
-        $params['sign'] = $client->sign($apiPath, $params, (string) $creds['app_secret']);
-        $result = $client->get((string) $store->region, $apiPath, $params);
-        $body = $result['body'] ?? null;
-
-        $nodes = [];
-        if (is_array($body)) {
-            if (isset($body['data']) && is_array($body['data'])) {
-                $nodes = $body['data'];
-            } elseif (isset($body['data']['data']) && is_array($body['data']['data'])) {
-                $nodes = $body['data']['data'];
-            }
-        }
-
-        if (!$result['ok'] || empty($nodes)) {
-            $msg = \App\Support\ChannelAnswer::plain('Lazada', ['ok' => false, 'body' => is_array($body) ? $body : []]);
-            return response()->json(['ok' => false, 'message' => 'Fetch failed: ' . $msg]);
-        }
-
-        $rows = [];
-        $this->flattenTree($nodes, $rows, null, 0);
-        if (empty($rows)) {
-            return response()->json(['ok' => false, 'message' => 'No categories returned.']);
-        }
-
-        $i = 1;
-        foreach ($rows as &$r) { $r['id'] = $i++; }
-        unset($r);
-
-        DB::transaction(function () use ($rows) {
-            DB::table('ch_lazada_categories')->delete();
-            foreach (array_chunk($rows, 1000) as $chunk) {
-                DB::table('ch_lazada_categories')->insert($chunk);
-            }
-        });
-
-        $categories = LazadaCategory::query()->orderBy('name')->limit(5000)->get(['category_id', 'name']);
-        return response()->json(['ok' => true, 'count' => count($rows), 'categories' => $categories]);
-    }
-
     public function attributes(Request $request, LazadaClient $client)
     {
         $categoryId = (int) $request->input('lazada_category_id', 0);
@@ -219,7 +165,7 @@ class LazadaCategoryController extends Controller
         $attributes = app(LazadaAttributes::class)->extractAttributes($template->template_body);
         $catalogSourceFields = \Extensions\Lazada\Controllers\LazadaAttributes::CATALOG_SOURCE_FIELDS;
 
-        $html = view('ext-lazada::product-groups._attributes', [
+        $html = view('ext-lazada::products._category_attributes', [
             'attributes' => $attributes,
             'saved' => [],
             'catalogSourceFields' => $catalogSourceFields,

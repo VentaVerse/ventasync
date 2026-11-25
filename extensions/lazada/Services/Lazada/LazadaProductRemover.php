@@ -4,7 +4,6 @@ namespace Extensions\Lazada\Services\Lazada;
 
 use Extensions\Lazada\Models\LazadaListing;
 use Extensions\Lazada\Models\LazadaListingAttribute;
-use Extensions\Lazada\Models\LazadaProductGroupProduct;
 use Extensions\Lazada\Models\LazadaListingVariation;
 use Extensions\Lazada\Models\LazadaStore;
 use Illuminate\Support\Facades\DB;
@@ -54,10 +53,8 @@ final class LazadaProductRemover
             }
             LazadaListingAttribute::query()->where('lazada_listing_id', $row->id)->delete();
             LazadaListingVariation::query()->where('lazada_listing_id', $row->id)->delete();
-            LazadaProductGroupProduct::query()->where('lazada_listing_id', $row->id)->delete();
             $row->delete();
         }
-        LazadaProductGroupProduct::query()->where('product_id', $productId)->delete();
 
         return array_keys($stays);
     }
@@ -65,7 +62,7 @@ final class LazadaProductRemover
     public function stranded(): array
     {
         $ids = [];
-        foreach (['ch_lazada_listings', 'ch_lazada_product_group_products'] as $table) {
+        foreach (['ch_lazada_listings'] as $table) {
             $ids = array_merge($ids, DB::table($table)
                 ->whereNotNull('product_id')
                 ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('products as op')->whereColumn('op.product_id', $table . '.product_id'))

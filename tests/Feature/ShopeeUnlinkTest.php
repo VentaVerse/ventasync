@@ -42,22 +42,6 @@ class ShopeeUnlinkTest extends TestCase
         ]);
     }
 
-    private function pivot(array $attrs = []): void
-    {
-        $group = \DB::table('ch_shopee_product_groups')->insertGetId([
-            'store_id' => \Extensions\Shopee\Models\ShopeeStore::query()->orderBy('id')->value('id')
-                ?? \Extensions\Shopee\Models\ShopeeStore::create(['mode' => 'live', 'store_name' => 'Main store'])->id,
-            'name' => 'Group 8',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        \DB::table('ch_shopee_product_group_products')->insert(array_merge([
-            'shopee_product_group_id' => $group,
-            'product_id' => self::PRODUCT,
-        ], $attrs));
-    }
-
     public function test_unlinking_removes_the_link_row(): void
     {
         $this->link();
@@ -98,18 +82,6 @@ class ShopeeUnlinkTest extends TestCase
 
         $this->assertDatabaseHas('ch_shopee_listing_links', ['product_id' => 9999]);
         $this->assertDatabaseHas('ch_shopee_item_cache', ['shopee_item_id' => 88888888]);
-    }
-
-    public function test_unlinking_leaves_the_group_member_row_alone(): void
-    {
-        $this->link();
-        $this->pivot(['shopee_item_id' => (string) self::ITEM, 'sync_status' => 'pushed']);
-        $before = (array) \DB::table('ch_shopee_product_group_products')->where('product_id', self::PRODUCT)->first();
-
-        ShopeeListingLink::unlinkProduct(self::PRODUCT, $this->storeId());
-
-        $this->assertDatabaseMissing('ch_shopee_listing_links', ['product_id' => self::PRODUCT]);
-        $this->assertSame($before, (array) \DB::table('ch_shopee_product_group_products')->where('product_id', self::PRODUCT)->first());
     }
 
     public function test_unlinking_something_never_linked_reports_nothing_removed(): void

@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Schema;
 use App\Channels\Contracts\CredentialRevealer;
 use App\Channels\Concerns\RevealsCredentials;
 
-class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, CredentialRevealer, \App\Channels\Contracts\ListingStateSource, \App\Channels\Contracts\WebhookReceiver, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\GroupMove\ProvidesGroupMove, \App\Channels\Listings\ProvidesListingFields
+class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuSyncContributor, DashboardContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, CredentialRevealer, \App\Channels\Contracts\ListingStateSource, \App\Channels\Contracts\WebhookReceiver, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\Listings\ProvidesListingFields
 {
     private const MOBILE_TAB_STATUS_MAP = [
         'UNPAID'              => ['UNPAID'],
@@ -55,11 +55,6 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
     public static function storeModel(): string
     {
         return \Extensions\TikTok\Models\TikTokStore::class;
-    }
-
-    public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
-    {
-        return new \Extensions\TikTok\Services\TikTokGroupMove();
     }
 
     public function boot(): void

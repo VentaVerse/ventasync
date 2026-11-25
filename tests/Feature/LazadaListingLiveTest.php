@@ -82,7 +82,6 @@ class LazadaListingLiveTest extends TestCase
         $group->permissions()->attach(
             Permission::whereIn('key', [
                 'manage_lazada/product', 'view_lazada/product',
-                'manage_lazada/product_group', 'view_lazada/product_group',
             ])->pluck('id')->all()
         );
 
@@ -1049,11 +1048,6 @@ class LazadaListingLiveTest extends TestCase
         $this->migrateAnswers(['refused.png']);
 
         $listing = LazadaListing::query()->where('product_id', $pid)->firstOrFail();
-        $group = \Extensions\Lazada\Models\LazadaProductGroup::create(['name' => 'Cables']);
-        \Extensions\Lazada\Models\LazadaProductGroupProduct::create([
-            'lazada_product_group_id' => $group->id, 'product_id' => $pid,
-            'lazada_listing_id' => $listing->id, 'sync_status' => 'pending',
-        ]);
         $states = app(\Extensions\Lazada\Services\Lazada\LazadaListingStates::class);
         $states->recordOutcome($pid, 'Upload refused: an earlier refusal');
 
@@ -1413,11 +1407,6 @@ class LazadaListingLiveTest extends TestCase
         $this->sellHere($pid, ['SW-GRP-B', 'SW-GRP-G']);
         $this->liveColors('SW-GRP');
         $listing = LazadaListing::query()->where('product_id', $pid)->firstOrFail();
-        $group = \Extensions\Lazada\Models\LazadaProductGroup::create(['name' => 'Switch group']);
-        \Extensions\Lazada\Models\LazadaProductGroupProduct::create([
-            'lazada_product_group_id' => $group->id, 'product_id' => $pid,
-            'lazada_listing_id' => $listing->id, 'sync_status' => 'pending',
-        ]);
 
         $this->actingAs($this->manager())
             ->post(route('ext.lazada.products.bulk_push'), ['product_ids' => [$pid]])

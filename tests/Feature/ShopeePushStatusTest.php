@@ -6,22 +6,21 @@ use Tests\TestCase;
 
 class ShopeePushStatusTest extends TestCase
 {
-    private const VIEW = 'extensions/shopee/views/product-groups/products.blade.php';
     private const CELL = 'resources/views/partials/channel-error-row.blade.php';
-    private const CONTROLLER = 'extensions/shopee/Controllers/ShopeeProductGroupController.php';
+    private const CONTROLLER = 'extensions/shopee/Controllers/ShopeeProductController.php';
 
     private function source(string $file): string
     {
-        return file_get_contents(base_path($file));
+        $this->assertFileExists(base_path($file));
+
+        return (string) file_get_contents(base_path($file));
     }
 
-    public function test_unlinking_removes_the_link_and_leaves_the_group_member_row_alone(): void
+    public function test_unlinking_removes_the_link(): void
     {
         $model = $this->source('extensions/shopee/Models/ShopeeListingLink.php');
         $this->assertMatchesRegularExpression('/function unlinkProduct\(.*?\$removed = \$mine\(\)->delete\(\);/s', $model,
             'Unlinking must delete this store\'s link rows, so a dead item id is never displayed against the product.');
-        $this->assertStringNotContainsString('ShopeeProductGroupProduct', $model,
-            'Unlinking is writing the group member row again; the link is the only place the item id lives.');
     }
 
     public function test_loading_the_page_writes_nothing(): void

@@ -86,7 +86,6 @@ class ShopeeItemCreateTest extends TestCase
     {
         foreach ([
             'extensions/shopee/Controllers/ShopeeProductController.php',
-            'extensions/shopee/Controllers/ShopeeProductGroupController.php',
         ] as $file) {
             $path = base_path($file);
             $this->assertFileExists($path);

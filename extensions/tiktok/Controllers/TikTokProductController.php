@@ -6,8 +6,6 @@ use App\Http\Controllers\Controller;
 use Extensions\TikTok\Models\TikTokApiLog;
 use Extensions\TikTok\Models\TikTokCategory;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroup;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\Services\TikTok\TikTokAttributes;
 use Extensions\TikTok\Services\TikTok\TikTokClient;
@@ -263,10 +261,6 @@ class TikTokProductController extends Controller
             TikTokListing::query()->where('product_id', $productId)->value('tiktok_product_id'),
         ])->filter()->unique()->values();
 
-        TikTokProductGroupProduct::query()
-            ->where('product_id', $productId)
-            ->whereIn('tiktok_product_group_id', TikTokProductGroup::query()->select('id'))
-            ->delete();
         TikTokListing::query()->where('product_id', $productId)->delete();
 
         $note = $ttIds->isNotEmpty()
@@ -672,8 +666,6 @@ class TikTokProductController extends Controller
             if (!TikTokStoreProducts::has($pid)) {
                 continue;
             }
-            TikTokProductGroupProduct::query()->where('product_id', $pid)
-                ->whereIn('tiktok_product_group_id', TikTokProductGroup::query()->select('id'))->delete();
             TikTokListing::query()->where('product_id', $pid)->delete();
             $n++;
         }

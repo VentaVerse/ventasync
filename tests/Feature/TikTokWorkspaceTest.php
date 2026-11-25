@@ -26,7 +26,7 @@ class TikTokWorkspaceTest extends TestCase
         $group = UserGroup::create(['name' => 'TikTok Workspace Operators']);
 
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/category', 'view_tiktok/order'])
+            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/category', 'view_tiktok/order'])
                 ->pluck('id')
                 ->all()
         );
@@ -120,7 +120,7 @@ class TikTokWorkspaceTest extends TestCase
         $page->assertDontSee(route('ext.tiktok.categories.sync', ['store' => $this->tiktokStore->id]), false);
 
         $groupsOnly = UserGroup::create(['name' => 'TikTok Groups Only']);
-        $groupsOnly->permissions()->attach(Permission::whereIn('key', ['view_tiktok/product_group', 'view_tiktok/dashboard'])->pluck('id')->all());
+        $groupsOnly->permissions()->attach(Permission::whereIn('key', ['view_tiktok/dashboard'])->pluck('id')->all());
         $this->assertNotSame(200, $this->actingAs(User::factory()->create(['user_group_id' => $groupsOnly->id]))->get($url)->getStatusCode());
 
         $manager = UserGroup::create(['name' => 'TikTok Categories Managers']);
@@ -322,7 +322,7 @@ class TikTokWorkspaceTest extends TestCase
         $group = UserGroup::create(['name' => 'TikTok Workspace Managers']);
 
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/category', 'manage_tiktok/order'])
+            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/category', 'manage_tiktok/order'])
                 ->pluck('id')
                 ->all()
         );

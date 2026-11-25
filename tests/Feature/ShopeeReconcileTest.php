@@ -6,8 +6,6 @@ use Tests\TestCase;
 
 class ShopeeReconcileTest extends TestCase
 {
-    private const CONTROLLER = 'extensions/shopee/Controllers/ShopeeProductGroupController.php';
-
     private const CHECK = 'extensions/shopee/Services/Shopee/ShopeeLinkCheck.php';
 
     private function source(string $file): string
@@ -17,11 +15,9 @@ class ShopeeReconcileTest extends TestCase
 
     private function methodBody(string $method, ?string $file = null): string
     {
-        $source = $this->source($file ?? self::CONTROLLER);
-
-        if ($file === null && ! preg_match('/\n    (?:public|private) function '.$method.'\(/', $source, $m, PREG_OFFSET_CAPTURE)) {
-            $source = $this->source(self::CHECK);
-        }
+        $path = base_path($file ?? self::CHECK);
+        $this->assertFileExists($path);
+        $source = (string) file_get_contents($path);
 
         if (! preg_match('/\n    (?:public|private) function '.$method.'\(/', $source, $m, PREG_OFFSET_CAPTURE)) {
             return '';

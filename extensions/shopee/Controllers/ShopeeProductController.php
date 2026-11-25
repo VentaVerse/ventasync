@@ -9,7 +9,6 @@ use Extensions\Shopee\Models\ShopeeCategory;
 use Extensions\Shopee\Models\ShopeeItemCache;
 use Extensions\Shopee\Models\ShopeeListing;
 use Extensions\Shopee\Models\ShopeeListingLink;
-use Extensions\Shopee\Models\ShopeeProductGroup;
 use Extensions\Shopee\Models\ShopeeStore;
 use App\Services\ActivityLogger;
 use Extensions\Shopee\Services\Shopee\ShopeeClient;
@@ -304,10 +303,6 @@ class ShopeeProductController extends Controller
             ->pluck('shopee_item_id')->filter()->unique()->values();
 
         ShopeeListingLink::unlinkProduct($productId, (int) app('shopee.route-store')->id);
-        \Extensions\Shopee\Models\ShopeeProductGroupProduct::query()
-            ->where('product_id', $productId)
-            ->whereIn('shopee_product_group_id', ShopeeProductGroup::query()->select('id'))
-            ->delete();
         ShopeeListing::query()->where('product_id', $productId)->delete();
 
         $note = $itemIds->isNotEmpty()
@@ -325,8 +320,6 @@ class ShopeeProductController extends Controller
                 continue;
             }
             ShopeeListingLink::unlinkProduct($pid, (int) app('shopee.route-store')->id);
-            \Extensions\Shopee\Models\ShopeeProductGroupProduct::query()->where('product_id', $pid)
-                ->whereIn('shopee_product_group_id', ShopeeProductGroup::query()->select('id'))->delete();
             ShopeeListing::query()->where('product_id', $pid)->delete();
             $n++;
         }

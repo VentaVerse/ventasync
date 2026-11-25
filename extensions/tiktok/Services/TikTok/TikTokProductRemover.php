@@ -3,7 +3,6 @@
 namespace Extensions\TikTok\Services\TikTok;
 
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Illuminate\Support\Facades\DB;
 
@@ -41,7 +40,6 @@ final class TikTokProductRemover
             app(TikTokListingStates::class)->forStore($store)->clearErrors([$productId]);
         }
         TikTokListing::query()->where('product_id', $productId)->delete();
-        TikTokProductGroupProduct::query()->where('product_id', $productId)->delete();
 
         return array_keys($stays);
     }
@@ -49,7 +47,7 @@ final class TikTokProductRemover
     public function stranded(): array
     {
         $ids = [];
-        foreach (['ch_tiktok_listings', 'ch_tiktok_product_group_products'] as $table) {
+        foreach (['ch_tiktok_listings'] as $table) {
             $ids = array_merge($ids, DB::table($table)
                 ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('products as op')->whereColumn('op.product_id', $table . '.product_id'))
                 ->distinct()->pluck('product_id')->map(fn ($v) => (int) $v)->all());

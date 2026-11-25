@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\OpenCart;
 
-use App\Channels\GroupMove\GroupMoveRegistry;
 use App\Extensions\ExtensionManager;
 use Extensions\OpenCart\Models\OpenCartListing;
 use Extensions\OpenCart\Models\OpenCartStore;
@@ -53,31 +52,6 @@ class OpenCartListingsTableTest extends TestCase
         return $id;
     }
 
-    private function group(int $storeId, string $name): int
-    {
-        return (int) DB::table('ch_opencart_product_groups')->insertGetId([
-            'store_id' => $storeId, 'name' => $name, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-    }
-
-    private function member(int $groupId, int $productId): void
-    {
-        DB::table('ch_opencart_product_group_products')->insert(['opencart_product_group_id' => $groupId, 'product_id' => $productId]);
-    }
-
-    private function link(int $storeId, int $productId, int $itemId): void
-    {
-        DB::table('ch_opencart_listing_links')->insert([
-            'store_id' => $storeId, 'opencart_product_id' => $itemId, 'product_id' => $productId, 'sku' => 'L-' . $itemId,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-    }
-
-    private function move(bool $dryRun = false): array
-    {
-        return app(GroupMoveRegistry::class)->channel('opencart')->move($dryRun);
-    }
-
     public function test_migration_creates_the_table_with_a_unique_store_product(): void
     {
         $this->assertTrue(Schema::hasTable('ch_opencart_listings'));
@@ -112,75 +86,6 @@ class OpenCartListingsTableTest extends TestCase
         (require $path)->up();
 
         $this->assertSame(1, DB::table('ch_opencart_listings')->count(), 'a second up leaves the table and its rows');
-    }
-
-    public function test_move_creates_a_listing_for_every_member_and_link(): void
-    {
-        $one = $this->store('One');
-        $two = $this->store('Two');
-        $belt = $this->product('Belt');
-        $cap = $this->product('Cap');
-        $mug = $this->product('Mug');
-        $hat = $this->product('Hat');
-
-        $g = $this->group($one, 'Belts');
-        $this->member($g, $belt);
-        $this->member($g, $cap);
-        $this->link($one, $belt, 501);
-        $this->link($two, $mug, 502);
-        $this->link($one, $hat, 503);
-        DB::table('ch_opencart_listings')->insert([
-            'store_id' => $one, 'product_id' => $hat, 'name' => 'Mine', 'markup_percent' => 7, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-
-        $report = app(GroupMoveRegistry::class)->channel('opencart')->report();
-        $this->assertSame(
-            [[$one, $belt, 'both'], [$one, $cap, 'member'], [$two, $mug, 'link']],
-            array_map(fn ($r) => [$r['store_id'], $r['product_id'], $r['source']], $report['missing_listing']),
-            'a pair that already has a listing is not missing'
-        );
-
-        $dry = $this->move(true);
-        $this->assertArrayNotHasKey('no_listing_table', $dry);
-        $this->assertSame(3, $dry['listings_created'], 'a member and a link on one pair make one listing');
-        $this->assertSame(1, DB::table('ch_opencart_listings')->count(), 'a dry run writes nothing');
-
-        $run = $this->move();
-        $this->assertSame($dry, $run);
-        $this->assertSame(4, DB::table('ch_opencart_listings')->count());
-
-        $listing = OpenCartListing::query()->where('store_id', $one)->where('product_id', $belt)->firstOrFail();
-        $this->assertSame('Belt', $listing->name);
-        $this->assertSame('<p>About Belt</p>', $listing->description);
-        $this->assertNotNull($listing->catalog_seen_at);
-        $this->assertNull($listing->markup_percent);
-        $this->assertNull($listing->filled_from);
-        $this->assertTrue(OpenCartListing::query()->where('store_id', $two)->where('product_id', $mug)->exists());
-
-        $own = OpenCartListing::query()->where('store_id', $one)->where('product_id', $hat)->firstOrFail();
-        $this->assertSame('Mine', $own->name, 'an existing listing is never overwritten');
-        $this->assertSame(7.0, $own->markup_percent);
-
-        $again = $this->move();
-        $this->assertSame(0, $again['listings_created'], 'a second run creates nothing');
-        $this->assertSame([], app(GroupMoveRegistry::class)->channel('opencart')->report()['missing_listing']);
-    }
-
-    public function test_a_link_to_a_deleted_product_or_store_is_skipped(): void
-    {
-        $one = $this->store();
-        Schema::disableForeignKeyConstraints();
-        try {
-            $this->link($one, 999999, 601);
-            $this->link(888888, $this->product('Lost'), 602);
-        } finally {
-            Schema::enableForeignKeyConstraints();
-        }
-
-        $run = $this->move();
-        $this->assertSame(0, $run['listings_created']);
-        $this->assertSame(2, $run['conflicts_skipped']);
-        $this->assertSame(0, DB::table('ch_opencart_listings')->count());
     }
 
     public function test_item_price_matches_shopee_formula(): void

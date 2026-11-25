@@ -39,7 +39,7 @@ class ReadRouteDoesNotWriteTest extends TestCase
         return User::factory()->create(['user_group_id' => $group->id]);
     }
 
-    private function seedAdoptableRow(): int
+    private function seedAdoptableRow(): void
     {
 
         DB::table('products')->insert([
@@ -62,21 +62,6 @@ class ReadRouteDoesNotWriteTest extends TestCase
             'meta_keyword' => '',
         ]);
 
-        $groupId = DB::table('ch_shopee_product_groups')->insertGetId([
-            'store_id' => \Extensions\Shopee\Models\ShopeeStore::query()->orderBy('id')->value('id')
-                ?? \Extensions\Shopee\Models\ShopeeStore::create(['mode' => 'live', 'store_name' => 'Main store'])->id,
-            'name' => 'Adoption',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('ch_shopee_product_group_products')->insert([
-            'shopee_product_group_id' => $groupId,
-            'product_id' => self::PRODUCT,
-            'shopee_item_id' => null,
-            'sync_status' => 'pending',
-        ]);
-
         DB::table('ch_shopee_listing_links')->insert([
             'store_id' => \Extensions\Shopee\Models\ShopeeStore::query()->orderBy('id')->value('id')
                 ?? \Extensions\Shopee\Models\ShopeeStore::create(['mode' => 'live', 'store_name' => 'Main store'])->id,
@@ -86,47 +71,39 @@ class ReadRouteDoesNotWriteTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-
-        return $groupId;
     }
 
-    private function pivot(int $groupId): ?object
+    private function rows(): array
     {
-        return DB::table('ch_shopee_product_group_products')
-            ->where('shopee_product_group_id', $groupId)
-            ->where('product_id', self::PRODUCT)
-            ->first();
+        return [
+            DB::table('ch_shopee_listing_links')->where('product_id', self::PRODUCT)->get()->map(fn ($r) => (array) $r)->all(),
+            DB::table('ch_shopee_listings')->where('product_id', self::PRODUCT)->get()->map(fn ($r) => (array) $r)->all(),
+        ];
     }
 
     public function test_the_read_tier_does_not_mutate_rows_by_loading_the_page(): void
     {
-        $groupId = $this->seedAdoptableRow();
+        $this->seedAdoptableRow();
+        $before = $this->rows();
 
-        $this->actingAs($this->tierUser('Shopee Viewer', ['view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product_group', 'view_shopee/product', 'view_shopee/dashboard']))
-            ->get(route('ext.shopee.products.index', ['group' => $groupId]))
+        $this->actingAs($this->tierUser('Shopee Viewer', ['view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product', 'view_shopee/dashboard']))
+            ->get(route('ext.shopee.products.index', ['group' => 4]))
             ->assertOk();
 
-        $row = $this->pivot($groupId);
-
-        $this->assertNull($row->shopee_item_id,
-            'A view-only operator wrote an item id to the database by loading a read route.');
-        $this->assertSame('pending', $row->sync_status,
-            'A view-only operator changed a row status by loading a read route.');
+        $this->assertSame($before, $this->rows(), 'A view-only operator changed a row by loading a read route.');
     }
 
     public function test_the_manage_tier_does_not_write_on_load_either(): void
     {
-        $groupId = $this->seedAdoptableRow();
+        $this->seedAdoptableRow();
+        $before = $this->rows();
 
-        $r = $this->actingAs($this->tierUser('Shopee Manager', ['view_shopee/dashboard', 'view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product_group', 'view_shopee/product', 'manage_shopee/settings', 'manage_shopee/category', 'manage_shopee/category_attribute', 'manage_shopee/logistics', 'manage_shopee/product_group', 'manage_shopee/product', 'manage_shopee/dashboard']))
-            ->get(route('ext.shopee.products.index', ['group' => $groupId]));
+        $r = $this->actingAs($this->tierUser('Shopee Manager', ['view_shopee/dashboard', 'view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product', 'manage_shopee/settings', 'manage_shopee/category', 'manage_shopee/category_attribute', 'manage_shopee/logistics', 'manage_shopee/product', 'manage_shopee/dashboard']))
+            ->get(route('ext.shopee.products.index', ['group' => 4]));
 
         $r->assertOk();
         $r->assertSee(self::ITEM);
 
-        $row = $this->pivot($groupId);
-        $this->assertNull($row->shopee_item_id,
-            'Loading the page wrote a pivot copy of a product fact the display no longer needs.');
-        $this->assertSame('pending', $row->sync_status);
+        $this->assertSame($before, $this->rows(), 'Loading the page wrote a row.');
     }
 }

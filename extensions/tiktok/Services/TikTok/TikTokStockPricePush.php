@@ -4,7 +4,6 @@ namespace Extensions\TikTok\Services\TikTok;
 
 use App\Channels\Push\PushLedger;
 use Extensions\TikTok\Models\TikTokApiLog;
-use Extensions\TikTok\Models\TikTokProductGroup;
 
 class TikTokStockPricePush
 {

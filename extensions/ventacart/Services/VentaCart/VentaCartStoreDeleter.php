@@ -16,7 +16,6 @@ final class VentaCartStoreDeleter
         'ch_ventacart_orders',
         'ch_ventacart_listings',
         'ch_ventacart_listing_links',
-        'ch_ventacart_product_groups',
         'ch_ventacart_categories',
     ];
 
@@ -28,11 +27,6 @@ final class VentaCartStoreDeleter
                 $orderIds = DB::table('ch_ventacart_orders')->where('store_id', $store->id)->pluck('id');
                 $removed['ch_ventacart_order_products'] = $orderIds->isEmpty() ? 0
                     : DB::table('ch_ventacart_order_products')->whereIn('ventacart_order_id', $orderIds)->delete();
-            }
-            if (Schema::hasTable('ch_ventacart_product_group_products')) {
-                $groupIds = DB::table('ch_ventacart_product_groups')->where('store_id', $store->id)->pluck('id');
-                $removed['ch_ventacart_product_group_products'] = $groupIds->isEmpty() ? 0
-                    : DB::table('ch_ventacart_product_group_products')->whereIn('ventacart_product_group_id', $groupIds)->delete();
             }
             foreach (self::TABLES as $table) {
                 if (! Schema::hasTable($table) || ! Schema::hasColumn($table, 'store_id')) {

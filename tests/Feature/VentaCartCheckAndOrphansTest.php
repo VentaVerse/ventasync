@@ -6,7 +6,6 @@ use Tests\TestCase;
 
 class VentaCartCheckAndOrphansTest extends TestCase
 {
-    private const CONTROLLER = 'extensions/ventacart/Controllers/VentaCartProductGroupController.php';
     private const SERVICE = 'extensions/ventacart/Services/VentaCart/VentaCartProductPush.php';
     private const CHECK = 'extensions/ventacart/Services/VentaCart/VentaCartLinkCheck.php';
 
@@ -15,9 +14,10 @@ class VentaCartCheckAndOrphansTest extends TestCase
         return file_get_contents(base_path($file));
     }
 
-    private function methodBody(string $method, ?string $file = null): string
+    private function methodBody(string $method, string $file): string
     {
-        $source = $this->source($file ?? self::CONTROLLER);
+        $this->assertFileExists(base_path($file));
+        $source = $this->source($file);
 
         if (! preg_match('/\n    (?:public|private) function '.$method.'\(/', $source, $m, PREG_OFFSET_CAPTURE)) {
             return '';

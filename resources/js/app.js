@@ -41,7 +41,7 @@ import './pages/listing-strip';
 import './pages/unsaved-guard';
 import './pages/gap-jump';
 import './pages/required-group';
-import './pages/group-products';
+import './pages/channel-progress';
 import './pages/channel-listing-form';
 import './pages/channel-import';
 import './pages/channel-add';
@@ -50,7 +50,6 @@ import './pages/reviews';
 import './pages/settings';
 import './pages/order-form';
 import './pages/push-review';
-import './pages/template-apply';
 import './pages/bulk-edit';
 
 import { initNavGroups } from './nav-groups';

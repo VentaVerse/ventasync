@@ -67,7 +67,7 @@ class ShopeeAddModelTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Add-model group ' . uniqid()]);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_shopee/product', 'manage_shopee/product', 'view_shopee/product_group', 'manage_shopee/product_group'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_shopee/product', 'manage_shopee/product'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -370,7 +370,6 @@ class ShopeeAddModelTest extends TestCase
                 ['model_id' => 94, 'model_sku' => 'CL-BL', 'tier_index' => [1, 1]],
             ],
         ]);
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Packs', 'store_id' => (int) ShopeeStore::query()->value('id')]);
 
         $this->actingAs($this->manager())
             ->post(route('ext.shopee.products.bulk_push'), ['product_ids' => [$pid]])
@@ -647,7 +646,6 @@ class ShopeeAddModelTest extends TestCase
                 ['model_id' => 83, 'model_sku' => 'PK-20', 'tier_index' => [2]],
             ],
         ]);
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Packs', 'store_id' => $this->storeId()]);
 
         $this->actingAs($this->manager())
             ->post(route('ext.shopee.products.bulk_push'), ['product_ids' => [$pid]])
@@ -672,7 +670,6 @@ class ShopeeAddModelTest extends TestCase
                 ['model_id' => 83, 'model_sku' => 'PK-20', 'tier_index' => [2]],
             ],
         ]);
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Packs', 'store_id' => $this->storeId()]);
 
         $this->actingAs($this->manager())
             ->post(route('ext.shopee.products.bulk_push'), ['product_ids' => [$pid]])
@@ -697,7 +694,6 @@ class ShopeeAddModelTest extends TestCase
         $this->postResponses['/api/v2/product/update_tier_variation'] = ['ok' => true, 'status' => 200, 'body' => [
             'error' => 'error_in_item_promotion_remove_model', 'message' => 'Can\'t change tier_variation when item is under promotion.',
         ]];
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Packs', 'store_id' => (int) ShopeeStore::query()->value('id')]);
 
         $this->actingAs($this->manager())
             ->post(route('ext.shopee.products.bulk_push'), ['product_ids' => [$pid]])

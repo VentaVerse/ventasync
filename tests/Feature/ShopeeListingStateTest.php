@@ -446,21 +446,16 @@ class ShopeeListingStateTest extends TestCase
             'meta_title' => '', 'meta_description' => '', 'meta_keyword' => '', 'tag' => '',
         ]);
         ShopeeListingLink::create(['product_id' => $pid, 'shopee_item_id' => 3003, 'sku' => 'TGL-GRP', 'live_status' => 'NORMAL', 'live_checked_at' => now()]);
-        $grp = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Toggle group']);
-        \Extensions\Shopee\Models\ShopeeProductGroupProduct::create([
-            'shopee_product_group_id' => $grp->id, 'product_id' => $pid,
-            'shopee_item_id' => 3003, 'sync_status' => 'pushed',
-        ]);
 
         $ug = \App\Models\Admin\UserGroup::create(['name' => 'Shopee group togglers']);
         $ug->permissions()->attach(
             \App\Models\Admin\Permission::whereIn('key', [
-                'view_shopee/product_group', 'manage_shopee/product_group', 'manage_shopee/product',
+                'manage_shopee/product',
             ])->pluck('id')->all()
         );
         $user = \App\Models\User::factory()->create(['user_group_id' => $ug->id]);
 
-        $this->actingAs($user)->get(route('ext.shopee.products.index', ['group' => $grp->id]))
+        $this->actingAs($user)->get(route('ext.shopee.products.index', ['group' => 4]))
             ->assertOk()->assertSee('Delist from Shopee');
     }
 
@@ -609,13 +604,7 @@ class ShopeeListingStateTest extends TestCase
             ->assertSee('MISSVAR')->assertSee('PUSHERR')->assertDontSee('CLEANROW')
             ->assertSee('products match: Send failed', false);
 
-        $grp = DB::table('ch_shopee_product_groups')->insertGetId([
-            'store_id' => $storeId, 'name' => 'Outcome group', 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        foreach ([$missing, $refused, $clean] as $p) {
-            DB::table('ch_shopee_product_group_products')->insert(['shopee_product_group_id' => $grp, 'product_id' => $p]);
-        }
-        $this->actingAs($user)->get(route('ext.shopee.products.index', ['group' => $grp, 'sync_status' => 'error']))->assertOk()
+        $this->actingAs($user)->get(route('ext.shopee.products.index', ['group' => 4, 'sync_status' => 'error']))->assertOk()
             ->assertSee('MISSVAR')->assertSee('PUSHERR')->assertDontSee('CLEANROW');
 
         $states->recordOutcome($refused, null);

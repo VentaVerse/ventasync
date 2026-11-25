@@ -32,7 +32,7 @@ use Extensions\Magento\Models\MagentoStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-class MagentoExtension extends ExtensionProvider implements ChannelProvider, CredentialRevealer, ChannelOptionsProvider, StoreOptionsProvider, DashboardContributor, OrderFeesContributor, ListingStateSource, SkuSyncContributor, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Contracts\ChannelFeeSource, \App\Channels\GroupMove\ProvidesGroupMove, \App\Channels\Listings\ProvidesListingFields
+class MagentoExtension extends ExtensionProvider implements ChannelProvider, CredentialRevealer, ChannelOptionsProvider, StoreOptionsProvider, DashboardContributor, OrderFeesContributor, ListingStateSource, SkuSyncContributor, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Contracts\ChannelFeeSource, \App\Channels\Listings\ProvidesListingFields
 {
     protected string $id = 'magento';
 
@@ -46,11 +46,6 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
     public static function storeModel(): string
     {
         return \Extensions\Magento\Models\MagentoStore::class;
-    }
-
-    public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
-    {
-        return new \Extensions\Magento\Services\MagentoGroupMove();
     }
 
     public function boot(): void

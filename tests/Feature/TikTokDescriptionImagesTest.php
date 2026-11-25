@@ -11,8 +11,6 @@ use Extensions\TikTok\Models\TikTokCategory;
 use Extensions\TikTok\Models\TikTokCategoryTemplate;
 use Extensions\TikTok\Models\TikTokDescriptionImage;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroup;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\Services\TikTok\TikTokClient;
 use Extensions\TikTok\Services\TikTok\TikTokDescriptionImages;
@@ -137,8 +135,6 @@ class TikTokDescriptionImagesTest extends TestCase
             'name' => 'TikTok description pictures product', 'description' => $description,
             'meta_title' => '', 'meta_description' => '', 'meta_keyword' => '', 'tag' => '',
         ]);
-        $group = TikTokProductGroup::firstOrCreate(['name' => 'Scope group'], []);
-        TikTokProductGroupProduct::create(['tiktok_product_group_id' => $group->id, 'product_id' => $productId, 'sync_status' => 'pending']);
         TikTokListing::create(['product_id' => $productId, 'tiktok_category_id' => '900009', 'title' => 'A title long enough for TikTok Shop']);
 
         return $productId;

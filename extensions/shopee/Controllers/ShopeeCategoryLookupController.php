@@ -301,7 +301,7 @@ class ShopeeCategoryLookupController extends Controller
 
         $attributes = \Extensions\Shopee\Services\Shopee\ShopeeCategoryAttributes::extract($template->attributes);
 
-        $html = view('ext-shopee::product-groups._attributes', [
+        $html = view('ext-shopee::listings._attributes', [
             'attributes' => $attributes,
             'saved' => [],
             'template' => $template,

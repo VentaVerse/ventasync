@@ -188,25 +188,19 @@ class ListingStatusMenuTest extends TestCase
     public function test_an_old_group_link_is_accepted_and_the_rail_has_no_groups(): void
     {
         $ids = $this->store();
-        $group = \Extensions\Lazada\Models\LazadaProductGroup::create(['name' => 'Cables']);
-        \Extensions\Lazada\Models\LazadaProductGroupProduct::create([
-            'lazada_product_group_id' => $group->id,
-            'product_id' => $ids['listedOk'],
-            'lazada_listing_id' => LazadaListing::query()->where('product_id', $ids['listedOk'])->value('id'),
-            'sync_status' => 'pending',
-        ]);
+        $oldGroupId = 4;
         $user = $this->manager();
 
         $all = $this->actingAs($user)->get(route('ext.lazada.products.index'))->assertOk();
         $all->assertDontSee('Product group: Cables');
         $all->assertDontSee('lsm-grp', false)->assertDontSee('Ungrouped');
-        $this->assertStringNotContainsString(e(route('ext.lazada.products.index', ['group' => $group->id])), $all->getContent(), 'the rail no longer filters by group');
+        $this->assertStringNotContainsString(e(route('ext.lazada.products.index', ['group' => $oldGroupId])), $all->getContent(), 'the rail no longer filters by group');
 
-        $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => $group->id, 'sync_status' => 'all']))->assertOk()
+        $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => $oldGroupId, 'sync_status' => 'all']))->assertOk()
             ->assertSee('Listed and fine')->assertSee('Waiting for Lazada');
         $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => 'none', 'sync_status' => 'all']))->assertOk()
             ->assertSee('Listed and fine')->assertSee('Waiting for Lazada');
-        $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => $group->id, 'lazada_tab' => 'inactive']))
+        $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => $oldGroupId, 'lazada_tab' => 'inactive']))
             ->assertOk()->assertSee('class="x-segment-bar"', false);
     }
 }

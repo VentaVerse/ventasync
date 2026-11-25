@@ -3,7 +3,6 @@
 namespace Extensions\Magento\Services\Magento;
 
 use Extensions\Magento\Models\MagentoListing;
-use Extensions\Magento\Models\MagentoProductGroupProduct;
 use Extensions\Magento\Models\MagentoListingLink;
 use Extensions\Magento\Models\MagentoStore;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +48,6 @@ final class MagentoProductRemover
             MagentoListingStates::for($storeId)->clearErrors([$productId]);
         }
         MagentoListing::query()->where('product_id', $productId)->delete();
-        MagentoProductGroupProduct::query()->where('product_id', $productId)->delete();
         MagentoListingLink::query()->where('product_id', $productId)->delete();
 
         return array_keys($stays);
@@ -58,7 +56,7 @@ final class MagentoProductRemover
     public function stranded(): array
     {
         $ids = [];
-        foreach (['ch_magento_listing_links', 'ch_magento_listings', 'ch_magento_product_group_products'] as $table) {
+        foreach (['ch_magento_listing_links', 'ch_magento_listings'] as $table) {
             $ids = array_merge($ids, DB::table($table)
                 ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('products as op')->whereColumn('op.product_id', $table . '.product_id'))
                 ->distinct()->pluck('product_id')->map(fn ($v) => (int) $v)->all());

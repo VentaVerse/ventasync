@@ -284,18 +284,6 @@ class WatermarkTemplateTest extends TestCase
         $this->assertNull(WatermarkTemplate::resolve($template->id, 'shopee', $this->store->id));
     }
 
-    public function test_a_watermark_named_only_by_a_listing_template_can_be_deleted(): void
-    {
-        $template = $this->template(['name' => 'Logo']);
-        \Extensions\Shopee\Models\ShopeeListingTemplate::create(['store_id' => $this->store->id, 'name' => 'Pedals', 'watermark_template_id' => $template->id]);
-
-        $this->actingAs($this->manager())->get($this->url('index'))->assertOk()->assertDontSee('listing template');
-        $this->actingAs($this->manager())->delete($this->url('destroy', ['template' => $template->id]))
-            ->assertRedirect($this->url('index'))->assertSessionHas('status', 'Template deleted.');
-
-        $this->assertNull($template->fresh());
-    }
-
     public function test_a_watermark_a_listing_uses_is_not_deleted(): void
     {
         $template = $this->template(['name' => 'Logo']);

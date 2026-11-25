@@ -172,8 +172,8 @@ class LazadaOrderActionsTest extends TestCase
     {
         foreach ([
             'extensions/lazada/Controllers/LazadaProductController.php',
-            'extensions/lazada/Controllers/LazadaProductGroupController.php',
         ] as $file) {
+            $this->assertFileExists(base_path($file));
             $src = file_get_contents(base_path($file));
             $this->assertIsString($src, $file);
             $this->assertStringNotContainsString("['seller_sku_list']", $src, "{$file} still sends seller_sku_list");

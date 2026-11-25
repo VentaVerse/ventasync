@@ -7,8 +7,6 @@ use App\Models\Admin\Permission;
 use App\Models\Admin\UserGroup;
 use App\Models\User;
 use Extensions\VentaCart\Models\VentaCartListing;
-use Extensions\VentaCart\Models\VentaCartProductGroup;
-use Extensions\VentaCart\Models\VentaCartProductGroupProduct;
 use Extensions\VentaCart\Models\VentaCartListingLink;
 use Extensions\VentaCart\Models\VentaCartStore;
 use Extensions\VentaCart\Services\VentaCart\VentaCartListingMirror;
@@ -50,7 +48,7 @@ class VentaCartListingsIndexTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing', 'view_ventacart/product_group']);
+        return $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
     }
 
     private function store(): VentaCartStore
@@ -74,11 +72,9 @@ class VentaCartListingsIndexTest extends TestCase
 
     private function scope(VentaCartStore $store): array
     {
-        $group = VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Pedals']);
         $ids = [];
         foreach ([['A-1', 'Active pedal'], ['U-1', 'Unlisted pedal'], ['N-1', 'New pedal']] as [$sku, $name]) {
             $ids[$sku] = $this->product($sku, $name);
-            VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $ids[$sku], 'sync_status' => 'pending']);
         }
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $ids['A-1'], 'ventacart_product_id' => 11, 'sku' => 'A-1']);
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $ids['U-1'], 'ventacart_product_id' => 12, 'sku' => 'U-1']);
@@ -314,8 +310,6 @@ class VentaCartListingsIndexTest extends TestCase
                 'product_id' => $pid, 'sku' => $sku, 'quantity' => 3, 'absolute_price' => 500, 'status' => 1, 'sort_order' => $i,
             ]);
         }
-        $group = VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Tees']);
-        VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid, 'sync_status' => 'pending']);
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'ventacart_product_id' => 21, 'sku' => 'TEE']);
         VentaCartListing::create(['store_id' => $store->id, 'product_id' => $pid, 'live_status' => 'active', 'live_checked_at' => now()]);
         \App\Channels\Listings\ListingVariations::remember('ventacart', (int) $store->id, $pid, ['TEE-S', 'TEE-M']);
@@ -343,7 +337,6 @@ class VentaCartListingsIndexTest extends TestCase
     public function test_the_error_filter_lists_exactly_the_rows_with_an_error_line(): void
     {
         $store = $this->store();
-        $group = VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Mixed']);
 
         $tee = $this->product('TEE', 'Missing tee');
         foreach (['TEE-S', 'TEE-L'] as $i => $sku) {
@@ -356,7 +349,6 @@ class VentaCartListingsIndexTest extends TestCase
         $clean = $this->product('C-1', 'Clean pedal');
 
         foreach ([[$tee, 'TEE', 31], [$errored, 'E-1', 32], [$clean, 'C-1', 33]] as [$pid, $sku, $vid]) {
-            VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid, 'sync_status' => 'pushed']);
             VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'ventacart_product_id' => $vid, 'sku' => $sku]);
             VentaCartListing::create(['store_id' => $store->id, 'product_id' => $pid, 'live_status' => 'active', 'live_checked_at' => now()]);
         }
@@ -396,10 +388,9 @@ class VentaCartListingsIndexTest extends TestCase
         VentaCartListing::query()->where('store_id', $store->id)->where('product_id', $ids['A-1'])->update(['name' => 'Qable IC50 Pro']);
         $other = VentaCartStore::create(['store_name' => 'Other Depot', 'base_url' => 'https://two.ventacart.test', 'api_token' => 't', 'enabled' => true]);
         VentaCartListing::create(['store_id' => $other->id, 'product_id' => $ids['U-1'], 'name' => 'Qable elsewhere']);
-        $group = VentaCartProductGroup::query()->where('store_id', $store->id)->where('name', 'Pedals')->firstOrFail();
         Http::fake();
 
-        foreach ([route('ext.ventacart.listings.index', $store->id), route('ext.ventacart.listings.index', [$store->id, 'group' => $group->id])] as $url) {
+        foreach ([route('ext.ventacart.listings.index', $store->id), route('ext.ventacart.listings.index', [$store->id, 'group' => 4])] as $url) {
             $this->actingAs($this->manager())->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')
                 ->assertSee('Unlisted pedal')
@@ -409,7 +400,7 @@ class VentaCartListingsIndexTest extends TestCase
 
         foreach ([
             route('ext.ventacart.listings.index', ['store' => $store->id, 'q' => 'Qable']),
-            route('ext.ventacart.listings.index', ['store' => $store->id, 'group' => $group->id, 'q' => 'Qable']),
+            route('ext.ventacart.listings.index', ['store' => $store->id, 'group' => 4, 'q' => 'Qable']),
         ] as $url) {
             $this->actingAs($this->manager())->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')

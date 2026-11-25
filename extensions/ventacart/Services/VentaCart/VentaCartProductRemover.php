@@ -3,7 +3,6 @@
 namespace Extensions\VentaCart\Services\VentaCart;
 
 use Extensions\VentaCart\Models\VentaCartListing;
-use Extensions\VentaCart\Models\VentaCartProductGroupProduct;
 use Extensions\VentaCart\Models\VentaCartListingLink;
 use Extensions\VentaCart\Models\VentaCartStore;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +51,6 @@ final class VentaCartProductRemover
         }
         VentaCartListingLink::query()->where('product_id', $productId)->delete();
         VentaCartListing::query()->where('product_id', $productId)->delete();
-        VentaCartProductGroupProduct::query()->where('product_id', $productId)->delete();
 
         return array_keys($stays);
     }
@@ -60,7 +58,7 @@ final class VentaCartProductRemover
     public function stranded(): array
     {
         $ids = [];
-        foreach (['ch_ventacart_listing_links', 'ch_ventacart_listings', 'ch_ventacart_product_group_products'] as $table) {
+        foreach (['ch_ventacart_listing_links', 'ch_ventacart_listings'] as $table) {
             $ids = array_merge($ids, DB::table($table)
                 ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('products as op')->whereColumn('op.product_id', $table . '.product_id'))
                 ->distinct()->pluck('product_id')->map(fn ($v) => (int) $v)->all());

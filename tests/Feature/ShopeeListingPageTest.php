@@ -211,25 +211,6 @@ class ShopeeListingPageTest extends TestCase
         $this->assertStringNotContainsString('formnovalidate', $html);
     }
 
-    public function test_the_band_picks_the_group_and_the_fields_show_only_the_listings_own(): void
-    {
-        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
-        $productId = $this->seedProduct();
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Guitar pedals']);
-        \Extensions\Shopee\Models\ShopeeProductGroupProduct::create([
-            'shopee_product_group_id' => $group->id, 'product_id' => $productId,
-        ]);
-        $this->putEveryProductOnTheStores();
-
-        $page = $this->actingAs($this->manager())->get(route('ext.shopee.listings.edit', $productId))->assertOk();
-        $page->assertSee('Product group');
-        $page->assertSee('Guitar pedals');
-        $html = $page->getContent();
-        $this->assertStringContainsString(e(route('ext.shopee.product-groups.edit', ['id' => $group->id])), $html);
-        $this->assertDoesNotMatchRegularExpression('/id="sl-markup-pct"[^>]*value="50(\.0+)?"|value="50(\.0+)?"[^>]*id="sl-markup-pct"/', $html,
-            "the group's rule is not shown as the listing's");
-    }
-
     public function test_the_listing_keeps_its_own_arrangement_and_an_emptied_one_sends_the_catalogs(): void
     {
         $productId = $this->seedProduct();
@@ -659,7 +640,7 @@ class ShopeeListingPageTest extends TestCase
     {
         $productId = $this->seedProduct();
         \Extensions\Shopee\Models\ShopeeListing::query()->updateOrCreate(['product_id' => $productId], ['shopee_category_id' => 555001]);
-        \Extensions\Shopee\Models\ShopeeListingTemplate::query()->create(['store_id' => \Extensions\Shopee\Models\ShopeeStore::defaultStore()->id, 'name' => 'Unread template', 'shopee_category_id' => 555002]);
+        \Extensions\Shopee\Models\ShopeeListing::query()->updateOrCreate(['product_id' => $this->seedProduct(200.0)], ['shopee_category_id' => 555002]);
         $this->fakeItemList(['NORMAL' => [], 'UNLIST' => [], 'BANNED' => [], 'REVIEWING' => [], 'SELLER_DELETE' => [], 'SHOPEE_DELETE' => []]);
         $this->getResponses['/api/v2/product/get_attribute_tree'] = fn (array $q) => (int) ($q['category_id'] ?? 0) === 555001
             ? ['ok' => true, 'status' => 200, 'body' => ['response' => ['attribute_list' => [['attribute_id' => 1, 'original_attribute_name' => 'Material', 'is_mandatory' => false]]]]]
@@ -964,15 +945,11 @@ class ShopeeListingPageTest extends TestCase
     public function test_a_send_says_a_left_out_picture_as_a_warning(): void
     {
         $productId = $this->catalogDescriptionWithTwoPictures();
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Description pictures']);
-        DB::table('ch_shopee_product_group_products')->insert([
-            'shopee_product_group_id' => $group->id, 'product_id' => $productId,
-        ]);
         $this->liveItemWithDescription('extended', [['field_type' => 'text', 'text' => 'Old words.']]);
         $this->fakeUploads([2]);
         app(\Extensions\Shopee\Services\Shopee\ShopeeListingStates::class)->recordOutcome($productId, 'An earlier refusal.');
 
-        $this->actingAs($this->userWith(['manage_shopee/product', 'view_shopee/product', 'manage_shopee/product_group', 'view_shopee/product_group']))
+        $this->actingAs($this->userWith(['manage_shopee/product', 'view_shopee/product']))
             ->post(route('ext.shopee.products.bulk_push'), ['product_ids' => [$productId]])
             ->assertSessionMissing('error')
             ->assertSessionHas('warning', fn ($m) => str_contains((string) $m, '1 description picture could not be uploaded and was left out.'));
@@ -1097,7 +1074,7 @@ class ShopeeListingPageTest extends TestCase
             ->assertOk()
             ->assertJson(['ok' => true, 'category' => ['category_id' => 100777, 'name' => 'Guitar Strings', 'leaf' => true]]);
 
-        $this->assertNotSame(200, $this->actingAs($this->userWith(['view_shopee/product_group']))
+        $this->assertNotSame(200, $this->actingAs($this->userWith(['view_shopee/order']))
             ->get(route('ext.shopee.categories.search', ['q' => 'guitar']))->getStatusCode());
     }
 
@@ -1107,26 +1084,15 @@ class ShopeeListingPageTest extends TestCase
         ShopeeListingLink::query()->create([
             'product_id' => $productId, 'shopee_item_id' => 990077, 'sku' => 'LSTP-SKU-1',
         ]);
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Check stampers']);
-        DB::table('ch_shopee_product_group_products')->insert([
-            'shopee_product_group_id' => $group->id, 'product_id' => $productId,
-        ]);
         $this->getResponses['/api/v2/product/get_item_base_info'] = $this->baseInfoAnswer();
 
         $this->actingAs($this->userWith([
             'manage_shopee/product', 'view_shopee/product',
-            'manage_shopee/product_group', 'view_shopee/product_group',
         ]))->post(route('ext.shopee.products.check'), ['product_ids' => [$productId]]);
 
         $listing = ShopeeListing::query()->where('product_id', $productId)->first();
         $this->assertNotNull($listing, 'The check must leave its stamp on the product record.');
         $this->assertNotNull($listing->last_checked_at);
-
-        $pivot = DB::table('ch_shopee_product_group_products')
-            ->where('shopee_product_group_id', $group->id)
-            ->where('product_id', $productId)->first();
-        $this->assertNull($pivot->last_confirmed_at,
-            'The per-group copy of the checked fact must no longer be written.');
     }
 
     public function test_the_workbench_check_needs_no_group(): void
@@ -1160,7 +1126,6 @@ class ShopeeListingPageTest extends TestCase
     public function test_the_row_menu_push_asks_before_publishing(): void
     {
         $productId = $this->seedProduct();
-        \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Confirm scope']);
         ShopeeListing::query()->create([
             'product_id' => $productId,
             'shopee_category_id' => 100013, 'logistic_ids' => [8003],
@@ -1181,7 +1146,6 @@ class ShopeeListingPageTest extends TestCase
     {
         $productId = $this->seedProduct();
         \Extensions\Shopee\Models\ShopeeListing::create(['product_id' => $productId]);
-        \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Unready scope']);
         $this->fakeItemList(['NORMAL' => [], 'UNLIST' => [], 'BANNED' => [], 'REVIEWING' => []]);
         $this->getResponses['/api/v2/product/get_item_base_info'] =
             ['ok' => true, 'status' => 200, 'body' => ['response' => ['item_list' => []]]];
@@ -1251,9 +1215,7 @@ class ShopeeListingPageTest extends TestCase
     public function test_both_brand_pickers_warm_through_the_one_endpoint_and_the_page_guards_a_stall(): void
     {
         $this->assertStringContainsString('data-combo-warm', (string) file_get_contents(base_path('extensions/shopee/views/listings/edit.blade.php')));
-        $this->assertStringContainsString('data-combo-warm', (string) file_get_contents(base_path('extensions/shopee/views/templates/_fields.blade.php')));
         $this->assertStringContainsString("route('ext.shopee.brands.search')", (string) file_get_contents(base_path('extensions/shopee/views/listings/edit.blade.php')), 'the listing picker warms through the one endpoint');
-        $this->assertStringContainsString("route('ext.shopee.brands.search')", (string) file_get_contents(base_path('extensions/shopee/views/templates/_fields.blade.php')), 'the template picker warms through the one endpoint');
         $js = (string) file_get_contents(base_path('resources/js/pages/group-form.js'));
         $this->assertStringContainsString('stalls >= 3', $js);
         $this->assertStringContainsString('kept sending the same page', $js);
@@ -1270,13 +1232,9 @@ class ShopeeListingPageTest extends TestCase
             'access_token' => 't2', 'refresh_token' => 'r2', 'mode' => 'production',
         ]);
         ShopeeListing::query()->create(['store_id' => $other->id, 'product_id' => $plain, 'item_name' => 'Qable elsewhere']);
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Titled pedals']);
-        foreach ([$titled, $plain] as $pid) {
-            \Extensions\Shopee\Models\ShopeeProductGroupProduct::create(['shopee_product_group_id' => $group->id, 'product_id' => $pid, 'sync_status' => 'pending']);
-        }
-        $user = $this->userWith(['manage_shopee/product', 'view_shopee/product', 'view_shopee/product_group']);
+        $user = $this->userWith(['manage_shopee/product', 'view_shopee/product']);
 
-        foreach ([route('ext.shopee.products.index', ['sync_status' => 'all']), route('ext.shopee.products.index', ['sync_status' => 'all', 'group' => $group->id])] as $url) {
+        foreach ([route('ext.shopee.products.index', ['sync_status' => 'all']), route('ext.shopee.products.index', ['sync_status' => 'all', 'group' => 4])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')
                 ->assertSee('Plain catalog pedal')
@@ -1284,7 +1242,7 @@ class ShopeeListingPageTest extends TestCase
                 ->assertDontSee('Qable elsewhere');
         }
 
-        foreach ([route('ext.shopee.products.index', ['sync_status' => 'all', 'q' => 'Qable']), route('ext.shopee.products.index', ['sync_status' => 'all', 'group' => $group->id, 'q' => 'Qable'])] as $url) {
+        foreach ([route('ext.shopee.products.index', ['sync_status' => 'all', 'q' => 'Qable']), route('ext.shopee.products.index', ['sync_status' => 'all', 'group' => 4, 'q' => 'Qable'])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')
                 ->assertDontSee('Plain catalog pedal');

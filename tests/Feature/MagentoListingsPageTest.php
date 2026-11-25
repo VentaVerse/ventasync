@@ -10,8 +10,6 @@ use App\Models\User;
 use Extensions\Magento\MagentoExtension;
 use Extensions\Magento\Models\MagentoListing;
 use Extensions\Magento\Models\MagentoListingLink;
-use Extensions\Magento\Models\MagentoProductGroup;
-use Extensions\Magento\Models\MagentoProductGroupProduct;
 use Extensions\Magento\Models\MagentoStore;
 use Extensions\Magento\Services\Magento\MagentoListingMirror;
 use Extensions\Magento\Services\Magento\MagentoListingStates;
@@ -51,7 +49,7 @@ class MagentoListingsPageTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_magento/listing', 'manage_magento/listing', 'view_magento/product_group', 'manage_magento/product_group', 'view_magento/settings']);
+        return $this->userWith(['view_magento/listing', 'manage_magento/listing', 'view_magento/settings']);
     }
 
     private function seedProduct(string $name, string $sku, int $qty = 10, float $price = 100): int
@@ -257,22 +255,6 @@ class MagentoListingsPageTest extends TestCase
         $this->assertTrue($store->fresh()->last_order_sync_at->equalTo($entry->last_order_sync_at));
     }
 
-    public function test_remove_from_a_group_returns_to_the_group_page_and_ignores_any_return_path(): void
-    {
-        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
-        $store = $this->magentoStore();
-        $pid = $this->seedProduct('Strap', 'STRAP-1');
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Straps']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
-        $user = $this->manager();
-
-        $this->actingAs($user)
-            ->post(route('ext.magento.product-groups.remove', ['store' => $store->id, 'group' => $group->id]), ['ids' => [$pid], '_return' => '//evil.example/x'])
-            ->assertRedirect(route('ext.magento.product-groups.edit', ['store' => $store->id, 'group' => $group->id]));
-
-        $this->assertFalse(MagentoProductGroupProduct::query()->where('product_id', $pid)->exists());
-    }
-
     public function test_the_error_filter_lists_exactly_the_rows_with_an_error_line(): void
     {
         $store = $this->magentoStore();
@@ -291,16 +273,12 @@ class MagentoListingsPageTest extends TestCase
         foreach ([$tee, $refused, $quiet] as $pid) {
             MagentoListing::create(['store_id' => $store->id, 'product_id' => $pid, 'live_status' => 'publish', 'live_checked_at' => now()]);
         }
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Everything']);
-        foreach ([$tee, $refused, $quiet] as $pid) {
-            MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
-        }
         $states = MagentoListingStates::for((int) $store->id);
         $states->recordOutcome($refused, 'Price refused');
 
         $this->assertSame([$tee, $refused], $states->erroredProductIds());
         $listings = route('ext.magento.listings.index', ['store' => $store->id, 'sync_status' => 'error']);
-        $groupPage = route('ext.magento.listings.index', ['store' => $store->id, 'group' => $group->id, 'sync_status' => 'error']);
+        $groupPage = route('ext.magento.listings.index', ['store' => $store->id, 'group' => 4, 'sync_status' => 'error']);
         foreach ([$listings, $groupPage] as $url) {
             $this->actingAs($this->manager())->get($url)->assertOk()
                 ->assertSee('Missing tee')->assertSee('Refused strap')->assertDontSee('Quiet cap');
@@ -388,13 +366,10 @@ class MagentoListingsPageTest extends TestCase
         MagentoListing::create(['store_id' => $store->id, 'product_id' => $titled, 'name' => 'Qable IC50 Pro']);
         MagentoListing::create(['store_id' => $store->id, 'product_id' => $plain]);
         MagentoListing::create(['store_id' => $other->id, 'product_id' => $plain, 'name' => 'Qable elsewhere']);
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Titled']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $titled]);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $plain]);
 
         foreach ([
             route('ext.magento.listings.index', ['sync_status' => 'all', 'store' => $store->id]),
-            route('ext.magento.listings.index', ['sync_status' => 'all', 'store' => $store->id, 'group' => $group->id]),
+            route('ext.magento.listings.index', ['sync_status' => 'all', 'store' => $store->id, 'group' => 4]),
         ] as $url) {
             $this->actingAs($this->manager())->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')
@@ -405,7 +380,7 @@ class MagentoListingsPageTest extends TestCase
 
         foreach ([
             route('ext.magento.listings.index', ['sync_status' => 'all', 'store' => $store->id, 'q' => 'Qable']),
-            route('ext.magento.listings.index', ['sync_status' => 'all', 'store' => $store->id, 'group' => $group->id, 'q' => 'Qable']),
+            route('ext.magento.listings.index', ['sync_status' => 'all', 'store' => $store->id, 'group' => 4, 'q' => 'Qable']),
         ] as $url) {
             $this->actingAs($this->manager())->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')

@@ -7,8 +7,6 @@ use App\Models\Admin\Permission;
 use App\Models\Admin\UserGroup;
 use App\Models\User;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroup;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Services\TikTokStoreProducts;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\TikTokExtension;
@@ -45,7 +43,6 @@ class TikTokAddToStoreTest extends TestCase
         $group->permissions()->attach(
             Permission::whereIn('key', [
                 'view_tiktok/dashboard', 'view_tiktok/product', 'manage_tiktok/product',
-                'view_tiktok/product_group', 'manage_tiktok/product_group',
             ])->pluck('id')->all()
         );
 
@@ -77,28 +74,17 @@ class TikTokAddToStoreTest extends TestCase
         return '/channels/tiktok/' . $this->store->id . '/products';
     }
 
-    private function group(string $name = 'Helmets'): TikTokProductGroup
-    {
-        return TikTokProductGroup::create(['store_id' => $this->store->id, 'name' => $name]);
-    }
-
-    private function groupBase(int $groupId): string
-    {
-        return '/channels/tiktok/' . $this->store->id . '/product-groups/' . $groupId;
-    }
-
     public function test_this_store_shows_only_products_this_store_carries(): void
     {
         $onStore = $this->seedProduct('On store widget', 'ON-1');
         $legacy = $this->seedProduct('Legacy pivot widget', 'LEG-1');
         $this->seedProduct('Catalog only widget', 'OFF-1');
         $this->onStore($onStore);
-        TikTokProductGroupProduct::create(['tiktok_product_group_id' => $this->group()->id, 'product_id' => $legacy, 'tiktok_product_id' => 'tt-legacy', 'sync_status' => 'synced']);
 
         $html = $this->actingAs($this->manager())->get($this->base() . '?sync_status=all')->assertOk()->getContent();
 
         $this->assertStringContainsString('On store widget', $html);
-        $this->assertStringNotContainsString('Legacy pivot widget', $html, 'a group member row alone does not put a product on this store');
+        $this->assertStringNotContainsString('Legacy pivot widget', $html, 'a product without a listing is not on this store');
         $this->assertStringNotContainsString('Catalog only widget', $html, 'a catalog product not on this store must not appear on This store');
     }
 
@@ -204,8 +190,6 @@ class TikTokAddToStoreTest extends TestCase
     {
         $pid = $this->seedProduct('Live widget', 'LIVE-1');
         $this->onStore($pid, null, ['tiktok_product_id' => 'tt-901234', 'live_status' => 'ACTIVATE']);
-        $group = $this->group();
-        TikTokProductGroupProduct::create(['tiktok_product_group_id' => $group->id, 'product_id' => $pid, 'sync_status' => 'pending']);
 
         $html = $this->actingAs($this->manager())->get($this->base())->assertOk()->getContent();
         $this->assertStringContainsString('Remove from this channel', $html);
@@ -219,7 +203,6 @@ class TikTokAddToStoreTest extends TestCase
             ->assertRedirect($this->base())->assertSessionHas('status');
 
         $this->assertSame(0, TikTokListing::withoutGlobalScope('tiktokStore')->where('product_id', $pid)->count(), 'the listing record is gone, so nothing is left to sync');
-        $this->assertSame(0, TikTokProductGroupProduct::query()->where('product_id', $pid)->count(), 'its group membership went with it');
 
         $html = $this->actingAs($this->manager())->get($this->base())->assertOk()->getContent();
         $this->assertStringNotContainsString('Live widget', $html);
@@ -239,30 +222,5 @@ class TikTokAddToStoreTest extends TestCase
             ->assertNotFound();
 
         $this->assertSame(1, TikTokListing::withoutGlobalScope('tiktokStore')->where('product_id', $pid)->count());
-    }
-
-    public function test_the_edit_form_is_the_groups_settings_only(): void
-    {
-        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
-        \Extensions\TikTok\Models\TikTokCategory::create(['id' => '900001', 'name' => 'Helmets', 'parent_id' => null, 'is_leaf' => true]);
-        \Extensions\TikTok\Models\TikTokCategoryTemplate::create(['category_id' => '900001', 'attributes' => [], 'fetched_at' => now()]);
-        $group = $this->group();
-        $pid = $this->seedProduct('Already grouped', 'G-1');
-        $this->onStore($pid);
-        TikTokProductGroupProduct::create(['tiktok_product_group_id' => $group->id, 'product_id' => $pid, 'sync_status' => 'pending']);
-
-        $html = $this->actingAs($this->manager())->get($this->groupBase($group->id) . '/edit')->assertOk()->getContent();
-
-        $this->assertStringNotContainsString('gf-dual', $html);
-        $this->assertStringNotContainsString('Products in this product group', $html);
-        $this->assertStringNotContainsString('product_ids', $html);
-
-        $this->actingAs($this->manager())
-            ->put($this->groupBase($group->id), ['name' => 'Helmets renamed', 'tiktok_category_id' => '900001', 'product_ids' => []])
-            ->assertRedirect();
-
-        $this->assertSame('Helmets renamed', $group->fresh()->name);
-        $this->assertSame(1, TikTokProductGroupProduct::query()->where('tiktok_product_group_id', $group->id)->where('product_id', $pid)->count(),
-            'membership is the products page\'s business, not the form\'s');
     }
 }

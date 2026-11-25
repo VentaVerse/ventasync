@@ -7,8 +7,6 @@ use App\Models\Admin\Permission;
 use App\Models\Admin\UserGroup;
 use App\Models\User;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroup;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\Services\TikTok\TikTokClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,7 +76,6 @@ class TikTokStockPushHealTest extends TestCase
             Permission::whereIn('key', [
                 'view_tiktok/product', 'manage_tiktok/product',
                 'view_tiktok/listing', 'manage_tiktok/listing',
-                'view_tiktok/product_group', 'manage_tiktok/product_group',
             ])->pluck('id')->all()
         );
 
@@ -243,11 +240,6 @@ class TikTokStockPushHealTest extends TestCase
     public function test_the_price_button_prices_a_product_without_a_listing_rule_at_the_catalog_price(): void
     {
         $pid = $this->comboProduct(['TP-1' => 5]);
-        $grp = TikTokProductGroup::create(['name' => 'Priced group']);
-        TikTokProductGroupProduct::create([
-            'tiktok_product_group_id' => $grp->id, 'product_id' => $pid,
-            'tiktok_product_id' => 'tt-9', 'tiktok_sku_id' => json_encode(['TP-1' => 's1']), 'sync_status' => 'pushed',
-        ]);
         \Extensions\TikTok\Models\TikTokListing::query()->create(['product_id' => $pid, 'tiktok_product_id' => 'tt-9', 'tiktok_sku_id' => json_encode(['TP-1' => 's1'])]);
 
         $this->actingAs($this->manager())->post(route('ext.tiktok.products.push_price', $pid))->assertRedirect();

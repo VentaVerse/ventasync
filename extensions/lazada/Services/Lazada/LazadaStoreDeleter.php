@@ -10,7 +10,6 @@ final class LazadaStoreDeleter
 {
     private const TABLES = [
         'ch_lazada_listings',
-        'ch_lazada_product_groups',
         'ch_lazada_reverse_orders',
         'ch_lazada_orders',
     ];
@@ -25,12 +24,6 @@ final class LazadaStoreDeleter
                     DB::table('ch_lazada_listings')->where('store_id', $store->id)->whereNotNull('product_id')
                         ->distinct()->pluck('product_id')->map(fn ($v) => (int) $v)->all()
                 );
-            }
-
-            if (Schema::hasTable('ch_lazada_product_group_products')) {
-                $groupIds = DB::table('ch_lazada_product_groups')->where('store_id', $store->id)->pluck('id');
-                $removed['ch_lazada_product_group_products'] = $groupIds->isEmpty() ? 0
-                    : DB::table('ch_lazada_product_group_products')->whereIn('lazada_product_group_id', $groupIds)->delete();
             }
 
             foreach (self::TABLES as $table) {

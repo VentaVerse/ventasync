@@ -88,7 +88,6 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::post('/shopee/{store}/purge-raw', [ShopeeSettingsController::class, 'purgeRaw'])->name('ext.shopee.purge_raw');
 
         Route::post('/shopee/{store}/categories/fetch', [ShopeeCategoryController::class, 'fetch'])->name('ext.shopee.categories.fetch');
-        Route::post('/shopee/{store}/categories/refresh', [ShopeeCategoryController::class, 'refresh'])->name('ext.shopee.categories.refresh');
         Route::post('/shopee/{store}/attributes/fetch', [ShopeeCategoryLookupController::class, 'attributes'])->defaults('permission_key', 'shopee/product')->name('ext.shopee.attributes.fetch');
         Route::post('/shopee/{store}/categories/{id}/attributes/fetch', [ShopeeCategoryAttributeController::class, 'fetch'])->name('ext.shopee.categories.attributes.fetch');
 

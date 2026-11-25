@@ -93,7 +93,6 @@
             ? ['when' => $listing->last_pushed_at->diffForHumans(), 'from' => match (true) {
                 (string) $listing->last_push_source === 'form' => 'the push form',
                 (string) $listing->last_push_source === 'listing' => 'this listing',
-                str_starts_with((string) $listing->last_push_source, 'group:') => 'the ' . substr((string) $listing->last_push_source, 6) . ' group',
                 default => null,
             }]
             : null;
@@ -241,7 +240,7 @@
                         <h2 class="fm-section__title">Category attributes <x-ui.hint label="About the attributes">What Shopee asks for this category. Answers are saved with the listing and go with every push. Required ones block nothing here, but Shopee refuses a push without them.</x-ui.hint></h2>
                     </div>
                     <div data-attributes-target>
-                        @include('ext-shopee::product-groups._attributes', [
+                        @include('ext-shopee::listings._attributes', [
                             'attributes' => $attrRows,
                             'saved' => $savedAttributes,
                             'template' => $attrTemplate,

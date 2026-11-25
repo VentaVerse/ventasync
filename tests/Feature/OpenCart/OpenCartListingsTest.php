@@ -77,7 +77,7 @@ class OpenCartListingsTest extends TestCase
     private function user(bool $manage = true): User
     {
         $group = UserGroup::create(['name' => 'OpenCart desk ' . uniqid()]);
-        $keys = $manage ? ['view_opencart/listing', 'manage_opencart/listing', 'view_opencart/settings', 'view_opencart/product_group', 'manage_opencart/product_group', 'view_opencart/category', 'manage_opencart/category'] : ['view_opencart/listing'];
+        $keys = $manage ? ['view_opencart/listing', 'manage_opencart/listing', 'view_opencart/settings', 'view_opencart/category', 'manage_opencart/category'] : ['view_opencart/listing'];
         $group->permissions()->attach(Permission::whereIn('key', $keys)->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -147,8 +147,6 @@ class OpenCartListingsTest extends TestCase
         $this->listing($listed, ['markup_percent' => 20, 'markup_fixed' => 10]);
         $this->listing($waiting);
         $this->link($listed, 501);
-        $group = (int) DB::table('ch_opencart_product_groups')->insertGetId(['store_id' => $this->store->id, 'name' => 'Drives', 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('ch_opencart_product_group_products')->insert(['opencart_product_group_id' => $group, 'product_id' => $member]);
         $user = $this->user();
 
         $page = $this->actingAs($user)->get($this->index())->assertOk();
@@ -414,11 +412,9 @@ class OpenCartListingsTest extends TestCase
         $pid = $this->product('Wah');
         $this->listing($pid);
         $this->link($pid, 701);
-        $group = (int) DB::table('ch_opencart_product_groups')->insertGetId(['store_id' => $this->store->id, 'name' => 'Filters', 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('ch_opencart_product_group_products')->insert(['opencart_product_group_id' => $group, 'product_id' => $pid]);
         $user = $this->user();
 
-        $this->actingAs($user)->get('/channels/opencart/' . $this->store->id . '/product-groups/' . $group . '/products')->assertNotFound();
+        $this->actingAs($user)->get('/channels/opencart/' . $this->store->id . '/product-groups/1/products')->assertNotFound();
 
         $page = $this->actingAs($user)->get($this->index())->assertOk()->getContent();
         $bar = substr($page, (int) strpos($page, 'data-bulkbar'));

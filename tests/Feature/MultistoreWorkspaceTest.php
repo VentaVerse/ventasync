@@ -368,7 +368,7 @@ class MultistoreWorkspaceTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Multistore OpenCart Reviewers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_opencart/dashboard', 'view_opencart/settings', 'view_opencart/product_group', 'view_opencart/order', 'view_opencart/review'])
+            Permission::whereIn('key', ['view_opencart/dashboard', 'view_opencart/settings', 'view_opencart/order', 'view_opencart/review'])
                 ->pluck('id')
                 ->all()
         );
@@ -407,7 +407,7 @@ class MultistoreWorkspaceTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Multistore Broad Operators']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_ventacart/dashboard', 'view_opencart/dashboard', 'view_ventacart/settings', 'view_ventacart/product_group', 'view_ventacart/order', 'view_opencart/settings', 'view_opencart/product_group', 'view_opencart/order', 'view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product_group', 'view_shopee/product', 'view_shopee/dashboard'])
+            Permission::whereIn('key', ['view_ventacart/dashboard', 'view_opencart/dashboard', 'view_ventacart/settings', 'view_ventacart/order', 'view_opencart/settings', 'view_opencart/order', 'view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product', 'view_shopee/dashboard'])
                 ->pluck('id')
                 ->all()
         );

@@ -5,8 +5,6 @@ namespace Extensions\Magento\Controllers;
 use App\Http\Controllers\Controller;
 use App\Services\ActivityLogger;
 use Extensions\Magento\Models\MagentoListing;
-use Extensions\Magento\Models\MagentoProductGroup;
-use Extensions\Magento\Models\MagentoProductGroupProduct;
 use Extensions\Magento\Models\MagentoListingLink;
 use Extensions\Magento\Models\MagentoStore;
 use Extensions\Magento\Services\Magento\MagentoClient;
@@ -367,8 +365,6 @@ class MagentoListingController extends Controller
         abort_unless(MagentoStoreProducts::has((int) $store->id, $productId), 404);
         $magentoIds = MagentoListingLink::query()->where('store_id', $store->id)->where('product_id', $productId)->whereNull('product_variation_value_id')->pluck('magento_product_id')->filter()->unique();
         MagentoListingStates::for((int) $store->id)->clearErrors([$productId]);
-        MagentoProductGroupProduct::query()->where('product_id', $productId)
-            ->whereIn('magento_product_group_id', MagentoProductGroup::query()->where('store_id', $store->id)->select('id'))->delete();
         MagentoListing::query()->where('store_id', $store->id)->where('product_id', $productId)->delete();
         MagentoListingLink::query()->where('store_id', $store->id)->where('product_id', $productId)->delete();
 
@@ -546,8 +542,6 @@ class MagentoListingController extends Controller
                 continue;
             }
             MagentoListingStates::for((int) $store->id)->clearErrors([$pid]);
-            MagentoProductGroupProduct::query()->where('product_id', $pid)
-                ->whereIn('magento_product_group_id', MagentoProductGroup::query()->where('store_id', $store->id)->select('id'))->delete();
             MagentoListing::query()->where('store_id', $store->id)->where('product_id', $pid)->delete();
             MagentoListingLink::query()->where('store_id', $store->id)->where('product_id', $pid)->delete();
             $n++;

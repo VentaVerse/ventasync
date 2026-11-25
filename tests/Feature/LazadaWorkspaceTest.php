@@ -24,7 +24,7 @@ class LazadaWorkspaceTest extends TestCase
         $group = UserGroup::create(['name' => 'Lazada Workspace Operators']);
 
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_lazada/dashboard', 'view_lazada/settings', 'view_lazada/product', 'view_lazada/brand', 'view_lazada/category', 'view_lazada/category_attribute', 'view_lazada/product_group', 'view_lazada/order'])
+            Permission::whereIn('key', ['view_lazada/dashboard', 'view_lazada/settings', 'view_lazada/product', 'view_lazada/brand', 'view_lazada/category', 'view_lazada/category_attribute', 'view_lazada/order'])
                 ->pluck('id')
                 ->all()
         );
@@ -306,7 +306,7 @@ class LazadaWorkspaceTest extends TestCase
         $group = UserGroup::create(['name' => 'Lazada Order Desk Managers']);
 
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_lazada/dashboard', 'view_lazada/settings', 'view_lazada/product', 'view_lazada/brand', 'view_lazada/category', 'view_lazada/category_attribute', 'view_lazada/product_group', 'view_lazada/order', 'manage_lazada/order'])
+            Permission::whereIn('key', ['view_lazada/dashboard', 'view_lazada/settings', 'view_lazada/product', 'view_lazada/brand', 'view_lazada/category', 'view_lazada/category_attribute', 'view_lazada/order', 'manage_lazada/order'])
                 ->pluck('id')
                 ->all()
         );

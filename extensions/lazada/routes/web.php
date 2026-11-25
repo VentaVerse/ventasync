@@ -130,7 +130,6 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::post('/lazada/{store}/brands/sync', [LazadaProductController::class, 'syncBrandsGlobal'])->name('ext.lazada.brands_sync');
         Route::post('/lazada/{store}/brands/fetch', [LazadaBrandController::class, 'fetch'])->name('ext.lazada.brands.fetch');
         Route::post('/lazada/{store}/categories/fetch', [LazadaCategoryController::class, 'fetch'])->name('ext.lazada.categories.fetch');
-        Route::post('/lazada/{store}/categories/refresh', [LazadaCategoryController::class, 'refresh'])->name('ext.lazada.categories.refresh');
         Route::post('/lazada/{store}/attributes/fetch', [LazadaCategoryController::class, 'attributes'])->defaults('permission_key', 'lazada/product')->name('ext.lazada.attributes.fetch');
         Route::post('/lazada/{store}/categories/{category_id}/attributes/fetch', [LazadaCategoryAttributeController::class, 'fetch'])
             ->whereNumber('category_id')

@@ -9,8 +9,6 @@ use App\Models\User;
 use Extensions\Magento\MagentoExtension;
 use Extensions\Magento\Models\MagentoListing;
 use Extensions\Magento\Models\MagentoListingLink;
-use Extensions\Magento\Models\MagentoProductGroup;
-use Extensions\Magento\Models\MagentoProductGroupProduct;
 use Extensions\Magento\Models\MagentoStore;
 use Extensions\Magento\Services\Magento\MagentoListingStates;
 use Extensions\Magento\Services\Magento\MagentoProductPush;
@@ -77,7 +75,7 @@ class MagentoVariationPushTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_magento/listing', 'manage_magento/listing', 'view_magento/product_group', 'manage_magento/product_group', 'view_magento/settings']);
+        return $this->userWith(['view_magento/listing', 'manage_magento/listing', 'view_magento/settings']);
     }
 
     private function dropdown(string $code, int $id, string $label): array
@@ -726,8 +724,6 @@ class MagentoVariationPushTest extends TestCase
         $this->magentoCalls = [];
         $this->magentoAnswers['GET configurable-products/TEE-1/children'][1]['status'] = 2;
         DB::table('ch_listing_variation_offs')->where('product_id', $pid)->delete();
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Tees']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
 
         $this->actingAs($this->manager())
             ->post(route('ext.magento.listings.bulk_push', ['store' => $store->id]), ['product_ids' => [$pid]])
@@ -735,6 +731,5 @@ class MagentoVariationPushTest extends TestCase
         $this->assertStringContainsString('Tee: Switched back on at Gear Depot: Red / M (TEE-1-RED-M).', (string) session('status'));
         $this->assertSame(1, $this->child('TEE-1-RED-M')['status']);
         $this->assertDatabaseHas('ch_magento_listing_links', ['product_id' => $pid, 'magento_product_id' => 501, 'magento_variation_id' => null]);
-        $this->assertDatabaseHas('ch_magento_product_group_products', ['product_id' => $pid, 'sync_status' => 'pending', 'magento_product_id' => null]);
     }
 }

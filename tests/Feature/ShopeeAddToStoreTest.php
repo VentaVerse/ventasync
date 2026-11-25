@@ -8,8 +8,6 @@ use App\Models\Admin\UserGroup;
 use App\Models\User;
 use Extensions\Shopee\Models\ShopeeListing;
 use Extensions\Shopee\Services\ShopeeStoreProducts;
-use Extensions\Shopee\Models\ShopeeProductGroup;
-use Extensions\Shopee\Models\ShopeeProductGroupProduct;
 use Extensions\Shopee\Models\ShopeeListingLink;
 use Extensions\Shopee\Models\ShopeeStore;
 use Extensions\Shopee\ShopeeExtension;
@@ -43,7 +41,6 @@ class ShopeeAddToStoreTest extends TestCase
         $group->permissions()->attach(
             Permission::whereIn('key', [
                 'view_shopee/dashboard', 'view_shopee/product', 'manage_shopee/product',
-                'view_shopee/product_group', 'manage_shopee/product_group',
             ])->pluck('id')->all()
         );
 
@@ -73,11 +70,6 @@ class ShopeeAddToStoreTest extends TestCase
     private function base(): string
     {
         return '/channels/shopee/' . $this->store->id . '/products';
-    }
-
-    private function groupBase(int $groupId): string
-    {
-        return '/channels/shopee/' . $this->store->id . '/product-groups/' . $groupId;
     }
 
     public function test_this_store_shows_only_products_this_store_carries(): void
@@ -211,8 +203,6 @@ class ShopeeAddToStoreTest extends TestCase
         $pid = $this->seedProduct('Live widget', 'LIVE-1');
         $this->onStore($pid);
         ShopeeListingLink::create(['store_id' => $this->store->id, 'product_id' => $pid, 'shopee_item_id' => '901234', 'sku' => 'LIVE-1', 'live_status' => 'NORMAL']);
-        $group = ShopeeProductGroup::create(['store_id' => $this->store->id, 'name' => 'Group']);
-        ShopeeProductGroupProduct::create(['shopee_product_group_id' => $group->id, 'product_id' => $pid]);
 
         $this->actingAs($this->manager())
             ->from($this->base())
@@ -221,7 +211,6 @@ class ShopeeAddToStoreTest extends TestCase
 
         $this->assertSame(0, ShopeeListing::withoutGlobalScope('shopeeStore')->where('product_id', $pid)->count(), 'the listing record is gone');
         $this->assertSame(0, ShopeeListingLink::withoutGlobalScope('shopeeStore')->where('product_id', $pid)->count(), 'the link rows are gone, so nothing is left to sync');
-        $this->assertSame(0, ShopeeProductGroupProduct::query()->where('product_id', $pid)->count(), 'its group membership went with it');
 
         $html = $this->actingAs($this->manager())->get($this->base())->assertOk()->getContent();
         $this->assertStringNotContainsString('Live widget', $html);
@@ -251,35 +240,5 @@ class ShopeeAddToStoreTest extends TestCase
             ->assertNotFound();
 
         $this->assertSame(1, ShopeeListing::withoutGlobalScope('shopeeStore')->where('product_id', $pid)->count());
-    }
-
-    private function group(string $name = 'Helmets'): ShopeeProductGroup
-    {
-        return ShopeeProductGroup::create(['store_id' => $this->store->id, 'name' => $name]);
-    }
-
-    public function test_the_edit_form_is_the_groups_settings_only(): void
-    {
-        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
-        $group = $this->group();
-        $pid = $this->seedProduct('Already grouped', 'G-1');
-        $this->onStore($pid);
-        ShopeeProductGroupProduct::create(['shopee_product_group_id' => $group->id, 'product_id' => $pid]);
-
-        $html = $this->actingAs($this->manager())->get($this->groupBase($group->id) . '/edit')->assertOk()->getContent();
-
-        $this->assertStringNotContainsString('gf-dual', $html, 'the dual list is gone');
-        $this->assertStringNotContainsString('Products in this product group', $html);
-        $this->assertStringNotContainsString('product_ids', $html);
-
-        $this->actingAs($this->manager())
-            ->put($this->groupBase($group->id), [
-                'name' => 'Helmets renamed', 'shopee_category_id' => 100, 'logistic_ids' => [1], 'product_ids' => [],
-            ])
-            ->assertRedirect();
-
-        $this->assertSame('Helmets renamed', $group->fresh()->name);
-        $this->assertSame(1, ShopeeProductGroupProduct::query()->where('shopee_product_group_id', $group->id)->where('product_id', $pid)->count(),
-            'membership is the products page\'s business, not the form\'s');
     }
 }

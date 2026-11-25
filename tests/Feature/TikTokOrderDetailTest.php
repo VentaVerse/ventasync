@@ -39,7 +39,7 @@ class TikTokOrderDetailTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'TikTok Detail Viewers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/product_group', 'view_tiktok/order'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/order'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -49,7 +49,7 @@ class TikTokOrderDetailTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'TikTok Detail Managers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'view_tiktok/product_group', 'manage_tiktok/order'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/settings', 'manage_tiktok/order'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);

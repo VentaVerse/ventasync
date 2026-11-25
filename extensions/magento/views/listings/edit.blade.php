@@ -68,7 +68,6 @@
         $stripLastPush = $wcPushedAt
             ? ['when' => $wcPushedAt->diffForHumans(), 'from' => match (true) {
                 $wcSource === 'listing' => 'this listing',
-                str_starts_with($wcSource, 'group:') => 'the ' . substr($wcSource, 6) . ' group',
                 default => null,
             }]
             : null;

@@ -302,8 +302,6 @@ class ShopeeStockPushHealTest extends TestCase
 
         $b = $this->productWithVariations(['B-1' => 5]);
         ShopeeListingLink::create(['product_id' => $b, 'shopee_item_id' => 902, 'shopee_model_id' => 2, 'sku' => 'B-1']);
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Grouped']);
-        \Extensions\Shopee\Models\ShopeeProductGroupProduct::create(['shopee_product_group_id' => $group->id, 'product_id' => $b]);
 
         $c = $this->productWithVariations(['C-1' => 5]);
         ShopeeListingLink::create(['product_id' => $c, 'shopee_item_id' => 903, 'shopee_model_id' => 3, 'sku' => 'C-1']);
@@ -449,8 +447,6 @@ class ShopeeStockPushHealTest extends TestCase
     {
         $pid = $this->productWithVariations(['G-1' => 5]);
         ShopeeListingLink::create(['product_id' => $pid, 'shopee_item_id' => 920, 'shopee_model_id' => 1, 'sku' => 'G-1']);
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Priced group']);
-        \Extensions\Shopee\Models\ShopeeProductGroupProduct::create(['shopee_product_group_id' => $group->id, 'product_id' => $pid]);
 
         $this->actingAs($this->manager())->post(route('ext.shopee.products.sync_price', $pid))->assertRedirect();
 

@@ -10,7 +10,6 @@ final class TikTokStoreDeleter
 {
     private const TABLES = [
         'ch_tiktok_listings',
-        'ch_tiktok_product_groups',
         'ch_tiktok_returns',
         'ch_tiktok_orders',
         'ch_tiktok_description_images',
@@ -25,12 +24,6 @@ final class TikTokStoreDeleter
                 $productIds = DB::table('ch_tiktok_listings')->where('store_id', $store->id)->pluck('product_id')
                     ->map(fn ($v) => (int) $v)->unique()->values()->all();
                 app(TikTokListingStates::class)->forStore($store)->clearErrors($productIds);
-            }
-
-            if (Schema::hasTable('ch_tiktok_product_group_products')) {
-                $groupIds = DB::table('ch_tiktok_product_groups')->where('store_id', $store->id)->pluck('id');
-                $removed['ch_tiktok_product_group_products'] = $groupIds->isEmpty() ? 0
-                    : DB::table('ch_tiktok_product_group_products')->whereIn('tiktok_product_group_id', $groupIds)->delete();
             }
 
             foreach (self::TABLES as $table) {

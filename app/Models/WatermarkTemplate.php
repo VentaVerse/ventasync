@@ -29,9 +29,9 @@ class WatermarkTemplate extends Model
         return static::query()->where('channel', $channel)->where('store_id', $storeId);
     }
 
-    public static function resolve(?int $listingTemplateId, string $channel, int $storeId): ?self
+    public static function resolve(?int $templateId, string $channel, int $storeId): ?self
     {
-        return $listingTemplateId !== null && $listingTemplateId > 0 ? static::ofStore($channel, $storeId)->find($listingTemplateId) : null;
+        return $templateId !== null && $templateId > 0 ? static::ofStore($channel, $storeId)->find($templateId) : null;
     }
 
     public static function idOrNull(mixed $id, string $channel, int $storeId): ?int

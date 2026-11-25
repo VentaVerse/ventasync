@@ -239,7 +239,7 @@
         'action' => route('ext.magento.stores.destroy', ['store' => $store->id]),
         'storeName' => $store->store_name,
         'channelLabel' => 'Magento',
-        'holds' => 'its listings, links, product groups, categories, Magento orders and both logs',
+        'holds' => 'its listings, links, categories, Magento orders and both logs',
     ])
     @endif
 </div>

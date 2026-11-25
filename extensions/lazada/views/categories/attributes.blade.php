@@ -142,7 +142,7 @@
     </details>
 </section>
 
-<div id="lazada-group-progress" class="modal-backdrop">
+<div id="lazada-page-progress" class="modal-backdrop">
     <div class="modal co-modal co-modal--sm">
         <div class="cc-progress">
             <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>

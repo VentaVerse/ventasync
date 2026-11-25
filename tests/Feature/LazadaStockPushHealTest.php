@@ -136,7 +136,7 @@ class LazadaStockPushHealTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'LZ group page ' . uniqid()]);
         $group->permissions()->attach(Permission::whereIn('key', [
-            'view_lazada/product', 'manage_lazada/product', 'view_lazada/product_group', 'manage_lazada/product_group',
+            'view_lazada/product', 'manage_lazada/product',
         ])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -198,19 +198,12 @@ class LazadaStockPushHealTest extends TestCase
         $clean = $this->named($this->comboProduct(['LZC-1' => 3]), 'Clean quiet product');
         $c = LazadaListing::create(['product_id' => $clean, 'lazada_item_id' => '902', 'live_status' => 'active']);
 
-        $group = \Extensions\Lazada\Models\LazadaProductGroup::create(['name' => 'Filter group']);
-        foreach ([$a, $b, $c] as $row) {
-            \Extensions\Lazada\Models\LazadaProductGroupProduct::create([
-                'lazada_product_group_id' => $group->id, 'product_id' => $row->product_id,
-                'lazada_listing_id' => $row->id, 'sync_status' => 'pushed',
-            ]);
-        }
         $user = $this->groupManager();
 
         $this->assertSame([$missing, $refused], $this->states()->erroredProductIds());
         foreach ([
             route('ext.lazada.products.index', ['sync_status' => 'error']) => 'lsm-flag is-on',
-            route('ext.lazada.products.index', ['group' => $group->id, 'sync_status' => 'error']) => 'lsm-flag is-on',
+            route('ext.lazada.products.index', ['group' => 4, 'sync_status' => 'error']) => 'lsm-flag is-on',
         ] as $url => $says) {
             $this->actingAs($user)->get($url)->assertOk()
                 ->assertSee('Missing size product')->assertSee('Refused price product')->assertDontSee('Clean quiet product')
@@ -220,7 +213,7 @@ class LazadaStockPushHealTest extends TestCase
         $this->states()->clearErrors([$refused]);
 
         $this->assertSame([$missing], $this->states()->erroredProductIds());
-        foreach ([route('ext.lazada.products.index', ['sync_status' => 'error']), route('ext.lazada.products.index', ['group' => $group->id, 'sync_status' => 'error'])] as $url) {
+        foreach ([route('ext.lazada.products.index', ['sync_status' => 'error']), route('ext.lazada.products.index', ['group' => 4, 'sync_status' => 'error'])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()
                 ->assertSee('Missing size product')->assertDontSee('Refused price product')->assertDontSee('Clean quiet product');
         }
@@ -404,8 +397,6 @@ class LazadaStockPushHealTest extends TestCase
         $b = $this->comboProduct(['LB-1' => 5]);
         $lb = LazadaListing::create(['product_id' => $b, 'lazada_item_id' => '902']);
         LazadaListingVariation::create(['lazada_listing_id' => $lb->id, 'seller_sku' => 'LB-1', 'sku_id' => 12]);
-        $group = \Extensions\Lazada\Models\LazadaProductGroup::create(['name' => 'Grouped']);
-        \Extensions\Lazada\Models\LazadaProductGroupProduct::create(['lazada_product_group_id' => $group->id, 'product_id' => $b, 'lazada_listing_id' => $lb->id]);
 
         $c = $this->comboProduct(['LC-1' => 5]);
         $lc = LazadaListing::create(['product_id' => $c, 'lazada_item_id' => '903']);

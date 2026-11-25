@@ -1,10 +1,8 @@
 @extends('layouts.channel')
-@section('title', ($mode === 'create' ? 'Add' : 'Edit') . ' Lazada Listing')
+@section('title', 'Edit Lazada Listing')
 
 @section('own-errors', true)
-@section('breadcrumb', $mode === 'create'
-    ? 'New Listing'
-    : (($productRow->name ?? null) ? html_entity_decode((string) $productRow->name, ENT_QUOTES | ENT_HTML5, 'UTF-8') : 'Listing ' . $listing->id))
+@section('breadcrumb', ($productRow->name ?? null) ? html_entity_decode((string) $productRow->name, ENT_QUOTES | ENT_HTML5, 'UTF-8') : 'Listing ' . $listing->id)
 
 @section('content')
 @php
@@ -76,19 +74,19 @@
             <a class="fm-back" href="{{ \App\Support\BackTo::safe(request('back'), route('ext.lazada.products.index')) }}" data-guard-leave>
                 <x-ui.icon name="chevron-left" size="14" /> Products
             </a>
-            <h1 class="fm-title">{{ $mode === 'create' ? 'New Lazada listing' : ($productName !== '' ? $productName : 'Listing ' . $listing->id) }}</h1>
+            <h1 class="fm-title">{{ $productName !== '' ? $productName : 'Listing ' . $listing->id }}</h1>
             <div class="fm-stamps">
                 <span class="fm-stamp">
                     <span class="fm-stamp__k">Channel</span>
                     <span class="fm-stamp__v">Lazada</span>
                 </span>
-                @if($mode === 'edit' && $listing->product_id)
+                @if($listing->product_id)
                     <span class="fm-stamp">
                         <span class="fm-stamp__k">Master Catalog product</span>
                         <a class="fm-stamp__v" href="{{ route('products.edit', $listing->product_id) }}">{{ $listing->product_id }}</a>
                     </span>
                 @endif
-                @php $catalogChange = ($mode === 'edit' && $listing->exists) ? $listing->catalogChange() : []; @endphp
+                @php $catalogChange = $listing->catalogChange(); @endphp
                 @if($catalogChange)
                     @include('partials.catalog-change-button')
                 @endif
@@ -96,7 +94,7 @@
         </div>
     </div>
 
-    @if($mode === 'edit' && !empty($productRow))
+    @if(!empty($productRow))
         <div class="cl-summary">
             @if(!empty($productImageUrl))
                 <img class="cl-summary__thumb" src="{{ $productImageUrl }}" alt="" loading="lazy" decoding="async">
@@ -116,7 +114,7 @@
     @endif
 
     @php
-        $lzLinked = $mode === 'edit' && !empty($listing->lazada_item_id);
+        $lzLinked = !empty($listing->lazada_item_id);
         $lzSkus = $live['skus'] ?? [];
 
         $stripFigures = [];
@@ -151,7 +149,6 @@
         $stripLastPush = $lzPushedAt
             ? ['when' => $lzPushedAt->diffForHumans(), 'from' => match (true) {
                 $lzSource === 'listing' => 'this listing',
-                str_starts_with($lzSource, 'group:') => 'the ' . substr($lzSource, 6) . ' group',
                 default => null,
             }]
             : null;
@@ -160,7 +157,6 @@
             ? \Illuminate\Support\Carbon::parse($productRow->date_modified) : null;
     @endphp
 
-    @if($mode === 'edit')
     <x-channel.listing-strip channel="Lazada" :health="false" :linked="$lzLinked">
             @if($lzLinked && ($live ?? null) !== null)
                 <x-slot:verbs>
@@ -183,7 +179,6 @@
             @endif
 
         </x-channel.listing-strip>
-    @endif
 
     <form id="lazada-listing" method="POST"
           action="{{ route('ext.lazada.products.update', $listing->product_id) }}"
@@ -194,29 +189,6 @@
 
         <x-channel.listing-body>
             <x-slot:main>
-                @if($mode === 'create')
-                <section class="fm-section">
-                    <div class="fm-section__head">
-                        <h2 class="fm-section__title">Which product</h2>
-                    </div>
-
-                    <div class="fm-fields" data-catalog-picker
-                         data-search-url="{{ route('ext.lazada.products.search_catalog') }}">
-                        <x-ui.field label="Master Catalog product" for="lz-search" name="product_id" :required="true" wide
-                                    hint="Type at least two characters, then pick one from the list. Every Lazada payload is built from this product.">
-                            <div class="fm-ta">
-                                <x-ui.input id="lz-search" type="search" autocomplete="off"
-                                            data-unmatched-search
-                                            placeholder="Search by name or SKU" />
-                                <div class="fm-ta__list" data-unmatched-results role="listbox" aria-label="Master Catalog matches"></div>
-                            </div>
-                            <input type="hidden" name="product_id" data-unmatched-id value="{{ old('product_id', $listing->product_id) }}">
-                        </x-ui.field>
-                    </div>
-                </section>
-                @endif
-
-                @if($mode === 'edit')
                 <section class="fm-section">
                     <div class="fm-section__head">
                         <h2 class="fm-section__title">Content on this channel</h2>
@@ -246,7 +218,6 @@
                         ])
                     </div>
                 </section>
-                @endif
 
                 <section class="fm-section">
                     <div class="fm-section__head">
@@ -270,12 +241,10 @@
                             'required' => true,
                             'requiredWord' => 'Pick a Lazada category from the list.',
                         ])
-                            @if($mode === 'edit')
                                 <div class="fm-hint">
                                     <span data-template-read-at>@if($template && $template->fetched_at) Attributes read from Lazada {{ $template->fetched_at->format('Y-m-d H:i') }}. @elseif($listing->primary_category_id) Attributes not read from Lazada yet. @else Attributes appear once a category is picked. @endif</span>
                                     <x-ui.button type="button" size="sm" data-attributes-reread :disabled="empty($listing->primary_category_id)">Re-read the template</x-ui.button>
                                 </div>
-                            @endif
 
                         <x-ui.field label="Brand" for="lz-brand" name="brand_id" :required="true" wide
                                     hint="Start typing and pick a match, or say there is no brand. Lazada rejects a name it does not know.">
@@ -314,7 +283,6 @@
                     @endif
                 </section>
 
-                @if($mode === 'edit')
                     <section class="fm-section"
                              id="lz-attributes"
                              data-attributes-fetch
@@ -347,9 +315,7 @@
                     </section>
 
                     <script type="application/json" data-catalog-fields>{!! json_encode($catalogFieldValues, $jsonFlags) !!}</script>
-                @endif
 
-                @if($mode === 'edit')
                     @include('partials.channel-images-card', [
                         'anchor' => 'lz-images', 'storeName' => 'Lazada', 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
                         'fetchesOverWeb' => false,
@@ -370,7 +336,6 @@
                     @include('partials.listing-parcel-card', [
                         'id' => 'lz', 'canManage' => true, 'listing' => $listing, 'catalog' => $productRow,
                     ])
-                @endif
             </x-slot:main>
 
             <x-slot:rail>
@@ -385,8 +350,7 @@
     </form>
 
 
-    @if($mode === 'edit')
-        <div id="lazada-group-progress" class="modal-backdrop" role="dialog" aria-modal="true" aria-live="polite">
+        <div id="lazada-page-progress" class="modal-backdrop" role="dialog" aria-modal="true" aria-live="polite">
             <div class="modal co-modal co-modal--sm">
                 <div class="cc-progress">
                     <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>
@@ -397,7 +361,6 @@
                 </div>
             </div>
         </div>
-    @endif
 
     <x-ui.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.lazada.products.index'))">
         <x-ui.button type="submit" form="lazada-listing">Save listing</x-ui.button>

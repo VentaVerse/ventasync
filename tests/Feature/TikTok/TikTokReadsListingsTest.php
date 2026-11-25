@@ -4,8 +4,6 @@ namespace Tests\Feature\TikTok;
 
 use App\Extensions\ExtensionManager;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroup;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\Services\TikTok\TikTokClient;
 use Extensions\TikTok\Services\TikTok\TikTokCreateGuard;
@@ -84,11 +82,6 @@ class TikTokReadsListingsTest extends TestCase
 
     private function memberLink(int $productId, string $ttId, ?string $skuMap = null): void
     {
-        $group = TikTokProductGroup::create(['store_id' => $this->store->id, 'name' => 'Group ' . $ttId]);
-        TikTokProductGroupProduct::create([
-            'tiktok_product_group_id' => $group->id, 'product_id' => $productId,
-            'tiktok_product_id' => $ttId, 'tiktok_sku_id' => $skuMap, 'sync_status' => 'pushed', 'last_pushed_at' => now(),
-        ]);
     }
 
     private function listingLink(int $productId, string $ttId, ?string $skuMap = null, array $more = []): void

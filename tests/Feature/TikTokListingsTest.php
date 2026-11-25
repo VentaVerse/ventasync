@@ -9,8 +9,6 @@ use App\Models\User;
 use Extensions\TikTok\Models\TikTokCategory;
 use Extensions\TikTok\Models\TikTokCategoryTemplate;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroup;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\Services\TikTok\TikTokClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -127,8 +125,6 @@ class TikTokListingsTest extends TestCase
             'name' => 'TikTok listing product ' . $suffix, 'description' => 'Words.',
             'meta_title' => '', 'meta_description' => '', 'meta_keyword' => '', 'tag' => '',
         ]);
-        $group = TikTokProductGroup::firstOrCreate(['name' => 'Scope group'], []);
-        TikTokProductGroupProduct::create(['tiktok_product_group_id' => $group->id, 'product_id' => $productId, 'sync_status' => 'pending']);
 
         return $productId;
     }
@@ -227,7 +223,7 @@ class TikTokListingsTest extends TestCase
     {
         $own = $this->seedProduct('S');
         TikTokListing::create(['product_id' => $own, 'tiktok_category_id' => '900111']);
-        \Extensions\TikTok\Models\TikTokListingTemplate::query()->create(['store_id' => \Extensions\TikTok\Models\TikTokStore::defaultStore()->id, 'name' => 'Unread template', 'tiktok_category_id' => '900222']);
+        TikTokListing::create(['product_id' => $this->seedProduct('U'), 'tiktok_category_id' => '900222']);
         $this->callResponses['GET /product/202309/categories/900111/attributes'] = ['ok' => true, 'status' => 200, 'body' => ['code' => 0, 'message' => 'Success',
             'data' => ['attributes' => [['id' => '101', 'name' => 'Material', 'type' => 'PRODUCT_PROPERTY', 'values' => []]]]]];
         $this->callResponses['GET /product/202309/categories/900222/attributes'] = ['ok' => true, 'status' => 200, 'body' => ['code' => 36009004, 'message' => 'Category not found']];
@@ -317,7 +313,6 @@ class TikTokListingsTest extends TestCase
         $listing = TikTokListing::where('product_id', $productId)->first();
         $this->assertSame('tt-new', $listing->tiktok_product_id);
         $this->assertSame('listing', $listing->last_push_source);
-        $this->assertNull(TikTokProductGroupProduct::where('product_id', $productId)->value('tiktok_product_id'), 'The group member row is left alone.');
     }
 
     public function test_a_push_never_lists_again_a_product_tiktok_shop_already_holds(): void
@@ -536,10 +531,9 @@ class TikTokListingsTest extends TestCase
             'access_token' => 't2', 'refresh_token' => 'r2', 'shop_cipher' => 'c2', 'expires_at' => now()->addDays(3),
         ]);
         TikTokListing::create(['store_id' => $other->id, 'product_id' => $plain, 'title' => 'Qable elsewhere']);
-        $group = TikTokProductGroup::query()->where('name', 'Scope group')->firstOrFail();
-        $user = $this->userWith(['manage_tiktok/product', 'view_tiktok/product', 'view_tiktok/product_group']);
+        $user = $this->userWith(['manage_tiktok/product', 'view_tiktok/product']);
 
-        foreach ([route('ext.tiktok.products.index', ['sync_status' => 'all']), route('ext.tiktok.products.index', ['sync_status' => 'all', 'group' => $group->id])] as $url) {
+        foreach ([route('ext.tiktok.products.index', ['sync_status' => 'all']), route('ext.tiktok.products.index', ['sync_status' => 'all', 'group' => 4])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')
                 ->assertSee('TikTok listing product P')
@@ -547,7 +541,7 @@ class TikTokListingsTest extends TestCase
                 ->assertDontSee('Qable elsewhere');
         }
 
-        foreach ([route('ext.tiktok.products.index', ['sync_status' => 'all', 'q' => 'Qable']), route('ext.tiktok.products.index', ['sync_status' => 'all', 'group' => $group->id, 'q' => 'Qable'])] as $url) {
+        foreach ([route('ext.tiktok.products.index', ['sync_status' => 'all', 'q' => 'Qable']), route('ext.tiktok.products.index', ['sync_status' => 'all', 'group' => 4, 'q' => 'Qable'])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')
                 ->assertDontSee('TikTok listing product P');

@@ -3,11 +3,11 @@
 return [
     'view_ventacart' => [
         'label'       => 'VentaCart',
-        'description' => 'Read-only access to VentaCart settings, product groups, and catalog data',
+        'description' => 'Read-only access to VentaCart settings and catalog data',
     ],
     'manage_ventacart' => [
         'label'       => 'VentaCart',
-        'description' => 'VentaCart store settings, product groups, and product sync',
+        'description' => 'VentaCart store settings and product sync',
     ],
     'view_ventacart_orders' => [
         'label'       => 'VentaCart Orders',

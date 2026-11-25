@@ -67,7 +67,7 @@
         $ttPushedAt = ($truth->last_pushed_at ?? null) ? \Illuminate\Support\Carbon::parse($truth->last_pushed_at) : null;
         $stripLastPush = $ttPushedAt
             ? ['when' => $ttPushedAt->diffForHumans(),
-               'from' => ($truth->group_name ?? null) ? 'the ' . $truth->group_name . ' group' : 'this listing']
+               'from' => ($truth->source ?? null) === 'listing' ? 'this listing' : null]
             : null;
     @endphp
 
@@ -175,7 +175,7 @@
                          @if(empty($attrRows) && !$attrTemplate) hidden @endif>
                     <div class="fm-section__head"><h2 class="fm-section__title">Category attributes <x-ui.hint label="About the attributes">What TikTok Shop asks for this category. Answers are saved with the listing and go with every push; TikTok refuses a push without the required ones.</x-ui.hint></h2></div>
                     <div data-attributes-target>
-                        @include('ext-tiktok::product-groups._attributes', [
+                        @include('ext-tiktok::listings._attributes', [
                             'rows' => $attrRows, 'saved' => $savedAttributes, 'template' => $attrTemplate, 'canManage' => $canManage,
                         ])
                     </div>

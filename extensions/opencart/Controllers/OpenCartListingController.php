@@ -7,8 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Services\ActivityLogger;
 use Extensions\OpenCart\Models\OpenCartListing;
 use Extensions\OpenCart\Models\OpenCartListingLink;
-use Extensions\OpenCart\Models\OpenCartProductGroup;
-use Extensions\OpenCart\Models\OpenCartProductGroupProduct;
 use Extensions\OpenCart\Models\OpenCartStore;
 use Extensions\OpenCart\Services\OpenCart\OpenCartClient;
 use Extensions\OpenCart\Services\OpenCart\OpenCartListingStates;
@@ -408,8 +406,6 @@ class OpenCartListingController extends Controller
     private function forget(int $storeId, int $productId): void
     {
         DB::transaction(function () use ($storeId, $productId) {
-            OpenCartProductGroupProduct::query()->where('product_id', $productId)
-                ->whereIn('opencart_product_group_id', OpenCartProductGroup::query()->where('store_id', $storeId)->select('id'))->delete();
             OpenCartListing::query()->where('store_id', $storeId)->where('product_id', $productId)->delete();
             OpenCartListingLink::query()->linked()->where('store_id', $storeId)->where('product_id', $productId)->update(['unlinked_at' => now()]);
         });

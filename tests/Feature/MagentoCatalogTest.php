@@ -10,8 +10,6 @@ use Extensions\Magento\MagentoExtension;
 use Extensions\Magento\Models\MagentoCategory;
 use Extensions\Magento\Models\MagentoListing;
 use Extensions\Magento\Models\MagentoListingLink;
-use Extensions\Magento\Models\MagentoProductGroup;
-use Extensions\Magento\Models\MagentoProductGroupProduct;
 use Extensions\Magento\Models\MagentoStore;
 use Extensions\Magento\Services\Magento\MagentoProductPush;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,7 +59,7 @@ class MagentoCatalogTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_magento/listing', 'manage_magento/listing', 'view_magento/product_group', 'manage_magento/product_group', 'view_magento/settings']);
+        return $this->userWith(['view_magento/listing', 'manage_magento/listing', 'view_magento/settings']);
     }
 
     private function seedProduct(string $name, string $sku, int $qty = 10, float $price = 100, string $image = 'catalog/x.jpg'): int
@@ -136,8 +134,6 @@ class MagentoCatalogTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1', 7, 100);
         MagentoCategory::create(['store_id' => $store->id, 'magento_category_id' => 12, 'name' => 'Shirts', 'parent_id' => 0]);
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Shirts']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
         MagentoListing::create(['store_id' => $store->id, 'product_id' => $pid, 'magento_category_id' => 12, 'markup_percent' => 10]);
         $this->storeAcceptsCreate();
 
@@ -175,7 +171,6 @@ class MagentoCatalogTest extends TestCase
         $this->assertSame(110.0, (float) $listing->last_push_settings['price']);
         $this->assertSame(1, $listing->last_push_settings['images']);
         $this->assertSame('created', $listing->last_push_settings['state']);
-        $this->assertDatabaseHas('ch_magento_product_group_products', ['product_id' => $pid, 'sync_status' => 'pending', 'magento_product_id' => null]);
     }
 
     public function test_a_push_sends_the_listings_own_category_over_the_groups(): void
@@ -184,8 +179,6 @@ class MagentoCatalogTest extends TestCase
         $pid = $this->seedProduct('Tee', 'TEE-1', 7, 100);
         MagentoCategory::create(['store_id' => $store->id, 'magento_category_id' => 12, 'name' => 'Shirts', 'parent_id' => 0]);
         MagentoCategory::create(['store_id' => $store->id, 'magento_category_id' => 77, 'name' => 'Tees', 'parent_id' => 0]);
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Shirts']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
         MagentoListing::create(['store_id' => $store->id, 'product_id' => $pid, 'magento_category_id' => 77]);
         $this->storeAcceptsCreate();
 
@@ -199,8 +192,6 @@ class MagentoCatalogTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1', 7, 100);
         MagentoCategory::create(['store_id' => $store->id, 'magento_category_id' => 12, 'name' => 'Shirts', 'parent_id' => 0]);
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Shirts']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
         $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())
@@ -319,8 +310,6 @@ class MagentoCatalogTest extends TestCase
     {
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1', 3, 200);
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Shirts']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
         MagentoListing::query()->create(['store_id' => $store->id, 'product_id' => $pid, 'markup_percent' => 20]);
         $this->storeAcceptsCreate();
 
@@ -335,8 +324,6 @@ class MagentoCatalogTest extends TestCase
     {
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1', 3, 200);
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Shirts']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
         MagentoListing::create([
             'store_id' => $store->id, 'product_id' => $pid,
             'name' => 'Store only name', 'description' => 'Store only description.',

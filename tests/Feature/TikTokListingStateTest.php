@@ -9,8 +9,6 @@ use App\Models\Admin\Permission;
 use App\Models\Admin\UserGroup;
 use App\Models\User;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroup;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\Services\TikTok\TikTokListingStates;
 use Extensions\TikTok\TikTokExtension;
@@ -48,7 +46,6 @@ class TikTokListingStateTest extends TestCase
         $group->permissions()->attach(
             Permission::whereIn('key', [
                 'view_tiktok/product', 'manage_tiktok/product',
-                'view_tiktok/product_group', 'manage_tiktok/product_group',
                 'view_tiktok/listing', 'manage_tiktok/listing',
             ])->pluck('id')->all()
         );
@@ -133,11 +130,6 @@ class TikTokListingStateTest extends TestCase
     public function test_a_link_kept_only_on_a_group_member_row_is_not_listed(): void
     {
         $productId = $this->seedProduct('Pivot legacy', 'PV-1');
-        $grp = TikTokProductGroup::create(['name' => 'Legacy group']);
-        TikTokProductGroupProduct::create([
-            'tiktok_product_group_id' => $grp->id, 'product_id' => $productId,
-            'tiktok_product_id' => 'tt-legacy', 'sync_status' => 'pushed',
-        ]);
 
         $s = $this->engine()->forProducts([$productId])[$productId];
 
@@ -162,8 +154,6 @@ class TikTokListingStateTest extends TestCase
         DB::table('products')->where('product_id', $notListed)->update(['date_modified' => now()->addMinute()]);
 
         $pivotOnly = $this->seedProduct('Pivot only', 'DR-4');
-        $grp = TikTokProductGroup::create(['name' => 'Drift group']);
-        TikTokProductGroupProduct::create(['tiktok_product_group_id' => $grp->id, 'product_id' => $pivotOnly, 'tiktok_product_id' => 'tt-804', 'sync_status' => 'pushed']);
 
         $states = $this->engine()->forProducts([$inSync, $behind, $notListed, $pivotOnly]);
 
@@ -304,8 +294,6 @@ class TikTokListingStateTest extends TestCase
     {
         $pid = $this->seedProduct('Grouped one', 'IN-1');
         TikTokListing::query()->create(['product_id' => $pid]);
-        $grp = TikTokProductGroup::create(['name' => 'Preset group']);
-        TikTokProductGroupProduct::create(['tiktok_product_group_id' => $grp->id, 'product_id' => $pid, 'sync_status' => 'pending']);
 
         $codes = array_column(app(\Extensions\TikTok\Services\TikTok\TikTokListingReadiness::class)
             ->forProducts([$pid])[$pid]['gaps'], 'code');
@@ -393,20 +381,12 @@ class TikTokListingStateTest extends TestCase
     public function test_unlink_clears_the_line(): void
     {
         $pid = $this->linkedSingle('Cut with an error', 'CE-1', 'tt-601');
-        $grp = TikTokProductGroup::create(['name' => 'Erroring group']);
-        TikTokProductGroupProduct::create([
-            'tiktok_product_group_id' => $grp->id, 'product_id' => $pid,
-            'tiktok_product_id' => 'tt-601', 'sync_status' => 'error', 'push_error' => 'Category attribute missing.',
-        ]);
         $this->engine()->recordOutcome($pid, 'Stock push: refused.');
         $this->assertNotNull($this->engine()->errors([$pid])[$pid]);
 
         $this->actingAs($this->manager())->post(route('ext.tiktok.products.unlink', $pid))->assertRedirect();
 
         $this->assertNull($this->engine()->errors([$pid])[$pid]);
-        $pivot = TikTokProductGroupProduct::query()->where('product_id', $pid)->first();
-        $this->assertSame('error', $pivot->sync_status, 'the group member row is left alone');
-        $this->assertSame('Category attribute missing.', $pivot->push_error);
         $this->assertNull(TikTokListing::query()->where('product_id', $pid)->value('last_push_error'));
     }
 
@@ -440,11 +420,7 @@ class TikTokListingStateTest extends TestCase
         $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'error']))
             ->assertOk()->assertSee('Short a variation')->assertDontSee('Refused then fixed');
 
-        $grp = TikTokProductGroup::create(['name' => 'Filter group']);
-        foreach ([$short, $refused, $clean] as $pid) {
-            TikTokProductGroupProduct::create(['tiktok_product_group_id' => $grp->id, 'product_id' => $pid, 'sync_status' => 'pending']);
-        }
-        $this->actingAs($user)->get(route('ext.tiktok.products.index', ['store' => $storeId, 'group' => $grp->id, 'sync_status' => 'error']))
+        $this->actingAs($user)->get(route('ext.tiktok.products.index', ['store' => $storeId, 'group' => 4, 'sync_status' => 'error']))
             ->assertOk()->assertSee('Short a variation')->assertDontSee('Refused then fixed')->assertDontSee('Nothing wrong here');
     }
 

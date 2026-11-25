@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Schema;
 use App\Channels\Contracts\CredentialRevealer;
 use App\Channels\Concerns\RevealsCredentials;
 
-class VentaCartExtension extends ExtensionProvider implements \App\Channels\Contracts\ChannelFeeSource, ChannelProvider, SkuSyncContributor, DashboardContributor, ChannelOptionsProvider, CredentialRevealer, ProductActionContributor, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, ListingStateSource, \App\Channels\Contracts\SaleLinesSource, \App\Channels\GroupMove\ProvidesGroupMove, \App\Channels\Listings\ProvidesListingFields
+class VentaCartExtension extends ExtensionProvider implements \App\Channels\Contracts\ChannelFeeSource, ChannelProvider, SkuSyncContributor, DashboardContributor, ChannelOptionsProvider, CredentialRevealer, ProductActionContributor, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, ListingStateSource, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Listings\ProvidesListingFields
 {
     protected string $id = 'ventacart';
 
@@ -42,11 +42,6 @@ class VentaCartExtension extends ExtensionProvider implements \App\Channels\Cont
     public static function storeModel(): string
     {
         return \Extensions\VentaCart\Models\VentaCartStore::class;
-    }
-
-    public static function groupMove(): \App\Channels\GroupMove\GroupMoveChannel
-    {
-        return new \Extensions\VentaCart\Services\VentaCartGroupMove();
     }
 
     public function boot(): void

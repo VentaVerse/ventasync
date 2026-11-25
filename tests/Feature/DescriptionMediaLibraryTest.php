@@ -53,8 +53,7 @@ class DescriptionMediaLibraryTest extends TestCase
     private function ventaCartManager(bool $library = true): User
     {
         return $this->user(array_merge(
-            ['view_ventacart/listing', 'manage_ventacart/listing', 'view_ventacart/product_group',
-                'view_ventacart/description_template', 'manage_ventacart/description_template'],
+            ['view_ventacart/listing', 'manage_ventacart/listing',                 'view_ventacart/description_template', 'manage_ventacart/description_template'],
             $library ? ['view_catalog/product_image'] : []
         ));
     }

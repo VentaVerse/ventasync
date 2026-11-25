@@ -2,7 +2,7 @@
     $storeName = (string) ($storeName ?? '');
     $channelLabel = $channelLabel ?? 'the channel';
     $open = $open ?? $errors->has('confirm_name');
-    $holds = $holds ?? ('its listings, links, product groups, couriers, ' . $channelLabel . ' orders and returns, and its API log');
+    $holds = $holds ?? ('its listings, links, couriers, ' . $channelLabel . ' orders and returns, and its API log');
 @endphp
 <div class="modal-backdrop cs-delete" data-channel-delete data-delete-open-on-load="{{ $open ? '1' : '0' }}">
     <form method="POST" action="{{ $action }}" class="modal co-modal co-modal--sm cs-delete__sheet" role="dialog" aria-modal="true" aria-labelledby="cs-delete-title">

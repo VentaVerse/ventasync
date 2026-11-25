@@ -429,7 +429,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
 
         $this->states()->clearErrors([(int) $productId]);
         $listing->variants()->delete();
-        $listing->groups()->detach();
         $listing->delete();
 
         $note = $itemId
@@ -446,7 +445,6 @@ private function persistProductSyncStatus(LazadaListing $listing, string $action
         $this->states()->clearErrors($ids);
         foreach (LazadaListing::query()->whereIn('product_id', $ids)->get() as $listing) {
             $listing->variants()->delete();
-            $listing->groups()->detach();
             $listing->delete();
             $n++;
         }
@@ -1459,15 +1457,6 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
         }
         $langId = (int) config('catalog.default_language_id');
 
-        $products = DB::table('products as p')
-            ->leftJoin('product_descriptions as pd', function ($j) use ($langId) {
-                $j->on('p.product_id', '=', 'pd.product_id')
-                    ->where('pd.language_id', '=', $langId);
-            })
-            ->orderByDesc('p.product_id')
-            ->limit(200)
-            ->get(['p.product_id', 'p.sku', 'p.quantity', 'p.status', 'p.image', 'pd.name']);
-
         $categories = LazadaCategory::query()
             ->orderBy('name')
             ->limit(5000)
@@ -1561,12 +1550,10 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
             ),
             'storeId' => (int) (LazadaStore::defaultStore()?->id ?? 0),
             'descriptionTemplates' => \App\Models\DescriptionTemplate::forStore('lazada', (int) (LazadaStore::defaultStore()?->id ?? 0)),
-            'mode' => $listing->exists ? 'edit' : 'create',
             'listing' => $listing,
             'effectiveCategoryId' => $shown->primary_category_id,
             'effectiveBrandId' => $shown->brand_id,
             'effectiveBrandOverride' => $shown->brand_name_override,
-            'products' => $products,
             'categories' => $categories,
             'template' => $template,
             'attributes' => $attributes,

@@ -3,7 +3,7 @@
 return [
     'view_opencart' => [
         'label'       => 'OpenCart',
-        'description' => 'Read-only access to OpenCart store settings, product groups, and catalog data',
+        'description' => 'Read-only access to OpenCart store settings and catalog data',
     ],
     'manage_opencart' => [
         'label'       => 'OpenCart',

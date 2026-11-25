@@ -157,11 +157,6 @@ class MagentoStore extends Model
         return $this->hasMany(MagentoCategory::class, 'store_id');
     }
 
-    public function productGroups(): HasMany
-    {
-        return $this->hasMany(MagentoProductGroup::class, 'store_id');
-    }
-
     public function statusMaps(): HasMany
     {
         return $this->hasMany(MagentoOrderStatusMap::class, 'store_id');

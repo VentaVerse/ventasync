@@ -8,8 +8,6 @@ use App\Models\Admin\UserGroup;
 use App\Models\DescriptionTemplate;
 use App\Models\User;
 use Extensions\VentaCart\Models\VentaCartListing;
-use Extensions\VentaCart\Models\VentaCartProductGroup;
-use Extensions\VentaCart\Models\VentaCartProductGroupProduct;
 use Extensions\VentaCart\Models\VentaCartListingLink;
 use Extensions\VentaCart\Models\VentaCartStore;
 use Extensions\VentaCart\VentaCartExtension;
@@ -59,12 +57,12 @@ class VentaCartListingPageTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing', 'view_ventacart/product_group']);
+        return $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
     }
 
     private function viewer(): User
     {
-        return $this->userWith(['view_ventacart/listing', 'view_ventacart/product_group']);
+        return $this->userWith(['view_ventacart/listing']);
     }
 
     private function store(bool $enabled = true): VentaCartStore
@@ -220,8 +218,6 @@ class VentaCartListingPageTest extends TestCase
         $store = $this->store();
         $pid = $this->product();
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'ventacart_product_id' => 5001, 'sku' => 'GP-200']);
-        $group = VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Pedals']);
-        VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid, 'sync_status' => 'error', 'push_error' => 'Old refusal', 'last_pushed_at' => now()->subDay()]);
         VentaCartListing::create(['store_id' => $store->id, 'product_id' => $pid, 'live_status' => 'active', 'live_checked_at' => now()]);
         VentaCartListing::where('product_id', $pid)->first()->forceFill(['last_push_error' => 'Stock push failed: Product not found', 'last_push_failed_at' => now()])->save();
         $this->assertNotNull(\Extensions\VentaCart\Services\VentaCart\VentaCartListingStates::for($store->id)->errors([$pid])[$pid]);
@@ -234,8 +230,6 @@ class VentaCartListingPageTest extends TestCase
 
         $this->assertNull(VentaCartListing::where('product_id', $pid)->value('last_push_error'));
         $this->assertNull(VentaCartListing::where('product_id', $pid)->value('last_push_failed_at'));
-        $pivot = VentaCartProductGroupProduct::where('product_id', $pid)->first();
-        $this->assertSame('Old refusal', $pivot->push_error, 'unlink leaves the group member row alone');
         $this->assertNull(\Extensions\VentaCart\Services\VentaCart\VentaCartListingStates::for($store->id)->errors([$pid])[$pid]);
         Http::assertNothingSent();
     }
@@ -251,8 +245,6 @@ class VentaCartListingPageTest extends TestCase
         }
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'ventacart_product_id' => 5001, 'sku' => 'TEE']);
         DB::table(\App\Channels\Listings\ListingVariations::TABLE)->insert(['channel' => 'ventacart', 'store_id' => $store->id, 'product_id' => $pid, 'sku' => 'tee-m']);
-        $group = VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Tees']);
-        VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid]);
 
         Http::fake([
             self::BASE . '/api/v1/variants/TEE-S' => Http::response(['ok' => true], 200),
@@ -270,7 +262,6 @@ class VentaCartListingPageTest extends TestCase
 
         $this->assertNull(VentaCartListing::where('store_id', $store->id)->where('product_id', $pid)->value('last_push_error'),
             'a variation the store lacks is not a failed push');
-        $this->assertNotSame('error', DB::table('ch_ventacart_product_group_products')->where('product_id', $pid)->value('sync_status'));
         $this->assertSame(['TEE-L'], array_column(\App\Channels\Listings\ListingVariations::missing('ventacart', $store->id, [$pid])[$pid] ?? [], 'sku'));
     }
 
@@ -295,27 +286,6 @@ class VentaCartListingPageTest extends TestCase
             ->assertSessionHas('status');
 
         $this->assertOnlyTheSoldVariantsWentAndTheGapIsNamed($store, $pid);
-    }
-
-    public function test_a_ventacart_listing_template_picks_the_stores_own_category(): void
-    {
-        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
-        $store = $this->store();
-        \Extensions\VentaCart\Models\VentaCartCategory::create([
-            'store_id' => $store->id, 'ventacart_category_id' => 42, 'name' => 'Pedals', 'parent_id' => 0,
-        ]);
-        $manager = $this->userWith(['view_ventacart/listing_template', 'manage_ventacart/listing_template']);
-
-        $this->actingAs($manager)->get(route('ext.ventacart.listing-templates.create', $store->id))->assertOk()->assertSee('Category');
-
-        $this->actingAs($manager)
-            ->post(route('ext.ventacart.listing-templates.store', $store->id), ['name' => 'Pedal template', 'ventacart_category_id' => 42, 'markup_percent' => 10])
-            ->assertSessionHasNoErrors();
-        $this->assertSame(42, (int) \Extensions\VentaCart\Models\VentaCartListingTemplate::query()->where('name', 'Pedal template')->value('ventacart_category_id'));
-
-        $this->actingAs($manager)
-            ->post(route('ext.ventacart.listing-templates.store', $store->id), ['name' => 'Ghost', 'ventacart_category_id' => 999])
-            ->assertSessionHasErrors('ventacart_category_id');
     }
 
     public function test_the_page_reads_the_store_on_load_and_writes_the_mirror(): void
@@ -675,8 +645,6 @@ class VentaCartListingPageTest extends TestCase
         $store = $this->store();
         $pid = $this->product();
         \Extensions\VentaCart\Models\VentaCartCategory::create(['store_id' => $store->id, 'ventacart_category_id' => 77, 'name' => 'Pedals', 'parent_id' => 0]);
-        $group = \Extensions\VentaCart\Models\VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Pedals']);
-        \Extensions\VentaCart\Models\VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid]);
         $editor = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
         $this->putEveryProductOnTheStores();
 
@@ -697,23 +665,20 @@ class VentaCartListingPageTest extends TestCase
         $this->assertNull(VentaCartListing::query()->where('store_id', $store->id)->where('product_id', $loose)->value('ventacart_category_id'), 'with no group category to decline, None is blank');
     }
 
-    public function test_a_listings_own_markup_beats_its_groups(): void
+    public function test_a_listings_own_markup_sets_the_pushed_price(): void
     {
         $store = $this->store();
         $pid = $this->product();
         VentaCartListing::create([
             'store_id' => $store->id, 'product_id' => $pid, 'markup_percent' => 10,
         ]);
-        $group = \Extensions\VentaCart\Models\VentaCartProductGroup::create([
-            'store_id' => $store->id, 'name' => 'Pedals']);
-        \Extensions\VentaCart\Models\VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid]);
 
         Http::fake([
             self::BASE . '/api/v1/products/GP-200' => Http::response(['error' => 'Product not found'], 404),
             self::BASE . '/api/v1/products' => Http::response(['id' => 9101, 'sku' => 'GP-200', 'images' => [], 'images_failed' => []], 201),
         ]);
 
-        $pusher = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing', 'view_ventacart/product_group', 'manage_ventacart/product_group']);
+        $pusher = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
         $this->actingAs($pusher)
             ->post(route('ext.ventacart.listings.bulk_push', [$store->id]), ['product_ids' => [$pid]])
             ->assertRedirect();
@@ -731,15 +696,13 @@ class VentaCartListingPageTest extends TestCase
             'store_id' => $store->id, 'product_id' => $pid,
             'name' => 'Store only name', 'description' => 'Store only description.',
         ]);
-        $group = \Extensions\VentaCart\Models\VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Pedals']);
-        \Extensions\VentaCart\Models\VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid]);
 
         Http::fake([
             self::BASE . '/api/v1/products/GP-200' => Http::response(['error' => 'Product not found'], 404),
             self::BASE . '/api/v1/products' => Http::response(['id' => 9101, 'sku' => 'GP-200', 'images' => [], 'images_failed' => []], 201),
         ]);
 
-        $pusher = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing', 'view_ventacart/product_group', 'manage_ventacart/product_group']);
+        $pusher = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
         $this->actingAs($pusher)
             ->post(route('ext.ventacart.listings.bulk_push', [$store->id]), ['product_ids' => [$pid]])
             ->assertRedirect();
@@ -875,8 +838,6 @@ class VentaCartListingPageTest extends TestCase
     {
         $store = $this->store();
         $pid = $this->product();
-        $group = VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Pedals']);
-        VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid, 'sync_status' => 'pending']);
         Http::fake();
 
         $actions = $this->app->make(VentaCartExtension::class, ['app' => $this->app])->productActions($pid);
@@ -1002,8 +963,6 @@ class VentaCartListingPageTest extends TestCase
         $pid = $this->product('GP-200', 1000);
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'ventacart_product_id' => 5001, 'sku' => 'GP-200']);
         VentaCartListing::create(['store_id' => $store->id, 'product_id' => $pid, 'price' => 500]);
-        $group = VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Pedals']);
-        VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid]);
         $this->fakeAStoreWithoutTheProduct();
 
         $this->actingAs($this->manager())->post(route('ext.ventacart.listings.push_price', [$store->id, $pid]))->assertRedirect();
@@ -1177,8 +1136,6 @@ class VentaCartListingPageTest extends TestCase
         if ($linked) {
             VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'ventacart_product_id' => 5001, 'sku' => 'TEE']);
         }
-        $group = VentaCartProductGroup::create(['store_id' => $store->id, 'name' => 'Tees']);
-        VentaCartProductGroupProduct::create(['ventacart_product_group_id' => $group->id, 'product_id' => $pid]);
 
         return [$store, $pid, $group];
     }
@@ -1233,7 +1190,7 @@ class VentaCartListingPageTest extends TestCase
 
     private function pusher(): User
     {
-        return $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing', 'view_ventacart/product_group', 'manage_ventacart/product_group']);
+        return $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
     }
 
     public function test_an_update_from_the_listing_page_gives_the_variations_the_catalogs_names(): void

@@ -239,7 +239,7 @@
         'action' => route('ext.ventacart.stores.destroy', ['store' => $store->id]),
         'storeName' => $store->store_name,
         'channelLabel' => 'VentaCart',
-        'holds' => 'its listings, links, product groups, categories, brands, VentaCart orders and both logs',
+        'holds' => 'its listings, links, categories, brands, VentaCart orders and both logs',
     ])
     @endif
 </div>

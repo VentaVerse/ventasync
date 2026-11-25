@@ -103,11 +103,6 @@ class ShopeeReadinessTest extends TestCase
         return $productId;
     }
 
-    private function catchAllGroup(): void
-    {
-        \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Readiness scope']);
-    }
-
     private function readyListing(int $productId): void
     {
         ShopeeListing::query()->create([
@@ -123,18 +118,16 @@ class ShopeeReadinessTest extends TestCase
         \Extensions\Shopee\Models\ShopeeLogistic::create(['logistics_channel_id' => 41003, 'logistics_channel_name' => 'J&T Express', 'enabled' => true]);
     }
 
-    public function test_a_grouped_product_needs_its_own_category_and_couriers(): void
+    public function test_a_bare_listing_needs_its_own_category_and_couriers(): void
     {
         $this->storeSetUp();
-        $group = \Extensions\Shopee\Models\ShopeeProductGroup::create(['name' => 'Pedals preset']);
-        $grouped = $this->seedProduct('Grouped bare', 'GRP-1');
-        ShopeeListing::query()->create(['product_id' => $grouped]);
-        \Extensions\Shopee\Models\ShopeeProductGroupProduct::create(['shopee_product_group_id' => $group->id, 'product_id' => $grouped]);
+        $bare = $this->seedProduct('Bare listing', 'BARE-1');
+        ShopeeListing::query()->create(['product_id' => $bare]);
 
-        $out = app(ShopeeListingReadiness::class)->forProducts([$grouped]);
+        $out = app(ShopeeListingReadiness::class)->forProducts([$bare]);
 
-        $this->assertFalse($out[$grouped]['ready'], 'a group fills nothing in at send time');
-        $this->assertContains('a Shopee category', $out[$grouped]['missing']);
+        $this->assertFalse($out[$bare]['ready']);
+        $this->assertContains('a Shopee category', $out[$bare]['missing']);
     }
 
     public function test_the_computation_names_each_missing_thing(): void
@@ -178,7 +171,6 @@ class ShopeeReadinessTest extends TestCase
 
     public function test_the_index_says_ready_or_names_what_is_missing(): void
     {
-        $this->catchAllGroup();
         $ready = $this->seedProduct('Ready index product', 'RDY-IDX-1');
         $this->readyListing($ready);
         $bare = $this->seedProduct('Bare index product', 'RDY-IDX-2', '');
@@ -194,7 +186,6 @@ class ShopeeReadinessTest extends TestCase
 
     public function test_a_retired_readiness_filter_lands_on_not_live_with_both_products(): void
     {
-        $this->catchAllGroup();
         $ready = $this->seedProduct('Ready filter product', 'RDY-F-1');
         $this->readyListing($ready);
         $bare = $this->seedProduct('Bare filter product', 'RDY-F-2', '');

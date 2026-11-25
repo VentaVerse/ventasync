@@ -9,8 +9,6 @@ use App\Models\User;
 use Extensions\Magento\MagentoExtension;
 use Extensions\Magento\Models\MagentoListing;
 use Extensions\Magento\Models\MagentoListingLink;
-use Extensions\Magento\Models\MagentoProductGroup;
-use Extensions\Magento\Models\MagentoProductGroupProduct;
 use Extensions\Magento\Models\MagentoStore;
 use Extensions\Magento\Services\Magento\MagentoListingStates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,7 +41,7 @@ class MagentoStoreChangesTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'Magento changes group ' . (++$this->groupSeq)]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_magento/listing', 'manage_magento/listing', 'view_magento/product_group', 'manage_magento/product_group', 'view_magento/settings'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_magento/listing', 'manage_magento/listing', 'view_magento/settings'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }
@@ -194,8 +192,6 @@ class MagentoStoreChangesTest extends TestCase
         $this->link($store, $pid, 41, 'STRAP-1');
         $this->link($other, $pid, 42, 'STRAP-1');
         MagentoListing::create(['store_id' => $store->id, 'product_id' => $pid, 'live_status' => 'enabled']);
-        $group = MagentoProductGroup::create(['store_id' => $store->id, 'name' => 'Straps']);
-        MagentoProductGroupProduct::create(['magento_product_group_id' => $group->id, 'product_id' => $pid]);
         $ext = new MagentoExtension($this->app);
 
         $presence = $ext->productPresence([$pid]);
@@ -208,7 +204,6 @@ class MagentoStoreChangesTest extends TestCase
         $this->assertSame([], $this->magentoCalls);
         $this->assertDatabaseMissing('ch_magento_listing_links', ['product_id' => $pid]);
         $this->assertDatabaseMissing('ch_magento_listings', ['product_id' => $pid]);
-        $this->assertDatabaseMissing('ch_magento_product_group_products', ['product_id' => $pid]);
 
         $this->link($store, 999999, 43, 'GONE');
         $this->assertSame([999999], $ext->strandedProductIds());

@@ -154,7 +154,7 @@
             @if($canManageOpencart)
             <div class="cs-danger">
                 <div>
-                    <span class="cs-danger__title">Remove this store <x-ui.hint label="What removal does">Everything this store holds in VentaSync goes with it: product links, product groups, the status map and the sync log. Sales already imported stay under its name. Nothing on the OpenCart store is touched. There is no undo.</x-ui.hint></span>
+                    <span class="cs-danger__title">Remove this store <x-ui.hint label="What removal does">Everything this store holds in VentaSync goes with it: product links, listings, the status map and the sync log. Sales already imported stay under its name. Nothing on the OpenCart store is touched. There is no undo.</x-ui.hint></span>
                 </div>
                 <x-ui.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-ui.button>
             </div>
@@ -167,7 +167,7 @@
         'action' => route('ext.opencart.stores.destroy', ['store' => $store->id]),
         'storeName' => $store->store_name,
         'channelLabel' => 'OpenCart',
-        'holds' => 'its product links, product groups, status map and sync log',
+        'holds' => 'its product links, listings, status map and sync log',
     ])
     @endif
 </div>

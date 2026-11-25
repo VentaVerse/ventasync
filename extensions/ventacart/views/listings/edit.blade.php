@@ -75,7 +75,6 @@
         $stripLastPush = $vtPushedAt
             ? ['when' => $vtPushedAt->diffForHumans(), 'from' => match (true) {
                 $vtSource === 'listing' => 'this listing',
-                str_starts_with($vtSource, 'group:') => 'the ' . substr($vtSource, 6) . ' group',
                 default => null,
             }]
             : null;

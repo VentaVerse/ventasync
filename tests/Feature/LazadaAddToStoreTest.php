@@ -39,7 +39,6 @@ class LazadaAddToStoreTest extends TestCase
         $group->permissions()->attach(
             Permission::whereIn('key', [
                 'view_lazada/dashboard', 'view_lazada/product', 'manage_lazada/product',
-                'view_lazada/product_group', 'manage_lazada/product_group',
             ])->pluck('id')->all()
         );
 
@@ -192,8 +191,6 @@ class LazadaAddToStoreTest extends TestCase
             'store_id' => $this->store->id, 'product_id' => $pid,
             'lazada_item_id' => '901234', 'live_status' => 'active',
         ]);
-        $group = \Extensions\Lazada\Models\LazadaProductGroup::create(['store_id' => $this->store->id, 'name' => 'Group']);
-        $listing->groups()->attach($group->id, ['product_id' => $pid]);
 
         $this->actingAs($this->manager())
             ->from($this->base())
@@ -201,7 +198,6 @@ class LazadaAddToStoreTest extends TestCase
             ->assertRedirect($this->base())->assertSessionHas('status');
 
         $this->assertSame(0, LazadaListing::withoutGlobalScope('lazadaStore')->where('id', $listing->id)->count(), 'the listing row is gone, so nothing is left to sync');
-        $this->assertSame(0, DB::table('ch_lazada_product_group_products')->where('lazada_listing_id', $listing->id)->count(), 'its group membership went with it');
 
         $html = $this->actingAs($this->manager())->get($this->base())->assertOk()->getContent();
         $this->assertStringNotContainsString('Live widget', $html);
@@ -231,44 +227,5 @@ class LazadaAddToStoreTest extends TestCase
             ->assertNotFound();
 
         $this->assertSame(1, LazadaListing::withoutGlobalScope('lazadaStore')->where('id', $theirs->id)->count());
-    }
-
-    private function group(string $name = 'Helmets'): \Extensions\Lazada\Models\LazadaProductGroup
-    {
-        return \Extensions\Lazada\Models\LazadaProductGroup::create(['store_id' => $this->store->id, 'name' => $name]);
-    }
-
-    private function groupBase(int $groupId): string
-    {
-        return '/channels/lazada/' . $this->store->id . '/product-groups/' . $groupId;
-    }
-
-    private function inGroup(\Extensions\Lazada\Models\LazadaProductGroup $group, LazadaListing $listing): void
-    {
-        \Extensions\Lazada\Models\LazadaProductGroupProduct::create([
-            'lazada_product_group_id' => $group->id, 'lazada_listing_id' => $listing->id, 'product_id' => $listing->product_id,
-        ]);
-    }
-
-    public function test_the_edit_form_is_the_groups_settings_only(): void
-    {
-        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
-        $group = $this->group();
-        $listing = LazadaListing::create(['store_id' => $this->store->id, 'product_id' => $this->seedProduct('Already grouped', 'G-1')]);
-        $this->inGroup($group, $listing);
-
-        $html = $this->actingAs($this->manager())->get($this->groupBase($group->id) . '/edit')->assertOk()->getContent();
-
-        $this->assertStringNotContainsString('gf-dual', $html);
-        $this->assertStringNotContainsString('Products in this product group', $html);
-        $this->assertStringNotContainsString('product_ids', $html);
-
-        $this->actingAs($this->manager())
-            ->put($this->groupBase($group->id), ['name' => 'Helmets renamed', 'lazada_category_id' => 100, 'product_ids' => []])
-            ->assertRedirect();
-
-        $this->assertSame('Helmets renamed', $group->fresh()->name);
-        $this->assertSame(1, \Extensions\Lazada\Models\LazadaProductGroupProduct::query()->where('lazada_product_group_id', $group->id)->where('product_id', $listing->product_id)->count(),
-            'membership is the products page\'s business, not the form\'s');
     }
 }

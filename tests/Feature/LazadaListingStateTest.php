@@ -297,21 +297,16 @@ class LazadaListingStateTest extends TestCase
             'product_id' => $pid, 'lazada_item_id' => '3101',
             'live_status' => 'inactive', 'live_checked_at' => now(),
         ]);
-        $grp = \Extensions\Lazada\Models\LazadaProductGroup::create(['name' => 'Toggle group']);
-        \Extensions\Lazada\Models\LazadaProductGroupProduct::create([
-            'lazada_product_group_id' => $grp->id, 'product_id' => $pid,
-            'lazada_listing_id' => $listing->id, 'sync_status' => 'pushed',
-        ]);
 
         $ug = \App\Models\Admin\UserGroup::create(['name' => 'Lazada group togglers']);
         $ug->permissions()->attach(
             \App\Models\Admin\Permission::whereIn('key', [
-                'view_lazada/product_group', 'manage_lazada/product_group', 'manage_lazada/product',
+                'manage_lazada/product',
             ])->pluck('id')->all()
         );
         $user = \App\Models\User::factory()->create(['user_group_id' => $ug->id]);
 
-        $page = $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => $grp->id]))->assertOk();
+        $page = $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => 4]))->assertOk();
         $page->assertSee('Activate on Lazada');
         $page->assertSee('data-bulk-verb="deactivate"', false);
         $page->assertSee('data-bulk-verb="activate"', false);
@@ -409,11 +404,6 @@ class LazadaListingStateTest extends TestCase
     {
         $pid = $this->seedProduct('Grouped one', 'IN-1');
         $listing = \Extensions\Lazada\Models\LazadaListing::query()->create(['product_id' => $pid]);
-        $grp = \Extensions\Lazada\Models\LazadaProductGroup::create(['name' => 'Preset group']);
-        \Extensions\Lazada\Models\LazadaProductGroupProduct::create([
-            'lazada_product_group_id' => $grp->id, 'product_id' => $pid,
-            'lazada_listing_id' => $listing->id, 'sync_status' => 'pending',
-        ]);
 
         $codes = array_column(app(\Extensions\Lazada\Services\Lazada\LazadaListingReadiness::class)
             ->forListings(collect([$listing]))[$listing->id]['gaps'], 'code');
@@ -431,20 +421,13 @@ class LazadaListingStateTest extends TestCase
             'access_token' => 't2', 'refresh_token' => 'r2',
         ]);
         LazadaListing::create(['store_id' => $other->id, 'product_id' => $plain, 'item_name' => 'Qable elsewhere']);
-        $grp = \Extensions\Lazada\Models\LazadaProductGroup::create(['name' => 'Titled pedals']);
-        foreach ([[$titled, $titledRow], [$plain, $plainRow]] as [$pid, $row]) {
-            \Extensions\Lazada\Models\LazadaProductGroupProduct::create([
-                'lazada_product_group_id' => $grp->id, 'product_id' => $pid,
-                'lazada_listing_id' => $row->id, 'sync_status' => 'pending',
-            ]);
-        }
         $ug = UserGroup::create(['name' => 'Lazada titles']);
         $ug->permissions()->attach(Permission::whereIn('key', [
-            'view_lazada/product', 'manage_lazada/product', 'view_lazada/product_group', 'manage_lazada/product_group',
+            'view_lazada/product', 'manage_lazada/product',
         ])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $ug->id]);
 
-        foreach ([route('ext.lazada.products.index', ['sync_status' => 'all']), route('ext.lazada.products.index', ['sync_status' => 'all', 'group' => $grp->id])] as $url) {
+        foreach ([route('ext.lazada.products.index', ['sync_status' => 'all']), route('ext.lazada.products.index', ['sync_status' => 'all', 'group' => 4])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')
                 ->assertSee('Plain catalog pedal')
@@ -452,7 +435,7 @@ class LazadaListingStateTest extends TestCase
                 ->assertDontSee('Qable elsewhere');
         }
 
-        foreach ([route('ext.lazada.products.index', ['sync_status' => 'all', 'q' => 'Qable']), route('ext.lazada.products.index', ['sync_status' => 'all', 'group' => $grp->id, 'q' => 'Qable'])] as $url) {
+        foreach ([route('ext.lazada.products.index', ['sync_status' => 'all', 'q' => 'Qable']), route('ext.lazada.products.index', ['sync_status' => 'all', 'group' => 4, 'q' => 'Qable'])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()
                 ->assertSee('Qable IC50 Pro')
                 ->assertDontSee('Plain catalog pedal');

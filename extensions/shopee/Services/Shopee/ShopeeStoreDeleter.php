@@ -14,7 +14,6 @@ final class ShopeeStoreDeleter
         'shopee_unmatched_items',
         'ch_shopee_listing_links',
         'ch_shopee_listings',
-        'ch_shopee_product_groups',
         'ch_shopee_logistics',
         'ch_shopee_returns',
         'ch_shopee_orders',
@@ -29,12 +28,6 @@ final class ShopeeStoreDeleter
                 ->merge(DB::table('ch_shopee_listing_links')->where('store_id', $store->id)->pluck('product_id'))
                 ->map(fn ($v) => (int) $v)->unique()->values()->all();
             app(ShopeeListingStates::class)->forStore($store)->clearErrors($productIds);
-
-            if (Schema::hasTable('ch_shopee_product_group_products')) {
-                $groupIds = DB::table('ch_shopee_product_groups')->where('store_id', $store->id)->pluck('id');
-                $removed['ch_shopee_product_group_products'] = $groupIds->isEmpty() ? 0
-                    : DB::table('ch_shopee_product_group_products')->whereIn('shopee_product_group_id', $groupIds)->delete();
-            }
 
             foreach (self::TABLES as $table) {
                 if (! Schema::hasTable($table) || ! Schema::hasColumn($table, 'store_id')) {

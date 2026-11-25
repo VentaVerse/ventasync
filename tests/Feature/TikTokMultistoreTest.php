@@ -245,29 +245,4 @@ class TikTokMultistoreTest extends TestCase
             'expires_at' => now()->addDay(),
         ]);
     }
-
-    public function test_a_product_sits_in_one_group_on_each_store(): void
-    {
-        $one = TikTokStore::create(['mode' => 'live', 'store_name' => 'Main store']);
-        $two = TikTokStore::create(['mode' => 'live', 'store_name' => 'Outlet']);
-        $group = fn ($store, string $name) => tap((new \Extensions\TikTok\Models\TikTokProductGroup())->forceFill(['store_id' => $store->id, 'name' => $name]))->save();
-        $x = $group($one, 'Group X');
-        $y = $group($one, 'Group Y');
-        $onOutlet = $group($two, 'Group Y outlet');
-        $shape = fn ($store) => ['pivot' => 'ch_tiktok_product_group_products', 'fk' => 'tiktok_product_group_id', 'groups' => 'ch_tiktok_product_groups', 'storeFk' => 'store_id', 'storeId' => (int) $store->id];
-        $pid = 77;
-
-        \App\Channels\OneGroupRule::place($shape($one)['pivot'], $shape($one)['fk'], $shape($one)['groups'], 'store_id', (int) $one->id, (int) $x->id, $pid);
-        \App\Channels\OneGroupRule::place($shape($two)['pivot'], $shape($two)['fk'], $shape($two)['groups'], 'store_id', (int) $two->id, (int) $onOutlet->id, $pid);
-
-        $this->assertSame((int) $x->id, \App\Channels\Listings\ListingGroup::current($shape($one), $pid));
-        $this->assertSame((int) $onOutlet->id, \App\Channels\Listings\ListingGroup::current($shape($two), $pid), 'the other store groups it too');
-
-        $claim = \App\Channels\OneGroupRule::claim('ch_tiktok_product_group_products', 'tiktok_product_group_id', 'ch_tiktok_product_groups', 'store_id', (int) $y->id, [$pid]);
-        $this->assertSame([$pid => 'Group X'], $claim['held'], 'a second group on the same store is held');
-
-        \Illuminate\Support\Facades\DB::table($shape($one)['pivot'])->where('product_id', $pid)->whereIn($shape($one)['fk'], \Illuminate\Support\Facades\DB::table($shape($one)['groups'])->where('store_id', $one->id)->select('id'))->delete();
-        $this->assertNull(\App\Channels\Listings\ListingGroup::current($shape($one), $pid));
-        $this->assertSame((int) $onOutlet->id, \App\Channels\Listings\ListingGroup::current($shape($two), $pid), 'No group on one store leaves the other store alone');
-    }
 }

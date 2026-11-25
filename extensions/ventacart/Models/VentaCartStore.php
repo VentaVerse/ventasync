@@ -67,11 +67,6 @@ class VentaCartStore extends Model
         $this->attributes['api_token'] = $value;
     }
 
-    public function productGroups(): HasMany
-    {
-        return $this->hasMany(VentaCartProductGroup::class, 'store_id');
-    }
-
     public function orders(): HasMany
     {
         return $this->hasMany(VentaCartOrder::class, 'store_id');

@@ -2,13 +2,11 @@
 
 namespace Tests\Feature;
 
-use Extensions\VentaCart\Controllers\VentaCartProductGroupController;
 use ReflectionMethod;
 use Tests\TestCase;
 
 class VentaCartReconcileTest extends TestCase
 {
-    private const CONTROLLER = 'extensions/ventacart/Controllers/VentaCartProductGroupController.php';
     private const VIEW = 'extensions/ventacart/views/listings/index.blade.php';
 
     private const SERVICE = 'extensions/ventacart/Services/VentaCart/VentaCartProductPush.php';
@@ -102,7 +100,7 @@ class VentaCartReconcileTest extends TestCase
             'reconcileLink' => [\Extensions\VentaCart\Services\VentaCart\VentaCartProductPush::class, self::SERVICE],
             'unlink' => [\Extensions\VentaCart\Controllers\VentaCartListingController::class, 'extensions/ventacart/Controllers/VentaCartListingController.php'],
         ];
-        [$class, $file] = $map[$method] ?? [VentaCartProductGroupController::class, self::CONTROLLER];
+        [$class, $file] = $map[$method];
         $ref = new ReflectionMethod($class, $method);
         $lines = file(base_path($file));
 

@@ -13,7 +13,6 @@ class LazadaSheetReads
     {
         $region = (string) ($store->region ?? '');
         $wanted = LazadaListing::query()->whereNotNull('primary_category_id')->distinct()->pluck('primary_category_id')
-            ->merge(\Extensions\Lazada\Models\LazadaListingTemplate::query()->whereNotNull('primary_category_id')->distinct()->pluck('primary_category_id'))
             ->map(fn ($v) => (int) $v)
             ->filter(fn ($v) => $v > 0)
             ->unique()->values()->all();

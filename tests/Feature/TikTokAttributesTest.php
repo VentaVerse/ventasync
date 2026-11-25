@@ -9,8 +9,6 @@ use App\Models\User;
 use Extensions\TikTok\Models\TikTokCategory;
 use Extensions\TikTok\Models\TikTokCategoryTemplate;
 use Extensions\TikTok\Models\TikTokListing;
-use Extensions\TikTok\Models\TikTokProductGroup;
-use Extensions\TikTok\Models\TikTokProductGroupProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\Services\TikTok\TikTokClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -200,26 +198,6 @@ class TikTokAttributesTest extends TestCase
         $this->assertSame('TikTok only description.', $creates[0]['body']['description']);
     }
 
-    public function test_a_template_saves_its_brand_and_gives_it_to_a_listing(): void
-    {
-        $this->markTestSkipped('Product groups and listing templates left the menus in Task 15; Task 17 deletes this test.');
-        $store = \Extensions\TikTok\Models\TikTokStore::defaultStore();
-        $this->actingAs($this->manager())->post(route('ext.tiktok.listing-templates.store'), [
-            'name' => 'Boss pedals', 'tiktok_category_id' => '900009', 'brand_id' => 'b-7', 'brand_name' => 'Boss',
-        ])->assertSessionHasNoErrors();
-        $template = \Extensions\TikTok\Models\TikTokListingTemplate::query()->where('name', 'Boss pedals')->firstOrFail();
-        $this->assertSame(['b-7', 'Boss'], [$template->brand_id, $template->brand_name]);
-
-        $this->actingAs($this->manager())->get(route('ext.tiktok.listing-templates.edit', ['template' => $template->id]))
-            ->assertOk()->assertSee('Category and brand')->assertSee('name="brand_id" data-combo-value value="b-7"', false);
-
-        $productId = $this->seedProduct();
-        $this->actingAs($this->manager())->post(route('ext.tiktok.listing-templates.apply'), ['product_ids' => [$productId], 'template_id' => $template->id])
-            ->assertSessionHas('status');
-        $listing = TikTokListing::query()->where('store_id', $store->id)->where('product_id', $productId)->firstOrFail();
-        $this->assertSame(['b-7', 'Boss'], [$listing->brand_id, $listing->brand_name]);
-    }
-
     public function test_a_push_keeps_the_listings_own_brand(): void
     {
         $productId = $this->seedProduct();
@@ -240,8 +218,6 @@ class TikTokAttributesTest extends TestCase
     public function test_the_selection_bars_send_updates_a_product_already_on_tiktok(): void
     {
         $productId = $this->seedProduct();
-        $group = TikTokProductGroup::create(['name' => 'Live group']);
-        TikTokProductGroupProduct::create(['tiktok_product_group_id' => $group->id, 'product_id' => $productId, 'tiktok_product_id' => 'tt-556', 'sync_status' => 'pushed']);
         TikTokListing::query()->create(['product_id' => $productId, 'tiktok_product_id' => 'tt-556', 'tiktok_category_id' => '900009']);
         \Extensions\TikTok\Models\TikTokCategoryTemplate::create(['category_id' => '900009', 'attributes' => [], 'fetched_at' => now()]);
         $user = $this->manager();

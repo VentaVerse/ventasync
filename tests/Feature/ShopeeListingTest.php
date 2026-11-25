@@ -7,7 +7,6 @@ use App\Models\Admin\Permission;
 use App\Models\Admin\UserGroup;
 use App\Models\User;
 use Extensions\Shopee\Models\ShopeeListing;
-use Extensions\Shopee\Models\ShopeeProductGroup;
 use Extensions\Shopee\Models\ShopeeListingLink;
 use Extensions\Shopee\Models\ShopeeStore;
 use Extensions\Shopee\Services\Shopee\ShopeeClient;
@@ -86,7 +85,7 @@ class ShopeeListingTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Shopee listing managers ' . (++$this->managerSeq)]);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['manage_shopee/product', 'view_shopee/product', 'manage_shopee/product_group', 'view_shopee/product_group'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_shopee/product', 'view_shopee/product'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -110,11 +109,6 @@ class ShopeeListingTest extends TestCase
         ]);
 
         return $productId;
-    }
-
-    private function seedCatchAllGroup(): ShopeeProductGroup
-    {
-        return ShopeeProductGroup::create(['name' => 'multi effects']);
     }
 
     public function test_the_listing_editor_saves_the_listing_and_pushes(): void
@@ -149,7 +143,6 @@ class ShopeeListingTest extends TestCase
     public function test_one_click_push_refuses_a_product_with_no_listing_instead_of_borrowing(): void
     {
         $productId = $this->seedProduct();
-        $this->seedCatchAllGroup();
 
         $response = $this->actingAs($this->manager())
             ->from(route('ext.shopee.products.index'))
@@ -205,7 +198,6 @@ class ShopeeListingTest extends TestCase
     public function test_one_click_push_runs_on_the_listings_own_settings(): void
     {
         $productId = $this->seedProduct(300.0);
-        $this->seedCatchAllGroup();
 
         ShopeeListing::create([
             'product_id' => $productId, 'shopee_category_id' => 100200,
@@ -225,11 +217,9 @@ class ShopeeListingTest extends TestCase
         $this->assertSame(370.0, (float) $listing->last_push_settings['price']);
     }
 
-    public function test_price_sync_prices_by_the_listings_rule_only_never_its_groups(): void
+    public function test_price_sync_prices_by_the_listings_rule_only(): void
     {
         $productId = $this->seedProduct(300.0);
-        $group = $this->seedCatchAllGroup();
-        \Extensions\Shopee\Models\ShopeeProductGroupProduct::create(['shopee_product_group_id' => $group->id, 'product_id' => $productId]);
 
         ShopeeListingLink::create([
             'product_id' => $productId, 'shopee_item_id' => 555, 'shopee_model_id' => null, 'sku' => 'LST-SKU-1',
@@ -241,7 +231,7 @@ class ShopeeListingTest extends TestCase
             ->assertSessionMissing('error');
         $update = collect($this->sentPayloads)->firstWhere('path', '/api/v2/product/update_price');
         $this->assertNotNull($update);
-        $this->assertSame(300.0, (float) $update['body']['price_list'][0]['original_price'], 'no listing rule: the base price, whatever the group says');
+        $this->assertSame(300.0, (float) $update['body']['price_list'][0]['original_price'], 'no listing rule: the base price');
 
         ShopeeListing::create([
             'product_id' => $productId, 'markup_percent' => 0, 'markup_fixed' => 70,
@@ -255,33 +245,23 @@ class ShopeeListingTest extends TestCase
         $this->assertSame(370.0, (float) $update['body']['price_list'][0]['original_price']);
     }
 
-    public function test_the_listing_save_keeps_every_value_and_never_moves_the_group(): void
+    public function test_the_listing_save_keeps_every_value(): void
     {
         $productId = $this->seedProduct(300.0);
-        $first = $this->seedCatchAllGroup();
-        $second = ShopeeProductGroup::create(['name' => 'drives']);
-        DB::table('ch_shopee_product_group_products')->insert(['shopee_product_group_id' => $first->id, 'product_id' => $productId]);
         $this->putEveryProductOnTheStores();
 
         $this->actingAs($this->manager())->post(route('ext.shopee.listings.update', $productId), [
-            'product_group_listed' => 1, 'product_group_id' => $second->id,
             'shopee_category_id' => 100200, 'markup_percent' => 25,
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame([$first->id], DB::table('ch_shopee_product_group_products')->where('product_id', $productId)
-            ->pluck('shopee_product_group_id')->map(fn ($v) => (int) $v)->all(), 'membership changes on the group page only');
         $listing = ShopeeListing::query()->where('product_id', $productId)->first();
-        $this->assertSame(100200, (int) $listing->shopee_category_id, 'a value equal to the group is still the listing\'s own');
+        $this->assertSame(100200, (int) $listing->shopee_category_id, 'the listing keeps its own category');
         $this->assertSame(25.0, (float) $listing->markup_percent);
     }
 
     public function test_a_push_sends_the_listings_own_words_not_the_catalogs(): void
     {
         $productId = $this->seedProduct(300.0);
-        $group = $this->seedCatchAllGroup();
-        DB::table('ch_shopee_product_group_products')->insert([
-            'shopee_product_group_id' => $group->id, 'product_id' => $productId,
-        ]);
         ShopeeListing::create([
             'product_id' => $productId, 'shopee_category_id' => 100013, 'logistic_ids' => [8003], 
             'item_name' => 'Shopee only title',
@@ -300,10 +280,6 @@ class ShopeeListingTest extends TestCase
     public function test_the_stores_description_templates_wrap_the_description_on_a_push(): void
     {
         $productId = $this->seedProduct(300.0);
-        $group = $this->seedCatchAllGroup();
-        DB::table('ch_shopee_product_group_products')->insert([
-            'shopee_product_group_id' => $group->id, 'product_id' => $productId,
-        ]);
         $storeId = (int) \Extensions\Shopee\Models\ShopeeStore::query()->orderBy('id')->value('id');
         $prefix = \App\Models\DescriptionTemplate::create([
             'channel' => 'shopee', 'store_id' => $storeId,
@@ -377,8 +353,6 @@ class ShopeeListingTest extends TestCase
     public function test_a_push_starts_from_the_listings_own_price(): void
     {
         $productId = $this->seedProduct(300.0);
-        $group = $this->seedCatchAllGroup();
-        DB::table('ch_shopee_product_group_products')->insert(['shopee_product_group_id' => $group->id, 'product_id' => $productId]);
         \Extensions\Shopee\Models\ShopeeCategoryTemplate::query()->firstOrCreate(['category_id' => 100013], ['attributes' => []]);
         ShopeeListing::query()->create(['product_id' => $productId, 'shopee_category_id' => 100013, 'logistic_ids' => [8003], 'price' => 500, 'markup_percent' => 10]);
 
@@ -434,8 +408,6 @@ class ShopeeListingTest extends TestCase
 
         $this->sentPayloads = [];
         $grouped = $this->seedProduct(300.0);
-        $group = $this->seedCatchAllGroup();
-        DB::table('ch_shopee_product_group_products')->insert(['shopee_product_group_id' => $group->id, 'product_id' => $grouped]);
         \Extensions\Shopee\Models\ShopeeCategoryTemplate::query()->firstOrCreate(['category_id' => 100013], ['attributes' => []]);
         ShopeeListing::create(['product_id' => $grouped, 'shopee_category_id' => 100013, 'logistic_ids' => [8003]] + $parcel);
         $this->actingAs($this->manager())->post(route('ext.shopee.products.bulk_push'), ['product_ids' => [$grouped]]);

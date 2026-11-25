@@ -5,8 +5,6 @@ namespace Extensions\VentaCart\Controllers;
 use App\Http\Controllers\Controller;
 use App\Services\ActivityLogger;
 use Extensions\VentaCart\Models\VentaCartListing;
-use Extensions\VentaCart\Models\VentaCartProductGroup;
-use Extensions\VentaCart\Models\VentaCartProductGroupProduct;
 use Extensions\VentaCart\Models\VentaCartListingLink;
 use Extensions\VentaCart\Models\VentaCartStore;
 use Extensions\VentaCart\Services\VentaCart\VentaCartListingMirror;
@@ -411,8 +409,6 @@ class VentaCartListingController extends Controller
         VentaCartStore::findOrFail($store);
         abort_unless(\Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::has($store, $productId), 404);
         $ventaCartIds = VentaCartListingLink::query()->where('store_id', $store)->where('product_id', $productId)->pluck('ventacart_product_id')->filter()->unique();
-        VentaCartProductGroupProduct::query()->where('product_id', $productId)
-            ->whereIn('ventacart_product_group_id', VentaCartProductGroup::query()->where('store_id', $store)->select('id'))->delete();
         VentaCartListing::query()->where('store_id', $store)->where('product_id', $productId)->delete();
         VentaCartListingLink::query()->where('store_id', $store)->where('product_id', $productId)->delete();
 
@@ -525,8 +521,6 @@ class VentaCartListingController extends Controller
             if (! \Extensions\VentaCart\Services\VentaCart\VentaCartStoreProducts::has($store, $pid)) {
                 continue;
             }
-            VentaCartProductGroupProduct::query()->where('product_id', $pid)
-                ->whereIn('ventacart_product_group_id', VentaCartProductGroup::query()->where('store_id', $store)->select('id'))->delete();
             VentaCartListing::query()->where('store_id', $store)->where('product_id', $pid)->delete();
             VentaCartListingLink::query()->where('store_id', $store)->where('product_id', $pid)->delete();
             $n++;
