@@ -738,7 +738,15 @@ class VentaCartListingController extends Controller
         $back = \App\Support\BackTo::safe($request->input('back'), '');
 
         if ($request->boolean('push_after')) {
-            return $this->push($request, $store, $productId);
+            $held = \App\Channels\Push\PushLock::hold('ventacart', $store, $productId);
+            if ($held === null) {
+                return redirect()->back()->with('warning', 'Saved, but not pushed: ' . \App\Channels\Push\PushLock::BUSY);
+            }
+            try {
+                return $this->push($request, $store, $productId);
+            } finally {
+                $held->release();
+            }
         }
 
         return redirect()->route('ext.ventacart.listings.edit', $back !== '' ? [$store, $productId, 'back' => $back] : [$store, $productId])

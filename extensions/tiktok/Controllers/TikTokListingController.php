@@ -202,19 +202,27 @@ class TikTokListingController extends Controller
         $back = \App\Support\BackTo::safe($request->input('back'), '');
 
         if ($request->boolean('push_after')) {
-            if (TikTokListing::query()->where('product_id', $productId)->whereNotNull('tiktok_product_id')->exists()) {
-                $r = $this->performListingUpdate($productId, app(TikTokClient::class));
-
-                return ($r['tone'] !== 'error' && $back !== '' ? redirect()->to($back) : redirect()->route('ext.tiktok.listings.edit', $back !== '' ? [$productId, 'back' => $back] : $productId))
-                    ->with($r['tone'], $r['message']);
+            $held = \App\Channels\Push\PushLock::hold('tiktok', (int) (TikTokStore::defaultStore()?->id ?? 0), $productId);
+            if ($held === null) {
+                return redirect()->back()->with('warning', 'Saved, but not pushed: ' . \App\Channels\Push\PushLock::BUSY);
             }
-            $readiness = app(TikTokListingReadiness::class)->forProducts([$productId])[$productId] ?? ['ready' => false, 'missing' => ['its readiness could not be checked']];
-            if (!$readiness['ready']) {
-                return redirect()->route('ext.tiktok.listings.edit', $back !== '' ? [$productId, 'back' => $back] : $productId)
-                    ->with('error', 'Saved, but not pushed: ' . \App\Channels\Listings\CatalogGaps::stillNeeds($readiness['missing']));
-            }
+            try {
+                if (TikTokListing::query()->where('product_id', $productId)->whereNotNull('tiktok_product_id')->exists()) {
+                    $r = $this->performListingUpdate($productId, app(TikTokClient::class));
 
-            return app(TikTokProductController::class)->pushDirect($request, $productId, app(TikTokClient::class));
+                    return ($r['tone'] !== 'error' && $back !== '' ? redirect()->to($back) : redirect()->route('ext.tiktok.listings.edit', $back !== '' ? [$productId, 'back' => $back] : $productId))
+                        ->with($r['tone'], $r['message']);
+                }
+                $readiness = app(TikTokListingReadiness::class)->forProducts([$productId])[$productId] ?? ['ready' => false, 'missing' => ['its readiness could not be checked']];
+                if (!$readiness['ready']) {
+                    return redirect()->route('ext.tiktok.listings.edit', $back !== '' ? [$productId, 'back' => $back] : $productId)
+                        ->with('error', 'Saved, but not pushed: ' . \App\Channels\Listings\CatalogGaps::stillNeeds($readiness['missing']));
+                }
+
+                return app(TikTokProductController::class)->pushDirect($request, $productId, app(TikTokClient::class));
+            } finally {
+                $held->release();
+            }
         }
 
         return redirect()->route('ext.tiktok.listings.edit', $back !== '' ? [$productId, 'back' => $back] : $productId)

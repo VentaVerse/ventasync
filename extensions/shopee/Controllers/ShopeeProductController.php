@@ -1802,32 +1802,40 @@ class ShopeeProductController extends Controller
         $editRoute = $back !== '' ? [$productId, 'back' => $back] : $productId;
 
         if ($request->boolean('push_after')) {
-            if (ShopeeListingLink::query()->where('product_id', $productId)->exists()) {
-                $store = ShopeeStore::defaultStore()?->decrypted();
-                $auth = ShopeeStore::activeAuth($store);
-                if (!$store || !$auth['complete']) {
-                    $modeLabel = $auth['mode'] === 'sandbox' ? 'Sandbox' : 'Production';
+            $held = \App\Channels\Push\PushLock::hold('shopee', (int) (ShopeeStore::defaultStore()?->id ?? 0), $productId);
+            if ($held === null) {
+                return redirect()->back()->with('warning', 'Saved, but not pushed: ' . \App\Channels\Push\PushLock::BUSY);
+            }
+            try {
+                if (ShopeeListingLink::query()->where('product_id', $productId)->exists()) {
+                    $store = ShopeeStore::defaultStore()?->decrypted();
+                    $auth = ShopeeStore::activeAuth($store);
+                    if (!$store || !$auth['complete']) {
+                        $modeLabel = $auth['mode'] === 'sandbox' ? 'Sandbox' : 'Production';
 
-                    return redirect()->route('ext.shopee.listings.edit', $editRoute)
-                        ->with('error', "Saved, but not pushed: missing Shopee {$modeLabel} settings.");
+                        return redirect()->route('ext.shopee.listings.edit', $editRoute)
+                            ->with('error', "Saved, but not pushed: missing Shopee {$modeLabel} settings.");
+                    }
+
+                    $r = $this->performListingUpdate($productId, $client, $auth);
+                    $tone = self::updateTone($r);
+
+                    return ($tone !== 'error' && $back !== '' ? redirect()->to($back) : redirect()->route('ext.shopee.listings.edit', $editRoute))
+                        ->with($tone, $r['message']);
                 }
 
-                $r = $this->performListingUpdate($productId, $client, $auth);
-                $tone = self::updateTone($r);
+                $readiness = app(\Extensions\Shopee\Services\Shopee\ShopeeListingReadiness::class)
+                    ->forProducts([$productId])[$productId] ?? ['ready' => false, 'missing' => ['its readiness could not be checked']];
 
-                return ($tone !== 'error' && $back !== '' ? redirect()->to($back) : redirect()->route('ext.shopee.listings.edit', $editRoute))
-                    ->with($tone, $r['message']);
+                if (!$readiness['ready']) {
+                    return redirect()->route('ext.shopee.listings.edit', $editRoute)
+                        ->with('error', 'Saved, but not pushed: ' . \App\Channels\Listings\CatalogGaps::stillNeeds($readiness['missing']));
+                }
+
+                return $this->pushDirect($request, $productId, $client);
+            } finally {
+                $held->release();
             }
-
-            $readiness = app(\Extensions\Shopee\Services\Shopee\ShopeeListingReadiness::class)
-                ->forProducts([$productId])[$productId] ?? ['ready' => false, 'missing' => ['its readiness could not be checked']];
-
-            if (!$readiness['ready']) {
-                return redirect()->route('ext.shopee.listings.edit', $editRoute)
-                    ->with('error', 'Saved, but not pushed: ' . \App\Channels\Listings\CatalogGaps::stillNeeds($readiness['missing']));
-            }
-
-            return $this->pushDirect($request, $productId, $client);
         }
 
         return redirect()->route('ext.shopee.listings.edit', $editRoute)

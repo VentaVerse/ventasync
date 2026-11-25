@@ -5,11 +5,14 @@ namespace App\Services;
 use App\Channels\Contracts\SteppableAutomation;
 use App\Models\AutomationRun;
 use App\Models\ScheduledJob;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class AutomationRunner
 {
     public const CHUNK = 10;
+
+    public const ABANDONED_MINUTES = 15;
 
     public function begin(ScheduledJob $job, SteppableAutomation $command): AutomationRun
     {
@@ -37,12 +40,28 @@ class AutomationRunner
         return $run;
     }
 
-    public function beginWork(string $extension, ?int $storeId, string $subject, array $units, string $label = 'products'): AutomationRun
+    public function beginWork(string $extension, ?int $storeId, string $subject, array $units, string $label = 'products'): ?AutomationRun
     {
-        AutomationRun::query()->where('extension', $extension)
+        $lock = Cache::lock('automation-begin:' . $extension . ':' . ($storeId ?? 0) . ':' . $subject, 10);
+        if (! $lock->get()) {
+            return null;
+        }
+        try {
+            return $this->startWork($extension, $storeId, $subject, $units, $label);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function startWork(string $extension, ?int $storeId, string $subject, array $units, string $label): ?AutomationRun
+    {
+        $running = AutomationRun::query()->where('extension', $extension)
             ->where(fn ($q) => $storeId === null ? $q->whereNull('store_id') : $q->where('store_id', $storeId))
-            ->where('subject', $subject)->where('status', AutomationRun::RUNNING)
-            ->update(['status' => AutomationRun::STOPPED]);
+            ->where('subject', $subject)->where('status', AutomationRun::RUNNING);
+        if ((clone $running)->where('updated_at', '>=', now()->subMinutes(self::ABANDONED_MINUTES))->exists()) {
+            return null;
+        }
+        $running->update(['status' => AutomationRun::STOPPED]);
 
         $units = array_values(array_map('strval', $units));
         $run = AutomationRun::create([

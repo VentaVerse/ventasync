@@ -268,7 +268,15 @@ class OpenCartListingController extends Controller
         ])->save();
 
         if ($request->boolean('push_after')) {
-            return $this->push($request, $productId);
+            $held = \App\Channels\Push\PushLock::hold('opencart', (int) $store->id, $productId);
+            if ($held === null) {
+                return redirect()->back()->with('warning', 'Saved, but not pushed: ' . \App\Channels\Push\PushLock::BUSY);
+            }
+            try {
+                return $this->push($request, $productId);
+            } finally {
+                $held->release();
+            }
         }
 
         $back = \App\Support\BackTo::safe($request->input('back'), '');

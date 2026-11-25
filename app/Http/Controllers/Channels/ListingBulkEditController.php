@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Channels;
 
+use App\Channels\Push\PushLock;
 use App\Channels\Listings\AddToStore;
 use App\Channels\Listings\Bulk\BulkChange;
 use App\Channels\Listings\Bulk\BulkEdit;
@@ -32,6 +33,8 @@ abstract class ListingBulkEditController extends Controller
     private const PRICE_SUBJECT = 'listings:price';
 
     private const SEND_SUBJECT = 'listings:send';
+
+    public const SEND_RUNNING = 'A send is already running for this store.';
 
     abstract protected function channel(): string;
 
@@ -165,10 +168,16 @@ abstract class ListingBulkEditController extends Controller
 
         $wantsSend = $request->boolean('send') && ! $request->boolean('save_only');
         $run = null;
+        $tone = 'status';
         if ($wantsSend && $result->productIds !== []) {
             if ($this->connected()) {
                 $run = $this->beginSend($result->markupOnly, $result->productIds);
-                session()->put($this->savedKey((int) $run->id), $saved);
+                if ($run === null) {
+                    $saved .= ' Nothing was sent. ' . self::SEND_RUNNING;
+                    $tone = 'warning';
+                } else {
+                    session()->put($this->savedKey((int) $run->id), $saved);
+                }
             } else {
                 $saved .= ' Nothing was sent: ' . $this->storeName() . ' is not connected.';
             }
@@ -176,7 +185,7 @@ abstract class ListingBulkEditController extends Controller
 
         if ($request->expectsJson()) {
             if ($run === null) {
-                session()->flash('status', $saved);
+                session()->flash($tone, $saved);
             }
 
             return response()->json([
@@ -199,15 +208,12 @@ abstract class ListingBulkEditController extends Controller
                 }
                 $run = $walked;
             }
-            if ($run->status === AutomationRun::RUNNING) {
-                app(AutomationRunner::class)->stop($run);
-                $this->finishFlash($run->refresh());
-            }
+            $this->stopHeld($run);
 
             return redirect($back);
         }
 
-        return redirect($back)->with('status', $saved);
+        return redirect($back)->with($tone, $saved);
     }
 
     public function sendStep(Request $request): JsonResponse
@@ -235,6 +241,23 @@ abstract class ListingBulkEditController extends Controller
         }
 
         return $this->runJson($run);
+    }
+
+    private function stopHeld(AutomationRun $run): void
+    {
+        $lock = Cache::lock(self::lockKey((int) $run->id), static::LOCK_SECONDS);
+        if (! $lock->get()) {
+            return;
+        }
+        try {
+            $run->refresh();
+            if ($run->status === AutomationRun::RUNNING) {
+                app(AutomationRunner::class)->stop($run);
+                $this->finishFlash($run->refresh());
+            }
+        } finally {
+            $lock->release();
+        }
     }
 
     public static function lockKey(int $runId): string
@@ -278,10 +301,13 @@ abstract class ListingBulkEditController extends Controller
     {
         $ok = 0;
         $failed = 0;
+        $skipped = 0;
         $notes = [];
         foreach ($productIds as $pid) {
-            $answer = $this->sendOne($pid);
-            if ($answer['ok']) {
+            $answer = PushLock::run($this->channel(), $this->storeId(), $pid, fn () => $this->sendOne($pid), fn () => ['ok' => false, 'busy' => true, 'message' => PushLock::BUSY]);
+            if (! empty($answer['busy'])) {
+                $skipped++;
+            } elseif ($answer['ok']) {
                 $ok++;
             } else {
                 $failed++;
@@ -289,6 +315,10 @@ abstract class ListingBulkEditController extends Controller
                     $notes[] = $answer['message'];
                 }
             }
+        }
+
+        if ($skipped > 0) {
+            array_unshift($notes, $skipped . ' skipped: ' . PushLock::BUSY);
         }
 
         return ['ok' => $ok, 'failed' => $failed, 'note' => implode('; ', array_slice(array_values(array_unique($notes)), 0, 2))];
@@ -318,7 +348,7 @@ abstract class ListingBulkEditController extends Controller
         return $answer;
     }
 
-    private function beginSend(bool $markupOnly, array $productIds): AutomationRun
+    private function beginSend(bool $markupOnly, array $productIds): ?AutomationRun
     {
         return app(AutomationRunner::class)->beginWork(
             $this->channel(),

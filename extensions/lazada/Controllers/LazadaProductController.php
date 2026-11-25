@@ -1663,7 +1663,15 @@ public function bulkDeleteFromLazada(Request $request, LazadaClient $client)
         ActivityLogger::log('updated', 'Lazada Product', $listing->id, 'product #' . (int)$listing->product_id);
 
         if ($request->boolean('push')) {
-            return $this->uploadToLazada($request, $productId, app(LazadaClient::class));
+            $held = \App\Channels\Push\PushLock::hold('lazada', (int) ($listing->store_id ?? 0), $productId);
+            if ($held === null) {
+                return redirect()->back()->with('warning', 'Saved, but not pushed: ' . \App\Channels\Push\PushLock::BUSY);
+            }
+            try {
+                return $this->uploadToLazada($request, $productId, app(LazadaClient::class));
+            } finally {
+                $held->release();
+            }
         }
 
         $note = '';

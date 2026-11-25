@@ -734,7 +734,15 @@ class MagentoListingController extends Controller
         $back = \App\Support\BackTo::safe($request->input('back'), '');
 
         if ($request->boolean('push_after')) {
-            return $this->push($request, $productId);
+            $held = \App\Channels\Push\PushLock::hold('magento', (int) $store->id, $productId);
+            if ($held === null) {
+                return redirect()->back()->with('warning', 'Saved, but not pushed: ' . \App\Channels\Push\PushLock::BUSY);
+            }
+            try {
+                return $this->push($request, $productId);
+            } finally {
+                $held->release();
+            }
         }
 
         return redirect()->route('ext.magento.listings.edit', $back !== '' ? ['store' => $store->id, 'productId' => $productId, 'back' => $back] : ['store' => $store->id, 'productId' => $productId])
