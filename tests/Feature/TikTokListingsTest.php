@@ -444,12 +444,12 @@ class TikTokListingsTest extends TestCase
         ])->assertSessionHasErrors(['weight', 'package_length']);
 
         $this->actingAs($this->manager())->put(route('ext.tiktok.listings.update', $productId), [
-            'tiktok_category_id' => '900009', 'price' => '', 'weight' => '2.5', 'package_length' => '30', 'package_width' => '', 'package_height' => '',
+            'tiktok_category_id' => '900009', 'price' => '', 'weight' => '2.5', 'package_length' => '30.4', 'package_width' => '', 'package_height' => '',
         ])->assertSessionHas('status');
 
         $listing = TikTokListing::where('product_id', $productId)->first();
         $this->assertSame(2.5, $listing->weight);
-        $this->assertSame(30, $listing->package_length);
+        $this->assertSame('30.40', $listing->package_length);
         $this->assertNull($listing->package_width);
         $this->assertNull($listing->package_height);
         $this->assertNull($listing->price);
@@ -460,7 +460,7 @@ class TikTokListingsTest extends TestCase
 
         $body = $this->callsFor('POST', '/product/202309/products')[0]['body'];
         $this->assertSame(['unit' => 'GRAM', 'value' => '2500'], $body['package_weight']);
-        $this->assertSame(['unit' => 'CENTIMETER', 'length' => '30', 'width' => '10', 'height' => '10'], $body['package_dimensions']);
+        $this->assertSame(['unit' => 'CENTIMETER', 'length' => '30', 'width' => '10', 'height' => '10'], $body['package_dimensions'], 'TikTok takes whole centimeters');
         $this->assertSame('300', $body['skus'][0]['price']['amount'], 'a blank Price is the catalog price');
     }
 

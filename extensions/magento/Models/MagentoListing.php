@@ -24,7 +24,7 @@ class MagentoListing extends Model
     ];
 
     protected $casts = [
-        'watermark_all_images' => 'boolean','live_checked_at' => 'datetime', 'last_pushed_at' => 'datetime', 'last_push_failed_at' => 'datetime', 'last_push_settings' => 'array', 'image_order' => 'array', 'image_off' => 'array', 'catalog_seen_at' => 'datetime','markup_percent' => 'float', 'markup_fixed' => 'float', 'price' => 'float', 'weight' => 'float', 'package_length' => 'integer', 'package_width' => 'integer', 'package_height' => 'integer', 'sale_percent' => 'float', 'sale_starts_at' => 'datetime', 'sale_ends_at' => 'datetime'];
+        'watermark_all_images' => 'boolean','live_checked_at' => 'datetime', 'last_pushed_at' => 'datetime', 'last_push_failed_at' => 'datetime', 'last_push_settings' => 'array', 'image_order' => 'array', 'image_off' => 'array', 'catalog_seen_at' => 'datetime','markup_percent' => 'float', 'markup_fixed' => 'float', 'price' => 'float', 'weight' => 'float', 'package_length' => 'decimal:2', 'package_width' => 'decimal:2', 'package_height' => 'decimal:2', 'sale_percent' => 'float', 'sale_starts_at' => 'datetime', 'sale_ends_at' => 'datetime'];
 
     public function priceFor(float $corePrice): float
     {

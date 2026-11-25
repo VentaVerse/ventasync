@@ -669,7 +669,7 @@ class LazadaListingLiveTest extends TestCase
         $listing->refresh();
         $this->assertEquals(500.0, $listing->price);
         $this->assertEquals(1.2, $listing->weight);
-        $this->assertSame(30, $listing->package_length);
+        $this->assertSame('30.00', $listing->package_length);
         $this->assertNull($listing->package_width, 'a blank size follows the catalog');
         $this->assertNull($listing->package_height);
 
