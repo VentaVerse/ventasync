@@ -109,6 +109,22 @@ class ReviewController extends Controller
         return view('ext-opencart::reviews.show', compact('review'));
     }
 
+    private function reviewPayload(MarketplaceReview $review, int $openCartProductId, bool $autoApprove): array
+    {
+        $plain = fn (?string $value): string => trim(strip_tags(html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+
+        return [
+            'product_id'         => $openCartProductId,
+            'author'             => $plain($review->author) ?: 'Marketplace customer',
+            'text'               => $plain($review->comment),
+            'rating'             => $review->rating,
+            'status'             => $autoApprove ? 1 : 0,
+            'date_added'         => $review->reviewed_at?->format('Y-m-d H:i:s') ?? now()->format('Y-m-d H:i:s'),
+            'platform'           => $review->channel,
+            'platform_review_id' => $review->channel_review_id,
+        ];
+    }
+
     public function pushToOpenCart(Request $request, $id)
     {
         $review = MarketplaceReview::findOrFail($id);
@@ -137,16 +153,7 @@ class ReviewController extends Controller
         $client = new OpenCartClient($store);
         $autoApprove = (bool) ($store->review_auto_approve ?? true);
 
-        $res = $client->createReview([
-            'product_id'         => $link->opencart_product_id,
-            'author'             => $review->author ?: 'Marketplace customer',
-            'text'               => $review->comment ?? '',
-            'rating'             => $review->rating,
-            'status'             => $autoApprove ? 1 : 0,
-            'date_added'         => $review->reviewed_at?->format('Y-m-d H:i:s') ?? now()->format('Y-m-d H:i:s'),
-            'platform'           => $review->channel,
-            'platform_review_id' => $review->channel_review_id,
-        ]);
+        $res = $client->createReview($this->reviewPayload($review, (int) $link->opencart_product_id, $autoApprove));
 
         if ($res['ok'] ?? false) {
             $review->update([
@@ -213,16 +220,7 @@ class ReviewController extends Controller
                 $client = new OpenCartClient($store);
                 $autoApprove = (bool) ($store->review_auto_approve ?? true);
 
-                $res = $client->createReview([
-                    'product_id'         => $openCartProductId,
-                    'author'             => $review->author ?: 'Marketplace customer',
-                    'text'               => $review->comment ?? '',
-                    'rating'             => $review->rating,
-                    'status'             => $autoApprove ? 1 : 0,
-                    'date_added'         => $review->reviewed_at?->format('Y-m-d H:i:s') ?? now()->format('Y-m-d H:i:s'),
-                    'platform'           => $review->channel,
-                    'platform_review_id' => $review->channel_review_id,
-                ]);
+                $res = $client->createReview($this->reviewPayload($review, (int) $openCartProductId, $autoApprove));
 
                 if ($res['ok'] ?? false) {
                     $review->update([

@@ -76,10 +76,6 @@ class ControllerApiErp extends Controller
 
     private function getClientIp()
     {
-        if (!empty($this->request->server['HTTP_X_FORWARDED_FOR'])) {
-            $ips = explode(',', $this->request->server['HTTP_X_FORWARDED_FOR']);
-            return trim($ips[0]);
-        }
         return $this->request->server['REMOTE_ADDR'] ?? '0.0.0.0';
     }
 
@@ -100,6 +96,8 @@ class ControllerApiErp extends Controller
             $this->response->addHeader('HTTP/1.1 400 Bad Request');
         } elseif ($code === 401) {
             $this->response->addHeader('HTTP/1.1 401 Unauthorized');
+        } elseif ($code === 403) {
+            $this->response->addHeader('HTTP/1.1 403 Forbidden');
         } elseif ($code === 404) {
             $this->response->addHeader('HTTP/1.1 404 Not Found');
         } else {
@@ -300,9 +298,9 @@ class ControllerApiErp extends Controller
                 'product_id' => $productId,
                 'ignored_category_ids' => $this->model_api_erp->ignoredCategoryIds(),
             ]]);
-        } catch (Exception $e) {
-            $this->debugLog('product_create FAILED sku=' . ($input['sku'] ?? '') . ': ' . $e->getMessage());
-            $this->sendJson(500, ['success' => false, 'error' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            $this->log->write('[ERP Sync API] product_create FAILED sku=' . (is_scalar($input['sku'] ?? '') ? ($input['sku'] ?? '') : '') . ': ' . $e->getMessage());
+            $this->sendJson(500, ['success' => false, 'error' => 'The product could not be created. Details are in the OpenCart error log.']);
         }
     }
 
@@ -401,9 +399,9 @@ class ControllerApiErp extends Controller
         try {
             $reviewId = $this->model_api_erp->createReview($input);
             $this->sendJson(200, ['success' => true, 'data' => ['review_id' => $reviewId]]);
-        } catch (Exception $e) {
-            $this->debugLog('review_create FAILED product_id=' . ($input['product_id'] ?? '') . ': ' . $e->getMessage());
-            $this->sendJson(500, ['success' => false, 'error' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            $this->log->write('[ERP Sync API] review_create FAILED product_id=' . (int)($input['product_id'] ?? 0) . ': ' . $e->getMessage());
+            $this->sendJson(500, ['success' => false, 'error' => 'The review could not be saved. Details are in the OpenCart error log.']);
         }
     }
 }

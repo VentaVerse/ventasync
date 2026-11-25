@@ -398,12 +398,12 @@ class ModelApiErp extends Model
             "INSERT INTO " . DB_PREFIX . "product_description SET
                 product_id = '" . $productId . "',
                 language_id = '" . $langId . "',
-                name = '" . $this->db->escape($data['name'] ?? '') . "',
+                name = '" . $this->db->escape($this->plain($data['name'] ?? '')) . "',
                 description = '" . $this->db->escape($data['description'] ?? '') . "',
-                meta_title = '" . $this->db->escape($data['meta_title'] ?? '') . "',
-                meta_description = '" . $this->db->escape($data['meta_description'] ?? '') . "',
+                meta_title = '" . $this->db->escape($this->plain($data['meta_title'] ?? '')) . "',
+                meta_description = '" . $this->db->escape($this->plain($data['meta_description'] ?? '')) . "',
                 meta_keyword = '',
-                tag = '" . $this->db->escape($data['tag'] ?? '') . "'"
+                tag = '" . $this->db->escape($this->plain($data['tag'] ?? '')) . "'"
         );
 
         $this->db->query(
@@ -777,19 +777,19 @@ class ModelApiErp extends Model
 
         $descSets = [];
         if (array_key_exists('name', $data)) {
-            $descSets[] = "name = '" . $this->db->escape($data['name']) . "'";
+            $descSets[] = "name = '" . $this->db->escape($this->plain($data['name'])) . "'";
         }
         if (array_key_exists('description', $data)) {
             $descSets[] = "description = '" . $this->db->escape($data['description']) . "'";
         }
         if (array_key_exists('meta_title', $data)) {
-            $descSets[] = "meta_title = '" . $this->db->escape($data['meta_title']) . "'";
+            $descSets[] = "meta_title = '" . $this->db->escape($this->plain($data['meta_title'])) . "'";
         }
         if (array_key_exists('meta_description', $data)) {
-            $descSets[] = "meta_description = '" . $this->db->escape($data['meta_description']) . "'";
+            $descSets[] = "meta_description = '" . $this->db->escape($this->plain($data['meta_description'])) . "'";
         }
         if (array_key_exists('tag', $data)) {
-            $descSets[] = "tag = '" . $this->db->escape($data['tag']) . "'";
+            $descSets[] = "tag = '" . $this->db->escape($this->plain($data['tag'])) . "'";
         }
 
         if (!empty($descSets)) {
@@ -1074,11 +1074,22 @@ class ModelApiErp extends Model
         return true;
     }
 
+    private function plain($value)
+    {
+        return htmlspecialchars(is_scalar($value) ? (string)$value : '', ENT_QUOTES, 'UTF-8');
+    }
+
+    private function markerPart($value)
+    {
+        return preg_replace('/[^A-Za-z0-9_.:\-]/', '', is_scalar($value) ? (string)$value : '');
+    }
+
     public function findReviewByPlatformId($platform, $platformReviewId)
     {
-        $marker = '<!--[' . $platform . ':' . $platformReviewId . ']-->';
+        $marker = '<!--[' . $this->markerPart($platform) . ':' . $this->markerPart($platformReviewId) . ']-->';
+        $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $marker);
         $result = $this->db->query(
-            "SELECT review_id FROM " . DB_PREFIX . "review WHERE text LIKE '%" . $this->db->escape($marker) . "%' LIMIT 1"
+            "SELECT review_id FROM " . DB_PREFIX . "review WHERE text LIKE '%" . $this->db->escape($like) . "%' LIMIT 1"
         );
         return $result->num_rows ? (int)$result->row['review_id'] : null;
     }
@@ -1086,13 +1097,13 @@ class ModelApiErp extends Model
     public function createReview($data)
     {
         $productId = (int)$data['product_id'];
-        $author    = isset($data['author']) && $data['author'] !== '' ? $data['author'] : 'Marketplace Buyer';
+        $author    = isset($data['author']) && $data['author'] !== '' ? $this->plain($data['author']) : 'Marketplace Buyer';
         $rating    = max(1, min(5, (int)$data['rating']));
         $status    = isset($data['status']) ? (int)$data['status'] : 1;
         $dateAdded = !empty($data['date_added']) ? $data['date_added'] : date('Y-m-d H:i:s');
 
-        $platform  = isset($data['platform']) ? $data['platform'] : '';
-        $platId    = isset($data['platform_review_id']) ? $data['platform_review_id'] : '';
+        $platform  = isset($data['platform']) ? $this->markerPart($data['platform']) : '';
+        $platId    = isset($data['platform_review_id']) ? $this->markerPart($data['platform_review_id']) : '';
 
         if ($platform !== '' && $platId !== '') {
             $existing = $this->findReviewByPlatformId($platform, $platId);
@@ -1106,7 +1117,7 @@ class ModelApiErp extends Model
             throw new \Exception('Product #' . $productId . ' not found in OpenCart');
         }
 
-        $text = isset($data['text']) ? $data['text'] : '';
+        $text = isset($data['text']) ? $this->plain($data['text']) : '';
         $marker = ($platform !== '' && $platId !== '') ? '<!--[' . $platform . ':' . $platId . ']-->' : '';
         $fullText = $marker !== '' ? $marker . ' ' . $text : $text;
 

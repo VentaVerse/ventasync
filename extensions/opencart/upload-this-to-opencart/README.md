@@ -128,7 +128,7 @@ That's it.
 ## Security Notes
 
 - **Use HTTPS** on your OpenCart store. The API key travels in a header — over plain HTTP, it can be intercepted.
-- **Set an IP Whitelist** in production. The default (empty) accepts requests from anywhere with the right key, which is fine for evaluation but tighter security needs the whitelist.
+- **Set an IP Whitelist** in production. The default (empty) accepts requests from anywhere with the right key, which is fine for evaluation but tighter security needs the whitelist. The whitelist checks the address that connects to OpenCart; a forwarded-for header is ignored, so behind a proxy or CDN enter the proxy's address.
 - **Don't paste your API key into chat or screenshots.** Anyone with the key and your OpenCart URL can read your full catalog + create orders.
 - **Rotate the key** if you ever suspect it's been exposed. Go to OpenCart admin → ERP Sync API → click **Generate Key** → Save → update the key in VentaSync.
 

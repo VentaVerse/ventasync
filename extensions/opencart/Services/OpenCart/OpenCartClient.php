@@ -15,10 +15,10 @@ class OpenCartClient
         $this->store = $store;
     }
 
-    private function http(): PendingRequest
+    private function http(bool $retry = true): PendingRequest
     {
         return \App\Support\Net\StoreRequest::to((string) $this->store->base_url)->timeout(30)->connectTimeout(5)
-            ->retry(2, 300)
+            ->retry($retry ? 2 : 1, 300)
             ->withHeaders([
                 'X-ERP-API-Key' => $this->store->api_key,
                 'Accept'        => 'application/json',
@@ -58,10 +58,10 @@ class OpenCartClient
         }
     }
 
-    public function post(string $route, array $data = [], array $queryParams = []): array
+    public function post(string $route, array $data = [], array $queryParams = [], bool $retry = true): array
     {
         try {
-            $resp = $this->http()->asJson()->post($this->url($route, $queryParams), $data);
+            $resp = $this->http($retry)->asJson()->post($this->url($route, $queryParams), $data);
 
             return [
                 'status' => $resp->status(),
@@ -118,7 +118,7 @@ class OpenCartClient
 
     public function createProduct(array $data): array
     {
-        return $this->post('api/erp/product_create', $data);
+        return $this->post('api/erp/product_create', $data, [], false);
     }
 
     public function updateProduct(int $productId, array $data): array
