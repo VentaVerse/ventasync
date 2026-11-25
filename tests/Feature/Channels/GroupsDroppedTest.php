@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Channels;
 
+use App\Extensions\ExtensionData;
 use App\Models\Admin\Permission;
 use App\Models\Admin\UserGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -65,9 +66,31 @@ class GroupsDroppedTest extends TestCase
             $this->assertSame($ch !== 'opencart', str_contains($source, 'listing_templates'), "{$ch} drop file and its template tables disagree");
         }
 
-        $core = base_path('database/migrations/2026_11_26_000001_remove_product_group_permission_grants.php');
-        $this->assertFileExists($core);
-        $this->assertStringNotContainsString('ch_', (string) file_get_contents($core));
+        $this->assertFileDoesNotExist(base_path('database/migrations/2026_11_26_000001_remove_product_group_permission_grants.php'));
+        foreach (self::CHANNELS as $ch) {
+            $path = base_path("extensions/{$ch}/migrations/2026_11_26_000002_{$ch}_remove_group_and_template_grants.php");
+            $this->assertFileExists($path);
+            $source = (string) file_get_contents($path);
+            foreach (array_diff(self::CHANNELS, [$ch]) as $other) {
+                $this->assertStringNotContainsString("_{$other}/", $source, "{$ch}'s grant file names {$other}'s keys");
+            }
+        }
+    }
+
+    public function test_deleting_a_channels_data_runs_its_migrations_back_through_the_drop(): void
+    {
+        foreach (['tiktok', 'pedallion'] as $ch) {
+            try {
+                ExtensionData::delete($ch);
+                $this->assertFalse(Schema::hasTable("ch_{$ch}_listings"), "{$ch}'s reset did not reach its first migration");
+                $this->assertFalse(Schema::hasTable("ch_{$ch}_product_groups"), "{$ch}'s reset left the recreated group table");
+                $this->assertSame(0, DB::table('migrations')->where('migration', 'like', "%{$ch}%")->count(), "{$ch} still has migrations recorded");
+            } finally {
+                ExtensionData::migrate($ch);
+            }
+            $this->assertTrue(Schema::hasTable("ch_{$ch}_listings"));
+            $this->assertFalse(Schema::hasTable("ch_{$ch}_product_groups"));
+        }
     }
 
     public function test_the_group_and_template_grants_are_removed_on_every_channel(): void
@@ -89,9 +112,11 @@ class GroupsDroppedTest extends TestCase
         $lookalike = Permission::firstOrCreate(['key' => 'view_shopee/product_group_report']);
         $holder->permissions()->attach($lookalike->id);
 
-        $migration = require base_path('database/migrations/2026_11_26_000001_remove_product_group_permission_grants.php');
-        $migration->up();
-        $migration->up();
+        foreach (self::CHANNELS as $ch) {
+            $migration = require base_path("extensions/{$ch}/migrations/2026_11_26_000002_{$ch}_remove_group_and_template_grants.php");
+            $migration->up();
+            $migration->up();
+        }
 
         $this->assertSame(0, DB::table('permissions')->whereIn('key', $retired)->count(), 'a retired permission row is still there');
         $this->assertSame(0, DB::table('user_group_permissions')->whereNotIn('permission_id', DB::table('permissions')->select('id'))->count(), 'a grant points at a deleted permission');

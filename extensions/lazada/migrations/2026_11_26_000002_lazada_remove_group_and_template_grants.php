@@ -6,9 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    private const CHANNELS = ['shopee', 'lazada', 'tiktok', 'ventacart', 'pedallion', 'woocommerce', 'magento', 'opencart'];
-
-    private const CONTROLLERS = ['product_group', 'listing_template'];
+    private const KEYS = [
+        'view_lazada/product_group',
+        'manage_lazada/product_group',
+        'view_lazada/listing_template',
+        'manage_lazada/listing_template',
+    ];
 
     public function up(): void
     {
@@ -16,16 +19,7 @@ return new class extends Migration
             return;
         }
 
-        $keys = [];
-        foreach (self::CHANNELS as $channel) {
-            foreach (['view', 'manage'] as $tier) {
-                foreach (self::CONTROLLERS as $controller) {
-                    $keys[] = "{$tier}_{$channel}/{$controller}";
-                }
-            }
-        }
-
-        $ids = DB::table('permissions')->whereIn('key', $keys)->pluck('id')->all();
+        $ids = DB::table('permissions')->whereIn('key', self::KEYS)->pluck('id')->all();
         if ($ids === []) {
             return;
         }
