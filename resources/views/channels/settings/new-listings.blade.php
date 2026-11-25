@@ -131,11 +131,9 @@
             </section>
         </div>
         @if(! $ro)
-            <div class="fm-bar">
-                <div class="fm-bar__actions">
-                    <x-ui.button type="submit" variant="primary">Save</x-ui.button>
-                </div>
-            </div>
+            <x-ui.form-bar>
+                <x-ui.button type="submit" variant="primary">Save</x-ui.button>
+            </x-ui.form-bar>
         @endif
     </form>
 </div>

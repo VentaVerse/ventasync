@@ -456,13 +456,16 @@ class OpenCartListingsTest extends TestCase
         $this->assertStringContainsString("'opencart' => ['extensions/opencart/views/listings/index.blade.php', 'extensions/opencart/Controllers/OpenCartListingController.php']", $parity, 'ChannelParityTest holds OpenCart in its Products page maps');
 
         $contract = $read('extensions/CHANNEL-CONTRACT.md');
+        $shopifyCites = 0;
         foreach (explode("\n", $contract) as $row) {
             $cells = array_map('trim', explode('|', $row));
             if (count($cells) === 12 && $cells[1] !== 'Piece') {
-                $this->assertStringNotContainsString('#106', $cells[6], 'OpenCart closes gap #106: ' . $cells[1]);
+                $this->assertDoesNotMatchRegularExpression('/#10[67]\b/', $cells[6], 'OpenCart has no open gap on #106 or #107: ' . $cells[1]);
+                $shopifyCites += preg_match('/#10[07]\b/', $cells[7]);
             }
         }
-        $this->assertStringContainsString('closes #106', $contract);
+        $this->assertStringContainsString('OpenCart closed its part of #107', $contract);
+        $this->assertGreaterThan(0, $shopifyCites, 'Shopify keeps its gaps on #107 and #100');
         $this->assertMatchesRegularExpression('/\| Listings workbench \+ Add products slide-over \| Y \| Y \| Y \| Y \| Y \|/', $contract);
     }
 
