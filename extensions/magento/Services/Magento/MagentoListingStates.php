@@ -133,8 +133,11 @@ class MagentoListingStates
             return;
         }
         $failure = trim($failure) !== '' ? trim($failure) : \App\Channels\Push\PushLedger::NO_REASON;
-        MagentoListing::query()->firstOrNew(['store_id' => $this->storeId, 'product_id' => $productId])
-            ->forceFill(['last_push_error' => Str::limit($failure, 480), 'last_push_failed_at' => now()])->save();
+        $listing = MagentoListing::query()->where('store_id', $this->storeId)->where('product_id', $productId)->first();
+        if ($listing === null) {
+            return;
+        }
+        $listing->forceFill(['last_push_error' => Str::limit($failure, 480), 'last_push_failed_at' => now()])->save();
     }
 
     public function clearErrors(array $productIds): void

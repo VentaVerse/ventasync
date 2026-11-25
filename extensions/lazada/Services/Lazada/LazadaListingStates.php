@@ -71,12 +71,10 @@ class LazadaListingStates
         $values = ['last_push_error' => Str::limit($failure, 477), 'last_push_failed_at' => now()];
 
         $row = self::currentRow($this->storeRows()->where('product_id', $productId)->orderBy('id')->get());
-        if ($row) {
-            $row->forceFill($values)->save();
-
+        if ($row === null) {
             return;
         }
-        (new LazadaListing())->forceFill(['product_id' => $productId, 'store_id' => $storeId] + $values)->save();
+        $row->forceFill($values)->save();
     }
 
     public function clearErrors(array $productIds): void

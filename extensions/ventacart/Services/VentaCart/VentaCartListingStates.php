@@ -139,9 +139,11 @@ class VentaCartListingStates
             return;
         }
         $text = trim($failure) !== '' ? trim($failure) : \App\Channels\Push\PushLedger::NO_REASON;
-        VentaCartListing::query()->firstOrCreate(['store_id' => $this->storeId, 'product_id' => $productId])
-            ->forceFill(['last_push_error' => Str::limit($text, 480), 'last_push_failed_at' => now()])
-            ->save();
+        $listing = VentaCartListing::query()->where('store_id', $this->storeId)->where('product_id', $productId)->first();
+        if ($listing === null) {
+            return;
+        }
+        $listing->forceFill(['last_push_error' => Str::limit($text, 480), 'last_push_failed_at' => now()])->save();
     }
 
     public function clearErrors(array $productIds): void

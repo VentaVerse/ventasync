@@ -107,6 +107,7 @@ class VentaCartListingPageTest extends TestCase
         $store = $this->store();
         $pid = $this->product();
         VentaCartListingLink::create(['store_id' => $store->id, 'product_id' => $pid, 'ventacart_product_id' => 5001, 'sku' => 'GP-200']);
+        VentaCartListing::create(['store_id' => $store->id, 'product_id' => $pid]);
         Http::fake([self::BASE . '/*' => Http::response(['error' => 'Product not found'], 404)]);
 
         $this->actingAs($this->manager())

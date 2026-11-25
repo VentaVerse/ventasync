@@ -105,6 +105,7 @@ class MagentoStoreChangesTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1');
         $this->link($store, $pid, 501, 'TEE-1');
+        \Extensions\Magento\Models\MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => $pid]);
         $this->magentoAnswers['DELETE products/TEE-1'] = [401, ['message' => 'The consumer isn\'t authorized to access %resources.', 'parameters' => ['resources' => 'Magento_Catalog::products']]];
 
         $this->actingAs($this->manager())->post($this->deleteUrl($store, $pid))->assertRedirect()->assertSessionHas('error');

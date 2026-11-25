@@ -216,6 +216,7 @@ class MagentoStockPriceTest extends TestCase
         $tee = $this->seedProduct('Tee', 'TEE-1', 7, 100);
         $this->link($store, $tee, 501, 'TEE-1');
         $shirt = $this->shirt($store);
+        \Extensions\Magento\Models\MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => $shirt]);
         $this->magentoAnswers['POST products/base-prices'] = [['message' => 'Requested product doesn\'t exist: %sku', 'parameters' => ['sku' => 'SHIRT-M']]];
 
         $out = MagentoStockPricePush::for($store)->push([$tee, $shirt], false, true);
@@ -254,6 +255,7 @@ class MagentoStockPriceTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Strap', 'STRAP-1', 9, 100);
         $this->link($store, $pid, 1, 'STRAP-1');
+        \Extensions\Magento\Models\MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => $pid]);
         $this->magentoAnswers['GET products/STRAP-1'] = ['id' => 1, 'sku' => 'STRAP-1', 'type_id' => 'simple', 'status' => 1];
         $this->magentoAnswers['GET products'] = ['items' => [['id' => 1, 'sku' => 'STRAP-1', 'status' => 1, 'type_id' => 'simple']], 'total_count' => 1];
         $this->magentoAnswers['PUT products/STRAP-1/stockItems/1'] = [400, ['message' => 'Stock refused']];
@@ -285,6 +287,7 @@ class MagentoStockPriceTest extends TestCase
         $store = $this->magentoStore();
         $pid = $this->seedProduct('Tee', 'TEE-1', 9, 100);
         $this->link($store, $pid, 501, 'TEE-1');
+        \Extensions\Magento\Models\MagentoListing::query()->firstOrCreate(['store_id' => $store->id, 'product_id' => $pid]);
         $this->magentoAnswers['PUT products/TEE-1/stockItems/1'] = [404, ['message' => 'The Product with the "%1" SKU doesn\'t exist.', 'parameters' => ['TEE-1']]];
         $states = MagentoListingStates::for((int) $store->id);
 
