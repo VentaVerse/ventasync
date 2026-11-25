@@ -22,6 +22,12 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($key);
         });
 
+        RateLimiter::for('listing-bulk', function (Request $request) {
+            $who = $request->user()?->getAuthIdentifier() ?? 'ip:' . $request->ip();
+
+            return Limit::perMinute(30)->by('listing-bulk:' . $who . ':' . ($request->route()?->getName() ?? $request->path()));
+        });
+
         foreach (['id', 'store', 'order', 'product', 'productId', 'group', 'category_id'] as $param) {
             Route::pattern($param, '[0-9]+');
         }

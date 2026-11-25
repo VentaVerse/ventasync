@@ -9,7 +9,10 @@ function postForm(url, body) {
         method: 'POST',
         headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
         body,
-    }).then((r) => r.json().then((data) => ({ ok: r.ok, status: r.status, data }), () => ({ ok: false, status: r.status, data: null })));
+    }).then((r) => {
+        const wait = Number(r.headers.get('Retry-After')) || 0;
+        return r.json().then((data) => ({ ok: r.ok, status: r.status, wait, data }), () => ({ ok: false, status: r.status, wait, data: null }));
+    });
 }
 
 function firstError(data) {
@@ -92,6 +95,10 @@ function initRun(root, form) {
                     return;
                 }
                 draw('failed', 'The previous step is still sending. Saved values are kept; send the rest from the Products page.');
+                return;
+            }
+            if (answer.status === 429) {
+                window.setTimeout(() => drive(stepUrl, stopUrl), Math.min(60, Math.max(1, answer.wait || 5)) * 1000);
                 return;
             }
             waits = 0;
