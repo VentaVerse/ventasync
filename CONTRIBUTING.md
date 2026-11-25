@@ -10,7 +10,7 @@ VentaSync uses one word for each idea. The screens use the words a seller uses; 
 | Channel | `extensions/<id>/`, `app/Channels`, a `channel` column | A place the business sells: Shopee, Lazada, TikTok Shop, WooCommerce, VentaCart, OpenCart, Shopify. |
 | Store | `<Channel>Store` model, `ch_<channel>_stores`, `store_id` | One connected account on a channel. A business can connect several stores to one channel. |
 | Products (a store's page) | `listing`: `ch_<channel>_listings`, `ch_<channel>_listing_links` | A store's own copy of a Master Catalog product: its title, price, category and status on that store. |
-| Product Group | `product_group` | A set of listings on one store that share settings. |
+| New listings (store defaults) | `new_listing_defaults` | The values a listing starts with when a product is added to a store: markup, couriers, watermark, description prefix and suffix, parcel. Filled once; never category or brand. |
 | Variation type | `variation_types`, `variation_type_id` | A kind of variation, such as Color or Size. |
 | Variation value | `variation_values`, `variation_value_id` | One value of a type, such as Black. |
 | Variation | `product_variation_values` (one type), `product_variations` (two types) | One sellable version of a product, with its own SKU, stock and price. |

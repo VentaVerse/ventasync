@@ -5,12 +5,11 @@
 ### New features
 
 - Magento 2 is a new Community channel, connected through an Integration made in the Magento Admin. It pushes products, stock and prices, imports products, and syncs orders with their status going back to the store.
-- Apply template has Keep all and Replace all on every field where products have their own value, so a whole group can take the template's category in one click.
 
 ### Updates
 
 - The category picker can confirm a parent category on Pedallion, VentaCart, WooCommerce and Magento, whose stores take a product at any level. Shopee, Lazada and TikTok still need the last level.
-- Apply template returns to the Products page you started from, with its group filter, instead of All Products.
+- Product groups and listing templates are removed from every channel. A product is on a store when it has a listing; use the Products page filters and Edit listings to change many listings at once, and Settings > New listings for what a new listing starts with. Apply template is gone; Edit listings replaces it.
 - The bulk Push message says each reason once, with how many products it stopped, instead of naming every product. A single product is named. Each product's own reason stays on its error line.
 
 - Settings > Extensions lists each extension by its name only. The folder name and the description are gone, like the extension lists of OpenCart and Magento.
