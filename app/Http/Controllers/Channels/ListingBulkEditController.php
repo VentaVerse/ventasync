@@ -467,12 +467,17 @@ abstract class ListingBulkEditController extends Controller
             };
         }
 
-        $categoryOn = in_array(BulkField::CATEGORY, array_map(fn (BulkChange $c) => $c->field, $out), true);
-        if ($categoryOn && $fields->hasAnswers()) {
+        $category = collect($out)->first(fn (BulkChange $c) => $c->field === BulkField::CATEGORY);
+        if ($category !== null && $fields->hasAnswers()) {
+            $known = $fields->categoryAttributeKeys((string) $category->value);
+            $known = $known === null ? null : array_flip(array_map('strval', $known));
             foreach ((array) $request->input('attributes', []) as $name => $answer) {
                 $name = trim((string) $name);
                 if ($name === '' || strlen($name) > 128) {
                     continue;
+                }
+                if (str_starts_with($name, '__') || ($known !== null && ! isset($known[$name]))) {
+                    $this->refuse('attributes', 'An attribute is not one this category asks for.');
                 }
                 if (is_array($answer)) {
                     $answer = array_values(array_filter(array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $answer), fn ($v) => $v !== ''));
