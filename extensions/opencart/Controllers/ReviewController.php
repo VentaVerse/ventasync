@@ -166,7 +166,7 @@ class ReviewController extends Controller
             return redirect()->back()->with('status', 'Review pushed to OpenCart.');
         }
 
-        $error = $res['body']['error'] ?? 'Unknown error';
+        $error = OpenCartClient::errorText($res['body']['error'] ?? null, 'Unknown error');
         $review->update([
             'opencart_sync_status'      => 'error',
             'opencart_store_id' => $store->id,

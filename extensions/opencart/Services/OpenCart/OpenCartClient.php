@@ -25,6 +25,21 @@ class OpenCartClient
             ]);
     }
 
+    public static function errorText(mixed $error, string $fallback): string
+    {
+        if (is_array($error)) {
+            $first = null;
+            array_walk_recursive($error, function ($v) use (&$first) {
+                if ($first === null && is_scalar($v) && trim((string) $v) !== '') {
+                    $first = (string) $v;
+                }
+            });
+            $error = $first ?? ($error === [] ? null : json_encode($error));
+        }
+
+        return is_scalar($error) && trim((string) $error) !== '' ? trim((string) $error) : $fallback;
+    }
+
     private function url(string $route, array $params = []): string
     {
         $base = rtrim($this->store->base_url, '/');

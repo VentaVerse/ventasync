@@ -313,14 +313,14 @@ class OpenCartListingController extends Controller
         $client = new OpenCartClient($store);
         $ping = $this->ping ??= $client->ping();
         if (! ($ping['ok'] ?? false)) {
-            $reason = 'Cannot connect to ' . $store->store_name . ': ' . ($ping['body']['error'] ?? 'no answer') . '.';
+            $reason = 'Cannot connect to ' . $store->store_name . ': ' . OpenCartClient::errorText($ping['body']['error'] ?? null, 'no answer') . '.';
             OpenCartListingStates::for((int) $store->id)->recordOutcome($productId, $reason);
 
             return ['ok' => false, 'message' => $reason];
         }
         $result = (new OpenCartProductPush($client, $store))->push([$productId]);
         if ($result['failed'] > 0) {
-            return ['ok' => false, 'message' => (string) ($result['errors'][0]['error'] ?? 'It gave no answer.')];
+            return ['ok' => false, 'message' => OpenCartClient::errorText($result['errors'][0]['error'] ?? null, 'It gave no answer.')];
         }
         ActivityLogger::log('pushed', 'OpenCartListing', (int) $listing->id, ($result['created'] > 0 ? 'Created' : 'Updated') . ' product #' . $productId . ' on ' . $store->store_name);
         $note = (string) ($result['notices'][$productId] ?? '');

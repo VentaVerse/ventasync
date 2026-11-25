@@ -441,7 +441,7 @@ class OpenCartProductPush
             }
             $failed++;
             if ($pid !== null) {
-                $states->recordOutcome($pid, $refusal . (string) ($r['error'] ?? 'OpenCart refused it.'));
+                $states->recordOutcome($pid, $refusal . OpenCartClient::errorText($r['error'] ?? null, 'OpenCart refused it.'));
             }
         }
         $states->clearErrors($succeeded);

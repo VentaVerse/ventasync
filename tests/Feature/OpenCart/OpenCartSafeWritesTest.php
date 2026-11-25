@@ -26,6 +26,8 @@ class OpenCartSafeWritesTest extends TestCase
 
     private array $sent = [];
 
+    private array $answers = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -41,6 +43,10 @@ class OpenCartSafeWritesTest extends TestCase
         Http::fake(function (HttpRequest $request) {
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
             $this->sent[] = ['route' => (string) ($query['route'] ?? ''), 'body' => $request->data()];
+
+            if (isset($this->answers[$query['route'] ?? ''])) {
+                return Http::response($this->answers[$query['route']]);
+            }
 
             return match ($query['route'] ?? '') {
                 'api/erp/review_create' => Http::response(['success' => true, 'data' => ['review_id' => 77]]),
@@ -63,6 +69,25 @@ class OpenCartSafeWritesTest extends TestCase
 
         $client->updateProduct(5, ['quantity' => 1]);
         $this->assertCount(2, $this->routes('api/erp/product_update'), 'an update is safe to repeat and keeps its retries');
+    }
+
+    public function test_an_error_that_arrives_as_a_list_is_recorded_as_its_text(): void
+    {
+        $this->assertSame('Name is too long', OpenCartClient::errorText(['name' => ['', 'Name is too long']], 'x'));
+        $this->assertSame('x', OpenCartClient::errorText([], 'x'));
+        $this->assertSame('Plain', OpenCartClient::errorText(' Plain ', 'x'));
+
+        $pid = (int) DB::table('products')->insertGetId([
+            'sku' => 'ER-1', 'quantity' => 4, 'price' => 10, 'status' => 1, 'image' => '',
+            'weight' => 0, 'length' => 0, 'width' => 0, 'height' => 0, 'date_added' => now(), 'date_modified' => now(),
+        ]);
+        OpenCartListingLink::create(['store_id' => $this->store->id, 'opencart_product_id' => 55, 'product_id' => $pid]);
+        \Extensions\OpenCart\Models\OpenCartListing::query()->create(['store_id' => $this->store->id, 'product_id' => $pid]);
+        $this->answers['api/erp/product_bulk_update'] = ['success' => true, 'data' => [['product_id' => 55, 'success' => false, 'error' => ['quantity' => ['Quantity is locked']]]]];
+
+        (new \Extensions\OpenCart\Services\OpenCart\OpenCartProductPush(new OpenCartClient($this->store), $this->store))->pushQuantities([$pid]);
+
+        $this->assertStringContainsString('Quantity is locked', (string) \Extensions\OpenCart\Models\OpenCartListing::query()->where('product_id', $pid)->value('last_push_error'));
     }
 
     public function test_a_review_goes_to_opencart_as_plain_text(): void

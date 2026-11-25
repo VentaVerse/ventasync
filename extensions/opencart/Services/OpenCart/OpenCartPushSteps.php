@@ -49,7 +49,7 @@ final class OpenCartPushSteps
             $ok += (int) $log->records_updated;
             $failed += (int) $log->records_failed + max(0, count($pids) - (int) $log->records_updated - (int) $log->records_failed);
             foreach (array_slice((array) ($log->details ?? []), 0, 2) as $d) {
-                $notes[] = (string) ($d['error'] ?? '');
+                $notes[] = OpenCartClient::errorText($d['error'] ?? null, '');
             }
         }
 
