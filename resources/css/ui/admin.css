@@ -1,0 +1,9 @@
+/* The admin screens' stylesheet, the one Vite entry for them. Plain CSS with custom
+   properties: it imports no Tailwind, and vite.config.js keeps the Tailwind plugin off this
+   folder. accent.css is the app's own: the one kit file that differs between the apps. */
+@import "./tokens.css";
+@import "./accent.css";
+@import "./shell.css";
+@import "./components.css";
+@import "./pages.css";
+@import "./rich-text.css";

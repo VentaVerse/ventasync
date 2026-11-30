@@ -1,0 +1,217 @@
+/* Admin tokens: the shared values every admin screen reads.
+   Neutral names. Only the brand-* values differ per app: accent.css holds the core's neutral
+   set, and an app's own accent file sets the same names.
+
+   A theme is set on <html> by the boot script, and may also be set on any element (the
+   components page shows a light and a dark pane side by side), so each block is written for
+   both. Plain CSS only: no Tailwind reads or writes this file. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("../../fonts/ui/Archivo-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("../../fonts/ui/Archivo-latin-ext.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../fonts/ui/JetBrainsMono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* grounds, ink, lines */
+  --canvas: #EDF1F7;
+  --surface: #FFFFFF;
+  --sunken: #F4F7FB;
+  --hover: #EFF3F9;
+  --ink: #16202E;
+  --ink-2: #46536B;
+  --ink-3: #5A6781;
+  --line: #E4E9F1;
+  --line-2: #CDD6E3;
+  --edge: #75839C;
+  --tip-bg: #16202E;
+  --tip-ink: #F2F5FA;
+  --scrim: rgba(10, 16, 24, .5);
+
+  /* the sidebar, the same in every app */
+  --nav-bg: #16202E;
+  --nav-hover: #1F2A3A;
+  --nav-active: #2A3648;
+  --nav-ink: #A3AEC0;
+  --nav-ink-2: #7F8BA0;
+  --nav-on: #FFFFFF;
+  --nav-line: rgba(255, 255, 255, .09);
+
+  /* state and focus */
+  --good: #1D7A45;
+  --warn: #8F5B0D;
+  --warn-fill: #C77A0A;
+  --warn-fill-on: #2C1C02;
+  --bad: #B4232C;
+  --info: #2563A5;
+  --good-wash: color-mix(in srgb, var(--good) 10%, transparent);
+  --warn-wash: color-mix(in srgb, var(--warn) 10%, transparent);
+  --bad-wash: color-mix(in srgb, var(--bad) 10%, transparent);
+  --info-wash: color-mix(in srgb, var(--info) 10%, transparent);
+  --focus: #2E6FBF;
+  --focus-on-nav: #FFFFFF;
+  --bad-confirm-on: #FFFFFF;
+
+  /* elevation */
+  --shadow-rest: 0 1px 2px rgba(22, 32, 46, .05), 0 4px 14px rgba(22, 32, 46, .05);
+  --shadow-float: 0 2px 6px rgba(22, 32, 46, .09), 0 12px 32px rgba(22, 32, 46, .13);
+  --scroll-edge: rgba(22, 32, 46, .16);
+}
+
+:root {
+  /* type */
+  --font-ui: "Archivo", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --text-caption: 12px;
+  --text-small: 12.5px;
+  --text-body: 13.5px;
+  --text-mono: 13px;
+  --text-title: 14px;
+  --text-title-m: 15px;
+  --text-page: clamp(22px, 2.4vw, 26px);
+  --text-figure: clamp(24px, 2.1vw, 28px);
+  --w-text: 400;
+  --w-nav: 500;
+  --w-label: 580;
+  --w-title: 640;
+
+  /* space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --sheet-pad: 20px;
+  --card-pad: 16px;
+  --stack-gap: 24px;
+  --field-gap: 16px;
+  --label-gap: 6px;
+  --label-leading: 1.45;
+  /* the height a field's label takes above its control, to line a control up beside a labeled one */
+  --label-row: calc(var(--text-small) * var(--label-leading) + var(--label-gap));
+
+  /* radii */
+  --radius-mark: 6px;
+  --radius-tick: 4px;
+  --radius-control: 10px;
+  --radius-sheet: 14px;
+  --radius-round: 999px;
+
+  /* focus ring */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  /* inside a clipping scroller (a table scroller, the tab strip, the media library's grid), so the ring is never cut off */
+  --focus-offset-inset: -2px;
+
+  /* control heights and sizes */
+  --control-h: 36px;
+  --control-h-row: 32px;
+  --hit-touch: 44px;
+  --row-h: 40px;
+  --switch-w: 38px;
+  --switch-h: 22px;
+  --switch-thumb: 18px;
+  --nav-item-h: 34px;
+  --check: 16px;
+  --icon: 16px;
+  --icon-nav: 17px;
+
+  /* layout */
+  --nav-w: 232px;
+  --header-h: 52px;
+  --content-max: 1440px;
+  --form-max: 1080px;
+  --narrow-max: 760px;
+  --space-nav-w: 248px;
+  --side-panel-w: 320px;
+  --gutter: 30px;
+  --content-pad-top: 24px;
+  --content-pad-bottom: 48px;
+  --savebar-h: 61px;
+
+  /* motion */
+  --ease: cubic-bezier(.2, .7, .3, 1);
+  --motion-fast: 130ms;
+  --motion-base: 230ms;
+
+  /* layers */
+  --z-raised: 1;
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-popover: 40;
+  --z-nav-drawer: 50;
+  --z-drawer: 60;
+  --z-modal: 70;
+  --z-palette: 80;
+  --z-toast: 90;
+  --z-skip: 100;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0B1017;
+  --surface: #121A26;
+  --sunken: #0E1520;
+  --hover: #1A2534;
+  --ink: #E9EEF6;
+  --ink-2: #A9B4C8;
+  --ink-3: #8C97AC;
+  --line: #202D40;
+  --line-2: #31415A;
+  --edge: #64738E;
+  --tip-bg: #E9EEF6;
+  --tip-ink: #16202E;
+  --scrim: rgba(0, 0, 0, .6);
+
+  --nav-bg: #070B11;
+  --nav-hover: #111925;
+  --nav-active: #1A2433;
+  --nav-ink: #9AA5B8;
+  --nav-ink-2: #76829A;
+
+  --good: #4CC07E;
+  --warn: #D9A245;
+  --bad: #E4606A;
+  --info: #79A9E0;
+  --good-wash: color-mix(in srgb, var(--good) 12%, transparent);
+  --warn-wash: color-mix(in srgb, var(--warn) 12%, transparent);
+  --bad-wash: color-mix(in srgb, var(--bad) 12%, transparent);
+  --info-wash: color-mix(in srgb, var(--info) 12%, transparent);
+  --focus: #6FA3E0;
+  --bad-confirm-on: #1A0507;
+
+  --shadow-rest: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .30);
+  --shadow-float: 0 2px 6px rgba(0, 0, 0, .45), 0 14px 36px rgba(0, 0, 0, .50);
+  --scroll-edge: rgba(0, 0, 0, .5);
+}
+
+@media (max-width: 719px) {
+  :root { --gutter: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 1ms; --motion-base: 1ms; }
+}

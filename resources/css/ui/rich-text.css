@@ -1,0 +1,179 @@
+/* The description editor: the input's box with a toolbar on top, the text inside it styled as
+   the stored HTML reads, and the picture and video cards. The plain textarea it replaces keeps
+   .input.textarea, so a page without the editor script looks as before. */
+
+.rte { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+
+/* the notice above the editor, when opening dropped part of the description */
+/* the load notice: the field's own message, under the box, like an error line in warn */
+.rte__notice { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: var(--text-small); color: var(--warn); }
+.rte__notice .icon { width: 14px; height: 14px; margin-top: 2px; }
+
+/* the box: the input's border, radius and ring */
+.rte__box {
+  position: relative;
+  border: 1px solid var(--edge); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--ink);
+  transition: border-color var(--motion-fast) var(--ease);
+}
+.rte__box:hover { border-color: var(--ink-3); }
+.rte__box.is-focused { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+.rte__box.is-invalid { border-color: var(--bad); }
+.rte__box.is-locked { background: var(--sunken); border-color: var(--line-2); }
+
+/* the toolbar: one row that wraps, never clipped */
+.rte__bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
+  border-radius: calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0 0;
+  background: var(--sunken);
+}
+.rte__group { display: flex; align-items: center; gap: 2px; }
+.rte__sep { width: 1px; height: 18px; margin: 0 var(--space-1); background: var(--line-2); flex: none; }
+.rte__tool {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-width: 30px; height: 30px; padding: 0 7px;
+  border: 0; border-radius: var(--radius-mark);
+  background: none; color: var(--ink-2);
+  font-size: var(--text-small); font-weight: var(--w-label); white-space: nowrap;
+  transition: background-color var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+}
+.rte__tool:hover { background: var(--hover); color: var(--ink); }
+.rte__tool[aria-pressed="true"], .rte__tool.is-active, .rte__tool[aria-expanded="true"] {
+  background: var(--surface); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--brand-mark);
+}
+/* disabled: the content fades, never the element, so its focus ring keeps full contrast */
+.rte__tool[aria-disabled="true"] { cursor: default; background: none; }
+.rte__tool[aria-disabled="true"] > * { opacity: .45; }
+.rte__tool--style { min-width: 128px; justify-content: space-between; padding: 0 6px 0 10px; color: var(--ink); }
+.rte__tool--menu .rte__chev { width: 14px; height: 14px; color: var(--ink-3); }
+.rte__tool:not(.rte__tool--style).rte__tool--menu { padding: 0 4px 0 8px; }
+
+/* the tool's name and shortcut, under it on hover and keyboard focus */
+.rte__tool[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; left: 50%; top: calc(100% + 6px);
+  transform: translate(-50%, -4px);
+  width: max-content; max-width: 220px;
+  padding: 6px 9px; border-radius: var(--radius-mark);
+  background: var(--tip-bg); color: var(--tip-ink);
+  font-size: var(--text-small); font-weight: var(--w-text); line-height: 1.35;
+  opacity: 0; pointer-events: none; z-index: var(--z-popover);
+  transition: opacity var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease);
+}
+.rte__tool[data-tip]:hover::after, .rte__tool[data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: 300ms; }
+.rte__tool[data-tip]:focus-visible::after { transition-delay: 0ms; }
+.rte__group:first-child .rte__tool[data-tip]::after { left: 0; transform: translate(0, -4px); }
+.rte__group:last-child .rte__tool[data-tip]::after { left: auto; right: 0; transform: translate(0, -4px); }
+.rte__group:first-child .rte__tool[data-tip]:hover::after, .rte__group:first-child .rte__tool[data-tip]:focus-visible::after,
+.rte__group:last-child .rte__tool[data-tip]:hover::after, .rte__group:last-child .rte__tool[data-tip]:focus-visible::after { transform: none; }
+
+/* the toolbar menus: text style and table */
+.rte__menu .menu { left: 0; right: auto; min-width: 220px; }
+.rte__menu .menu__item { justify-content: flex-start; gap: 8px; }
+.rte__menu .menu__item[aria-disabled="true"] { cursor: default; background: none; }
+.rte__menu .menu__item[aria-disabled="true"] > * { opacity: .45; }
+.rte__mi-keys { margin-left: auto; padding-left: 16px; }
+.rte__mi-check { display: inline-flex; width: 16px; flex: none; color: var(--brand-mark); visibility: hidden; }
+.rte__menu .menu__item[aria-checked="true"] .rte__mi-check { visibility: visible; }
+.rte__mi-keys { color: var(--ink-3); font-size: var(--text-caption); font-weight: var(--w-text); }
+.rte__mi--h2 .rte__mi-text { font-size: 17px; font-weight: var(--w-title); }
+.rte__mi--h3 .rte__mi-text { font-size: 15px; font-weight: var(--w-title); }
+.rte__mi--h4 .rte__mi-text { font-size: 13.5px; font-weight: var(--w-title); }
+
+/* the link and video boxes: under the toolbar, at the tool that opened them */
+.rte__pops { position: relative; height: 0; }
+.rte__pop {
+  position: absolute; top: 4px; left: var(--rte-pop-left, 4px); z-index: var(--z-popover);
+  width: min(380px, calc(100% - 8px));
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control);
+  box-shadow: var(--shadow-float);
+  animation: menu-in var(--motion-fast) var(--ease);
+}
+.rte__pop-acts { justify-content: flex-end; }
+.rte__pop-remove { margin-right: auto; }
+
+/* the writing surface: twelve lines at least, then it grows to a cap and scrolls */
+.rte__surface {
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+  border-radius: 0 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px);
+}
+.rte__doc {
+  min-height: calc(12 * 1.6em + 2 * var(--space-3));
+  padding: var(--space-3) 14px;
+  font-size: var(--text-body); line-height: 1.6; color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.rte__doc:focus, .rte__doc:focus-visible { outline: none; }
+.rte__msg { margin: 0; font-size: var(--text-small); color: var(--warn); }
+
+/* the text, as the stored HTML reads */
+.rte__doc :is(p, h2, h3, h4, ul, ol, blockquote, table) { margin: 0; }
+.rte__doc > :not(:first-child) { margin-top: .75em; }
+.rte__doc h2, .rte__doc h3, .rte__doc h4 { margin: 0; font-weight: var(--w-title); line-height: 1.3; color: var(--ink); }
+.rte__doc h2 { font-size: 19px; }
+.rte__doc h3 { font-size: 16px; }
+.rte__doc h4 { font-size: var(--text-body); }
+.rte__doc > :is(h2, h3, h4):not(:first-child) { margin-top: 1.25em; }
+.rte__doc ul, .rte__doc ol { margin: 0; padding-left: 1.5em; }
+.rte__doc li:not(:first-child) { margin-top: .25em; }
+.rte__doc li > :not(:first-child) { margin-top: .25em; }
+/* the quote's rule is the storefront's own reading of blockquote, not a card accent */
+.rte__doc blockquote { margin: 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--line-2); color: var(--ink-2); }
+.rte__doc blockquote > :not(:first-child) { margin-top: .5em; }
+.rte__doc a { color: var(--brand-text); text-decoration: underline; text-underline-offset: 2px; }
+.rte__doc strong { font-weight: var(--w-title); }
+.rte__doc table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.rte__doc th, .rte__doc td { border: 1px solid var(--line-2); padding: 6px 8px; vertical-align: top; text-align: left; position: relative; }
+.rte__doc th { background: var(--sunken); font-weight: var(--w-label); }
+.rte__doc :is(th, td) > :not(:first-child) { margin-top: .4em; }
+.rte__doc .selectedCell::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--focus) 14%, transparent); pointer-events: none; }
+.rte__doc .ProseMirror-selectednode { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: var(--radius-mark); }
+.rte__doc .ProseMirror-gapcursor::after { border-top-color: var(--ink); }
+.rte__doc img { max-width: 100%; height: auto; }
+
+/* a picture: the image, then its alt text and Remove */
+.rte-pic { display: flex; flex-direction: column; gap: 6px; width: fit-content; max-width: 100%; }
+/* shown at a preview size in the editor; the stored picture keeps its own size */
+.rte-pic img { max-height: 320px; width: auto; object-fit: contain; border-radius: var(--radius-mark); background: var(--sunken); min-width: 48px; min-height: 48px; }
+.rte-pic__bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rte-pic__label { font-size: var(--text-small); font-weight: var(--w-label); color: var(--ink-2); }
+.rte-pic__alt { width: min(280px, 100%); flex: 1 1 160px; }
+.rte-pic__remove { color: var(--bad); }
+.rte-pic__remove:hover { background: var(--bad-wash); color: var(--bad); }
+
+/* a video: a 16:9 card with the id, never the frame itself */
+.rte-embed { position: relative; width: min(420px, 100%); }
+.rte-embed__card {
+  aspect-ratio: 16 / 9;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  border: 1px solid var(--line-2); border-radius: var(--radius-control);
+  background: var(--sunken); color: var(--ink-2);
+  user-select: none;
+}
+.rte-embed__mark {
+  width: 44px; height: 44px; border-radius: var(--radius-round);
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface); border: 1px solid var(--line-2); color: var(--ink);
+}
+.rte-embed__mark .icon { width: 18px; height: 18px; margin-left: 2px; fill: currentColor; }
+.rte-embed__text { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.rte-embed__name { font-size: var(--text-small); font-weight: var(--w-label); color: var(--ink); }
+.rte-embed__id { color: var(--ink-2); }
+.rte-embed__remove { position: absolute; top: 8px; right: 8px; }
+
+@media (pointer: coarse) {
+  .rte__tool { min-width: var(--hit-touch); height: var(--hit-touch); }
+  .rte__tool[data-tip]::after { display: none; }
+}
+@media (max-width: 719px) {
+  .rte__tool--style { min-width: 112px; }
+  .rte__sep { display: none; }
+  .rte__bar { gap: 2px 12px; }
+}

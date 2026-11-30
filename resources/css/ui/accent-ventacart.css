@@ -1,0 +1,64 @@
+/* VentaCart's accent: brass, with a neutral dark sidebar. The only kit file that differs
+   between the apps; every other kit file reads these names. Saved in VentaCart as accent.css.
+
+   Contrast, measured with the WCAG 2 formula against the shared grounds:
+
+   Light
+   - brand-fill #C0873A with brand-on #2C1C02: 5.31:1 (text floor 4.5).
+   - brand-fill-hover #CF9750 with brand-on: 6.43:1. A darker hover (#AD772F) would drop the
+     ink to 4.28:1, so the hover lightens.
+   - The nav takes #D9A45A for the active edge: 7.94:1 on nav-bg #18181B, 6.05:1 on nav-active
+     #2E2E33 (mark floor 3).
+   - brand-mark #B07A33: 3.26:1 on canvas, 3.70:1 on surface, 3.44:1 on sunken, 3.32:1 on hover
+     (mark floor 3). White check glyph on it: 3.70:1.
+   - brand-text #8A5F1F: 4.96:1 on canvas, 5.62:1 on surface, 5.23:1 on sunken, 5.05:1 on hover;
+     5.10:1 on brand-wash.
+   - brand-text-hover #6E4B16: 6.91:1 on canvas, 7.83:1 on surface.
+   - brand-wash (10% of the fill over surface, #F9F3EB): ink on it 14.88:1.
+   - Neutral sidebar: nav-ink #A6A6AD 7.32:1 on nav-bg #18181B; nav-on #FFFFFF 17.72:1 on nav-bg,
+     15.66:1 on nav-hover #232327, 13.51:1 on nav-active #2E2E33.
+
+   Dark
+   - brand-fill #D9A45A with brand-on #221604: 7.94:1; as the nav edge 8.76:1 on nav-bg #0C0C0E,
+     7.10:1 on nav-active #222226.
+   - brand-fill-hover #E4B676 with brand-on: 9.50:1.
+   - brand-mark #D9A45A: 8.55:1 on canvas, 7.83:1 on surface, 8.20:1 on sunken, 6.93:1 on hover.
+     Ink check glyph on it: 7.35:1.
+   - brand-text #E7B972: 10.52:1 on canvas, 9.64:1 on surface, 8.53:1 on hover; 7.57:1 on brand-wash.
+   - brand-text-hover #F1D3A2: 13.25:1 on canvas, 12.13:1 on surface.
+   - brand-wash (14% of the fill over surface, #2E2D2D): ink on it 11.79:1.
+   - Neutral sidebar: nav-ink #9A9AA1 6.99:1 on nav-bg #0C0C0E; nav-on #FFFFFF 19.54:1 on nav-bg,
+     17.89:1 on nav-hover #17171A, 15.85:1 on nav-active #222226. */
+:root,
+[data-theme="light"] {
+  --brand-fill: #C0873A;
+  --brand-fill-hover: #CF9750;
+  --brand-on: #2C1C02;
+  --brand-mark: #B07A33;
+  --brand-text: #8A5F1F;
+  --brand-text-hover: #6E4B16;
+  --brand-wash: color-mix(in srgb, #C0873A 10%, var(--surface));
+  --nav-bg: #18181B;
+  --nav-hover: #232327;
+  --nav-active: #2E2E33;
+  --nav-ink: #A6A6AD;
+  --nav-ink-2: #85858C;
+}
+[data-theme="dark"] {
+  --brand-fill: #D9A45A;
+  --brand-fill-hover: #E4B676;
+  --brand-on: #221604;
+  --brand-mark: #D9A45A;
+  --brand-text: #E7B972;
+  --brand-text-hover: #F1D3A2;
+  --brand-wash: color-mix(in srgb, #D9A45A 14%, var(--surface));
+  --nav-bg: #0C0C0E;
+  --nav-hover: #17171A;
+  --nav-active: #222226;
+  --nav-ink: #9A9AA1;
+  --nav-ink-2: #7C7C83;
+}
+/* The active nav edge on the dark sidebar, in both themes. */
+.nav {
+  --brand-fill: #D9A45A;
+}

@@ -1,0 +1,65 @@
+/* VentaSync's accent: cyan #4FB9D4 with its deep #1C7F9B, on the paper ground, with the
+   sidebar tinted navy. The only kit file that differs between the apps; every other kit file
+   reads these names.
+
+   Contrast, measured with the WCAG 2 formula against the shared grounds (light canvas is the
+   paper #EEF2F8 set here):
+
+   Light
+   - brand-fill #4FB9D4 with brand-on #0B1228: 8.15:1 (text floor 4.5).
+   - brand-fill-hover #3AA8C5 with brand-on: 6.71:1.
+   - The nav edge is the fill: 8.15:1 on nav-bg #0B1228, 6.19:1 on nav-active #1D2A4D (mark floor 3).
+   - brand-mark #1C7F9B: 4.10:1 on canvas, 4.61:1 on surface, 4.29:1 on sunken, 4.14:1 on hover
+     (mark floor 3). White check glyph on it: 4.61:1.
+   - brand-text: the deep #1C7F9B fails as text on the paper (4.10:1 on canvas, 4.14:1 on hover,
+     4.29:1 on sunken), so text takes #17708A: 5.02:1 on canvas, 5.64:1 on surface, 5.25:1 on
+     sunken, 5.07:1 on hover; 5.22:1 on brand-wash.
+   - brand-text-hover #125A6E: 6.89:1 on canvas, 7.74:1 on surface.
+   - brand-wash (10% of the fill over surface, #EDF8FB): ink on it 15.17:1.
+   - Navy sidebar: nav-ink #97A4BD 7.39:1 on nav-bg #0B1228; nav-on #FFFFFF 18.56:1 on nav-bg,
+     16.08:1 on nav-hover #16203C, 14.09:1 on nav-active #1D2A4D. nav-ink-2 #7F8BA0 5.39:1 on nav-bg.
+   - ink-3 #5A6781 on the paper: 5.06:1.
+
+   Dark
+   - brand-fill #4FB9D4 with brand-on #0A0F1C: 8.40:1; as the nav edge 8.69:1 on nav-bg #060A14,
+     6.67:1 on nav-active #1A2540.
+   - brand-fill-hover #6FC8DE with brand-on: 10.01:1.
+   - brand-mark #4FB9D4: 8.40:1 on canvas, 7.68:1 on surface, 8.04:1 on sunken, 6.79:1 on hover.
+     Ink check glyph on it: 7.20:1.
+   - brand-text #7FD3E6: 11.26:1 on canvas, 10.29:1 on surface, 9.10:1 on hover; 8.03:1 on brand-wash.
+   - brand-text-hover #A9E3F0: 13.60:1 on canvas, 12.43:1 on surface.
+   - brand-wash (14% of the fill over surface, #1B303E): ink on it 11.71:1.
+   - Navy sidebar: nav-ink #8592AB 6.31:1 on nav-bg #060A14; nav-on #FFFFFF 19.79:1 on nav-bg,
+     17.14:1 on nav-hover #121B30, 15.19:1 on nav-active #1A2540. nav-ink-2 #76829A 5.12:1 on nav-bg.
+   - ink-3 #8C97AC on the paper #0A0F1C: 6.50:1. */
+:root,
+[data-theme="light"] {
+  --canvas: #EEF2F8;
+  --brand-fill: #4FB9D4;
+  --brand-fill-hover: #3AA8C5;
+  --brand-on: #0B1228;
+  --brand-mark: #1C7F9B;
+  --brand-text: #17708A;
+  --brand-text-hover: #125A6E;
+  --brand-wash: color-mix(in srgb, #4FB9D4 10%, var(--surface));
+  --nav-bg: #0B1228;
+  --nav-hover: #16203C;
+  --nav-active: #1D2A4D;
+  --nav-ink: #97A4BD;
+  --nav-ink-2: #7F8BA0;
+}
+[data-theme="dark"] {
+  --canvas: #0A0F1C;
+  --brand-fill: #4FB9D4;
+  --brand-fill-hover: #6FC8DE;
+  --brand-on: #0A0F1C;
+  --brand-mark: #4FB9D4;
+  --brand-text: #7FD3E6;
+  --brand-text-hover: #A9E3F0;
+  --brand-wash: color-mix(in srgb, #4FB9D4 14%, var(--surface));
+  --nav-bg: #060A14;
+  --nav-hover: #121B30;
+  --nav-active: #1A2540;
+  --nav-ink: #8592AB;
+  --nav-ink-2: #76829A;
+}

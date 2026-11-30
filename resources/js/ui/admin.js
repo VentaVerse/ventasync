@@ -1,0 +1,903 @@
+/*
+ * The admin screens' behavior: theme switch, nav, mobile nav, menus, tabs, modals and drawers,
+ * confirms, toasts, the save pattern with its leave guard, bulk select, charts and sortable
+ * lists. Plain JavaScript driven by data attributes, so a page needs no script of its own. An
+ * ES module that sets no global: scripts talk to it through events on document.
+ */
+import './media-fields.js';
+import './rich-text.js';
+import { mountCharts } from './chart.js';
+import { mountSortables } from './sortable.js';
+
+(function () {
+    'use strict';
+
+    var doc = document;
+    var body = doc.body;
+    var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    function all(selector, scope) {
+        return Array.prototype.slice.call((scope || doc).querySelectorAll(selector));
+    }
+
+    function visible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    function focusables(scope) {
+        return all(FOCUSABLE, scope).filter(visible);
+    }
+
+    /* Keeps Tab inside a container while it is open. */
+    function trap(container, ev) {
+        if (ev.key !== 'Tab') return;
+        var items = focusables(container);
+        if (!items.length) { ev.preventDefault(); return; }
+        var first = items[0];
+        var last = items[items.length - 1];
+        if (ev.shiftKey && doc.activeElement === first) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && doc.activeElement === last) { ev.preventDefault(); first.focus(); }
+    }
+
+    /* ---------------------------------------------------------------- theme */
+    // The theme boot in <head> keeps the mode on <html> as data-theme-mode, takes a new one from
+    // a ui:theme-set event, and dispatches ui:theme on every change.
+    function syncTheme() {
+        var mode = doc.documentElement.getAttribute('data-theme-mode') || 'light';
+        all('[data-theme-set]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b.getAttribute('data-theme-set') === mode ? 'true' : 'false');
+        });
+    }
+
+    doc.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-theme-set]');
+        if (b) doc.dispatchEvent(new CustomEvent('ui:theme-set', { detail: { mode: b.getAttribute('data-theme-set') } }));
+    });
+    doc.addEventListener('ui:theme', syncTheme);
+    syncTheme();
+
+    /* ---------------------------------------------------------------- nav: one area open at a time */
+    all('[data-nav-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var open = btn.getAttribute('aria-expanded') === 'true';
+            var list = btn.closest('ul');
+            all('[data-nav-toggle]', list).forEach(function (other) {
+                if (other.closest('ul') !== list) return;
+                other.setAttribute('aria-expanded', 'false');
+                var sub = doc.getElementById(other.getAttribute('aria-controls'));
+                if (sub) sub.hidden = true;
+            });
+            if (!open) {
+                btn.setAttribute('aria-expanded', 'true');
+                var sub = doc.getElementById(btn.getAttribute('aria-controls'));
+                if (sub) sub.hidden = false;
+            }
+        });
+    });
+
+    /* ---------------------------------------------------------------- mobile nav drawer */
+    var navOpener = doc.querySelector('[data-nav-open]');
+    var nav = doc.getElementById('admin-nav');
+
+    function navOpen() { return body.classList.contains('is-nav-open'); }
+
+    function closeNav(returnFocus) {
+        if (!navOpen()) return;
+        body.classList.remove('is-nav-open');
+        if (navOpener) {
+            navOpener.setAttribute('aria-expanded', 'false');
+            if (returnFocus !== false) navOpener.focus();
+        }
+    }
+
+    if (navOpener && nav) {
+        navOpener.addEventListener('click', function () {
+            body.classList.add('is-nav-open');
+            navOpener.setAttribute('aria-expanded', 'true');
+            var target = nav.querySelector('.is-active') || focusables(nav)[0];
+            if (target) target.focus();
+        });
+        nav.addEventListener('keydown', function (ev) { if (navOpen()) trap(nav, ev); });
+        nav.addEventListener('click', function (ev) {
+            if (navOpen() && ev.target.closest('a[href]')) closeNav(false);
+        });
+        all('[data-nav-close]').forEach(function (s) { s.addEventListener('click', function () { closeNav(); }); });
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', function (q) { if (q.matches) closeNav(false); });
+    }
+
+    /* ---------------------------------------------------------------- menus */
+    function menuOf(button) { return doc.getElementById(button.getAttribute('aria-controls')) || button.nextElementSibling; }
+
+    var MENU_GAP = 6;
+    var MENU_EDGE = 8;
+
+    // Puts the menu out of its table's way: fixed, measured from its button, aligned to the
+    // button's end, kept inside the viewport, and turned upward when the room below is short and
+    // the room above is larger.
+    function placeMenu(button, menu) {
+        var at = button.getBoundingClientRect();
+        var vw = doc.documentElement.clientWidth;
+        var vh = doc.documentElement.clientHeight;
+        menu.style.position = 'fixed';
+        menu.style.right = 'auto';
+        menu.style.bottom = 'auto';
+        menu.style.maxHeight = '';
+        var width = menu.offsetWidth;
+        var height = menu.offsetHeight;
+        var below = vh - at.bottom - MENU_GAP - MENU_EDGE;
+        var above = at.top - MENU_GAP - MENU_EDGE;
+        var up = height > below && above > below;
+        var room = up ? above : below;
+        if (height > room) { menu.style.maxHeight = Math.max(room, 0) + 'px'; menu.style.overflowY = 'auto'; height = menu.offsetHeight; }
+        var left = Math.min(Math.max(at.right - width, MENU_EDGE), Math.max(vw - width - MENU_EDGE, MENU_EDGE));
+        var top = up ? at.top - MENU_GAP - height : at.bottom + MENU_GAP;
+        menu.style.left = Math.round(left) + 'px';
+        menu.style.top = Math.round(top) + 'px';
+        menu.classList.toggle('menu--up', up);
+    }
+
+    function clearMenu(menu) {
+        ['position', 'top', 'left', 'right', 'bottom', 'maxHeight', 'overflowY'].forEach(function (p) { menu.style[p] = ''; });
+        menu.classList.remove('menu--up');
+    }
+
+    function closeMenu(b) {
+        b.setAttribute('aria-expanded', 'false');
+        var m = menuOf(b);
+        if (m) { m.hidden = true; clearMenu(m); }
+    }
+
+    function closeMenus(except) {
+        all('[data-menu][aria-expanded="true"]').forEach(function (b) {
+            if (b !== except) closeMenu(b);
+        });
+    }
+
+    doc.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-menu]');
+        if (b) {
+            var open = b.getAttribute('aria-expanded') === 'true';
+            closeMenus(b);
+            if (open) { closeMenu(b); return; }
+            b.setAttribute('aria-expanded', 'true');
+            var m = menuOf(b);
+            if (m) {
+                m.hidden = false;
+                placeMenu(b, m);
+                var f = m.querySelector('.menu__item:not([aria-disabled="true"]):not([disabled])') || m.querySelector('.menu__item');
+                if (f) f.focus({ preventScroll: true });
+            }
+            return;
+        }
+        var item = ev.target.closest('.menu__item');
+        if (item || !ev.target.closest('.menu')) closeMenus(null);
+    });
+
+    // A fixed menu would drift from its button, so it closes on resize and on any scroll outside it.
+    window.addEventListener('resize', function () { closeMenus(null); });
+    window.addEventListener('scroll', function (ev) {
+        if (ev.target && ev.target.nodeType === 1 && ev.target.closest && ev.target.closest('.menu')) return;
+        closeMenus(null);
+    }, true);
+
+    doc.addEventListener('keydown', function (ev) {
+        var menu = ev.target.closest && ev.target.closest('.menu');
+        if (menu && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'Home' || ev.key === 'End')) {
+            ev.preventDefault();
+            var items = all('.menu__item', menu).filter(function (el) { return visible(el) && !el.disabled; });
+            var i = items.indexOf(ev.target);
+            var next = ev.key === 'Home' ? 0 : ev.key === 'End' ? items.length - 1
+                : (i + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+            if (items[next]) items[next].focus();
+        }
+    });
+
+    /* ---------------------------------------------------------------- the ? help */
+    // Its tip stays inside the screen (shifted from centered when the ? sits near an edge), and
+    // Esc puts it away until the ? is hovered or focused again.
+    function placeTip(help) {
+        var at = help.getBoundingClientRect();
+        var room = doc.documentElement.clientWidth;
+        var width = Math.min(240, room - 32);
+        var left = at.left + at.width / 2 - width / 2;
+        var shift = Math.max(16 - left, 0) - Math.max(left + width - (room - 16), 0);
+        help.style.setProperty('--tip-shift', Math.round(shift) + 'px');
+        help.classList.remove('is-quiet');
+    }
+    ['mouseover', 'focusin'].forEach(function (type) {
+        doc.addEventListener(type, function (ev) {
+            var help = ev.target.closest && ev.target.closest('.help');
+            if (help && !(ev.relatedTarget && help.contains(ev.relatedTarget))) placeTip(help);
+        });
+    });
+    doc.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        all('.help:hover, .help:focus').forEach(function (help) { help.classList.add('is-quiet'); });
+    });
+
+    /* ---------------------------------------------------------------- tabs, the open one in the URL */
+    all('[role="tablist"][data-tabs]').forEach(function (list) {
+        var tabs = all('[role="tab"]', list);
+        var param = list.getAttribute('data-tabs') || 'tab';
+
+        function pick(tab, focus, remember) {
+            tabs.forEach(function (t) {
+                var on = t === tab;
+                t.setAttribute('aria-selected', on ? 'true' : 'false');
+                t.tabIndex = on ? 0 : -1;
+                var panel = doc.getElementById(t.getAttribute('aria-controls'));
+                if (panel) panel.hidden = !on;
+            });
+            if (focus) tab.focus();
+            // A strip that scrolls keeps the open tab in view (a came-back page may open a late tab).
+            var strip = list.getBoundingClientRect(), at = tab.getBoundingClientRect();
+            if (at.left < strip.left || at.right > strip.right) list.scrollLeft += at.left - strip.left - (strip.width - at.width) / 2;
+            // A page whose layout changes per tab (the product page's side panel on a phone) reads it here.
+            var host = doc.querySelector('[data-tab-host]');
+            if (host) host.setAttribute('data-active-tab', tab.getAttribute('data-tab'));
+            if (remember) {
+                try {
+                    var u = new URL(window.location.href);
+                    u.searchParams.set(param, tab.getAttribute('data-tab'));
+                    history.replaceState(history.state, '', u);
+                } catch (err) { /* an opaque URL keeps its tab in memory only */ }
+            }
+        }
+
+        // A form that came back with errors opens the tab of its first error, whatever the URL says.
+        var wanted = new URLSearchParams(window.location.search).get(param);
+        var start = tabs.filter(function (t) { return t.hasAttribute('data-tab-start'); })[0]
+            || tabs.filter(function (t) { return t.getAttribute('data-tab') === wanted; })[0]
+            || tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0];
+        if (start) pick(start, false, false);
+
+        tabs.forEach(function (t, i) {
+            t.addEventListener('click', function () { pick(t, false, true); });
+            t.addEventListener('keydown', function (ev) {
+                var j = null;
+                if (ev.key === 'ArrowRight') j = (i + 1) % tabs.length;
+                if (ev.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+                if (ev.key === 'Home') j = 0;
+                if (ev.key === 'End') j = tabs.length - 1;
+                if (j !== null) { ev.preventDefault(); pick(tabs[j], true, true); }
+            });
+        });
+    });
+
+    /* ---------------------------------------------------------------- modals and drawers */
+    var stack = [];
+
+    function openOverlay(overlay, opener) {
+        if (!overlay || !overlay.hidden) return;
+        overlay.hidden = false;
+        stack.push({ overlay: overlay, opener: opener || doc.activeElement });
+        body.classList.add('is-overlay-open');
+        var target = overlay.querySelector('[data-autofocus], [autofocus]') || focusables(overlay.querySelector('.modal__body, .drawer__body') || overlay)[0] || focusables(overlay)[0];
+        if (target) target.focus();
+    }
+
+    function closeOverlay(overlay) {
+        var at = -1;
+        stack.forEach(function (entry, i) { if (entry.overlay === overlay) at = i; });
+        if (at < 0) return;
+        var entry = stack.splice(at, 1)[0];
+        overlay.hidden = true;
+        if (!stack.length) body.classList.remove('is-overlay-open');
+        if (entry.opener && entry.opener.focus) entry.opener.focus();
+    }
+
+    doc.addEventListener('click', function (ev) {
+        var opener = ev.target.closest('[data-open]');
+        if (opener) {
+            ev.preventDefault();
+            closeMenus(null);
+            openOverlay(doc.getElementById(opener.getAttribute('data-open')), opener);
+            return;
+        }
+        var closer = ev.target.closest('[data-close]');
+        if (closer) { closeOverlay(closer.closest('.overlay')); return; }
+        if (ev.target.classList && ev.target.classList.contains('overlay')) closeOverlay(ev.target);
+    });
+
+    doc.addEventListener('keydown', function (ev) {
+        var top = stack[stack.length - 1];
+        if (top) {
+            if (ev.key === 'Escape') { ev.preventDefault(); closeOverlay(top.overlay); return; }
+            trap(top.overlay, ev);
+            return;
+        }
+        if (ev.key === 'Escape') {
+            var openMenu = doc.querySelector('[data-menu][aria-expanded="true"]');
+            if (openMenu) { closeMenus(null); openMenu.focus(); return; }
+            closeNav();
+        }
+    });
+
+    /* ---------------------------------------------------------------- confirms, in place of confirm() */
+    var confirmBox = doc.getElementById('admin-confirm');
+    var pending = null;
+
+    doc.addEventListener('click', function (ev) {
+        var asker = ev.target.closest('[data-confirm]');
+        if (!asker || !confirmBox || asker.hasAttribute('data-confirmed')) return;
+        ev.preventDefault();
+        pending = asker;
+        confirmBox.querySelector('[data-confirm-title]').textContent = asker.getAttribute('data-confirm');
+        var text = confirmBox.querySelector('[data-confirm-text]');
+        text.textContent = asker.getAttribute('data-confirm-text') || '';
+        text.hidden = !text.textContent;
+        // An action known to be refused offers no confirm button, only Close.
+        var refused = asker.hasAttribute('data-confirm-refused');
+        var go = confirmBox.querySelector('[data-confirm-go]');
+        go.textContent = asker.getAttribute('data-confirm-label') || 'Confirm';
+        go.hidden = refused;
+        confirmBox.querySelector('.modal__foot [data-close]').textContent = refused ? 'Close' : 'Cancel';
+        closeMenus(null);
+        openOverlay(confirmBox, asker);
+    }, true);
+
+    if (confirmBox) {
+        confirmBox.querySelector('[data-confirm-go]').addEventListener('click', function () {
+            var asker = pending;
+            pending = null;
+            closeOverlay(confirmBox);
+            if (!asker) return;
+            asker.setAttribute('data-confirmed', '');
+            if (asker.form) asker.form.requestSubmit(asker);
+            else if (asker.href) window.location.href = asker.href;
+            else asker.click();
+            asker.removeAttribute('data-confirmed');
+        });
+    }
+
+    /* ---------------------------------------------------------------- toasts and banners */
+    function dismiss(el) {
+        el.classList.add('is-leaving');
+        window.setTimeout(function () { el.remove(); }, 160);
+    }
+
+    // On wider screens the toasts sit just below the page header row, clear of its buttons.
+    function placeToasts() {
+        var region = doc.getElementById('admin-toasts');
+        var head = doc.querySelector('.phead');
+        if (!region || !head || doc.body.classList.contains('is-framed')) return;
+        if (window.innerWidth < 720) { region.style.removeProperty('top'); return; }
+        var bar = doc.querySelector('.header');
+        var floor = (bar ? bar.getBoundingClientRect().bottom : 0) + 16;
+        region.style.top = Math.max(Math.round(head.getBoundingClientRect().bottom) + 8, floor) + 'px';
+    }
+
+    function arm(toast) {
+        placeToasts();
+        if (toast.getAttribute('data-state') !== 'bad') {
+            window.setTimeout(function () { if (toast.isConnected) dismiss(toast); }, 5000);
+        }
+    }
+
+    all('.toasts .toast').forEach(arm);
+    doc.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-dismiss]');
+        if (b) dismiss(b.closest('.toast, .banner'));
+    });
+
+    // A toast from script: a ui:toast event on document, detail { state, text }, where state is
+    // good, warn, bad or info. A button with data-toast-show="<state>" shows data-toast-text.
+    function toast(state, text) {
+        var region = doc.getElementById('admin-toasts');
+        var template = doc.getElementById('admin-toast-' + state);
+        if (!region || !template || typeof text !== 'string' || text === '') return;
+        var made = template.content.firstElementChild.cloneNode(true);
+        made.querySelector('.toast__text').textContent = text;
+        region.appendChild(made);
+        arm(made);
+    }
+    doc.addEventListener('ui:toast', function (ev) {
+        if (ev.detail) toast(ev.detail.state, ev.detail.text);
+    });
+    doc.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-toast-show]');
+        if (b) toast(b.getAttribute('data-toast-show'), b.getAttribute('data-toast-text') || '');
+    });
+
+    /* ---------------------------------------------------------------- the save pattern and its leave guard */
+    var forms = all('form[data-save-mode]');
+    // Set just before this page leaves on purpose (a submit, Discard on the bar, Cancel), so the
+    // leave warning does not fire for it; cleared again when the page turns out to stay.
+    var released = false;
+
+    function entries(form) {
+        var parts = [];
+        new FormData(form).forEach(function (value, name) {
+            if (name === '_token' || name === '_method') return;
+            parts.push(name + '=' + (typeof value === 'string' ? value : value.name + ':' + value.size));
+        });
+        return parts;
+    }
+
+    function snapshot(form) { return entries(form).join('&'); }
+
+    function guarded(form) { return form.getAttribute('data-save-mode') !== 'unguarded'; }
+
+    /** Whether a guarded form other than the one given still holds unsaved edits. */
+    function otherDirty(except) {
+        return forms.some(function (f) { return f !== except && guarded(f) && f.classList.contains('is-dirty'); });
+    }
+
+    /** Releases the leave guard for a leave caused by this form, unless another form would lose edits. */
+    function release(form) {
+        released = !otherDirty(form);
+    }
+
+    function unbusy(form) {
+        all('[aria-busy="true"]', form).concat(form.id ? all('[form="' + form.id + '"][aria-busy="true"]') : [])
+            .forEach(function (b) { b.removeAttribute('aria-busy'); });
+    }
+
+    function syncPage() {
+        var dirty = forms.some(function (f) {
+            return f.classList.contains('is-dirty') && doc.querySelector('[data-savebar-for="' + f.id + '"]');
+        });
+        body.classList.toggle('is-dirty', dirty);
+    }
+
+    forms.forEach(function (form) {
+        var loadedParts = entries(form);
+        var loaded = loadedParts.join('&');
+        var forced = form.hasAttribute('data-start-dirty');
+
+        function check() {
+            var dirty = forced || snapshot(form) !== loaded;
+            form.classList.toggle('is-dirty', dirty);
+            syncPage();
+        }
+
+        form.addEventListener('input', function () { released = false; check(); });
+        // A field that rewrites its own value once it has loaded (the description editor) asks
+        // for that value to count as loaded. Only that field's entries change; every other field
+        // keeps the value the page loaded with.
+        form.addEventListener('ui:rebase', function (ev) {
+            var name = ev.detail && ev.detail.name;
+            if (!name) return;
+            var prefix = name + '=';
+            var now = entries(form).filter(function (p) { return p.indexOf(prefix) === 0; });
+            var k = 0;
+            loadedParts = loadedParts.map(function (p) { return p.indexOf(prefix) === 0 && k < now.length ? now[k++] : p; });
+            loaded = loadedParts.join('&');
+            check();
+        });
+        form.addEventListener('change', check);
+        // A control placed outside the form element (a table cell) and joined with form="id"
+        // does not bubble to the form, so it is listened to directly.
+        if (form.id) all('[form="' + form.id + '"]').forEach(function (el) {
+            el.addEventListener('input', function () { released = false; check(); });
+            el.addEventListener('change', check);
+        });
+        form.addEventListener('reset', function () { forced = false; window.setTimeout(check, 0); });
+        // A control that fails the browser's own check stops the submit before it is sent.
+        form.addEventListener('invalid', function () { released = false; unbusy(form); form.removeAttribute('data-submitting'); }, true);
+        form.addEventListener('submit', function (ev) {
+            if (ev.defaultPrevented) return;
+            // One save at a time: while a post is on its way, a second one (Enter pressed again,
+            // the other Save button, a double click) is dropped, so nothing is sent twice. The
+            // mark clears when the submit is canceled, or when the page comes back from the cache.
+            if (form.method.toLowerCase() === 'post') {
+                if (form.hasAttribute('data-submitting')) { ev.preventDefault(); return; }
+                form.setAttribute('data-submitting', '');
+            }
+            // Saving this form leaves the page; another form's edits still warn first.
+            release(form);
+            var by = ev.submitter;
+            if (by && by.classList.contains('btn')) by.setAttribute('aria-busy', 'true');
+            // A later handler may still cancel the submit; then the page stays and stays guarded.
+            window.setTimeout(function () {
+                if (ev.defaultPrevented) { released = false; unbusy(form); form.removeAttribute('data-submitting'); }
+            }, 0);
+        });
+        check();
+    });
+
+    doc.addEventListener('click', function (ev) {
+        var discard = ev.target.closest('[data-discard]');
+        if (discard) {
+            ev.preventDefault();
+            var own = discard.closest('form[data-save-mode]');
+            var bar = discard.closest('[data-savebar-for]');
+            var target = own || (bar ? doc.getElementById(bar.getAttribute('data-savebar-for')) : null);
+            // A form that came back after a failed save was drawn with the posted values, so a
+            // reset would only put those back. The page is opened again instead, as a fresh load
+            // rather than a reload, which a browser may refill: the posted values are kept for
+            // one page only, so it shows the stored record.
+            if (target && target.hasAttribute('data-start-dirty')) {
+                release(target);
+                window.location.replace(window.location.href.split('#')[0]);
+                return;
+            }
+            if (own) {
+                // Beside the fields, or only when dirty: put back this form's loaded values only.
+                own.reset();
+                return;
+            }
+            // On the save bar: reload the saved record, still warning if another form has edits.
+            release(target);
+            window.location.reload();
+            return;
+        }
+        var cancel = ev.target.closest('[data-cancel]');
+        if (cancel) {
+            var bound = cancel.closest('form[data-save-mode]') || (function () {
+                var b = cancel.closest('[data-savebar-for]');
+                return b ? doc.getElementById(b.getAttribute('data-savebar-for')) : null;
+            })();
+            release(bound);
+            // A Cancel that stays on the page (a modal's, or one a handler stops) keeps the guard.
+            // A leave it starts has already passed the guard by the time this runs.
+            var at = window.location.href;
+            window.setTimeout(function () {
+                if (ev.defaultPrevented || window.location.href === at) released = false;
+            }, 0);
+        }
+    });
+
+    window.addEventListener('beforeunload', function (ev) {
+        if (released) return;
+        var dirty = forms.some(function (f) { return guarded(f) && f.classList.contains('is-dirty'); });
+        if (dirty) { ev.preventDefault(); ev.returnValue = ''; }
+    });
+    // Back from the bfcache: the page is live again, so its guard is too.
+    window.addEventListener('pageshow', function (ev) {
+        if (!ev.persisted) return;
+        released = false;
+        forms.forEach(function (form) { unbusy(form); form.removeAttribute('data-submitting'); });
+    });
+
+    /* ---------------------------------------------------------------- bulk select */
+    all('[data-bulk-scope]').forEach(function (scope) {
+        var bar = scope.querySelector('[data-bulk]');
+        var head = scope.querySelector('[data-all-check]');
+        var rows = all('[data-row-check]', scope);
+
+        function sync() {
+            var n = rows.filter(function (r) { return r.checked; }).length;
+            rows.forEach(function (r) { var tr = r.closest('tr'); if (tr) tr.classList.toggle('is-selected', r.checked); });
+            if (bar) {
+                bar.hidden = n === 0;
+                var count = bar.querySelector('[data-bulk-n]');
+                if (count) count.textContent = n.toLocaleString();
+            }
+            if (head) { head.checked = n > 0 && n === rows.length; head.indeterminate = n > 0 && n < rows.length; }
+        }
+
+        rows.forEach(function (r) { r.addEventListener('change', sync); });
+        if (head) head.addEventListener('change', function () { rows.forEach(function (r) { r.checked = head.checked; }); sync(); });
+        var clear = scope.querySelector('[data-bulk-clear]');
+        if (clear) clear.addEventListener('click', function () { rows.forEach(function (r) { r.checked = false; }); sync(); if (head) head.focus(); });
+        sync();
+    });
+
+    /* ---------------------------------------------------------------- the permission matrix's counts */
+    all('[data-matrix]').forEach(function (matrix) {
+        var sheet = matrix.closest('.sheet') || matrix.parentNode;
+        var total = sheet.querySelector('[data-matrix-count]');
+        function tally(scope) {
+            var boxes = all('input[type="checkbox"]', scope);
+            return boxes.filter(function (b) { return b.checked; }).length + ' of ' + boxes.length;
+        }
+        function sync() {
+            all('.matrix__section', matrix).forEach(function (section) {
+                var count = section.querySelector('[data-section-count]');
+                if (count) count.textContent = tally(section);
+            });
+            if (total) total.textContent = tally(matrix);
+        }
+        matrix.addEventListener('change', sync);
+        // Discard puts the saved ticks back without a change event.
+        var form = matrix.closest('form');
+        if (form) {
+            form.addEventListener('reset', function () { setTimeout(sync, 0); });
+            form.addEventListener('click', function (ev) { if (ev.target.closest('[data-discard]')) setTimeout(sync, 0); });
+        }
+    });
+
+    /* ---------------------------------------------------------------- drag to reorder (categories, and flat lists) */
+    (function () {
+        var form = doc.querySelector('[data-reorder-form]');
+        if (!form) return;
+        // A flat list (order statuses) has one level: rows carry data-sort-id, a drop is before or
+        // after a row, and the whole order is posted. The category tree adds depth and parents.
+        var flat = form.hasAttribute('data-flat');
+        var rowSelector = flat ? 'tr[data-sort-id]' : 'tr[data-parent][data-depth]';
+        var rows = function () { return all(rowSelector); };
+        var dragged = null;
+        var group = [];
+        var target = null;
+        var mode = '';
+        var action = form.getAttribute('action');
+
+        function depthOf(tr) { return flat ? 0 : (parseInt(tr.getAttribute('data-depth'), 10) || 0); }
+
+        /* A row and the deeper rows that follow it: its subtree. */
+        function subtree(tr) {
+            var list = [tr];
+            var next = tr.nextElementSibling;
+            while (!flat && next && next.hasAttribute('data-depth') && depthOf(next) > depthOf(tr)) {
+                list.push(next);
+                next = next.nextElementSibling;
+            }
+            return list;
+        }
+
+        /* Posts the order: the form's ids[] replaced by these. */
+        function send(ids) {
+            all('input[name="ids[]"]', form).forEach(function (i) { i.remove(); });
+            ids.forEach(function (id) {
+                var input = doc.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids[]';
+                input.value = id;
+                form.appendChild(input);
+            });
+            form.submit();
+        }
+
+        function clearLine() {
+            rows().forEach(function (r) {
+                r.classList.remove('is-drop-before', 'is-drop-after', 'is-drop-into');
+                r.style.removeProperty('--drop-depth');
+            });
+            target = null;
+        }
+
+        function finish() {
+            if (dragged) dragged.removeAttribute('draggable');
+            group.forEach(function (r) { r.classList.remove('is-dragging'); });
+            clearLine();
+            dragged = null;
+            group = [];
+        }
+
+        doc.addEventListener('pointerdown', function (ev) {
+            var grip = ev.target.closest('[data-grip]');
+            if (!grip || ev.button > 0) return;
+            var tr = grip.closest('tr');
+            if (tr) tr.setAttribute('draggable', 'true');
+        });
+        doc.addEventListener('pointerup', function () {
+            if (!dragged) rows().forEach(function (r) { r.removeAttribute('draggable'); });
+        });
+
+        doc.addEventListener('dragstart', function (ev) {
+            var tr = ev.target.closest && ev.target.closest('tr[draggable="true"]');
+            if (!tr || !tr.matches(rowSelector)) return;
+            dragged = tr;
+            group = subtree(tr);
+            group.forEach(function (r) { r.classList.add('is-dragging'); });
+            ev.dataTransfer.effectAllowed = 'move';
+            ev.dataTransfer.setData('text/plain', tr.getAttribute(flat ? 'data-sort-id' : 'data-category') || '');
+        });
+
+        doc.addEventListener('dragover', function (ev) {
+            if (!dragged) return;
+            var tr = ev.target.closest && ev.target.closest(rowSelector);
+            clearLine();
+            // Itself and its own subtree are not offered: no line, no highlight, and the cursor says so.
+            if (!tr || group.indexOf(tr) !== -1) return;
+            var box = tr.getBoundingClientRect();
+            var at = (ev.clientY - box.top) / (box.height || 1);
+            mode = flat ? (at < 0.5 ? 'before' : 'after') : (at < 0.25 ? 'before' : (at > 0.75 ? 'after' : 'into'));
+            target = tr;
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
+            if (mode === 'into') {
+                tr.classList.add('is-drop-into');
+                return;
+            }
+            var line = mode === 'after' ? subtree(tr).pop() : tr;
+            line.classList.add(mode === 'after' ? 'is-drop-after' : 'is-drop-before');
+            line.style.setProperty('--drop-depth', String(Math.min(depthOf(tr), 6)));
+        });
+
+        doc.addEventListener('drop', function (ev) {
+            if (!dragged || !target) return;
+            ev.preventDefault();
+            if (flat) {
+                dropFlat();
+                return;
+            }
+            var moving = dragged.getAttribute('data-category');
+            var oldParent = dragged.getAttribute('data-parent');
+            var targetId = target.getAttribute('data-category');
+            var parent = mode === 'into' ? targetId : target.getAttribute('data-parent');
+            var ids = rows()
+                .filter(function (r) { return r.getAttribute('data-parent') === parent && r !== dragged; })
+                .map(function (r) { return r.getAttribute('data-category'); });
+            if (mode === 'into') ids.push(moving);
+            else ids.splice(ids.indexOf(targetId) + (mode === 'after' ? 1 : 0), 0, moving);
+            var current = rows()
+                .filter(function (r) { return r.getAttribute('data-parent') === parent; })
+                .map(function (r) { return r.getAttribute('data-category'); });
+            finish();
+            if (parent === oldParent && ids.join(',') === current.join(',')) return;
+            // A same-parent drop only reorders; a new parent goes through the category's own place door.
+            form.setAttribute('action', parent === oldParent ? action : form.getAttribute('data-place').replace(/\/0\/place$/, '/' + moving + '/place'));
+            form.querySelector('[name="parent_id"]').value = parent === '0' ? '' : parent;
+            send(ids);
+        });
+
+        /* The new order of every row, posted whole; a drop that changes nothing posts nothing. */
+        function dropFlat() {
+            var moving = dragged.getAttribute('data-sort-id');
+            var targetId = target.getAttribute('data-sort-id');
+            var current = rows().map(function (r) { return r.getAttribute('data-sort-id'); });
+            var ids = current.filter(function (id) { return id !== moving; });
+            ids.splice(ids.indexOf(targetId) + (mode === 'after' ? 1 : 0), 0, moving);
+            finish();
+            if (ids.join(',') === current.join(',')) return;
+            send(ids);
+        }
+
+        doc.addEventListener('dragend', finish);
+    })();
+
+    /* ---------------------------------------------------------------- fields shown for one value of a select */
+    // data-reveal-for names the select (by id) and data-reveal-value the value that shows the
+    // element. Without this script the element carries no hidden mark of its own, so every field shows.
+    all('[data-reveal-for]').forEach(function (el) {
+        var select = doc.getElementById(el.getAttribute('data-reveal-for'));
+        if (!select) return;
+        function sync() { el.hidden = select.value !== el.getAttribute('data-reveal-value'); }
+        select.addEventListener('change', sync);
+        sync();
+    });
+
+    /* ---------------------------------------------------------------- copy a field's value */
+    // data-copy names the input or textarea (by id) whose value goes on the clipboard. The button
+    // then reads "Copied" for two seconds, told to screen readers through a polite live region.
+    // Where the clipboard is refused, the value is selected so it can be copied by hand.
+    var copyNote = null;
+    function copied(b) {
+        if (!copyNote) {
+            copyNote = doc.createElement('span');
+            copyNote.className = 'sr-only';
+            copyNote.setAttribute('aria-live', 'polite');
+            body.appendChild(copyNote);
+        }
+        copyNote.textContent = '';
+        setTimeout(function () { copyNote.textContent = 'Copied'; }, 50);
+        var label = Array.prototype.filter.call(b.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0];
+        if (!label) return;
+        if (!b.hasAttribute('data-copy-label')) b.setAttribute('data-copy-label', label.textContent);
+        label.textContent = 'Copied';
+        clearTimeout(b._copyTimer);
+        b._copyTimer = setTimeout(function () { label.textContent = b.getAttribute('data-copy-label'); }, 2000);
+    }
+    doc.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-copy]');
+        if (!b) return;
+        var field = doc.getElementById(b.getAttribute('data-copy'));
+        if (!field) return;
+        function byHand() { field.focus(); field.select(); }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(field.value).then(function () { copied(b); }, byHand);
+        } else {
+            byHand();
+            try { if (doc.execCommand('copy')) copied(b); } catch (e) { /* selected for a manual copy */ }
+        }
+    });
+
+    /* ---------------------------------------------------------------- select a whole value on focus or click */
+    doc.addEventListener('focusin', function (ev) { if (ev.target.matches && ev.target.matches('[data-select-all]')) ev.target.select(); });
+    doc.addEventListener('click', function (ev) { if (ev.target.matches && ev.target.matches('[data-select-all]')) ev.target.select(); });
+
+    /* ---------------------------------------------------------------- API key access */
+    // [data-access] holds the presets (radios named preset) and the rows ([data-row], each a
+    // group of None / Read / Read and write radios). A preset fills every row: Read only at Read,
+    // Full access at the highest level, using only levels marked data-grant. Under a preset the
+    // field rows stay in view under Advanced; one changed by hand turns the preset to Custom,
+    // unless the rows still match a preset. With data-keep-levels (a key's own page), picking
+    // Custom again puts back the levels the page loaded with. [data-when] shows
+    // what belongs to the preset; [data-sum] lists the rows at each level; [data-adv-count]
+    // counts the field rows that are on. The server turns the same choice into scopes.
+    all('[data-access]').forEach(function (box) {
+        var rows = all('[data-row]', box);
+        var loaded = rows.map(function (row) { return level(row); });
+        function radios(row) { return all('input[type="radio"]', row); }
+        function level(row) {
+            var on = radios(row).filter(function (r) { return r.checked; })[0];
+            return on ? on.value : 'none';
+        }
+        function target(row, preset) {
+            var order = preset === 'full' ? ['rw', 'r'] : ['r'];
+            for (var i = 0; i < order.length; i++) {
+                var hit = radios(row).filter(function (r) { return r.value === order[i] && r.hasAttribute('data-grant'); })[0];
+                if (hit) return order[i];
+            }
+            return 'none';
+        }
+        function outside(row) { return target(row, 'full') === 'none'; }
+        function matches(preset) { return rows.every(function (row) { return level(row) === target(row, preset); }); }
+        function show(preset) {
+            box.setAttribute('data-preset-now', preset);
+            all('[data-when]', box).forEach(function (el) { el.hidden = el.getAttribute('data-when').split(' ').indexOf(preset) < 0; });
+        }
+        function choose(preset) {
+            var radio = box.querySelector('input[name="preset"][value="' + preset + '"]');
+            if (radio) radio.checked = true;
+            show(preset);
+        }
+        function summarize() {
+            var names = { rw: [], r: [] };
+            rows.forEach(function (row) {
+                var at = level(row);
+                if (names[at] && !outside(row)) names[at].push(row.getAttribute('data-label'));
+            });
+            all('[data-sum]', box).forEach(function (out) {
+                var list = names[out.getAttribute('data-sum')] || [];
+                out.textContent = list.join(', ');
+                var line = out.closest('li');
+                if (line) line.classList.toggle('is-none', list.length === 0);
+            });
+            var count = box.querySelector('[data-adv-count]');
+            if (count) {
+                var on = rows.filter(function (row) { return row.hasAttribute('data-field') && level(row) !== 'none'; }).length;
+                count.textContent = on ? '(' + on + ' on)' : '';
+            }
+        }
+        box.addEventListener('change', function (ev) {
+            var input = ev.target;
+            if (input.name === 'preset') {
+                if (input.value !== 'custom' || box.hasAttribute('data-keep-levels')) {
+                    rows.forEach(function (row, i) {
+                        var want = input.value === 'custom' ? loaded[i] : target(row, input.value);
+                        radios(row).forEach(function (r) { r.checked = r.value === want; });
+                    });
+                }
+                show(input.value);
+            } else if (input.closest('[data-row]')) {
+                var now = box.getAttribute('data-preset-now');
+                if (now !== 'custom') choose(matches('read') ? 'read' : (matches('full') ? 'full' : 'custom'));
+            }
+            summarize();
+        });
+    });
+
+    /* ---------------------------------------------------------------- extensions */
+    // Upload opens the file picker; the zip chosen is posted at once and the page comes back
+    // with the answer as a toast.
+    doc.addEventListener('click', function (ev) {
+        var pick = ev.target.closest('[data-ext-pick]');
+        if (!pick) return;
+        var form = pick.closest('[data-ext-upload]');
+        var input = form && form.querySelector('[data-ext-zip]');
+        if (input && pick.getAttribute('aria-busy') !== 'true') input.click();
+    });
+    doc.addEventListener('change', function (ev) {
+        var input = ev.target.closest('[data-ext-zip]');
+        if (!input || !input.files || !input.files.length) return;
+        var form = input.closest('[data-ext-upload]');
+        var pick = form.querySelector('[data-ext-pick]');
+        if (pick) pick.setAttribute('aria-busy', 'true');
+        form.submit();
+    });
+    // A saved secret: Change opens an empty input for a new value; Keep saved closes it again,
+    // so nothing is sent and the saved value stays.
+    doc.addEventListener('click', function (ev) {
+        var change = ev.target.closest('[data-secret-change]');
+        var keep = ev.target.closest('[data-secret-keep]');
+        var box = (change || keep) && (change || keep).closest('[data-secret]');
+        if (!box) return;
+        var input = box.querySelector('[data-secret-new] input');
+        box.querySelector('[data-secret-saved]').hidden = !!change;
+        box.querySelector('[data-secret-new]').hidden = !change;
+        input.disabled = !change;
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        (change ? input : box.querySelector('[data-secret-change]')).focus({ preventScroll: true });
+    });
+
+    /* ---------------------------------------------------------------- charts and sortable lists */
+    mountCharts(doc);
+    mountSortables(doc);
+
+    /* ---------------------------------------------------------------- opened on load (a form that came back with errors) */
+    all('.overlay[data-open-on-load]').forEach(function (o) { openOverlay(o, null); });
+})();

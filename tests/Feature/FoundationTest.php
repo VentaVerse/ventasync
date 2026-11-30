@@ -730,12 +730,12 @@ class FoundationTest extends TestCase
                 continue;
             }
 
-            if (! str_contains($markup, 'class="x-skip"')) {
+            if (! preg_match('/class="(?:x-)?skip"/', $markup)) {
                 $missing[] = $name.' (no skip link)';
                 continue;
             }
 
-            if (! preg_match('/<a class="x-skip" href="#([\w-]+)"/', $markup, $m)) {
+            if (! preg_match('/<a class="(?:x-)?skip" href="#([\w-]+)"/', $markup, $m)) {
                 $missing[] = $name.' (skip link has no fragment target)';
                 continue;
             }
@@ -793,6 +793,7 @@ class FoundationTest extends TestCase
             array_filter(
                 \Tests\SourceFiles::in(resource_path('css')),
                 fn ($file) => $file->getExtension() === 'css'
+                    && ! str_starts_with($file->getPathname(), resource_path('css/ui').'/')
             )
         );
 
