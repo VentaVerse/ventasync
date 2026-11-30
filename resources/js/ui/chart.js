@@ -76,7 +76,7 @@ function draw(uPlot, figure, data) {
         width: Math.max(host.clientWidth, 120),
         height: height,
         legend: { show: false },
-        padding: [8, 8, 0, 0],
+        padding: [8, 24, 0, 0],
         cursor: {
             y: false,
             points: { size: 8, width: 2, fill: surface },

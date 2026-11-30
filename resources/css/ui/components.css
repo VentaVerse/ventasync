@@ -591,7 +591,8 @@ form.is-dirty .form-acts[data-when-dirty] { display: flex; }
   .stat--wide { grid-column: 1 / -1; }
 }
 @keyframes wait-pulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .stat__value--wait, .chart__plot--wait { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .stat__value--wait, .chart.is-drawn .chart__plot { min-height: 0; }
+.chart__plot--wait { animation: none; } }
 
 /* ---------------------------------------------------------------- charts */
 .chart { --chart-1: var(--brand-mark); --chart-2: var(--ink-3); --chart-3: var(--ink); position: relative; margin: 0; min-width: 0; }

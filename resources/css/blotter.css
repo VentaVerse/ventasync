@@ -73,6 +73,12 @@
 @source '../views';
 @source '../../extensions/**/views';
 @source '../../extensions/**/assets';
+@source not '../views/ui';
+@source not '../views/components/ui';
+@source not '../views/layouts/admin';
+@source not '../views/layouts/admin.blade.php';
+@source not '../js/ui';
+@source not '../css/ui';
 
 @font-face {
     font-family: 'Archivo';
