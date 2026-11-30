@@ -9,6 +9,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/ui-kit-v2', fn () => view('ui-kit-v2'))->name('ui_kit_v2');
+
+    Route::get('/admin/ui', fn (\Illuminate\Http\Request $request) => view('ui.specimen', [
+        'shell' => \App\Support\AdminShell::props($request->user()),
+        'currency' => \App\Support\Money::defaultSymbol(),
+    ]))->name('ui.specimen');
 });
 
 Route::middleware(['auth'])->group(base_path('routes/channels/web.php'));

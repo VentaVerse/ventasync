@@ -1,0 +1,278 @@
+{{-- One pane of the specimen page. $p keeps ids unique between the light and dark panes;
+     $currency is the default currency's symbol and $here the page's own address. --}}
+@php
+    $rows = [
+        ['Canvas tote', 'TOTE-01', '24.00', 18, 'good', 'Enabled'],
+        ['Linen apron', 'APRN-02', '32.00', 3, 'warn', 'Low stock'],
+        ['Wool throw', 'THRW-03', '88.00', 0, 'bad', 'Out of stock'],
+        ['Cotton napkins, set of 4', 'NAPK-04', '16.50', 42, 'neutral', 'Disabled'],
+    ];
+@endphp
+
+<section class="sheet" aria-labelledby="btn-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="btn-{{ $p }}">Buttons</h3></div>
+    <div class="specimen__stack">
+        <div class="btns">
+            <x-ui.button>Discard</x-ui.button>
+            <x-ui.button variant="primary">Save</x-ui.button>
+        </div>
+        <div class="btns">
+            <x-ui.button variant="ghost" icon="copy">Duplicate</x-ui.button>
+            <x-ui.button variant="ghost" icon="eye">Preview</x-ui.button>
+            <x-ui.button variant="danger" icon="trash">Delete</x-ui.button>
+            <x-ui.button variant="ghost" icon="more" label="More actions" />
+        </div>
+        <div class="btns">
+            <x-ui.button size="row" icon="plus">Add value</x-ui.button>
+            <x-ui.button size="row" variant="danger">Remove</x-ui.button>
+            <x-ui.button size="row" variant="ghost" icon="more" label="Row actions" />
+        </div>
+        <div class="btns">
+            <x-ui.button variant="primary" busy>Saving</x-ui.button>
+            <x-ui.button disabled>Export</x-ui.button>
+            <x-ui.button variant="danger-confirm">Delete 3 products</x-ui.button>
+        </div>
+    </div>
+</section>
+
+<section class="sheet" aria-labelledby="fld-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="fld-{{ $p }}">Fields</h3></div>
+    <div class="grid grid--2">
+        <x-ui.input :id="'name-'.$p" name="name" label="Name" value="Canvas tote" required help="Shown wherever the product is listed." />
+        <x-ui.input :id="'sku-'.$p" name="sku" label="SKU" value="TOTE-01" mono />
+        <x-ui.input :id="'price-'.$p" name="price" label="Price" value="24.00" :prefix="$currency" mono num />
+        <x-ui.input :id="'weight-'.$p" name="weight" label="Weight" value="0.45" suffix="kg" mono num />
+        <x-ui.input :id="'cost-'.$p" name="unit_cost" label="Unit cost" value="9.20" :prefix="$currency" mono num readonly />
+        <x-ui.input :id="'code-'.$p" name="code" label="Code" value="Set by the system" disabled />
+        <x-ui.input :id="'qty-'.$p" name="qty" label="Quantity" value="-2" mono num error="The quantity must be 0 or more." />
+        <x-ui.input :id="'date-'.$p" name="available" type="date" label="Available from" value="2026-12-01" mono />
+        <x-ui.select :id="'brand-'.$p" name="brand" label="Brand" :options="['1' => 'Field and Loom', '2' => 'North Mill']" value="1" />
+        <x-ui.select :id="'unit-'.$p" name="unit" label="Unit" placeholder="Choose a unit" :options="['kg' => 'Kilogram', 'g' => 'Gram']" />
+    </div>
+    <hr class="sheet__rule">
+    <div class="specimen__row">
+        <x-ui.switch :id="'on-'.$p" name="enabled" label="Enabled" checked />
+        <x-ui.switch :id="'off-'.$p" name="featured" label="Featured" />
+        <x-ui.switch :id="'dis-'.$p" name="locked" label="Locked" disabled />
+    </div>
+    <div class="specimen__row">
+        <x-ui.checkbox name="keys[]" value="products.view" label="View products" checked />
+        <x-ui.checkbox name="keys[]" value="products.edit" label="Edit products" />
+        <x-ui.checkbox name="keys[]" value="products.cost.view" label="See cost" disabled />
+    </div>
+</section>
+
+<section class="sheet" aria-labelledby="sta-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="sta-{{ $p }}">Status, tabs and filters</h3></div>
+    <div class="specimen__stack">
+        <div class="specimen__row">
+            <x-ui.badge state="good">Complete</x-ui.badge>
+            <x-ui.badge state="warn">To ship</x-ui.badge>
+            <x-ui.badge state="bad">Payment failed</x-ui.badge>
+            <x-ui.badge state="info">Processing</x-ui.badge>
+            <x-ui.badge>Draft</x-ui.badge>
+        </div>
+        <div>
+            <div class="tabs" role="tablist" aria-label="Product sections" data-tabs="tab-{{ $p }}">
+                <button type="button" class="tab" role="tab" id="t-gen-{{ $p }}" aria-selected="true" aria-controls="tp-gen-{{ $p }}" data-tab="general">General</button>
+                <button type="button" class="tab" role="tab" id="t-var-{{ $p }}" aria-selected="false" aria-controls="tp-var-{{ $p }}" data-tab="variations" tabindex="-1">Variations <span class="tab__count">4</span></button>
+                <button type="button" class="tab" role="tab" id="t-pri-{{ $p }}" aria-selected="false" aria-controls="tp-pri-{{ $p }}" data-tab="pricing" tabindex="-1">Specials &amp; Discounts <span class="tab__error" aria-hidden="true"></span><span class="sr-only">(has errors)</span></button>
+            </div>
+            <div role="tabpanel" id="tp-gen-{{ $p }}" aria-labelledby="t-gen-{{ $p }}"><p class="note">General fields.</p></div>
+            <div role="tabpanel" id="tp-var-{{ $p }}" aria-labelledby="t-var-{{ $p }}" hidden><p class="note">Four variations.</p></div>
+            <div role="tabpanel" id="tp-pri-{{ $p }}" aria-labelledby="t-pri-{{ $p }}" hidden><p class="note">Specials &amp; Discounts fields.</p></div>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Show">
+            <button type="button" class="seg__opt" role="radio" aria-checked="true">All</button>
+            <button type="button" class="seg__opt" role="radio" aria-checked="false">Enabled</button>
+            <button type="button" class="seg__opt" role="radio" aria-checked="false">Disabled</button>
+        </div>
+    </div>
+</section>
+
+<section class="sheet" aria-labelledby="msg-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="msg-{{ $p }}">Banners and toasts</h3></div>
+    <div class="specimen__stack">
+        <x-ui.banner state="bad"><strong>Nothing was saved.</strong> Check the fields marked below.</x-ui.banner>
+        <x-ui.banner state="warn"><strong>The price import is behind.</strong> 120 rows are waiting.
+            <x-slot:action><x-ui.button size="row">View the import</x-ui.button></x-slot:action>
+        </x-ui.banner>
+        <x-ui.banner state="good"><strong>The stock count is complete.</strong></x-ui.banner>
+        <x-ui.banner state="info" dismissible><strong>Prices now include tax.</strong></x-ui.banner>
+        <div class="specimen__toasts">
+            <x-ui.toast state="good">3 products were updated.</x-ui.toast>
+            <x-ui.toast state="bad">The price list could not be saved.</x-ui.toast>
+        </div>
+    </div>
+</section>
+
+<x-ui.table :caption="'Products, '.$p" class="specimen__table">
+    <x-slot:bulk>
+        <x-ui.bulk-bar>
+            <x-ui.button size="row">Enable</x-ui.button>
+            <x-ui.button size="row">Disable</x-ui.button>
+            <x-ui.button size="row" variant="danger" data-confirm="Delete the selected products?" data-confirm-label="Delete">Delete</x-ui.button>
+        </x-ui.bulk-bar>
+    </x-slot:bulk>
+    <x-slot:head>
+        <tr>
+            <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every row" data-all-check /></label></th>
+            <th>Product</th>
+            <th class="num hide-phone">Price</th>
+            <th class="num">Stock</th>
+            <th>Status</th>
+            <th class="col-menu"><span class="sr-only">Actions</span></th>
+        </tr>
+    </x-slot:head>
+    @foreach ($rows as $i => [$name, $sku, $price, $stock, $state, $status])
+        <tr>
+            <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select '.$name" name="ids[]" :value="$i" data-row-check /></label></td>
+            <td><a class="rowlink" href="#">{{ $name }}</a><span class="rowsub mono">{{ $sku }}</span></td>
+            <td class="num hide-phone"><span class="mono">{{ $currency }}{{ $price }}</span></td>
+            <td class="num"><span class="mono">{{ $stock }}</span></td>
+            <td><x-ui.badge :state="$state">{{ $status }}</x-ui.badge></td>
+            <td class="col-menu">
+                <x-ui.row-menu :label="'Actions for '.$name" :id="'rm-'.$p.'-'.$i">
+                    <x-ui.menu-item href="#" icon="pencil">Edit</x-ui.menu-item>
+                    <x-ui.menu-item icon="copy">Duplicate</x-ui.menu-item>
+                    <hr class="menu__sep">
+                    <x-ui.menu-item icon="trash" danger :data-confirm="'Delete '.$name.'?'" data-confirm-label="Delete">Delete</x-ui.menu-item>
+                </x-ui.row-menu>
+            </td>
+        </tr>
+    @endforeach
+</x-ui.table>
+@php
+    $page = new \Illuminate\Pagination\LengthAwarePaginator(array_slice($rows, 0, 4), 186, 20, 1, ['path' => $here, 'pageName' => 'demo_page_'.$p]);
+@endphp
+<x-ui.pager :paginator="$page" :default="20" />
+
+<x-ui.table phone="cards" :rows="false" :caption="'Specials, '.$p" class="specimen__table">
+    <x-slot:head>
+        <tr><th>Customer group</th><th class="num">Price</th><th>Starts</th><th class="col-menu"><span class="sr-only">Remove</span></th></tr>
+    </x-slot:head>
+    @foreach ([['Wholesale', '19.00', '2026-12-01'], ['Members', '21.50', '2026-12-05']] as $j => [$group, $special, $starts])
+        <tr>
+            <td data-label="Customer group"><x-ui.select size="row" :id="'grp-'.$p.'-'.$j" :name="'specials['.$j.'][group]'" :options="['w' => 'Wholesale', 'm' => 'Members']" :value="$j === 0 ? 'w' : 'm'" aria-label="Customer group" /></td>
+            <td data-label="Price" class="num"><x-ui.input size="row" :id="'sp-'.$p.'-'.$j" :name="'specials['.$j.'][price]'" :value="$special" mono num aria-label="Price" /></td>
+            <td data-label="Starts"><x-ui.input size="row" type="date" :id="'st-'.$p.'-'.$j" :name="'specials['.$j.'][starts]'" :value="$starts" mono aria-label="Starts" /></td>
+            <td class="col-menu" data-label=""><x-ui.button size="row" variant="danger">Remove</x-ui.button></td>
+        </tr>
+    @endforeach
+</x-ui.table>
+
+<section class="sheet" aria-labelledby="emp-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="emp-{{ $p }}">Empty states</h3></div>
+    <div class="grid grid--2">
+        <x-ui.empty icon="box" title="No products yet" line="Products you add are listed here.">
+            <x-ui.button variant="primary" icon="plus">New product</x-ui.button>
+        </x-ui.empty>
+        <x-ui.empty icon="search" title="No orders match these filters" line="Try a wider date range.">
+            <x-ui.button>Clear filters</x-ui.button>
+        </x-ui.empty>
+    </div>
+</section>
+
+<section class="sheet" aria-labelledby="sav-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="sav-{{ $p }}">Save beside the fields, and save only when dirty</h3></div>
+    <div class="grid grid--2">
+        <x-ui.form :id="'beside-'.$p" mode="beside" method="GET" :action="$here">
+            <x-ui.input :id="'bs-'.$p" name="store_name" label="Store name" value="Main street" />
+        </x-ui.form>
+        <x-ui.form :id="'dirty-'.$p" mode="dirty" method="GET" :action="$here">
+            <x-ui.input :id="'dt-'.$p" name="reorder" label="Reorder level" value="5" mono num />
+        </x-ui.form>
+    </div>
+</section>
+
+<section class="sheet" aria-labelledby="ovl-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="ovl-{{ $p }}">Menu, modal and drawer</h3></div>
+    <div class="specimen__overlays">
+        <div class="menu specimen__menu">
+            <x-ui.menu-item icon="pencil">Edit</x-ui.menu-item>
+            <x-ui.menu-item icon="copy">Duplicate</x-ui.menu-item>
+            <hr class="menu__sep">
+            <x-ui.menu-item icon="trash" danger>Delete</x-ui.menu-item>
+        </div>
+        <div class="modal specimen__modal" role="group" aria-labelledby="sm-{{ $p }}">
+            <div class="modal__head">
+                <h4 class="modal__title" id="sm-{{ $p }}">Delete 3 products?</h4>
+                <x-ui.button variant="ghost" icon="x" label="Close" />
+            </div>
+            <div class="modal__body"><p>Their stock history is kept.</p></div>
+            <div class="modal__foot">
+                <x-ui.button>Cancel</x-ui.button>
+                <x-ui.button variant="danger-confirm">Delete 3 products</x-ui.button>
+            </div>
+        </div>
+        <div class="drawer specimen__drawer" role="group" aria-labelledby="sd-{{ $p }}">
+            <div class="drawer__head">
+                <h4 class="drawer__title" id="sd-{{ $p }}">Order 1042</h4>
+                <x-ui.button variant="ghost" icon="x" label="Close" />
+            </div>
+            <div class="drawer__body">
+                <section><div class="kvs"><div class="kv"><span>Total</span><span class="mono">{{ $currency }}86.00</span></div><div class="kv"><span>Status</span><x-ui.badge state="info">Processing</x-ui.badge></div></div></section>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="sheet" aria-labelledby="more-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="more-{{ $p }}">More field states</h3></div>
+    <div class="grid grid--2">
+        <x-ui.select :id="'size-'.$p" name="size" label="Size" :options="['s' => 'Small', 'm' => 'Medium']" placeholder="Choose a size" error="Choose a size." required />
+        <x-ui.select :id="'grp-old-'.$p" name="group" label="Customer group" :options="['1' => 'Retail', '2' => 'Reseller']" value="9" stale="Wholesale (deleted)" />
+        <x-ui.input :id="'rowin-'.$p" name="row_input" label="Row size" value="12" size="row" mono num />
+        <x-ui.select :id="'rowsel-'.$p" name="row_select" label="Row size select" :options="['a' => 'Ascending', 'd' => 'Descending']" size="row" />
+        <x-ui.image-field :name="'logo_'.$p" label="Logo" value="catalog/brand/logo.png" help="A path in the media library." note="Square pictures look best." />
+        <div class="field">
+            <span class="label">Picture, read only</span>
+            <x-ui.image-shown path="catalog/brand/logo.png" />
+        </div>
+    </div>
+    <hr class="sheet__rule">
+    <x-ui.field :for="'desc-'.$p" label="Description">
+        <textarea class="input" id="desc-{{ $p }}" name="description_{{ $p }}" rows="4" data-rich-text><p>A sturdy <strong>canvas</strong> tote, with an inside pocket.</p></textarea>
+    </x-ui.field>
+</section>
+
+<section class="sheet" aria-labelledby="tiles-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="tiles-{{ $p }}">Stat tiles</h3></div>
+    <div class="stats">
+        <x-ui.stat-tile label="Sales" :value="$currency.'12,480.00'" delta="+8.1%" direction="up" tone="good" note="vs last week" :href="'#tiles-'.$p" />
+        <x-ui.stat-tile label="Cancellations" value="6" delta="+2" direction="up" tone="bad" note="vs last week" />
+        <x-ui.stat-tile label="Margin" value="31.4%" delta="-0.6 pts" direction="down" tone="neutral" />
+        <x-ui.stat-tile label="Refunds" />
+        <x-ui.stat-tile label="Stock value" loading />
+    </div>
+</section>
+
+<section class="sheet" aria-labelledby="charts-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="charts-{{ $p }}">Charts</h3></div>
+    <div class="specimen__stack">
+        <x-ui.chart type="bar" title="Orders per shop" :caption="'Orders per shop, '.$p"
+            :labels="['Main street', 'Mall', 'Online', 'Pop-up', 'Wholesale']"
+            :series="[['label' => 'Orders', 'values' => [412, 288, 197, 96, 41]]]" :height="200" />
+        <x-ui.chart type="bar" title="Units in and out" :caption="'Units received and sold, '.$p"
+            :labels="['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']"
+            :series="[['label' => 'Received', 'values' => [120, 0, 80, 40, 0, 200, 0]], ['label' => 'Sold', 'values' => [64, 71, 58, 90, 112, 140, 98]]]" :height="200" />
+        <x-ui.chart title="Loading" :caption="'Loading chart, '.$p" loading :height="160" />
+        <x-ui.chart title="No data" :caption="'Empty chart, '.$p" :height="160" />
+    </div>
+</section>
+
+<section class="sheet" aria-labelledby="sorts-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="sorts-{{ $p }}">Sortable list</h3></div>
+    <x-ui.sortable :label="'Slides, '.$p">
+        @foreach (['Holiday sale', 'Free shipping', 'New season'] as $i => $slide)
+            <x-ui.sortable-item :id="$i + 1" :name="$slide"><span>{{ $slide }}</span> <span class="rowsub mono">#{{ $i + 1 }}</span></x-ui.sortable-item>
+        @endforeach
+    </x-ui.sortable>
+</section>
+
+<x-ui.table :caption="'No rows, '.$p" class="specimen__table">
+    <x-slot:head>
+        <tr><th>Order</th><th class="num">Total</th><th>Status</th></tr>
+    </x-slot:head>
+    <tr><td colspan="3"><x-ui.empty icon="inbox" title="No orders yet" line="Orders from every store are listed here." /></td></tr>
+</x-ui.table>
