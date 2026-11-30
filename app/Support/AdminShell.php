@@ -37,7 +37,7 @@ class AdminShell
             'nav' => $user === null ? [] : self::nav(Navigation::groups(), self::badges($user)),
             'home' => Route::has('dashboard') ? route('dashboard') : url('/'),
             'brand' => 'VentaSync',
-            'logo' => null,
+            'logo' => self::logo(),
             'user' => $user,
             'accountUrl' => null,
             'passwordUrl' => $user !== null && Route::has('password.update') ? route('password.update') : null,
@@ -45,7 +45,19 @@ class AdminShell
             'theme' => 'light',
             'themeKey' => self::THEME_KEY,
             'styles' => [],
+            'search' => $user === null ? null : ['label' => 'Search products, orders, SKUs', 'hint' => str_contains((string) request()->userAgent(), 'Mac') ? '⌘K' : 'Ctrl K'],
         ];
+    }
+
+    public static function logo(): ?string
+    {
+        try {
+            $uploaded = \App\Models\Setting::singleton()->logo_path ?? null;
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return filled($uploaded) ? \App\Services\Media\LogoImage::show($uploaded, \App\Services\Media\LogoImage::NAV)['url'] : null;
     }
 
     public static function legacyStyles(): array

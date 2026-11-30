@@ -156,8 +156,36 @@ class AdminFrameTest extends TestCase
         $html = $this->get(route('brands.index'))->assertOk()->getContent();
 
         $this->assertStringContainsString('id="x-confirm-modal"', $html);
-        $this->assertStringContainsString("document.getElementById('admin-confirm')?.remove();", $html);
-        $this->assertStringContainsString('class="bl-app bl-legacy x-content', $html);
+        $this->assertMatchesRegularExpression('#<div class="bl-app bl-legacy x-content[^"]*" data-confirm-own#', $html);
+        $this->assertMatchesRegularExpression('#<div class="bl-legacy bl-legacy--overlays" data-confirm-own>#', $html);
+        $this->assertStringNotContainsString('class="phead', $html, 'the body draws its own head');
+        $this->assertStringContainsString('<title>Brands</title>', $html);
+    }
+
+    public function test_the_header_search_opens_the_palette_and_the_nav_foot_holds_the_version(): void
+    {
+        $this->actingAs($this->userWith());
+
+        $html = $this->get(route('brands.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('class="header__search" aria-label="Search products, orders, SKUs" data-search>', $html);
+        $this->assertStringContainsString('x-on:ui:search.document="openPalette()"', $html);
+        $this->assertStringNotContainsString('x-search-trigger', $html);
+        $this->assertMatchesRegularExpression('#<div class="nav__foot">\s*<p class="bl-version">#', $html);
+    }
+
+    public function test_the_sidebar_shows_the_uploaded_logo_and_the_letter_mark_without_one(): void
+    {
+        $user = $this->userWith();
+
+        $plain = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
+        $this->assertStringContainsString('<span class="nav__mark" aria-hidden="true">V</span>', $plain);
+
+        \App\Models\Setting::singleton()->update(['logo_path' => 'company/mark.png']);
+        $this->assertNotNull(AdminShell::logo());
+
+        $logo = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<img class="nav__logo" src="[^"]*company/mark[^"]*" alt="VentaSync">#', $logo);
     }
 
     public function test_the_legacy_guard_is_current_with_the_kit(): void

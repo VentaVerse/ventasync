@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "resources/css/blotter.css": {
-    "file": "assets/blotter-CxJgq9Bw.css",
+    "file": "assets/blotter-CiN-erf8.css",
     "src": "resources/css/blotter.css",
     "isEntry": true,
     "name": "blotter",
@@ -15,7 +15,7 @@
     ]
   },
   "resources/css/ui/admin.css": {
-    "file": "assets/admin-C_xff-df.css",
+    "file": "assets/admin-DJaxMGGx.css",
     "src": "resources/css/ui/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -60,7 +60,7 @@
     "isEntry": true
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-zMdlHw8h.js",
+    "file": "assets/admin-ZA_E-1Da.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,
@@ -70,7 +70,7 @@
     ]
   },
   "resources/js/ui/rich-text/editor.js": {
-    "file": "assets/editor-CrQ4Z0vQ.js",
+    "file": "assets/editor-BJA471uv.js",
     "name": "editor",
     "src": "resources/js/ui/rich-text/editor.js",
     "isDynamicEntry": true,

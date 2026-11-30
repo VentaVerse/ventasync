@@ -25,7 +25,8 @@
      @keydown.escape.window="close()"
      @keydown.window.prevent.cmd.k="toggle()"
      @keydown.window.prevent.ctrl.k="toggle()"
-     @ventasync-open-palette.window="openPalette()">
+     @ventasync-open-palette.window="openPalette()"
+     x-on:ui:search.document="openPalette()">
     <div class="x-palette__scrim" @click="close()"></div>
     <div class="x-palette__panel" role="dialog" aria-modal="true" aria-label="Command palette">
         <div class="x-palette__search">

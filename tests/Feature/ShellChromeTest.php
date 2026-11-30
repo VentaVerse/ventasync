@@ -54,7 +54,7 @@ class ShellChromeTest extends TestCase
         $response->assertOk();
         $response->assertSee('<span class="avatar" aria-hidden="true">', false);
         $response->assertSee('aria-controls="account-menu"', false);
-        $response->assertSee('x-search-trigger', false);
+        $response->assertSee('class="header__search"', false);
         $response->assertSee('action="'.route('password.update').'"', false);
         $response->assertSee('data-theme-set="dark"', false);
     }

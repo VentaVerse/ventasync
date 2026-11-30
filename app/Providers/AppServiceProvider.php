@@ -49,7 +49,7 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
 
-            foreach (\App\Support\AdminShell::props(request()->user()) as $prop => $value) {
+            foreach (\App\Support\AdminShell::props(request()->user() ?? \Illuminate\Support\Facades\Auth::guard('web')->user()) as $prop => $value) {
                 if (! array_key_exists($prop, $given)) {
                     $view->with($prop, $value);
                 }
