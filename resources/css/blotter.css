@@ -79,6 +79,7 @@
 @source not '../views/layouts/admin.blade.php';
 @source not '../js/ui';
 @source not '../css/ui';
+@source not '../../public/build';
 
 @font-face {
     font-family: 'Archivo';
