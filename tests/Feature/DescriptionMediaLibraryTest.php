@@ -106,13 +106,13 @@ class DescriptionMediaLibraryTest extends TestCase
         $this->actingAs($user)->get(route('products.create'))->assertOk()
             ->assertSee(self::LABEL, false)
             ->assertSee("'library'", false)
-            ->assertSee('id="pimServerModal"', false);
+            ->assertSee('id="media-library-config"', false);
 
         $pid = $this->product('<p>Words</p>');
         $this->actingAs($user)->get(route('products.edit', $pid))->assertOk()
             ->assertSee(self::LABEL, false)
             ->assertSee("'library'", false)
-            ->assertSee('id="pimServerModal"', false);
+            ->assertSee('id="media-library-config"', false);
     }
 
     public function test_a_listing_page_carries_the_button_and_the_shared_picker(): void
@@ -124,7 +124,7 @@ class DescriptionMediaLibraryTest extends TestCase
 
         $this->actingAs($this->ventaCartManager())->get(route('ext.ventacart.listings.edit', [$store->id, $pid]))->assertOk()
             ->assertSee(self::LABEL, false)
-            ->assertSee('data-ilp-url="' . route('products.images.browse') . '"', false);
+            ->assertSee('id="media-library-config"', false);
     }
 
     public function test_the_description_templates_page_carries_the_button_and_the_shared_picker(): void
@@ -134,7 +134,7 @@ class DescriptionMediaLibraryTest extends TestCase
         $this->actingAs($this->ventaCartManager())->get(route('ext.ventacart.description-templates.index', ['store' => $store->id]))->assertOk()
             ->assertSee(self::LABEL, false)
             ->assertSee('class="x-input wysiwyg"', false)
-            ->assertSee('data-ilp-url="' . route('products.images.browse') . '"', false);
+            ->assertSee('id="media-library-config"', false);
     }
 
     public function test_the_templates_page_offers_no_library_to_someone_who_cannot_browse_it(): void
@@ -142,7 +142,7 @@ class DescriptionMediaLibraryTest extends TestCase
         $store = $this->store();
 
         $this->actingAs($this->ventaCartManager(library: false))->get(route('ext.ventacart.description-templates.index', ['store' => $store->id]))->assertOk()
-            ->assertDontSee('data-ilp-url=', false);
+            ->assertDontSee('id="media-library-config"', false);
     }
 
     public function test_a_listing_editor_shows_the_catalog_descriptions_pictures_in_every_src_form(): void

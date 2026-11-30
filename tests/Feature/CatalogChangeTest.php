@@ -208,16 +208,16 @@ class CatalogChangeTest extends TestCase
         $this->assertSame('Plug v2', LazadaListing::query()->where('product_id', $pid)->value('item_name'));
     }
 
-    public function test_the_image_library_opens_above_the_comparison_panel(): void
+    public function test_the_media_library_opens_above_the_comparison_panel_and_returns_focus(): void
     {
-        $css = (string) file_get_contents(base_path('resources/css/blotter.css'));
-        $this->assertMatchesRegularExpression('/\.modal-backdrop\[data-ilp-modal\],\s*#x-confirm-modal\s*\{\s*z-index:\s*70;/', $css,
-            'the image library and the confirm dialog must stack above a slide-over panel (z-index 60)');
-        $this->assertStringContainsString("z-index: 60;", $css);
+        $library = base_path('resources/js/media-library/index.js');
+        $this->assertFileExists($library);
+        $script = (string) file_get_contents($library);
+        $this->assertStringContainsString('dialog.showModal();', $script, 'a modal dialog sits in the top layer, above any slide-over panel');
+        $this->assertStringContainsString('opener.focus();', $script);
 
-        $script = (string) file_get_contents(base_path('resources/js/pages/image-library.js'));
-        $this->assertStringContainsString('returnTo = document.activeElement;', $script);
-        $this->assertStringContainsString('returnTo.focus();', $script);
+        $panel = (string) file_get_contents(base_path('resources/js/pages/catalog-change.js'));
+        $this->assertStringContainsString("!document.querySelector('dialog[open]')", $panel, 'Escape closes the library first, not the panel under it');
     }
 
     public function test_the_listings_table_button_opens_the_comparison(): void

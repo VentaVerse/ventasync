@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use App\Support\Media\Import\PinnedFetcher;
+use App\Support\Media\Import\UrlImporter;
+use Tests\Feature\Media\Fixtures\FakeFetcher;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -22,16 +25,10 @@ class SecurityHardeningTest extends TestCase
 
     private array $extensionDirsToClean = [];
 
-    private array $tmpImageDirsToClean = [];
-
     protected function tearDown(): void
     {
         foreach ($this->extensionDirsToClean as $id) {
             File::deleteDirectory(base_path('extensions/' . $id));
-        }
-
-        foreach ($this->tmpImageDirsToClean as $dir) {
-            Storage::disk('public')->deleteDirectory($dir);
         }
 
         parent::tearDown();
@@ -58,55 +55,77 @@ class SecurityHardeningTest extends TestCase
         return $bytes;
     }
 
+    private function libraryImport(array $answers, string $body = ''): FakeFetcher
+    {
+        Storage::fake('public');
+        Storage::disk('public')->makeDirectory('catalog/demo');
+        $fetcher = new FakeFetcher;
+        $fetcher->answers = $answers;
+        $fetcher->body = $body;
+        $this->app->instance(PinnedFetcher::class, $fetcher);
+        $this->app->forgetInstance(UrlImporter::class);
+
+        return $fetcher;
+    }
+
     public function test_import_url_rejects_loopback_address_without_making_a_request(): void
     {
-        Http::fake();
-
+        $fetcher = $this->libraryImport([]);
         $user = $this->userWithPermission('manage_catalog/product_image');
 
-        $response = $this->actingAs($user)->postJson(route('products.images.import_url'), [
+        $this->actingAs($user)->postJson(route('media.import'), [
             'url' => 'http://127.0.0.1/image.jpg',
-            'token' => 'sec-test-loopback',
-        ]);
+            'folder' => 'catalog/demo',
+        ])->assertStatus(422)->assertJsonValidationErrors('url');
 
-        $response->assertStatus(422)->assertJson(['ok' => false]);
-        Http::assertNothingSent();
+        $this->assertSame([], $fetcher->pinnedTo);
+        $this->assertSame([], Storage::disk('public')->files('catalog/demo'));
     }
 
     public function test_import_url_rejects_private_range_address_without_making_a_request(): void
     {
-        Http::fake();
-
+        $fetcher = $this->libraryImport([['192.168.1.50']]);
         $user = $this->userWithPermission('manage_catalog/product_image');
 
-        $response = $this->actingAs($user)->postJson(route('products.images.import_url'), [
-            'url' => 'http://192.168.1.50/image.jpg',
-            'token' => 'sec-test-private',
-        ]);
+        $this->actingAs($user)->postJson(route('media.import'), [
+            'url' => 'http://images.example.com/image.jpg',
+            'folder' => 'catalog/demo',
+        ])->assertStatus(422)->assertJsonValidationErrors('url');
 
-        $response->assertStatus(422)->assertJson(['ok' => false]);
-        Http::assertNothingSent();
+        $this->actingAs($user)->postJson(route('media.import'), [
+            'url' => 'http://192.168.1.50/image.jpg',
+            'folder' => 'catalog/demo',
+        ])->assertStatus(422)->assertJsonValidationErrors('url');
+
+        $this->assertSame([], $fetcher->pinnedTo);
+        $this->assertSame([], Storage::disk('public')->files('catalog/demo'));
     }
 
     public function test_import_url_still_succeeds_for_a_legitimate_public_url(): void
     {
-        Http::fake([
-            '*' => Http::response($this->tinyJpegBytes(), 200, ['Content-Type' => 'image/jpeg']),
-        ]);
-
+        $fetcher = $this->libraryImport([['8.8.8.8']], $this->tinyJpegBytes());
         $user = $this->userWithPermission('manage_catalog/product_image');
-        $token = 'sec-test-public-' . uniqid();
-        $this->tmpImageDirsToClean[] = 'tmp/product-images/' . preg_replace('/[^A-Za-z0-9_-]/', '', $token);
 
-        $response = $this->actingAs($user)->postJson(route('products.images.import_url'), [
-            'url' => 'http://8.8.8.8/image.jpg',
-            'token' => $token,
-        ]);
+        $this->actingAs($user)->postJson(route('media.import'), [
+            'url' => 'http://images.example.com/image.jpg',
+            'folder' => 'catalog/demo',
+        ])->assertOk()->assertJsonPath('path', 'catalog/demo/image.jpg');
 
-        $response->assertStatus(200)->assertJson(['ok' => true, 'kind' => 'temp']);
-        Http::assertSent(function ($request) {
-            return $request->url() === 'http://8.8.8.8/image.jpg';
-        });
+        $this->assertSame(['8.8.8.8'], $fetcher->pinnedTo);
+        Storage::disk('public')->assertExists('catalog/demo/image.jpg');
+    }
+
+    public function test_import_url_is_refused_to_a_view_tier(): void
+    {
+        $fetcher = $this->libraryImport([['8.8.8.8']], $this->tinyJpegBytes());
+        $user = $this->userWithPermission('view_catalog/product_image');
+
+        $this->actingAs($user)->postJson(route('media.import'), [
+            'url' => 'http://images.example.com/image.jpg',
+            'folder' => 'catalog/demo',
+        ])->assertForbidden();
+
+        $this->assertSame([], $fetcher->pinnedTo);
     }
 
     private function buildZip(array $entries): string
