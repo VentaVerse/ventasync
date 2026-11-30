@@ -1,35 +1,24 @@
+@php
+    $authCompany = ($appSetting->company_name ?? null) ?: 'VentaSync';
+    $authFavicon = !empty($appSetting->favicon_path ?? null)
+        ? asset('storage/' . $appSetting->favicon_path)
+        : asset('images/brand/ventasync-icon.png');
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <x-layouts::admin.head :title="$title.' - '.$authCompany" :theme-key="\App\Support\AdminShell::THEME_KEY" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    @php
-        $company = $appSetting->company_name
-            ?? ($setting->company_name ?? null)
-            ?: 'VentaSync';
-        $logo = !empty($appSetting->logo_path ?? null)
-            ? asset('storage/' . $appSetting->logo_path)
-            : asset('images/brand/ventasync.png');
-        $favicon = !empty($appSetting->favicon_path ?? null)
-            ? asset('storage/' . $appSetting->favicon_path)
-            : asset('images/brand/ventasync-icon.png');
-    @endphp
-    <title>{{ $company }}</title>
-    <link rel="icon" type="image/png" href="{{ $favicon }}">
-    @include('partials.theme-boot')
-    @include('partials.app-assets')
+    <link rel="icon" type="image/png" href="{{ $authFavicon }}">
 </head>
-<body class="bl-app">
-<div class="auth">
-    <a class="auth__brand" href="/">
-        <img class="auth__logo" src="{{ $logo }}" alt="{{ $company }}">
-        <p class="auth__name">{{ $company }}</p>
-    </a>
-
-    <div class="auth__card">
+<body class="auth">
+<a class="skip" href="#content">Skip to content</a>
+<div class="auth__theme"><x-layouts::admin.theme-switch /></div>
+<main class="auth__main" id="content" tabindex="-1">
+    <div class="auth__panel">
+        <h1 class="auth__title">{{ $title }}</h1>
         {{ $slot }}
     </div>
-</div>
+</main>
 </body>
 </html>

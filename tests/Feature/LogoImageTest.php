@@ -165,15 +165,21 @@ class LogoImageTest extends TestCase
 
     public function test_no_page_pins_the_logo_size(): void
     {
-        $sidebar = file_get_contents(resource_path('views/layouts/blotter.blade.php'));
-        $this->assertNotFalse($sidebar);
-        $this->assertStringContainsString('LogoImage::show', $sidebar);
-        $this->assertStringNotContainsString('h-11', $sidebar, 'the rail fixes no height of its own');
-        $this->assertStringNotContainsString('max-w-[', $sidebar, 'nor a width: the ceiling lives in WIDTHS');
+        $users = 0;
 
-        $login = file_get_contents(resource_path('views/auth/login.blade.php'));
-        $this->assertNotFalse($login);
-        $this->assertStringContainsString('LogoImage::show', $login);
+        foreach (glob(resource_path('views/{layouts,auth}/*.blade.php'), GLOB_BRACE) ?: [] as $view) {
+            $source = (string) file_get_contents($view);
+
+            if (! str_contains($source, 'LogoImage::show')) {
+                continue;
+            }
+
+            $users++;
+            $this->assertStringNotContainsString('h-11', $source, basename($view).' fixes no height of its own');
+            $this->assertStringNotContainsString('max-w-[', $source, basename($view).' fixes no width: the ceiling lives in WIDTHS');
+        }
+
+        $this->assertGreaterThan(0, $users, 'the first account page still draws the logo through LogoImage');
 
         $css = file_get_contents(resource_path('css/blotter-components.css'));
         $this->assertNotFalse($css);

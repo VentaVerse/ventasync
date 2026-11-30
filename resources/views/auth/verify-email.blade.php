@@ -1,31 +1,17 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
-    </div>
-
+<x-guest-layout title="Verify your email">
     @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 font-medium text-sm text-green-600 dark:text-green-400">
-            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
-        </div>
+        <x-ui.banner state="good" class="auth__status">A new verification link is sent to your email address.</x-ui.banner>
     @endif
 
-    <div class="mt-4 flex items-center justify-between">
-        <form method="POST" action="{{ route('verification.send') }}">
-            @csrf
+    <p class="auth__line">Open the link we emailed you to verify your address. If it did not arrive, send another.</p>
 
-            <div>
-                <x-primary-button>
-                    {{ __('Resend Verification Email') }}
-                </x-primary-button>
-            </div>
-        </form>
+    <form class="auth__form" method="POST" action="{{ route('verification.send') }}">
+        @csrf
+        <x-ui.button type="submit" variant="primary" class="auth__submit">Send another link</x-ui.button>
+    </form>
 
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-
-            <button type="submit" class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800">
-                {{ __('Log Out') }}
-            </button>
-        </form>
-    </div>
+    <form class="auth__form" method="POST" action="{{ route('logout') }}">
+        @csrf
+        <x-ui.button type="submit" variant="ghost" class="auth__submit">Sign out</x-ui.button>
+    </form>
 </x-guest-layout>
