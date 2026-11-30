@@ -14,8 +14,8 @@
     <div class="pv" data-product-video
          data-upload="{{ route('products.video.upload') }}"
          data-remove="{{ route('products.video.delete') }}"
-         data-product="{{ (int) ($pimProductId ?? 0) }}"
-         data-token="{{ (string) ($pimToken ?? '') }}">
+         data-product="{{ (int) ($videoProductId ?? 0) }}"
+         data-token="{{ (string) ($videoToken ?? '') }}">
         @csrf
 
         <input type="hidden" name="video_path" value="{{ $pvPath }}" data-pv-path>

@@ -216,9 +216,9 @@
                 </div>
             </section>
 
-            @include('catalog.products.partials.image_manager', ['pimToken' => '', 'pimProductId' => (int) $product->product_id])
+            @include('catalog.products.partials.image_manager', ['pimBrandId' => (int) $product->brand_id])
 
-            @include('catalog.products.partials.video_manager', ['pimToken' => '', 'pimProductId' => (int) $product->product_id])
+            @include('catalog.products.partials.video_manager', ['videoToken' => '', 'videoProductId' => (int) $product->product_id])
 
             <section class="fm-section" aria-labelledby="sec-variations">
                 <div class="fm-section__head">

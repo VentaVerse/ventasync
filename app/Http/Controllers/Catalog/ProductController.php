@@ -142,9 +142,7 @@ private function isWordStartMatch(string $haystack, string $term): bool
 
             if (str_contains($path, '..')) continue;
 
-            $isCatalog = Str::startsWith($path, 'catalog/');
-            $isTemp = Str::startsWith($path, 'tmp/product-images/');
-            if (!$isCatalog && !$isTemp) continue;
+            if (!Str::startsWith($path, 'catalog/')) continue;
 
             $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
             if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) continue;
@@ -349,46 +347,6 @@ if ($q !== '') {
         }
     }
 
-    private function resolveBrandDir(int $brandId): string
-    {
-        return app(\App\Services\Catalog\ProductCreator::class)->imageFolder($brandId);
-    }
-
-    private function finalizeTempImages(string $token, string $brandSlug, int $productId, array $items): array
-    {
-        $disk = Storage::disk('public');
-        $token = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $token);
-        $tmpBase = 'tmp/product-images/' . ($token ?: 'default');
-        $mid = (int) DB::table('products')->where('product_id', $productId)->value('brand_id');
-        $finalDir = $this->resolveBrandDir($mid);
-        $disk->makeDirectory($finalDir);
-
-        $out = [];
-        foreach ($items as $it) {
-            $path = (string) ($it['path'] ?? '');
-            if ($path === '') continue;
-
-            $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) continue;
-
-            if (Str::startsWith($path, $tmpBase . '/') && $disk->exists($path)) {
-                $origName = (string) ($it['name'] ?? basename($path));
-                $target = $this->uniqueTargetPath($finalDir, $origName);
-                $disk->move($path, $target);
-                $out[] = ['path' => $target];
-            } else {
-                $out[] = ['path' => $path];
-            }
-        }
-
-        if ($token && $disk->exists($tmpBase)) {
-            $disk->deleteDirectory($tmpBase);
-        }
-
-        return $out;
-    }
-
-    
     private function normalizeLegacyImages(string $slug, int $productId, array $paths): array
     {
         $disk = Storage::disk('public');
@@ -566,11 +524,6 @@ if ($q !== '') {
             },
             images: function (int $id) use ($request): array {
                 $paths = $this->imagesFromRequest($request->input('images_json'));
-                $token = (string) $request->input('pim_token', '');
-                if ($token !== '' && ! empty($paths)) {
-                    $items = array_map(fn ($pth) => ['path' => $pth], $paths);
-                    $paths = array_map(fn ($it) => $it['path'], $this->finalizeTempImages($token, '', $id, $items));
-                }
 
                 $this->saveProductVideo($id, $request);
 
@@ -1081,12 +1034,6 @@ if ($q !== '') {
             }
             if ($request->has('images_json')) {
                 $paths = $this->imagesFromRequest($request->input('images_json'));
-                $token = (string) $request->input('pim_token', '');
-                if ($token !== '' && !empty($paths)) {
-                    $items = array_map(fn($pth) => ['path' => $pth], $paths);
-                    $finalized = $this->finalizeTempImages($token, '', (int) $id, $items);
-                    $paths = array_map(fn($it) => $it['path'], $finalized);
-                }
                 $this->saveProductImages((int) $id, $paths);
             }
             $this->saveProductVideo((int) $id, $request);

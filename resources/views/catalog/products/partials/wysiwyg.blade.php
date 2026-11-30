@@ -17,17 +17,20 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!window.jQuery || !jQuery.fn || !jQuery.fn.summernote) return;
 
     var pickPictures = null;
-    if (document.querySelector('[data-ilp-modal]') && window.ImageLibrary) {
-        pickPictures = function (done) { window.ImageLibrary.open(done); };
-    } else if (typeof window.pimPickOne === 'function') {
+    if (document.getElementById('media-library-config')) {
         pickPictures = function (done) {
-            window.pimPickOne(function (file) { done(file ? [file] : []); });
+            var open = function (media) {
+                media.open({ mode: 'multi', kind: 'description', opener: document.activeElement, onChoose: done });
+            };
+            if (window.MediaLibrary) open(window.MediaLibrary);
+            else document.addEventListener('media:ready', function (e) { open(e.detail || window.MediaLibrary); }, { once: true });
         };
     }
 
     function pictureSrc(file) {
         var src = file && typeof file.url === 'string' ? file.url.trim() : '';
-        return /^https?:\/\//i.test(src) || /^\/(?!\/)/.test(src) ? src : '';
+        if (/^\/(?!\/)/.test(src)) src = window.location.origin + src;
+        return /^https?:\/\//i.test(src) ? src : '';
     }
 
     function libraryButton(context) {

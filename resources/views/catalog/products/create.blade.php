@@ -3,7 +3,7 @@
 
 @section('content')
 @php
-    $pimToken = (string) \Illuminate\Support\Str::uuid();
+    $videoToken = (string) \Illuminate\Support\Str::uuid();
 @endphp
 
 <form method="POST" action="{{ route('products.store') }}" class="fm-page"
@@ -141,9 +141,9 @@
                 </div>
             </section>
 
-            @include('catalog.products.partials.image_manager', ['pimToken' => $pimToken, 'pimProductId' => 0])
+            @include('catalog.products.partials.image_manager', ['pimBrandId' => (int) old('brand_id', 0)])
 
-            @include('catalog.products.partials.video_manager', ['pimToken' => $pimToken, 'pimProductId' => 0, 'productVideo' => null])
+            @include('catalog.products.partials.video_manager', ['videoToken' => $videoToken, 'videoProductId' => 0, 'productVideo' => null])
 
             <section class="fm-section" aria-labelledby="sec-variations">
                 <div class="fm-section__head">

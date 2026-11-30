@@ -11,7 +11,6 @@ use App\Support\Actor;
 use App\Support\Api\Refused;
 use App\Support\LineCost;
 use App\Support\VariationRows;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -103,6 +102,7 @@ final class ProductWrites
         $files = array_values((array) ($data['image_files'] ?? []));
         $current = \App\Support\Catalog\ProductImages::paths($id);
         $stored = [];
+        $importer = app(CatalogImageImporter::class);
         if (array_key_exists('photos', $data) || $urls !== [] || $files !== []) {
             $kept = array_key_exists('photos', $data) ? array_values((array) $data['photos']) : $current;
             $strangers = array_values(array_diff($kept, $current));
@@ -114,7 +114,6 @@ final class ProductWrites
                 return $this->json(['message' => "At most {$maxImages} photos in all. Nothing was changed."], 422);
             }
 
-            $importer = app(CatalogImageImporter::class);
             $folder = $creator->imageFolder((int) ($fields['brand_id'] ?? $product->brand_id));
             $where = '';
             try {
@@ -127,7 +126,7 @@ final class ProductWrites
                     $stored[] = $importer->fromBase64((string) $file['data'], (string) $file['filename'], $folder);
                 }
             } catch (\RuntimeException $e) {
-                Storage::disk('public')->delete($stored);
+                $importer->discard($stored);
 
                 return $this->json(['message' => $where . ' could not be used: ' . $e->getMessage() . ' Nothing was changed.'], 422);
             }
@@ -137,7 +136,7 @@ final class ProductWrites
         $photosAfter = $fields['photos'] ?? $current;
         $enabledAfter = array_key_exists('enabled', $data) ? (bool) $data['enabled'] : (bool) $product->status;
         if ($enabledAfter && $photosAfter === []) {
-            Storage::disk('public')->delete($stored);
+            $importer->discard($stored);
 
             return $this->json(['message' => 'A product needs at least one photo to be switched on. Nothing was changed.'], 422);
         }
@@ -229,7 +228,7 @@ final class ProductWrites
                 }
             }
         } catch (\RuntimeException $e) {
-            Storage::disk('public')->delete($stored);
+            $importer->discard($stored);
 
             return $this->json(['message' => $where . ' could not be used: ' . $e->getMessage() . ' Nothing was changed.'], 422);
         }
@@ -240,11 +239,11 @@ final class ProductWrites
                 'reason' => trim((string) $data['reason']),
             ]);
         } catch (\RuntimeException $e) {
-            Storage::disk('public')->delete($stored);
+            $importer->discard($stored);
 
             return $this->json(['message' => $e->getMessage()], 422);
         } catch (ValidationException $e) {
-            Storage::disk('public')->delete($stored);
+            $importer->discard($stored);
             throw $e;
         }
 
@@ -441,7 +440,6 @@ final class ProductWrites
             }
         }
 
-        $disk = Storage::disk('public');
         $importer = app(CatalogImageImporter::class);
         $folder = $creator->imageFolder($brandId);
         $stored = [];
@@ -465,7 +463,7 @@ final class ProductWrites
                 $wire = $this->withVariationImages($wire, $variationImages);
             }
         } catch (\RuntimeException $e) {
-            $disk->delete($stored);
+            $importer->discard($stored);
 
             return $this->json(['message' => $where . ' could not be used: ' . $e->getMessage() . ' Nothing was created.'], 422);
         }
@@ -509,7 +507,7 @@ final class ProductWrites
                 'reason' => trim((string) $data['reason']),
             ]);
         } catch (\Throwable $e) {
-            $disk->delete($stored);
+            $importer->discard($stored);
             throw $e;
         }
 

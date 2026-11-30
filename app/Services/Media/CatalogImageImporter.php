@@ -3,8 +3,12 @@
 namespace App\Services\Media;
 
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use App\Models\MediaFile;
+use App\Models\User;
+use App\Support\Media\MediaCache;
+use App\Support\Media\MediaLibrary;
+use App\Support\Media\MediaPath;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class CatalogImageImporter
@@ -101,23 +105,59 @@ class CatalogImageImporter
 
     private function place(string $contents, string $name, string $ext, string $dir): string
     {
-        $disk = Storage::disk('public');
-        $tmpRel = 'tmp/product-images/' . Str::uuid()->toString() . '.' . $ext;
-        $disk->put($tmpRel, $contents);
+        $library = app(MediaLibrary::class);
+        $folder = $this->folder($library, $dir);
+
         try {
-            $this->ensureAllowedImage($disk->path($tmpRel));
-        } catch (RuntimeException $e) {
-            $disk->delete($tmpRel);
-            throw $e;
+            return $library->store($contents, $library->cleanName($name), $folder, $this->person(), 'import');
+        } catch (ValidationException $e) {
+            throw new RuntimeException((string) (collect($e->errors())->flatten()->first() ?: 'The image could not be stored.'));
         }
-        $tmpRel = $this->convertWebpToJpg($tmpRel);
-        $name = preg_replace('/\.webp$/i', '.jpg', $name);
+    }
 
-        $disk->makeDirectory($dir);
-        $target = $this->uniqueTargetPath($dir, $name);
-        $disk->move($tmpRel, $target);
+    /** The folder under the library root, made when missing. */
+    private function folder(MediaLibrary $library, string $dir): string
+    {
+        $dir = trim($dir, '/');
+        $disk = MediaPath::disk();
+        if ($disk->directoryExists($dir)) {
+            return $dir;
+        }
+        if ($library->isFixed($dir)) {
+            $disk->makeDirectory($dir);
+            $library->forgetListing();
 
-        return $target;
+            return $dir;
+        }
+
+        try {
+            return $library->makeFolder(dirname($dir), basename($dir), $this->person());
+        } catch (ValidationException $e) {
+            throw new RuntimeException((string) (collect($e->errors())->flatten()->first() ?: 'The folder could not be made.'));
+        }
+    }
+
+    /** The signed-in person, never an API application: the library records people only. */
+    private function person(): ?User
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? $user : null;
+    }
+
+    /** Removes pictures this importer stored, as when the write that wanted them is refused. */
+    public function discard(array $paths): void
+    {
+        $paths = array_values(array_filter($paths, 'is_string'));
+        if ($paths === []) {
+            return;
+        }
+        MediaPath::disk()->delete($paths);
+        MediaFile::query()->whereIn('path', $paths)->delete();
+        foreach ($paths as $path) {
+            app(MediaCache::class)->forget($path);
+        }
+        app(MediaLibrary::class)->forgetListing();
     }
 
     public function isSafeRemoteUrl(string $url): bool
@@ -144,74 +184,4 @@ class CatalogImageImporter
 
         return $response->successful() ? $response->body() : false;
     }
-
-
-    public function ensureAllowedImage(string $absPath): void
-    {
-        $info = @getimagesize($absPath);
-        if ($info === false || ! isset($info[2])) {
-            throw new RuntimeException('Invalid image file.');
-        }
-        if (! in_array((int) $info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-            throw new RuntimeException('Only JPG, PNG, and WebP images are allowed.');
-        }
-    }
-
-    public function convertWebpToJpg(string $relPath): string
-    {
-        $disk = Storage::disk('public');
-        $absPath = $disk->path($relPath);
-
-        $info = @getimagesize($absPath);
-        if (! $info || (int) ($info[2] ?? 0) !== IMAGETYPE_WEBP) {
-            return $relPath;
-        }
-
-        $im = @imagecreatefromwebp($absPath);
-        if (! $im) {
-            return $relPath;
-        }
-
-        $newRel = preg_replace('/\.webp$/i', '.jpg', $relPath);
-        if ($newRel === $relPath) {
-            $newRel = $relPath . '.jpg';
-        }
-        $newAbs = $disk->path($newRel);
-
-        imagejpeg($im, $newAbs, 90);
-        unset($im);
-
-        if ($newAbs !== $absPath) {
-            @unlink($absPath);
-        }
-
-        return $newRel;
-    }
-
-    public function uniqueTargetPath(string $dir, string $filename): string
-    {
-        $dir = trim($dir, '/');
-        $filename = trim(basename($filename));
-        $disk = Storage::disk('public');
-
-        $base = pathinfo($filename, PATHINFO_FILENAME);
-        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-
-        $candidate = $dir . '/' . $base . '.' . $ext;
-        if (! $disk->exists($candidate)) {
-            return $candidate;
-        }
-
-        for ($i = 1; $i <= 9999; $i++) {
-            $candidate = $dir . '/' . $base . '_' . $i . '.' . $ext;
-            if (! $disk->exists($candidate)) {
-                return $candidate;
-            }
-        }
-
-        throw new RuntimeException('Unable to generate unique image filename.');
-    }
-
-
-
 }
