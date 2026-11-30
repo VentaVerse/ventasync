@@ -26,6 +26,11 @@ class PermissionCatalog
 
     private const MACHINE_AREAS = ['api', 'api_v1'];
 
+    // The shared media library's controllers answer to the permission row its old screen had.
+    private const KEYED_PREFIXES = [
+        'App\\Support\\Media\\' => \App\Providers\MediaServiceProvider::PERMISSION,
+    ];
+
     private const WARNED_KEYS = [
         'settings/user_group',
         'settings/user',
@@ -213,6 +218,12 @@ class PermissionCatalog
 
     private function keyFor(string $class): string
     {
+        foreach (self::KEYED_PREFIXES as $prefix => $key) {
+            if (str_starts_with($class, $prefix)) {
+                return $key;
+            }
+        }
+
         if (preg_match('#^Extensions\\\\([A-Za-z0-9_]+)\\\\Controllers\\\\(.+)$#', $class, $m)) {
             $area = strtolower($m[1]);
             $leaf = str_replace('\\', '', $m[2]);

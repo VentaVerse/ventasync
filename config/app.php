@@ -38,6 +38,8 @@ return [
         App\Providers\MailConfigServiceProvider::class,
         App\Providers\AuthServiceProvider::class,
         App\Providers\EventServiceProvider::class,
+        App\Support\Media\MediaLibraryServiceProvider::class,
+        App\Providers\MediaServiceProvider::class,
         App\Providers\ExtensionServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
     ])->toArray(),

@@ -84,6 +84,8 @@ done
 if [ "${VENTASYNC_AUTO_MIGRATE:-false}" = "true" ]; then
     say "Running migrations..."
     php artisan migrate --force --no-interaction || fail "Migrations failed. Check the database settings."
+    php artisan media:recover --no-interaction || say "Could not finish an interrupted media library move."
+    php artisan media:index --no-interaction || say "Could not index the media library. Run php artisan media:index later."
 
     has_users=$(php artisan tinker --execute='echo DB::table("users")->exists() ? "yes" : "no";' 2>/dev/null | tail -n 1)
     if [ "$has_users" = "no" ]; then

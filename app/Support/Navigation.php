@@ -31,6 +31,8 @@ class Navigation
                  'keywords' => ['taxonomy', 'group']],
                 ['label' => 'Brands', 'route' => 'brands.index',
                  'keywords' => ['brand', 'supplier']],
+                ['label' => 'Media library', 'route' => 'media.index',
+                 'keywords' => ['image', 'picture', 'photo', 'upload', 'folder']],
                 ['label' => 'Reviews', 'route' => 'ext.opencart.reviews.index',
                  'keywords' => ['rating', 'feedback', 'comment']],
             ]],

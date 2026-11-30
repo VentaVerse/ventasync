@@ -50,7 +50,7 @@ return [
         'catalog/product' => 'Products',
         'catalog/category' => 'Categories',
         'catalog/brand' => 'Brands',
-        'catalog/product_image' => 'Product Images',
+        'catalog/product_image' => 'Media library',
         'catalog/product_variation' => 'Variations',
         'purchasing/purchase_order' => 'Purchase Orders',
         'purchasing/supplier' => 'Suppliers',
