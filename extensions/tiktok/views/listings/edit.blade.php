@@ -234,7 +234,6 @@
 @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.tiktok.description-templates.store', ['store' => $storeId])])
 
 @if($canManage)
-    @include('partials.image-library-pick', ['browseUrl' => $browseUrl])
 @endif
 @if(!empty($catalogChange))
     @include('partials.catalog-change-panel', [

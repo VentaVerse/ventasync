@@ -39,7 +39,7 @@ final class ListingImages
         return [
             'tiles' => array_map(fn (string $path, int $i) => ['path' => $path, 'url' => $shown($path, $i)], $paths, array_keys($paths)),
             'catalogTiles' => ProductImages::tiles($productId),
-            'browseUrl' => route('products.images.browse'),
+            'browseUrl' => route('media.index'),
             'watermarkOptions' => WatermarkTemplate::forStore($channel, $storeId),
             'watermarkTemplateId' => $templateId,
             'watermarkAllImages' => $allImages,

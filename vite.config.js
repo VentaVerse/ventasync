@@ -3,7 +3,7 @@ import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
 
-const ADMIN_CSS = /\/resources\/css\/ui\//;
+const ADMIN_CSS = /\/resources\/css\/(ui|media-library)\//;
 
 const tailwindOutsideAdmin = () => tailwindcss().map((plugin) => {
     if (!plugin.transform) {
@@ -28,6 +28,8 @@ const candidateInputs = [
     'resources/js/alpine-start.js',
     'resources/css/ui/admin.css',
     'resources/js/ui/admin.js',
+    'resources/css/media-library/media-library.css',
+    'resources/js/media-library/index.js',
 ];
 
 export default defineConfig({

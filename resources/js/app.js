@@ -27,7 +27,7 @@ import './pages/group-form';
 import './pages/list-refresh';
 import './pages/description-template';
 import './pages/description-preview';
-import './pages/image-library';
+import './pages/product-images';
 import './pages/product-video';
 import './pages/watermark-form';
 import './pages/listing-images';
@@ -56,6 +56,7 @@ import { initNavGroups } from './nav-groups';
 import ventasyncPalette from './palette';
 import { initChannelListings } from './pages/channel-listings';
 import credentialField from './credential-field';
+import { registerMediaPicker } from './media-library/picker.js';
 
 import Alpine from 'alpinejs';
 
@@ -65,3 +66,4 @@ window.Alpine = Alpine;
 window.VentaSync = { initChannelListings };
 Alpine.data('ventasyncPalette', ventasyncPalette);
 Alpine.data('credentialField', credentialField);
+registerMediaPicker(Alpine);

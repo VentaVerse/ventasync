@@ -48,7 +48,7 @@ abstract class DescriptionTemplateController extends Controller
             ]),
             'canManage' => $this->canManage(),
             'browseUrl' => $ch !== 'shopee' && (auth()->user()?->hasPermission('view_catalog/product_image') ?? false)
-                ? route('products.images.browse')
+                ? route('media.index')
                 : null,
         ]);
     }

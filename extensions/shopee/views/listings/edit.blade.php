@@ -327,7 +327,6 @@
 @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.shopee.description-templates.store', ['store' => $storeId])])
 
 @if($canManage || !empty($catalogChange))
-    @include('partials.image-library-pick', ['browseUrl' => $browseUrl])
 @endif
 @if(!empty($catalogChange))
     @include('catalog.products.partials.wysiwyg')

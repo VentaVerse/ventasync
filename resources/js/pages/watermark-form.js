@@ -1,3 +1,5 @@
+import { openMedia, mediaOnPage } from '../ui/media-fields.js';
+
 (function () {
     var MINUS = '−';
 
@@ -55,10 +57,11 @@
             return el ? el.value : '';
         }
 
-        if (browseBtn && window.ImageLibrary) {
+        if (browseBtn && mediaOnPage()) {
+            browseBtn.setAttribute('data-media-pick', 'watermark');
             browseBtn.addEventListener('click', function () {
-                window.ImageLibrary.open(function (files) {
-                    if (!files.length) return;
+                openMedia({ mode: 'single', kind: 'watermarks', value: pathEl.value || null, opener: browseBtn, onChoose: function (files) {
+                    if (!files || !files.length) return;
                     pathEl.value = files[0].path;
                     markEl.innerHTML = '';
                     var img = document.createElement('img');
@@ -67,7 +70,7 @@
                     markEl.appendChild(img);
                     pathEl.dispatchEvent(new Event('change', { bubbles: true }));
                     draw();
-                }, { single: true });
+                } });
             });
         }
 

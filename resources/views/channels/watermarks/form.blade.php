@@ -138,6 +138,6 @@
         </x-blotter.form-bar>
     </form>
 </div>
+<x-media-library />
 
-@include('partials.image-library-pick', ['browseUrl' => $browseUrl])
 @endsection

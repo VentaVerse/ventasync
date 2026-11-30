@@ -243,7 +243,6 @@
 @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.ventacart.description-templates.store', ['store' => $setting->id])])
 
 @if($canManage)
-    @include('partials.image-library-pick', ['browseUrl' => $browseUrl])
 @endif
 @if(!empty($catalogChange))
     @include('partials.catalog-change-panel', [

@@ -615,7 +615,6 @@
         display: flex;
     }
 
-    .modal-backdrop[data-ilp-modal],
     #x-confirm-modal {
         z-index: 70;
     }
@@ -813,7 +812,6 @@
     .fm-note,
     .od-note,
     .fm-img__empty,
-    .fm-pick__drop,
     .x-menu__panel,
     .fm-ta__list,
     .modal {
@@ -1318,7 +1316,6 @@
 
     .x-menu__panel,
     .x-palette__panel,
-    .fm-pick__drop,
     .fm-ta__list,
     .modal { box-shadow: var(--bl-lift-2); }
 

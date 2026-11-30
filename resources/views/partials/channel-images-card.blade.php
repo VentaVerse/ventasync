@@ -16,6 +16,9 @@
     $arrangement = $editable && $ownPaths !== $catalogPaths ? json_encode($ownPaths) : '';
 
 @endphp
+@if($editable)
+    <x-media-library />
+@endif
 <section class="fm-section"
          @if(!empty($anchor)) id="{{ $anchor }}" @endif
          @if($editable)

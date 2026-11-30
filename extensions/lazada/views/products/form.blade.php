@@ -371,7 +371,6 @@
 </div>
 @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.lazada.description-templates.store', ['store' => $storeId])])
 
-@include('partials.image-library-pick', ['browseUrl' => $browseUrl])
 @if(!empty($catalogChange))
     @include('partials.catalog-change-panel', [
         'listing' => $listing,

@@ -84,7 +84,7 @@
     </div>
     @if($richText) @include('catalog.products.partials.wysiwyg') @endif
     @if($browseUrl)
-        @include('partials.image-library-pick', ['browseUrl' => $browseUrl])
+        <x-media-library />
     @endif
 @endif
 @endsection

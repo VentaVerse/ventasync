@@ -1,3 +1,5 @@
+import { openMedia, mediaOnPage } from '../ui/media-fields.js';
+
 (function () {
     var card = null;
     var list = null;
@@ -421,25 +423,17 @@
         }
 
         var addBtn = card.querySelector('[data-images-add]');
-        if (addBtn && window.ImageLibrary && document.querySelector('[data-ilp-modal]')) {
+        if (addBtn && mediaOnPage()) {
+            addBtn.setAttribute('data-media-pick', 'listing');
             addBtn.addEventListener('click', function () {
-                window.ImageLibrary.open(null, {
-                    selected: pathsNow(),
-                    onToggle: function (file, on) {
-                        if (on) {
-                            add([file]);
-                            announce('Picture added. ' + words.textContent);
-                            return;
-                        }
-                        var li = Array.prototype.find.call(list.children, function (el) {
-                            return el.getAttribute('data-path') === file.path;
-                        });
-                        if (li) {
-                            if (grabbed === li) grabbed = null;
-                            li.remove();
-                            refresh();
-                            announce('Picture removed.');
-                        }
+                openMedia({
+                    mode: 'multi',
+                    kind: 'listing',
+                    inUse: pathsNow(),
+                    opener: addBtn,
+                    onChoose: function (files) {
+                        var added = add(files || []);
+                        if (added) announce((added === 1 ? 'Picture added. ' : added + ' pictures added. ') + words.textContent);
                     },
                 });
             });

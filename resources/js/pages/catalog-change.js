@@ -1,3 +1,5 @@
+import { openMedia, mediaOnPage } from '../ui/media-fields.js';
+
 (function () {
     function init() {
         var panel = document.querySelector('[data-lcx-panel]');
@@ -23,7 +25,7 @@
         panel.querySelectorAll('[data-lcx-close]').forEach(function (b) { b.addEventListener('click', close); });
         panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && panel.classList.contains('active') && !document.querySelector('[data-ilp-modal].active')) close();
+            if (e.key === 'Escape' && panel.classList.contains('active') && !document.querySelector('dialog[open]')) close();
         });
         if (panel.classList.contains('active')) document.body.classList.add('cc-addpanel-open');
 
@@ -65,14 +67,20 @@
                     sync();
                     return;
                 }
-                if (!e.target.closest('[data-lcx-add]') || !window.ImageLibrary || !template) return;
-                window.ImageLibrary.open(null, {
-                    selected: paths(),
-                    onToggle: function (file, inLineup) {
-                        if (!file || typeof file.path !== 'string') return;
-                        var have = list.querySelector('[data-path="' + CSS.escape(file.path) + '"]');
-                        if (inLineup && !have) list.insertBefore(tile(file), add);
-                        if (!inLineup && have) have.remove();
+                var opener = e.target.closest('[data-lcx-add]');
+                if (!opener || !mediaOnPage() || !template) return;
+                openMedia({
+                    mode: 'multi',
+                    kind: 'listing',
+                    inUse: paths(),
+                    opener: opener,
+                    onChoose: function (files) {
+                        (files || []).forEach(function (file) {
+                            if (!file || typeof file.path !== 'string') return;
+                            if (!list.querySelector('[data-path="' + CSS.escape(file.path) + '"]')) {
+                                list.insertBefore(tile({ path: file.path, url: file.thumb || file.url }), add);
+                            }
+                        });
                         sync();
                     }
                 });

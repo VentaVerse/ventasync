@@ -19,6 +19,7 @@
     $num = fn ($v, int $places) => rtrim(rtrim(number_format((float) $v, $places, '.', ''), '0'), '.');
     $ownNum = fn ($v, int $places) => ($v === null || $v === '') ? '' : $num($v, $places);
 @endphp
+<x-media-library />
 @if($catalog !== null)
 <div class="modal-backdrop cc-addpanel lcx-panel{{ $openNow ? ' active' : '' }}" id="lcx-panel" data-lcx-panel>
     <div class="cc-addpanel__sheet" role="dialog" aria-modal="true" aria-labelledby="lcx-title">

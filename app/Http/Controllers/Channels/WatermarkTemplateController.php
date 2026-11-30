@@ -167,7 +167,7 @@ abstract class WatermarkTemplateController extends Controller
             'indexUrl' => $this->url('index'),
             'previewUrl' => $this->url('preview'),
             'channelName' => $this->channelName(),
-            'browseUrl' => route('products.images.browse'),
+            'browseUrl' => route('media.index'),
         ];
     }
 
