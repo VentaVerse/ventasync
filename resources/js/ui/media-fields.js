@@ -1,5 +1,5 @@
 /*
- * The admin's ways into the shared media library (its hook window.VentaCart.media, its settings
+ * The admin's ways into the shared media library (its hook window.MediaLibrary, its settings
  * printed by the media-library component): withMedia() and openMedia() for any script, openers held
  * (aria-disabled) until the library's script has arrived, and the one-picture image field
  * (a brand's or a category's picture), whose Choose button opens the library for one file.
@@ -9,7 +9,7 @@
 var pending = null;
 var waiting = [];
 
-function ready() { return !!(window.VentaCart && window.VentaCart.media); }
+function ready() { return !!window.MediaLibrary; }
 
 /** Whether the library's script has set its hook. */
 export function mediaReady() { return ready(); }
@@ -24,7 +24,7 @@ export function mediaOnPage() {
  * waits, so clicks made before the script arrives open one library, not several.
  */
 export function withMedia(use) {
-    if (ready()) return use(window.VentaCart.media);
+    if (ready()) return use(window.MediaLibrary);
     pending = use;
     return null;
 }
@@ -33,7 +33,7 @@ export function withMedia(use) {
  * Marks an opener unusable until the library's script has arrived. A page whose built script
  * is missing keeps its openers grayed out instead of drawing buttons that do nothing. An opener
  * marked data-media-own-state is left alone: its page script owns its grayed state and grays
- * it the same way until the script arrives (it reads mediaReady() and ventacart:media-ready).
+ * it the same way until the script arrives (it reads mediaReady() and media:ready).
  */
 export function holdUntilReady(opener) {
     if (!opener || ready() || opener.hasAttribute('data-media-own-state')) return;
@@ -46,7 +46,7 @@ export function held(opener) {
     return !!opener && opener.getAttribute('aria-disabled') === 'true';
 }
 
-document.addEventListener('ventacart:media-ready', function (ev) {
+document.addEventListener('media:ready', function (ev) {
     waiting.forEach(function (opener) { opener.removeAttribute('aria-disabled'); });
     waiting = [];
     if (pending) {

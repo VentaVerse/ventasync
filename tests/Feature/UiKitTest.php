@@ -130,7 +130,7 @@ class UiKitTest extends TestCase
                     continue;
                 }
                 $source = file_get_contents($name);
-                foreach (['/ventasync/i', '/\bInventory\b/', '/inventory::/', '/(?<![>\w])route\(/', '/config\(\'(?!app\.name)/', '/App\\\\(?!Support\\\\Media)/', '/\x{2014}/u'] as $pattern) {
+                foreach (['/ventasync/i', '/ventacart/i', '/inventory/i', '/(?<![>\w])route\(/', '/config\(\'(?!app\.name)/', '/App\\\\(?!Support\\\\Media)/', '/\x{2014}/u'] as $pattern) {
                     if (preg_match($pattern, $source) === 1) {
                         $found[] = str_replace(base_path().'/', '', $name).' matches '.$pattern;
                     }
