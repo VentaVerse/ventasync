@@ -2,8 +2,9 @@
 
 namespace App\Services\Media;
 
-use App\Models\Setting;
-use Illuminate\Support\Facades\Schema;
+use App\Support\Media\Contracts\MediaSizes;
+use App\Support\Media\MediaCache;
+use App\Support\MediaAdapters\SettingsMediaSizes;
 use App\Models\WatermarkTemplate;
 use Illuminate\Support\Facades\Storage;
 
@@ -24,28 +25,19 @@ final class ImageCache
 
     private const QUALITIES = [88, 82, 76, 70, 64, 58];
 
-    private static ?array $sides = null;
-
     public static function side(string $kind): int
     {
-        if (self::$sides === null) {
-            $setting = Schema::hasTable('settings') && Schema::hasColumn('settings', 'image_thumb_size')
-                ? Setting::query()->first()
-                : null;
-            self::$sides = [];
-            foreach (self::DEFAULTS as $k => $default) {
-                [$min, $max] = self::LIMITS[$k];
-                $value = (int) ($setting?->{'image_' . $k . '_size'} ?? $default);
-                self::$sides[$k] = $value >= $min && $value <= $max ? $value : $default;
-            }
-        }
+        $kind = array_key_exists($kind, self::DEFAULTS) ? $kind : self::THUMB;
 
-        return self::$sides[$kind] ?? self::DEFAULTS[self::THUMB];
+        return app(MediaSizes::class)->side($kind);
     }
 
     public static function forget(): void
     {
-        self::$sides = null;
+        $sizes = app(MediaSizes::class);
+        if ($sizes instanceof SettingsMediaSizes) {
+            $sizes->forget();
+        }
     }
 
     public static function url(?string $path, string $kind = self::THUMB): ?string
@@ -130,11 +122,7 @@ final class ImageCache
 
     public static function target(string $source, int $side, string $mark = ''): string
     {
-        $info = pathinfo($source);
-        $dir = ($info['dirname'] ?? '.') === '.' ? '' : $info['dirname'] . '/';
-        $stamp = $mark === '' ? '' : '-w' . $mark;
-
-        return self::DIR . '/' . $dir . $info['filename'] . '-' . $side . 'x' . $side . $stamp . '.jpg';
+        return MediaCache::target($source, $side, $mark);
     }
 
     public static function marked(string $path, WatermarkTemplate $template, string $kind = self::THUMB): ?string
