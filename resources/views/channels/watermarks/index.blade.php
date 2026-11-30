@@ -9,26 +9,26 @@
         <p class="x-page-sub">{{ number_format($templates->total()) }} {{ Str::plural('template', $templates->total()) }}</p>
     </div>
     @if($canManage)
-        <x-ui.button variant="primary" :href="$createUrl">New template</x-ui.button>
+        <x-blotter.button variant="primary" :href="$createUrl">New template</x-blotter.button>
     @endif
 </div>
 
 <form method="GET" action="{{ $indexUrl }}" class="x-filters">
-    <x-ui.input type="search" name="q" value="{{ $q }}" placeholder="Search templates" class="x-filters__search" />
+    <x-blotter.input type="search" name="q" value="{{ $q }}" placeholder="Search templates" class="x-filters__search" />
 </form>
 
 @if($templates->count() === 0)
-    <x-ui.empty title="{{ $q !== '' ? 'Nothing matches that' : 'No watermark templates yet' }}">
+    <x-blotter.empty title="{{ $q !== '' ? 'Nothing matches that' : 'No watermark templates yet' }}">
         @if($canManage)
             <x-slot:action>
-                <x-ui.button variant="primary" :href="$q !== '' ? $indexUrl : $createUrl">
+                <x-blotter.button variant="primary" :href="$q !== '' ? $indexUrl : $createUrl">
                     {{ $q !== '' ? 'Show all' : 'New template' }}
-                </x-ui.button>
+                </x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-    <x-ui.table caption="Watermark templates, and what each one puts on a picture">
+    <x-blotter.table caption="Watermark templates, and what each one puts on a picture">
         <thead>
             <tr>
                 <th scope="col">Mark</th>
@@ -62,14 +62,14 @@
                                   data-confirm-verb="Delete" data-confirm-tone="danger">
                                 @csrf
                                 @method('DELETE')
-                                <x-ui.button type="submit" size="sm" variant="danger" :disabled="$usedBy($t->id) !== ''">Delete</x-ui.button>
+                                <x-blotter.button type="submit" size="sm" variant="danger" :disabled="$usedBy($t->id) !== ''">Delete</x-blotter.button>
                             </form>
                         @endif
                     </td>
                 </tr>
             @endforeach
         </tbody>
-    </x-ui.table>
+    </x-blotter.table>
 
     {{ $templates->links() }}
 @endif

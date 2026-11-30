@@ -58,7 +58,7 @@
             <span class="co-notice__body">{{ $last_result['message'] }}</span>
         @endif
         @if(!empty($last_result['awb_url']))
-            <x-ui.button size="sm" :href="$last_result['awb_url']" target="_blank" rel="noopener">Print waybill</x-ui.button>
+            <x-blotter.button size="sm" :href="$last_result['awb_url']" target="_blank" rel="noopener">Print waybill</x-blotter.button>
         @endif
     </div>
 @endif
@@ -78,7 +78,7 @@
             <a href="{{ $panelSelfUrl(['tab' => $key], ['page', 'pending_sub', 'courier']) }}"
                class="x-segment__item {{ $key === \App\Support\OrderAttention::TAB ? 'x-segment__item--alarm' : '' }} {{ $isActive ? 'is-active' : '' }}"
                @if($isActive) aria-current="true" @endif>
-                @if($key === \App\Support\OrderAttention::TAB)<x-ui.icon name="alert-triangle" size="14" />@endif
+                @if($key === \App\Support\OrderAttention::TAB)<x-blotter.icon name="alert-triangle" size="14" />@endif
                 <span>{{ $label }}</span>
                 @if($count !== null)
                     <span class="x-segment__count">{{ number_format($count) }}</span>
@@ -88,7 +88,7 @@
     </nav>
     <a class="x-segment-bar__aside" href="{{ $panelReturnsUrl ?? route('ext.tiktok.orders.returns') }}">
         Returns and refunds
-        <x-ui.icon name="chevron-right" size="12" />
+        <x-blotter.icon name="chevron-right" size="12" />
     </a>
 </div>
 
@@ -136,17 +136,17 @@
         @endif
     @endif
 
-    <x-ui.input type="search" name="q" class="x-filters__find"
+    <x-blotter.input type="search" name="q" class="x-filters__find"
                 value="{{ $findFilter }}"
                 placeholder="Order no, customer, product or tracking"
                 aria-label="Find an order by order number, customer, product or tracking" />
 
-    <x-ui.foldout label="Filters" :count="$ttActiveFilters ?: null">
+    <x-blotter.foldout label="Filters" :count="$ttActiveFilters ?: null">
     <span class="x-filters__group">
             <span class="x-filters__group-label">Show orders placed</span>
-            <x-ui.input type="date" name="placed_from" class="x-filters__date"
+            <x-blotter.input type="date" name="placed_from" class="x-filters__date"
                         value="{{ $placedFromFilter }}" aria-label="Placed on or after" title="Placed on or after" />
-            <x-ui.input type="date" name="placed_to" class="x-filters__date"
+            <x-blotter.input type="date" name="placed_to" class="x-filters__date"
                         value="{{ $placedToFilter }}" aria-label="Placed on or before" title="Placed on or before" />
         </span>
 
@@ -156,7 +156,7 @@
                     <option value="{{ $value }}" @selected(($sort ?? '') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
 
         <div class="x-select-wrap x-filters__select x-filters__select--narrow">
@@ -165,11 +165,11 @@
                     <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }} per page</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
 
     @if($hasSearch)
         <a class="x-filters__reset" href="{{ $panelUrl(['tab' => $active_tab, 'per_page' => $perPage]) }}">Reset</a>
@@ -177,7 +177,7 @@
 </form>
 
 @if($canManageTiktokOrders)
-    <x-ui.foldout label="Sync" class="x-toolbar__sync"
+    <x-blotter.foldout label="Sync" class="x-toolbar__sync"
                   hint="Pulls orders from TikTok Shop for the dates below. Fetching an order that has not been seen before adjusts stock.">
         <div class="x-cmdbar x-cmdbar--folded">
             <form method="POST" action="{{ route('ext.tiktok.orders.fetch') }}" id="formFetchTiktokOrders" class="x-cmdbar__row"
@@ -186,28 +186,28 @@
             @csrf
             <div class="x-cmdbar__field">
                 <label class="x-cmdbar__label" for="ttDateFrom">Pull orders from</label>
-                <x-ui.input type="date" id="ttDateFrom" name="date_from" class="x-cmdbar__date"
+                <x-blotter.input type="date" id="ttDateFrom" name="date_from" class="x-cmdbar__date"
                             value="{{ old('date_from', request('date_from', now()->subDays(15)->format('Y-m-d'))) }}" />
             </div>
             <div class="x-cmdbar__field">
                 <label class="x-cmdbar__label" for="ttDateTo">Pull orders to</label>
-                <x-ui.input type="date" id="ttDateTo" name="date_to" class="x-cmdbar__date"
+                <x-blotter.input type="date" id="ttDateTo" name="date_to" class="x-cmdbar__date"
                             value="{{ old('date_to', request('date_to', now()->format('Y-m-d'))) }}" />
             </div>
             <div class="x-cmdbar__spacer"></div>
             <div class="x-cmdbar__actions">
-                <x-ui.button type="submit" variant="primary" id="btnFetchOrders">Fetch orders</x-ui.button>
-                <x-ui.button type="submit" variant="secondary" id="btnUpdateOrders"
+                <x-blotter.button type="submit" variant="primary" id="btnFetchOrders">Fetch orders</x-blotter.button>
+                <x-blotter.button type="submit" variant="secondary" id="btnUpdateOrders"
                              data-confirm="Re-read order statuses from TikTok? This refreshes the last 30 days and ignores the dates above."
                              data-confirm-tone="primary"
-                             formaction="{{ route('ext.tiktok.orders.updateStatuses') }}">Update statuses</x-ui.button>
-                <x-ui.hint>Fetch pulls the orders created between these dates. Update statuses ignores them and refreshes the last 30 days.</x-ui.hint>
+                             formaction="{{ route('ext.tiktok.orders.updateStatuses') }}">Update statuses</x-blotter.button>
+                <x-blotter.hint>Fetch pulls the orders created between these dates. Update statuses ignores them and refreshes the last 30 days.</x-blotter.hint>
             </div>
         </form>
         <x-channel.order-fetch channel="tiktok" :store-id="\Extensions\TikTok\Models\TikTokStore::defaultStore()?->id" form-id="formFetchTiktokOrders" channel-label="TikTok Shop"
             :begin-url="route('ext.tiktok.orders.fetch_run_begin')" :step-url="route('ext.tiktok.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.tiktok.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.tiktok.orders.fetch_run_state', ['run' => 0])" />
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 @endif
 </div>
 
@@ -228,28 +228,28 @@
             ->filter(fn ($v, $k) => $v !== null && $v !== '' && !($k === 'tab' && $v === 'ALL'))
             ->isNotEmpty();
     @endphp
-    <x-ui.empty title="No orders here" :description="$ttEmptyDesc">
+    <x-blotter.empty title="No orders here" :description="$ttEmptyDesc">
         @if($emptyFiltered)
             <x-slot:action>
-                <x-ui.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all orders</x-ui.button>
+                <x-blotter.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all orders</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
 
 <div data-order-selection>
-    <x-ui.selectbar :step="$active_tab !== 'ALL' ? ($tabs[$active_tab] ?? null) : null">
+    <x-blotter.selectbar :step="$active_tab !== 'ALL' ? ($tabs[$active_tab] ?? null) : null">
         <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'tiktok']) }}"
               id="tiktok-print-pick" class="x-selectbar__actions" target="_blank" data-selection-actions hidden>
             @csrf
-            <x-ui.button type="submit" variant="secondary" size="sm">Print pick list</x-ui.button>
-            <x-ui.button type="submit" variant="secondary" size="sm"
-                         formaction="{{ route('fulfillment.print.packing', ['channel' => 'tiktok']) }}">Print packing lists</x-ui.button>
-            <x-ui.hint label="About these two lists">One pick list for the whole selection, with lines consolidated by SKU so three of the same item is one trip to the shelf. Packing lists are one per order, nothing consolidated, to go in the parcel.</x-ui.hint>
+            <x-blotter.button type="submit" variant="secondary" size="sm">Print pick list</x-blotter.button>
+            <x-blotter.button type="submit" variant="secondary" size="sm"
+                         formaction="{{ route('fulfillment.print.packing', ['channel' => 'tiktok']) }}">Print packing lists</x-blotter.button>
+            <x-blotter.hint label="About these two lists">One pick list for the whole selection, with lines consolidated by SKU so three of the same item is one trip to the shelf. Packing lists are one per order, nothing consolidated, to go in the parcel.</x-blotter.hint>
         </form>
-    </x-ui.selectbar>
+    </x-blotter.selectbar>
 
-<x-ui.table caption="{{ 'TikTok orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
+<x-blotter.table caption="{{ 'TikTok orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
     <x-slot:head>
         <tr>
             <th scope="col" class="tt-col-products">Products</th>
@@ -459,7 +459,7 @@
 
             <td class="tt-col-status" rowspan="{{ $lineCount }}" data-label="Status">
                 <div class="co-status">
-                    <x-ui.badge :tone="$tone">{{ $statusLabel }}</x-ui.badge>
+                    <x-blotter.badge :tone="$tone">{{ $statusLabel }}</x-blotter.badge>
                     <x-sla-chip :deadline="$shipBy" />
                 </div>
             </td>
@@ -473,27 +473,27 @@
                         <form method="POST" action="{{ route('ext.tiktok.orders.ship', $o->id) }}"
                               data-busy="Marking shipped on TikTok Shop">
                             @csrf
-                            <x-ui.button type="button" variant="secondary" size="sm" class="btnTtShip"
+                            <x-blotter.button type="button" variant="secondary" size="sm" class="btnTtShip"
                                          data-pc-channel="tiktok" data-pc-order="{{ $o->id }}"
                                          data-order-id="{{ $o->id }}"
-                                         data-order-no="{{ $o->order_id ?? $o->id }}">Ship order</x-ui.button>
+                                         data-order-no="{{ $o->order_id ?? $o->id }}">Ship order</x-blotter.button>
                         </form>
                         <template data-parcel-for="{{ $o->id }}"><x-fulfillment.parcel :parcel="$ttParcel + ['sales_order_id' => $o->sales_order_id]" /></template>
                     @endif
 
                     @if($showsWaybill)
-                        <x-ui.button size="sm"
+                        <x-blotter.button size="sm"
                                      :href="route('ext.tiktok.orders.awb', $o->id)"
-                                     target="_blank" rel="noopener">Print waybill</x-ui.button>
+                                     target="_blank" rel="noopener">Print waybill</x-blotter.button>
 
                         @if($isToHandover)
-                            <x-ui.button size="sm"
+                            <x-blotter.button size="sm"
                                          :href="route('ext.tiktok.orders.awb', [$o->id, 'refresh' => 1])"
-                                         target="_blank" rel="noopener">Refresh waybill</x-ui.button>
+                                         target="_blank" rel="noopener">Refresh waybill</x-blotter.button>
                         @endif
 
-                        <x-ui.button size="sm" class="btnTtTracking"
-                                     data-url="{{ route('ext.tiktok.orders.tracking', $o->id) }}">Tracking</x-ui.button>
+                        <x-blotter.button size="sm" class="btnTtTracking"
+                                     data-url="{{ route('ext.tiktok.orders.tracking', $o->id) }}">Tracking</x-blotter.button>
                     @endif
                 </div>
                 @endif
@@ -502,10 +502,10 @@
         </tr>
         @endforeach
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 </div>
 
-<x-ui.pager :paginator="$orders" />
+<x-blotter.pager :paginator="$orders" />
 @endif
 
 <div id="ttLoadingOverlay" class="modal-backdrop" data-busy-overlay>

@@ -30,10 +30,10 @@
         @endif
         @if($editable)
             <div class="fm-section__aside">
-                <x-ui.button type="button" size="sm" data-images-add>
-                    <x-ui.icon name="image" size="14" /> Add from library
-                </x-ui.button>
-                <x-ui.button type="button" size="sm" data-images-reset hidden>Follow the Master Catalog</x-ui.button>
+                <x-blotter.button type="button" size="sm" data-images-add>
+                    <x-blotter.icon name="image" size="14" /> Add from library
+                </x-blotter.button>
+                <x-blotter.button type="button" size="sm" data-images-reset hidden>Follow the Master Catalog</x-blotter.button>
             </div>
         @endif
     </div>
@@ -42,7 +42,7 @@
 
     @isset($watermarkOptions)
         <div class="fm-fields lc-mark">
-            <x-ui.field label="Watermark" for="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" data-filled-scope="">
+            <x-blotter.field label="Watermark" for="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" data-filled-scope="">
                 <x-slot:mark><x-channel.filled-mark :listing="$listing ?? null" key="watermark" /></x-slot:mark>
                 <div class="x-select-wrap">
                     <select id="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" class="x-input" @disabled(!($canManage ?? false))>
@@ -51,9 +51,9 @@
                             <option value="{{ $option->id }}" @selected((int) ($watermarkTemplateId ?? 0) === (int) $option->id)>{{ $option->name }}</option>
                         @endforeach
                     </select>
-                    <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                    <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                 </div>
-            </x-ui.field>
+            </x-blotter.field>
             <label class="gf-check">
                 <input type="checkbox" class="cc-check" name="watermark_all_images" value="1"
                        @checked($watermarkAllImages ?? false) @disabled(!($canManage ?? false))>
@@ -80,11 +80,11 @@
                     <span class="lc-images__verbs">
                         <button type="button" class="lc-images__verb lc-images__verb--drop" data-images-drop tabindex="-1"
                                 aria-label="Remove picture {{ $i + 1 }} from this listing">
-                            <x-ui.icon name="x" size="12" />
+                            <x-blotter.icon name="x" size="12" />
                         </button>
                         <button type="button" class="lc-images__verb lc-images__verb--off" data-images-off tabindex="-1"
                                 aria-label="{{ $tileOff ? 'Send picture ' . ($i + 1) . ' again' : 'Hold picture ' . ($i + 1) . ' back' }}">
-                            <x-ui.icon name="{{ $tileOff ? 'eye' : 'eye-off' }}" size="12" />
+                            <x-blotter.icon name="{{ $tileOff ? 'eye' : 'eye-off' }}" size="12" />
                         </button>
                     </span>
                 </li>

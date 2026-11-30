@@ -79,10 +79,10 @@
             @if(! empty($b['push'])){!! $bulkForm($b['push'], $b['push']['label'] ?? 'Push') !!}@endif
             @if(! empty($b['stock'])){!! $bulkForm($b['stock'], $b['stock']['label'] ?? 'Sync stock') !!}@endif
             @if($more !== '')
-                <x-ui.menu label="More actions" class="cc-bulkbar__more">
-                    <x-slot:trigger>More <x-ui.icon name="chevron-down" size="12" /></x-slot:trigger>
+                <x-blotter.menu label="More actions" class="cc-bulkbar__more">
+                    <x-slot:trigger>More <x-blotter.icon name="chevron-down" size="12" /></x-slot:trigger>
                     {!! $more !!}
-                </x-ui.menu>
+                </x-blotter.menu>
             @endif
         </span>
     </div>

@@ -47,9 +47,9 @@
     </div>
     <div class="cs-head-state">
         @if($setting->enabled ?? true)
-            <x-ui.badge tone="success">Active</x-ui.badge>
+            <x-blotter.badge tone="success">Active</x-blotter.badge>
         @else
-            <x-ui.badge tone="neutral">Paused</x-ui.badge>
+            <x-blotter.badge tone="neutral">Paused</x-blotter.badge>
         @endif
     </div>
 </div>
@@ -130,22 +130,22 @@
                 <input type="hidden" name="env" value="live">
 
                 <div class="fm-fields">
-                    <x-ui.field label="Store name" for="lz-store-name" name="store_name" :required="true" wide
+                    <x-blotter.field label="Store name" for="lz-store-name" name="store_name" :required="true" wide
                                 hint="How this store is named across VentaSync - the sidebar, the fulfillment tabs, the channels board.">
-                        <x-ui.input id="lz-store-name" name="store_name" type="text" autocomplete="off" :disabled="!$canManageLazada"
+                        <x-blotter.input id="lz-store-name" name="store_name" type="text" autocomplete="off" :disabled="!$canManageLazada"
                                     value="{{ old('store_name', $setting->store_name ?? '') }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Active" for="lz-enabled" name="enabled" wide
+                    <x-blotter.field label="Active" for="lz-enabled" name="enabled" wide
                                 hint="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything.">
                         <input type="hidden" name="enabled" value="0">
                         <label class="fm-switch cs-store-switch">
                             <input type="checkbox" class="fm-switch__input" id="lz-enabled" name="enabled" value="1" @checked((bool) ($setting->enabled ?? true)) @disabled(!$canManageLazada)>
                             <span class="fm-switch__track" aria-hidden="true"></span>
                         </label>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Region" for="lz-region" name="region" wide :required="true"
+                    <x-blotter.field label="Region" for="lz-region" name="region" wide :required="true"
                                 hint="Which Lazada country site this shop trades on. Production and sandbox share this one setting.">
                         <div class="x-select-wrap">
                             <select id="lz-region" name="region" class="x-input" @disabled(!$canManageLazada)>
@@ -154,17 +154,17 @@
                                     <option value="{{ $code }}" @selected(strtolower((string) ($setting->region ?? '')) === $code)>{{ $name }} ({{ strtoupper($code) }})</option>
                                 @endforeach
                             </select>
-                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="App Key" for="lz-app-key" name="app_key" wide
+                    <x-blotter.field label="App Key" for="lz-app-key" name="app_key" wide
                                 hint="The app identifier from your Lazada Open Platform app. Not a secret, so it is shown in full.">
-                        <x-ui.input id="lz-app-key" name="app_key" class="fm-input--num" type="text" autocomplete="off" :disabled="!$canManageLazada"
+                        <x-blotter.input id="lz-app-key" name="app_key" class="fm-input--num" type="text" autocomplete="off" :disabled="!$canManageLazada"
                                     value="{{ $setting->app_key ?? '' }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.credential
+                    <x-blotter.credential
                         name="app_secret"
                         id="lz-app-secret"
                         label="App Secret"
@@ -174,33 +174,33 @@
                         :can-reveal="$canManageLazada"
                         :disabled="!$canManageLazada" />
 
-                    <x-ui.field label="Redirect URI" for="lz-redirect" wide
+                    <x-blotter.field label="Redirect URI" for="lz-redirect" wide
                                 hint="Register this exact URL in your Lazada Open Platform production app. It is always https. To change it, edit APP_URL in the environment file.">
-                        <x-ui.input id="lz-redirect" type="text" readonly value="{{ $defaultRedirect }}" data-select-on-click />
-                    </x-ui.field>
+                        <x-blotter.input id="lz-redirect" type="text" readonly value="{{ $defaultRedirect }}" data-select-on-click />
+                    </x-blotter.field>
                 </div>
 
                 <div class="cs-connect__foot">
                     <div class="cs-state">
                         @if($__hasToken && !$__tokenExpired)
-                            <x-ui.badge tone="success">Token active</x-ui.badge>
+                            <x-blotter.badge tone="success">Token active</x-blotter.badge>
                             @if($setting->expires_at ?? null)
                                 <span class="cs-state__when">Expires {{ \Carbon\Carbon::parse($setting->expires_at)->diffForHumans() }}</span>
                             @endif
                         @elseif($__hasToken && $__tokenExpired)
-                            <x-ui.badge tone="danger">Token expired</x-ui.badge>
+                            <x-blotter.badge tone="danger">Token expired</x-blotter.badge>
                             <span class="cs-state__note">Refresh it under Do it by hand, or authorise again.</span>
                         @else
-                            <x-ui.badge tone="warning">No token</x-ui.badge>
+                            <x-blotter.badge tone="warning">No token</x-blotter.badge>
                             <span class="cs-state__note">Authorise above.</span>
                         @endif
                         <span class="cs-state__fact">{{ $csSetupState }}</span>
                     </div>
                     @if($canManageLazada)
                     <div class="cs-connect__acts">
-                        <x-ui.button type="button" variant="secondary" size="sm" data-setup-open>Set up store</x-ui.button>
-                        <x-ui.button variant="secondary" :href="route('ext.lazada.authorize', ['store' => $setting->id ?? null])" target="_blank" rel="noopener">Authorize shop</x-ui.button>
-                        <x-ui.button type="submit" variant="primary">Save connection</x-ui.button>
+                        <x-blotter.button type="button" variant="secondary" size="sm" data-setup-open>Set up store</x-blotter.button>
+                        <x-blotter.button variant="secondary" :href="route('ext.lazada.authorize', ['store' => $setting->id ?? null])" target="_blank" rel="noopener">Authorize shop</x-blotter.button>
+                        <x-blotter.button type="submit" variant="primary">Save connection</x-blotter.button>
                     </div>
                     @endif
                 </div>
@@ -215,23 +215,23 @@
 
                 <div class="cs-step">
                     <div class="cs-step__body">
-                        <span class="cs-step__title">Exchange an auth code by hand <x-ui.hint label="About this step">Only needed when the automatic exchange did not run, for example if you copied the redirect URL out of the address bar.</x-ui.hint></span>
+                        <span class="cs-step__title">Exchange an auth code by hand <x-blotter.hint label="About this step">Only needed when the automatic exchange did not run, for example if you copied the redirect URL out of the address bar.</x-blotter.hint></span>
                         <form method="POST" action="{{ route('ext.lazada.token_create') }}" class="cs-exchange">
                             @csrf
-                            <x-ui.field label="Auth code" for="lz-code" name="code">
-                                <x-ui.input id="lz-code" name="code" value="{{ old('code', $setting->auth_code ?? session('lazada_last_auth_code') ?? '') }}" placeholder="Fills in after the callback, or paste it here" />
-                            </x-ui.field>
-                            <x-ui.button type="submit" size="sm">Exchange</x-ui.button>
+                            <x-blotter.field label="Auth code" for="lz-code" name="code">
+                                <x-blotter.input id="lz-code" name="code" value="{{ old('code', $setting->auth_code ?? session('lazada_last_auth_code') ?? '') }}" placeholder="Fills in after the callback, or paste it here" />
+                            </x-blotter.field>
+                            <x-blotter.button type="submit" size="sm">Exchange</x-blotter.button>
                         </form>
                     </div>
                 </div>
 
                 <div class="cs-step">
                     <div class="cs-step__body">
-                        <span class="cs-step__title">Refresh an expired token <x-ui.hint label="About this step">Lazada access tokens last about two days. The scheduled job renews them every six hours, so this is here for when that job has not run.</x-ui.hint></span>
+                        <span class="cs-step__title">Refresh an expired token <x-blotter.hint label="About this step">Lazada access tokens last about two days. The scheduled job renews them every six hours, so this is here for when that job has not run.</x-blotter.hint></span>
                         <form method="POST" action="{{ route('ext.lazada.token_refresh') }}">
                             @csrf
-                            <x-ui.button type="submit" size="sm">Refresh access token</x-ui.button>
+                            <x-blotter.button type="submit" size="sm">Refresh access token</x-blotter.button>
                         </form>
                     </div>
                 </div>
@@ -239,9 +239,9 @@
 
             <div class="cs-danger">
                 <div>
-                    <span class="cs-danger__title">Remove this store <x-ui.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, groups, Lazada orders and returns. Sales already imported stay under its name. There is no undo.</x-ui.hint></span>
+                    <span class="cs-danger__title">Remove this store <x-blotter.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, groups, Lazada orders and returns. Sales already imported stay under its name. There is no undo.</x-blotter.hint></span>
                 </div>
-                <x-ui.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-ui.button>
+                <x-blotter.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-blotter.button>
             </div>
             @else
             <p class="cs-step__note">Authorising and refreshing tokens need the Lazada manage permission.</p>
@@ -279,23 +279,23 @@
                 <input type="hidden" name="env" value="sandbox">
 
                 <div class="fm-fields">
-                    <x-ui.field label="Store name" for="lz-sb-store-name" name="store_name" :required="true" wide
+                    <x-blotter.field label="Store name" for="lz-sb-store-name" name="store_name" :required="true" wide
                                 hint="How this store is named across VentaSync - the sidebar, the fulfillment tabs, the channels board.">
-                        <x-ui.input id="lz-sb-store-name" name="store_name" type="text" autocomplete="off" :disabled="!$canManageLazada"
+                        <x-blotter.input id="lz-sb-store-name" name="store_name" type="text" autocomplete="off" :disabled="!$canManageLazada"
                                     value="{{ old('store_name', $setting->store_name ?? '') }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Active" for="lz-sb-enabled" name="enabled" wide
+                    <x-blotter.field label="Active" for="lz-sb-enabled" name="enabled" wide
                                 hint="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything.">
                         <input type="hidden" name="enabled" value="0">
                         <label class="fm-switch cs-store-switch">
                             <input type="checkbox" class="fm-switch__input" id="lz-sb-enabled" name="enabled" value="1" @checked((bool) ($setting->enabled ?? true)) @disabled(!$canManageLazada)>
                             <span class="fm-switch__track" aria-hidden="true"></span>
                         </label>
-                    </x-ui.field>
+                    </x-blotter.field>
 
                     {{-- Keep the field name region: save() writes one shared region column for both environments. --}}
-                    <x-ui.field label="Region" for="lz-sb-region" name="region" wide
+                    <x-blotter.field label="Region" for="lz-sb-region" name="region" wide
                                 hint="Shared with production. Choosing here also changes the live form.">
                         <div class="x-select-wrap">
                             <select id="lz-sb-region" name="region" class="x-input" @disabled(!$canManageLazada)>
@@ -304,16 +304,16 @@
                                     <option value="{{ $code }}" @selected(strtolower((string) ($setting->region ?? '')) === $code)>{{ $name }} ({{ strtoupper($code) }})</option>
                                 @endforeach
                             </select>
-                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Sandbox App Key" for="lz-sb-app-key" name="sandbox_app_key" wide>
-                        <x-ui.input id="lz-sb-app-key" name="sandbox_app_key" class="fm-input--num" type="text" autocomplete="off" :disabled="!$canManageLazada"
+                    <x-blotter.field label="Sandbox App Key" for="lz-sb-app-key" name="sandbox_app_key" wide>
+                        <x-blotter.input id="lz-sb-app-key" name="sandbox_app_key" class="fm-input--num" type="text" autocomplete="off" :disabled="!$canManageLazada"
                                     value="{{ $setting->sandbox_app_key ?? '' }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.credential
+                    <x-blotter.credential
                         name="sandbox_app_secret"
                         id="lz-sb-app-secret"
                         label="Sandbox App Secret"
@@ -323,32 +323,32 @@
                         :can-reveal="$canManageLazada"
                         :disabled="!$canManageLazada" />
 
-                    <x-ui.field label="Redirect URI" for="lz-sb-redirect" wide
+                    <x-blotter.field label="Redirect URI" for="lz-sb-redirect" wide
                                 hint="Register this exact URL in your Lazada Open Platform sandbox app. It is always https. To change it, edit APP_URL in the environment file.">
-                        <x-ui.input id="lz-sb-redirect" type="text" readonly value="{{ $defaultRedirect }}" data-select-on-click />
-                    </x-ui.field>
+                        <x-blotter.input id="lz-sb-redirect" type="text" readonly value="{{ $defaultRedirect }}" data-select-on-click />
+                    </x-blotter.field>
                 </div>
 
                 <div class="cs-connect__foot">
                     <div class="cs-state">
                         @if($__hasSandboxToken && !$__sandboxTokenExpired)
-                            <x-ui.badge tone="success">Token active</x-ui.badge>
+                            <x-blotter.badge tone="success">Token active</x-blotter.badge>
                             @if($setting->sandbox_expires_at ?? null)
                                 <span class="cs-state__when">Expires {{ \Carbon\Carbon::parse($setting->sandbox_expires_at)->diffForHumans() }}</span>
                             @endif
                         @elseif($__hasSandboxToken && $__sandboxTokenExpired)
-                            <x-ui.badge tone="danger">Token expired</x-ui.badge>
+                            <x-blotter.badge tone="danger">Token expired</x-blotter.badge>
                         @else
-                            <x-ui.badge tone="warning">No token</x-ui.badge>
+                            <x-blotter.badge tone="warning">No token</x-blotter.badge>
                             <span class="cs-state__note">Save the sandbox keys, then authorise above.</span>
                         @endif
                         <span class="cs-state__fact">{{ $csSetupState }}</span>
                     </div>
                     @if($canManageLazada)
                     <div class="cs-connect__acts">
-                        <x-ui.button type="button" variant="secondary" size="sm" data-setup-open>Set up store</x-ui.button>
-                        <x-ui.button variant="secondary" :href="route('ext.lazada.authorize', ['store' => $setting->id ?? null, 'sandbox' => 1])" target="_blank" rel="noopener">Authorize shop</x-ui.button>
-                        <x-ui.button type="submit" variant="primary">Save connection</x-ui.button>
+                        <x-blotter.button type="button" variant="secondary" size="sm" data-setup-open>Set up store</x-blotter.button>
+                        <x-blotter.button variant="secondary" :href="route('ext.lazada.authorize', ['store' => $setting->id ?? null, 'sandbox' => 1])" target="_blank" rel="noopener">Authorize shop</x-blotter.button>
+                        <x-blotter.button type="submit" variant="primary">Save connection</x-blotter.button>
                     </div>
                     @endif
                 </div>
@@ -367,10 +367,10 @@
                         <form method="POST" action="{{ route('ext.lazada.token_create') }}" class="cs-exchange">
                             @csrf
                             <input type="hidden" name="sandbox" value="1">
-                            <x-ui.field label="Auth code" for="lz-sb-code" name="code">
-                                <x-ui.input id="lz-sb-code" name="code" value="{{ old('code', $setting->sandbox_auth_code ?? '') }}" placeholder="Paste the sandbox code here" />
-                            </x-ui.field>
-                            <x-ui.button type="submit" size="sm">Exchange</x-ui.button>
+                            <x-blotter.field label="Auth code" for="lz-sb-code" name="code">
+                                <x-blotter.input id="lz-sb-code" name="code" value="{{ old('code', $setting->sandbox_auth_code ?? '') }}" placeholder="Paste the sandbox code here" />
+                            </x-blotter.field>
+                            <x-blotter.button type="submit" size="sm">Exchange</x-blotter.button>
                         </form>
                     </div>
                 </div>
@@ -381,7 +381,7 @@
                         <form method="POST" action="{{ route('ext.lazada.token_refresh') }}">
                             @csrf
                             <input type="hidden" name="sandbox" value="1">
-                            <x-ui.button type="submit" size="sm">Refresh sandbox token</x-ui.button>
+                            <x-blotter.button type="submit" size="sm">Refresh sandbox token</x-blotter.button>
                         </form>
                     </div>
                 </div>
@@ -389,9 +389,9 @@
 
             <div class="cs-danger">
                 <div>
-                    <span class="cs-danger__title">Remove this store <x-ui.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, groups, Lazada orders and returns. Sales already imported stay under its name. There is no undo.</x-ui.hint></span>
+                    <span class="cs-danger__title">Remove this store <x-blotter.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, groups, Lazada orders and returns. Sales already imported stay under its name. There is no undo.</x-blotter.hint></span>
                 </div>
-                <x-ui.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-ui.button>
+                <x-blotter.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-blotter.button>
             </div>
             @else
             <p class="cs-step__note">Authorising and refreshing tokens need the Lazada manage permission.</p>
@@ -409,7 +409,7 @@
             <form method="POST" action="{{ route('ext.lazada.sandbox_token_save') }}">
                 @csrf
                 <div class="fm-fields fm-fields--2">
-                    <x-ui.credential
+                    <x-blotter.credential
                         name="sandbox_access_token"
                         id="lz-sb-paste-token"
                         label="Sandbox access token"
@@ -419,18 +419,18 @@
                         placeholder="Paste the token from the Get Token button"
                         required />
 
-                    <x-ui.field label="Good for" for="lz-sb-expires" name="expires_in_days"
+                    <x-blotter.field label="Good for" for="lz-sb-expires" name="expires_in_days"
                                 hint="Anything from 1 to 365 days. Lazada does not say how long a pasted token lasts, so this is what VentaSync will assume.">
                         <div class="cs-inline">
-                            <x-ui.input id="lz-sb-expires" name="expires_in_days" type="number" value="7" min="1" max="365"
+                            <x-blotter.input id="lz-sb-expires" name="expires_in_days" type="number" value="7" min="1" max="365"
                                         class="fm-input--num cs-days" />
                             <span class="cs-inline__unit">days</span>
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
 
                 <div class="cs-actions">
-                    <x-ui.button type="submit" variant="primary">Save sandbox token</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary">Save sandbox token</x-blotter.button>
                 </div>
             </form>
         </section>
@@ -453,7 +453,7 @@
 
         <form method="POST" action="{{ route('ext.lazada.order_status_map') }}">
             @csrf
-            <x-ui.table>
+            <x-blotter.table>
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="cs-col-src">Lazada status</th>
@@ -473,16 +473,16 @@
                                         <option value="{{ $os->order_status_id }}" @selected((int) ($orderStatusMap[$key] ?? 0) === (int) $os->order_status_id)>{{ $os->name }}</option>
                                     @endforeach
                                 </select>
-                                <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                             </div>
                         </td>
                     </tr>
                 @endforeach
-            </x-ui.table>
+            </x-blotter.table>
 
             @if($canManageLazada)
             <div class="cs-actions">
-                <x-ui.button type="submit" variant="primary">Save order mapping</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Save order mapping</x-blotter.button>
             </div>
             @endif
         </form>
@@ -496,7 +496,7 @@
 
         <form method="POST" action="{{ route('ext.lazada.reverse_status_map') }}">
             @csrf
-            <x-ui.table>
+            <x-blotter.table>
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="cs-col-src">Lazada return status</th>
@@ -516,16 +516,16 @@
                                         <option value="{{ $os->order_status_id }}" @selected((int) ($reverseStatusMap[$key] ?? 0) === (int) $os->order_status_id)>{{ $os->name }}</option>
                                     @endforeach
                                 </select>
-                                <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                             </div>
                         </td>
                     </tr>
                 @endforeach
-            </x-ui.table>
+            </x-blotter.table>
 
             @if($canManageLazada)
             <div class="cs-actions">
-                <x-ui.button type="submit" variant="primary">Save return mapping</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Save return mapping</x-blotter.button>
             </div>
             @endif
         </form>
@@ -543,7 +543,7 @@
         <div class="api-explorer" data-lz-explorer>
             <div class="api-panel">
                 <div class="api-search">
-                    <x-ui.input id="api-endpoint-search" data-lz-ex-search placeholder="Search endpoints" aria-label="Search endpoints" />
+                    <x-blotter.input id="api-endpoint-search" data-lz-ex-search placeholder="Search endpoints" aria-label="Search endpoints" />
                 </div>
 
                 <div class="api-list" id="api-endpoint-list">
@@ -616,20 +616,20 @@
                     @csrf
 
                     <div class="fm-fields fm-fields--2">
-                        <x-ui.field label="Method" for="api-explorer-method" name="method">
+                        <x-blotter.field label="Method" for="api-explorer-method" name="method">
                             <div class="x-select-wrap">
                                 <select id="api-explorer-method" name="method" class="x-input" data-lz-ex-method>
                                     <option value="GET" @selected(old('method', 'GET') === 'GET')>GET</option>
                                     <option value="POST" @selected(old('method') === 'POST')>POST</option>
                                 </select>
-                                <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
 
                         <div class="fm-field">
                             <div class="fm-label-row">
                                 <span class="fm-label">Send with the request</span>
-                                <x-ui.hint class="fm-label__hint" label="About the access token">Needed for seller, product, order and finance endpoints. The category and brand endpoints are public.</x-ui.hint>
+                                <x-blotter.hint class="fm-label__hint" label="About the access token">Needed for seller, product, order and finance endpoints. The category and brand endpoints are public.</x-blotter.hint>
                             </div>
                             <label class="cs-check">
                                 <input type="checkbox" name="auth_required" value="1" @checked(old('auth_required')) data-lz-ex-auth>
@@ -637,11 +637,11 @@
                             </label>
                         </div>
 
-                        <x-ui.field label="API path" for="api-explorer-path" name="api_path" wide
+                        <x-blotter.field label="API path" for="api-explorer-path" name="api_path" wide
                                     hint="A leading slash is added for you.">
-                            <x-ui.input id="api-explorer-path" name="api_path" class="api-code" data-lz-ex-path
+                            <x-blotter.input id="api-explorer-path" name="api_path" class="api-code" data-lz-ex-path
                                         value="{{ old('api_path', '/seller/get') }}" placeholder="/seller/get" />
-                        </x-ui.field>
+                        </x-blotter.field>
 
                         <div class="fm-field fm-field--wide">
                             <span class="fm-label">Parameters</span>
@@ -657,22 +657,22 @@
                                 <tbody data-lz-ex-kv></tbody>
                             </table>
                             <div class="api-row-actions">
-                                <x-ui.button type="button" size="sm" data-lz-ex-add>Add parameter</x-ui.button>
-                                <x-ui.button type="button" size="sm" data-lz-ex-sync>Read from JSON</x-ui.button>
-                                <x-ui.button type="button" size="sm" data-lz-ex-sample hidden>Insert sample payload</x-ui.button>
+                                <x-blotter.button type="button" size="sm" data-lz-ex-add>Add parameter</x-blotter.button>
+                                <x-blotter.button type="button" size="sm" data-lz-ex-sync>Read from JSON</x-blotter.button>
+                                <x-blotter.button type="button" size="sm" data-lz-ex-sample hidden>Insert sample payload</x-blotter.button>
                             </div>
                         </div>
 
-                        <x-ui.field label="Parameters as JSON" for="api-explorer-params" name="params_json_pretty" wide
+                        <x-blotter.field label="Parameters as JSON" for="api-explorer-params" name="params_json_pretty" wide
                                     hint="Edit here or in the table above, whichever is easier. A payload is shown expanded here and flattened to the single string Lazada wants when the request is sent.">
-                            <x-ui.textarea id="api-explorer-params" name="params_json_pretty" rows="10" class="api-code" data-lz-ex-pretty placeholder='{"limit":10,"offset":0}'>{{ old('params_json_pretty', "{\n  \"payload\": {\n    \"Request\": {}\n  }\n}") }}</x-ui.textarea>
-                        </x-ui.field>
+                            <x-blotter.textarea id="api-explorer-params" name="params_json_pretty" rows="10" class="api-code" data-lz-ex-pretty placeholder='{"limit":10,"offset":0}'>{{ old('params_json_pretty', "{\n  \"payload\": {\n    \"Request\": {}\n  }\n}") }}</x-blotter.textarea>
+                        </x-blotter.field>
 
                         <input type="hidden" name="params_json" data-lz-ex-hidden value="{{ old('params_json', '{"payload":"<xml_or_json_payload_here>"}') }}">
                     </div>
 
                     <div class="cs-actions">
-                        <x-ui.button type="submit" variant="primary">Run request</x-ui.button>
+                        <x-blotter.button type="submit" variant="primary">Run request</x-blotter.button>
                         <span class="cs-actions__note">The response lands on the API log tab.</span>
                     </div>
                 </form>
@@ -706,7 +706,7 @@
     <section class="fm-section">
         <div class="fm-section__head">
             <h2 class="fm-section__title">Free up space</h2>
-            <x-ui.hint label="What clearing does">Every synced Lazada order, order line and return keeps the full API response it came from. Clearing those payloads on older rows frees database space and changes nothing about the orders themselves.</x-ui.hint>
+            <x-blotter.hint label="What clearing does">Every synced Lazada order, order line and return keeps the full API response it came from. Clearing those payloads on older rows frees database space and changes nothing about the orders themselves.</x-blotter.hint>
         </div>
 
         <form method="POST" action="{{ route('ext.lazada.purge_raw') }}"
@@ -715,13 +715,13 @@
             <div class="fm-field">
                 <div class="fm-label-row">
                     <label class="fm-label" for="lz-purge-days">Clear payloads older than</label>
-                    <x-ui.hint class="fm-label__hint" bubble-id="lz-purge-hint" label="About the days">Anything from 1 to 3650 days.</x-ui.hint>
+                    <x-blotter.hint class="fm-label__hint" bubble-id="lz-purge-hint" label="About the days">Anything from 1 to 3650 days.</x-blotter.hint>
                 </div>
                 <div class="cs-inline">
-                    <x-ui.input id="lz-purge-days" name="days" type="number" value="30" min="1" max="3650" required
+                    <x-blotter.input id="lz-purge-days" name="days" type="number" value="30" min="1" max="3650" required
                                 class="fm-input--num cs-days" aria-describedby="lz-purge-hint" />
                     <span class="cs-inline__unit">days</span>
-                    <x-ui.button type="submit" variant="danger">Clear stored payloads</x-ui.button>
+                    <x-blotter.button type="submit" variant="danger">Clear stored payloads</x-blotter.button>
                 </div>
                 @error('days')<div class="fm-error">{{ $message }}</div>@enderror
             </div>
@@ -735,7 +735,7 @@
     <section class="fm-section">
         <div class="fm-section__head">
             <h2 class="fm-section__title">Scheduled jobs</h2>
-            <x-ui.hint label="About the scheduled jobs">How often each Lazada sync runs, and how far back it looks. Changes here take effect the next time the scheduler wakes up.</x-ui.hint>
+            <x-blotter.hint label="About the scheduled jobs">How often each Lazada sync runs, and how far back it looks. Changes here take effect the next time the scheduler wakes up.</x-blotter.hint>
         </div>
         @include('partials._automations_tab', ['extension' => 'lazada', 'storeId' => null])
     </section>

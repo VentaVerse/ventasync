@@ -15,7 +15,7 @@ class FormBarTest extends TestCase
 
     public function test_the_bar_draws_its_buttons_in_the_one_order(): void
     {
-        $bar = $this->read('resources/views/components/ui/form-bar.blade.php');
+        $bar = $this->read('resources/views/components/blotter/form-bar.blade.php');
 
         $note = strpos($bar, 'fm-bar__meta');
         $cancel = strpos($bar, 'fm-cancel');
@@ -41,7 +41,7 @@ class FormBarTest extends TestCase
 
         $offenders = [];
         foreach (array_unique($views) as $path) {
-            if (str_ends_with($path, 'components/ui/form-bar.blade.php')) {
+            if (str_ends_with($path, 'components/blotter/form-bar.blade.php')) {
                 continue;
             }
             $markup = (string) preg_replace('/\{\{--.*?--\}\}/s', '', (string) file_get_contents($path));
@@ -50,7 +50,7 @@ class FormBarTest extends TestCase
             }
         }
 
-        $this->assertSame([], $offenders, 'these pages draw the bar by hand instead of <x-ui.form-bar>');
+        $this->assertSame([], $offenders, 'these pages draw the bar by hand instead of <x-blotter.form-bar>');
     }
 
     public function test_the_bar_is_thumb_sized_on_a_phone_and_never_covers_the_field_in_focus(): void

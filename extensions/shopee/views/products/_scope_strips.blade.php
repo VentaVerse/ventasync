@@ -38,7 +38,7 @@
                 @if($canManageShopee)
                     <form method="POST" action="{{ route('ext.shopee.products.refresh_status') }}" class="x-segment-group__refresh" data-slow-action>
                         @csrf
-                        <x-ui.button type="submit"><x-ui.icon name="refresh-cw" size="14" /> Refresh from Shopee</x-ui.button>
+                        <x-blotter.button type="submit"><x-blotter.icon name="refresh-cw" size="14" /> Refresh from Shopee</x-blotter.button>
                     </form>
                 @endif
             </div>

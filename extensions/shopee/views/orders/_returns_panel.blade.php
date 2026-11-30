@@ -81,7 +81,7 @@
     </nav>
     <div class="x-segment-bar__aside-group">
         <a class="x-segment-bar__aside" href="{{ $panelOrdersUrl }}">
-            <x-ui.icon name="chevron-left" size="12" />
+            <x-blotter.icon name="chevron-left" size="12" />
             All orders
         </a>
         @if($canManageShopeeOrders)
@@ -89,7 +89,7 @@
                   data-confirm="Fetch every return and refund Shopee has on file? This walks the channel's full history and can take a while."
                   data-confirm-tone="primary">
                 @csrf
-                <x-ui.button type="submit" variant="secondary" size="sm" id="btnFetchReturns">Fetch returns</x-ui.button>
+                <x-blotter.button type="submit" variant="secondary" size="sm" id="btnFetchReturns">Fetch returns</x-blotter.button>
             </form>
         @endif
     </div>
@@ -108,17 +108,17 @@
 @foreach($panelHiddenParams as $panelHiddenKey => $panelHiddenValue)    <input type="hidden" name="{{ $panelHiddenKey }}" value="{{ $panelHiddenValue }}">
 @endforeach    <input type="hidden" name="tab" value="{{ $active_tab }}">
 
-    <x-ui.input type="search" name="q" class="x-filters__find"
+    <x-blotter.input type="search" name="q" class="x-filters__find"
                 value="{{ $findFilter }}"
                 placeholder="Return no, order no, customer or product"
                 aria-label="Find a return by return number, order number, customer or product" />
 
-    <x-ui.foldout label="Filters" :count="$sprActiveFilters ?: null">
+    <x-blotter.foldout label="Filters" :count="$sprActiveFilters ?: null">
         <span class="x-filters__group">
             <span class="x-filters__group-label" id="sp-opened-label">Opened</span>
-            <x-ui.input type="date" name="opened_from" class="x-filters__date"
+            <x-blotter.input type="date" name="opened_from" class="x-filters__date"
                         value="{{ $openedFromFilter }}" aria-label="Opened on or after" title="Opened on or after" />
-            <x-ui.input type="date" name="opened_to" class="x-filters__date"
+            <x-blotter.input type="date" name="opened_to" class="x-filters__date"
                         value="{{ $openedToFilter }}" aria-label="Opened on or before" title="Opened on or before" />
         </span>
 
@@ -128,7 +128,7 @@
                     <option value="{{ $value }}" @selected(($sort ?? 'updated_desc') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
 
         <div class="x-select-wrap x-filters__select x-filters__select--narrow">
@@ -137,11 +137,11 @@
                     <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }} per page</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
 
     @if($hasSearch)
         <a class="x-filters__reset" href="{{ $panelUrl(['tab' => $active_tab, 'per_page' => $perPage]) }}">Reset</a>
@@ -164,15 +164,15 @@
             ->filter(fn ($v, $k) => $v !== null && $v !== '' && !($k === 'tab' && $v === 'ALL'))
             ->isNotEmpty();
     @endphp
-    <x-ui.empty title="No returns here" :description="$rtEmptyDesc">
+    <x-blotter.empty title="No returns here" :description="$rtEmptyDesc">
         @if($emptyFiltered)
             <x-slot:action>
-                <x-ui.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all returns</x-ui.button>
+                <x-blotter.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all returns</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table caption="{{ 'Shopee returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
+<x-blotter.table caption="{{ 'Shopee returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
     <x-slot:head>
         <tr>
             <th scope="col" class="sp-col-order">Return</th>
@@ -275,7 +275,7 @@
 
             <td class="sp-col-status" data-label="Status">
                 <div class="co-status">
-                    <x-ui.badge :tone="$tone">{{ $statusLabel }}</x-ui.badge>
+                    <x-blotter.badge :tone="$tone">{{ $statusLabel }}</x-blotter.badge>
 
                     @if($ret->sellerDueAt())
                         <x-sla-chip :deadline="$ret->sellerDueAt()" label="Respond by" />
@@ -291,19 +291,19 @@
 
             <td class="sp-col-act">
                 <div class="co-actions">
-                    <x-ui.button size="sm" :href="$detailUrl">Open return</x-ui.button>
+                    <x-blotter.button size="sm" :href="$detailUrl">Open return</x-blotter.button>
                     @if($ret->order_sn)
-                        <x-ui.button size="sm"
+                        <x-blotter.button size="sm"
                                      :href="route('ext.shopee.orders.awb', ['orderSn' => $ret->order_sn])"
-                                     target="_blank" rel="noopener">Print waybill</x-ui.button>
+                                     target="_blank" rel="noopener">Print waybill</x-blotter.button>
                     @endif
                 </div>
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$returns" />
+<x-blotter.pager :paginator="$returns" />
 @endif
 
 <div id="spLoadingOverlay" class="modal-backdrop">

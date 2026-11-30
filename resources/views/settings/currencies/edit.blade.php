@@ -26,7 +26,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('currencies.index') }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Currencies
+                <x-blotter.icon name="chevron-left" size="14" /> Currencies
             </a>
             <h1 class="fm-title">{{ $currency->code }}</h1>
             <div class="fm-stamps">
@@ -43,11 +43,11 @@
 
         @unless($isDefault)
         <div class="fm-head__actions">
-            <x-ui.menu label="{{ $currency->code }} actions">
+            <x-blotter.menu label="{{ $currency->code }} actions">
                 <button type="button" class="x-menu__item x-menu__item--danger"
                         data-confirm="Delete {{ $currency->code }}? This cannot be undone."
                         data-confirm-submit="st-cur-delete-form">Delete currency</button>
-            </x-ui.menu>
+            </x-blotter.menu>
         </div>
         @endunless
     </div>
@@ -60,22 +60,22 @@
                 </div>
 
                 <div class="fm-fields fm-fields--2">
-                    <x-ui.field label="Code" for="st-cur-code" name="code" :required="true"
+                    <x-blotter.field label="Code" for="st-cur-code" name="code" :required="true"
                                 hint="Three letters, e.g. USD.">
-                        <x-ui.input id="st-cur-code" name="code" maxlength="3" required
+                        <x-blotter.input id="st-cur-code" name="code" maxlength="3" required
                                     class="st-code-input" value="{{ old('code', $currency->code) }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Symbol" for="st-cur-symbol" name="symbol" :required="true"
+                    <x-blotter.field label="Symbol" for="st-cur-symbol" name="symbol" :required="true"
                                 hint="What is printed in front of an amount.">
-                        <x-ui.input id="st-cur-symbol" name="symbol" maxlength="8" required
+                        <x-blotter.input id="st-cur-symbol" name="symbol" maxlength="8" required
                                     value="{{ old('symbol', $currency->symbol) }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Name" for="st-cur-name" name="name" :required="true" wide>
-                        <x-ui.input id="st-cur-name" name="name" maxlength="64" required
+                    <x-blotter.field label="Name" for="st-cur-name" name="name" :required="true" wide>
+                        <x-blotter.input id="st-cur-name" name="name" maxlength="64" required
                                     value="{{ old('name', $currency->name) }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </section>
 
@@ -96,12 +96,12 @@
                 </p>
 
                 <div class="fm-fields fm-fields--2">
-                    <x-ui.field label="Rate" for="st-cur-rate" name="exchange_rate" :required="true"
+                    <x-blotter.field label="Rate" for="st-cur-rate" name="exchange_rate" :required="true"
                                 hint="Up to 8 decimal places.">
-                        <x-ui.input id="st-cur-rate" name="exchange_rate" required
+                        <x-blotter.input id="st-cur-rate" name="exchange_rate" required
                                     class="fm-input--num" inputmode="decimal"
                                     value="{{ old('exchange_rate', $currency->exchange_rate) }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </section>
         </div>
@@ -146,10 +146,10 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('currencies.index')">
+    <x-blotter.form-bar :cancel="route('currencies.index')">
         <x-slot:note>{{ $currency->code }}</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Save changes</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Save changes</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 
 @unless($isDefault)

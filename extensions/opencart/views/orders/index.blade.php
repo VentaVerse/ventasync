@@ -27,7 +27,7 @@
         </p>
     </div>
     @if($canManageOcOrders)
-        <x-ui.button variant="primary" :href="route('orders.create')">New order</x-ui.button>
+        <x-blotter.button variant="primary" :href="route('orders.create')">New order</x-blotter.button>
     @endif
 </div>
 @php

@@ -35,7 +35,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ \App\Support\BackTo::safe(request('back'), route('ext.ventacart.listings.index', $setting->id)) }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Products
+                <x-blotter.icon name="chevron-left" size="14" /> Products
             </a>
             <h1 class="fm-title">{{ ($product->name ?? '') !== '' ? $product->name : 'Product ' . $product->product_id }}</h1>
             <div class="fm-stamps">
@@ -89,7 +89,7 @@
                           data-confirm-verb="Unlist" data-busy="Unlisting on {{ $storeName }}">
                         @csrf
                         <input type="hidden" name="action" value="unlist">
-                        <x-ui.button type="submit" size="sm">Unlist on {{ $storeName }}</x-ui.button>
+                        <x-blotter.button type="submit" size="sm">Unlist on {{ $storeName }}</x-blotter.button>
                     </form>
                 @elseif($found && $live['status'] === \Extensions\VentaCart\Models\VentaCartListing::STATUS_INACTIVE)
                     <form method="POST" action="{{ route('ext.ventacart.listings.toggle', [$setting->id, $product->product_id]) }}"
@@ -97,7 +97,7 @@
                           data-confirm-tone="primary" data-confirm-verb="Relist" data-busy="Relisting on {{ $storeName }}">
                         @csrf
                         <input type="hidden" name="action" value="relist">
-                        <x-ui.button type="submit" variant="oncolor" size="sm">Relist on {{ $storeName }}</x-ui.button>
+                        <x-blotter.button type="submit" variant="oncolor" size="sm">Relist on {{ $storeName }}</x-blotter.button>
                     </form>
                 @endif
             </x-slot:verbs>
@@ -115,9 +115,9 @@
                 <section class="fm-section">
                     <div class="fm-section__head"><h2 class="fm-section__title">Content on this store</h2></div>
                     <div class="fm-fields">
-                        <x-ui.field label="Name" for="vl-name" name="name" wide>
-                            <x-ui.input id="vl-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
-                        </x-ui.field>
+                        <x-blotter.field label="Name" for="vl-name" name="name" wide>
+                            <x-blotter.input id="vl-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
+                        </x-blotter.field>
                         @include('partials.channel-description-pick', [
                             'id' => 'vl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -185,14 +185,14 @@
                 <section class="fm-section" id="vl-only">
                     <div class="fm-section__head"><h2 class="fm-section__title">Only on {{ $storeName }}</h2></div>
                     <div class="fm-sub">
-                        <h3 class="fm-sub__title">Search engines <x-ui.hint label="About the meta fields">What search engines show for the product's page on the store. Empty fields follow the Master Catalog's.</x-ui.hint></h3>
+                        <h3 class="fm-sub__title">Search engines <x-blotter.hint label="About the meta fields">What search engines show for the product's page on the store. Empty fields follow the Master Catalog's.</x-blotter.hint></h3>
                         <div class="fm-fields">
-                            <x-ui.field label="Meta title" for="vl-meta-title" name="meta_title" wide>
-                                <x-ui.input id="vl-meta-title" name="meta_title" :value="old('meta_title', $listing->meta_title ?? '')" :placeholder="$product->meta_title ?? $product->name" maxlength="255" :disabled="!$canManage" />
-                            </x-ui.field>
-                            <x-ui.field label="Meta description" for="vl-meta-description" name="meta_description" wide>
-                                <x-ui.input id="vl-meta-description" name="meta_description" :value="old('meta_description', $listing->meta_description ?? '')" :placeholder="\Illuminate\Support\Str::limit((string) ($product->meta_description ?? ''), 120)" maxlength="500" :disabled="!$canManage" />
-                            </x-ui.field>
+                            <x-blotter.field label="Meta title" for="vl-meta-title" name="meta_title" wide>
+                                <x-blotter.input id="vl-meta-title" name="meta_title" :value="old('meta_title', $listing->meta_title ?? '')" :placeholder="$product->meta_title ?? $product->name" maxlength="255" :disabled="!$canManage" />
+                            </x-blotter.field>
+                            <x-blotter.field label="Meta description" for="vl-meta-description" name="meta_description" wide>
+                                <x-blotter.input id="vl-meta-description" name="meta_description" :value="old('meta_description', $listing->meta_description ?? '')" :placeholder="\Illuminate\Support\Str::limit((string) ($product->meta_description ?? ''), 120)" maxlength="500" :disabled="!$canManage" />
+                            </x-blotter.field>
                         </div>
                     </div>
                 </section>
@@ -213,19 +213,19 @@
         </x-channel.listing-body>
     </form>
 
-    <x-ui.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.ventacart.listings.index', $setting->id))" :cancel-label="$canManage ? 'Cancel' : 'Back'">
+    <x-blotter.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.ventacart.listings.index', $setting->id))" :cancel-label="$canManage ? 'Cancel' : 'Back'">
         @unless($canManage)
             <x-slot:note>You can read this. Editing needs the VentaCart listing manage permission.</x-slot:note>
         @endunless
         @if($canManage)
-            <x-ui.button type="submit" form="listing-form" :variant="$setting->enabled ? 'secondary' : 'primary'">Save listing</x-ui.button>
+            <x-blotter.button type="submit" form="listing-form" :variant="$setting->enabled ? 'secondary' : 'primary'">Save listing</x-blotter.button>
         @endif
         <x-slot:primary>
             @if($canManage && $setting->enabled)
-                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
+                <x-blotter.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-blotter.button>
             @endif
         </x-slot:primary>
-    </x-ui.form-bar>
+    </x-blotter.form-bar>
 
 </div>
 

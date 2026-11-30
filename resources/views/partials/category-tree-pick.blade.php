@@ -14,7 +14,7 @@
         : [];
     $ctpChosenRoot = (int) ($ctpPath[0]['id'] ?? 0);
 @endphp
-<x-ui.field :label="$label" :for="$id" :name="$name" :required="$ctpRequired" wide>
+<x-blotter.field :label="$label" :for="$id" :name="$name" :required="$ctpRequired" wide>
     <div class="ctp" data-category-pick
          @if($ctpRequired) data-combo-required="{{ $requiredWord ?? 'Pick a category from the list.' }}" @endif
          data-children-url="{{ $childrenUrl }}"
@@ -28,7 +28,7 @@
 
         <button type="button" class="ctp__field" id="{{ $id }}" data-ctp-open @disabled(!$canManage)>
             <span class="ctp__field-text{{ $ctpName === '' ? ' ctp__field-text--none' : '' }}" data-ctp-field-text>{{ $ctpName !== '' ? $ctpName : 'No category picked' }}</span>
-            <x-ui.icon name="pencil" size="14" class="ctp__pencil" />
+            <x-blotter.icon name="pencil" size="14" class="ctp__pencil" />
         </button>
 
         <p class="ctp__say" role="status" aria-live="polite" data-ctp-say hidden></p>
@@ -40,14 +40,14 @@
                     <span class="fm-pick__msg" role="status" aria-live="polite" data-ctp-msg></span>
                     <div class="fm-pick__actions">
                         @unless($ctpRequired)
-                            <x-ui.button type="button" size="sm" data-ctp-clear>Clear</x-ui.button>
+                            <x-blotter.button type="button" size="sm" data-ctp-clear>Clear</x-blotter.button>
                         @endunless
                         @if(! empty($refreshUrl))
-                            <x-ui.button type="button" size="sm" data-ctp-refresh
-                                         data-refresh-url="{{ $refreshUrl }}">Refresh</x-ui.button>
+                            <x-blotter.button type="button" size="sm" data-ctp-refresh
+                                         data-refresh-url="{{ $refreshUrl }}">Refresh</x-blotter.button>
                         @endif
-                        <x-ui.button type="button" size="sm" data-ctp-cancel>Cancel</x-ui.button>
-                        <x-ui.button type="button" size="sm" variant="primary" data-ctp-confirm disabled>Confirm</x-ui.button>
+                        <x-blotter.button type="button" size="sm" data-ctp-cancel>Cancel</x-blotter.button>
+                        <x-blotter.button type="button" size="sm" variant="primary" data-ctp-confirm disabled>Confirm</x-blotter.button>
                     </div>
                 </div>
                 <div class="fm-pick__body">
@@ -80,4 +80,4 @@
             </div>
         </div>
     </div>
-</x-ui.field>
+</x-blotter.field>

@@ -30,7 +30,7 @@
     @include('ext-opencart::reviews.partials.flash')
 
     <a class="od-back" href="{{ route('ext.opencart.reviews.index') }}">
-        <x-ui.icon name="chevron-left" size="14" />
+        <x-blotter.icon name="chevron-left" size="14" />
         Reviews
     </a>
 
@@ -38,23 +38,23 @@
         <div class="od-head__id">
             <h1 class="x-page-title">{{ $author }}</h1>
             @include('ext-opencart::reviews.partials.stars', ['rating' => $review->rating, 'size' => 15])
-            <x-ui.badge :tone="ChannelStatusTone::toneFor('opencart.reviews', $review->opencart_sync_status)">{{ ChannelStatusTone::labelFor('opencart.reviews', $review->opencart_sync_status) }}</x-ui.badge>
+            <x-blotter.badge :tone="ChannelStatusTone::toneFor('opencart.reviews', $review->opencart_sync_status)">{{ ChannelStatusTone::labelFor('opencart.reviews', $review->opencart_sync_status) }}</x-blotter.badge>
         </div>
 
         <div class="od-head__actions">
             @if($ventaCartOpen)
-                <x-ui.button type="submit" form="rv-ventacart">Push to VentaCart</x-ui.button>
+                <x-blotter.button type="submit" form="rv-ventacart">Push to VentaCart</x-blotter.button>
             @endif
             @if($wcOpen)
-                <x-ui.button type="submit" form="rv-woocommerce">Push to WooCommerce</x-ui.button>
+                <x-blotter.button type="submit" form="rv-woocommerce">Push to WooCommerce</x-blotter.button>
             @endif
             @if($canManage && $openCartOpen)
-                <x-ui.button type="submit" form="rv-skip">Skip this review</x-ui.button>
+                <x-blotter.button type="submit" form="rv-skip">Skip this review</x-blotter.button>
             @endif
             @if($canManage && $openCartOpen)
-                <x-ui.button variant="primary" type="submit" form="rv-push">
+                <x-blotter.button variant="primary" type="submit" form="rv-push">
                     {{ $review->opencart_sync_status === 'error' ? 'Try the push again' : 'Push to OpenCart' }}
-                </x-ui.button>
+                </x-blotter.button>
             @endif
         </div>
     </header>
@@ -117,9 +117,9 @@
                 </div>
                 <div class="rv-videos">
                     @foreach($videos as $video)
-                        <x-ui.button size="sm" :href="$video" target="_blank" rel="noopener noreferrer">
-                            Video {{ $loop->iteration }} <x-ui.icon name="external-link" size="12" />
-                        </x-ui.button>
+                        <x-blotter.button size="sm" :href="$video" target="_blank" rel="noopener noreferrer">
+                            Video {{ $loop->iteration }} <x-blotter.icon name="external-link" size="12" />
+                        </x-blotter.button>
                     @endforeach
                 </div>
             </section>

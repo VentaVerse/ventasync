@@ -22,7 +22,7 @@
     @if($canManageLazada)
         <form method="POST" action="{{ route('ext.lazada.categories.attributes.fetch', $category->category_id) }}" data-slow-action>
             @csrf
-            <x-ui.button type="submit" variant="primary">Read them from Lazada</x-ui.button>
+            <x-blotter.button type="submit" variant="primary">Read them from Lazada</x-blotter.button>
         </form>
     @endif
 </div>
@@ -53,12 +53,12 @@
 </div>
 
 @if(empty($attributes))
-    <x-ui.empty title="Nothing cached for this category yet"
+    <x-blotter.empty title="Nothing cached for this category yet"
                 :description="$canManageLazada
                     ? 'Read them from Lazada and they will be listed here, ready to fill in on a listing.'
                     : 'Someone with the Lazada manage permission needs to read them from Lazada first.'" />
 @else
-    <x-ui.table>
+    <x-blotter.table>
         <x-slot:head>
             <tr>
                 <th scope="col">Attribute</th>
@@ -90,7 +90,7 @@
                 </td>
             </tr>
         @endforeach
-    </x-ui.table>
+    </x-blotter.table>
 @endif
 
 <section class="fm-section">
@@ -112,7 +112,7 @@
         @if($logs->isEmpty())
             <p class="fm-section__note">No calls recorded yet.</p>
         @else
-            <x-ui.table>
+            <x-blotter.table>
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="cc-col-when">When</th>
@@ -126,9 +126,9 @@
                         <td class="cc-col-when" data-label="When"><span class="x-num">{{ $log->created_at }}</span></td>
                         <td class="cc-col-flag--sm" data-label="Result">
                             @if($log->ok)
-                                <x-ui.badge tone="success">OK</x-ui.badge>
+                                <x-blotter.badge tone="success">OK</x-blotter.badge>
                             @else
-                                <x-ui.badge tone="danger">Failed</x-ui.badge>
+                                <x-blotter.badge tone="danger">Failed</x-blotter.badge>
                             @endif
                         </td>
                         <td class="cc-col-stat" data-label="Status"><span class="x-num">{{ $log->response_status ?? 'None' }}</span></td>
@@ -137,7 +137,7 @@
                         </td>
                     </tr>
                 @endforeach
-            </x-ui.table>
+            </x-blotter.table>
         @endif
     </details>
 </section>

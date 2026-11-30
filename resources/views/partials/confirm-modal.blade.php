@@ -13,8 +13,8 @@
             <input class="x-input" id="x-confirm-modal-input" type="text" autocomplete="off" spellcheck="false">
         </div>
         <div class="d-flex justify-end gap-8">
-            <x-ui.button variant="secondary" id="x-confirm-modal-cancel">Cancel</x-ui.button>
-            <x-ui.button variant="danger" id="x-confirm-modal-ok">Confirm</x-ui.button>
+            <x-blotter.button variant="secondary" id="x-confirm-modal-cancel">Cancel</x-blotter.button>
+            <x-blotter.button variant="danger" id="x-confirm-modal-ok">Confirm</x-blotter.button>
         </div>
     </div>
 </div>

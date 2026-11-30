@@ -27,31 +27,31 @@
     <form method="POST" action="{{ route('ext.lazada.brands.fetch') }}" class="x-cmdbar__row">
         @csrf
         <div class="x-cmdbar__actions">
-            <x-ui.button type="submit" variant="primary">Fetch brands</x-ui.button>
-            <x-ui.hint>Reads every brand Lazada offers for the region set on the Settings page and caches it here. Presets and listings pick their brand from this list, so refresh it when a brand you need is missing.</x-ui.hint>
+            <x-blotter.button type="submit" variant="primary">Fetch brands</x-blotter.button>
+            <x-blotter.hint>Reads every brand Lazada offers for the region set on the Settings page and caches it here. Presets and listings pick their brand from this list, so refresh it when a brand you need is missing.</x-blotter.hint>
         </div>
     </form>
 </div>
 @endif
 
 <form method="GET" action="{{ route('ext.lazada.brands.index') }}" class="x-filters">
-    <x-ui.input type="search" name="q" class="x-filters__search"
+    <x-blotter.input type="search" name="q" class="x-filters__search"
                 value="{{ $q }}" placeholder="Brand name or ID" aria-label="Search brands by name or ID" />
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
     @if($hasSearch)
         <a class="x-filters__reset" href="{{ route('ext.lazada.brands.index') }}">Clear</a>
     @endif
 </form>
 
 @if($brands->count() === 0)
-    <x-ui.empty title="No brands here"
+    <x-blotter.empty title="No brands here"
                 :description="$hasSearch
                     ? 'Nothing matches that name or ID. Clear the search to see the whole list.'
                     : ($canManageLazada
                         ? 'Nothing has been cached yet. Click Fetch brands to read the list from Lazada.'
                         : 'Nothing has been cached yet. Someone with the manage tier needs to read the list from Lazada.')" />
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             <th scope="col" class="cc-col-chanid">Brand ID</th>
@@ -73,9 +73,9 @@
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$brands" />
+<x-blotter.pager :paginator="$brands" />
 @endif
 
 </div>

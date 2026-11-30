@@ -9,7 +9,7 @@
             <h2 class="fm-section__title">{{ $title }}</h2>
         </div>
         <input type="hidden" name="variations_listed" value="1">
-        <x-ui.table caption="{{ $title }}">
+        <x-blotter.table caption="{{ $title }}">
             <thead>
                 <tr>
                     <th>Variation</th>
@@ -30,9 +30,9 @@
                         @if($stateKnown)
                             <td>
                                 @if($r['onStore'] === true)
-                                    <x-ui.badge tone="success">Listed</x-ui.badge>
+                                    <x-blotter.badge tone="success">Listed</x-blotter.badge>
                                 @elseif($r['onStore'] === false)
-                                    <x-ui.badge tone="neutral">Not listed</x-ui.badge>
+                                    <x-blotter.badge tone="neutral">Not listed</x-blotter.badge>
                                 @endif
                             </td>
                         @endif
@@ -65,13 +65,13 @@
                     <tr>
                         <td>Not in your Master Catalog</td>
                         <td>{{ $sku }}</td>
-                        <td><x-ui.badge tone="warning">Listed</x-ui.badge></td>
+                        <td><x-blotter.badge tone="warning">Listed</x-blotter.badge></td>
                         <td></td>
                         <td></td>
                         <td></td>
                     </tr>
                 @endforeach
             </tbody>
-        </x-ui.table>
+        </x-blotter.table>
     </section>
 @endif

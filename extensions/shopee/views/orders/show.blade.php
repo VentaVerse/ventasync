@@ -54,7 +54,7 @@
 <div id="shopee-order-detail-page" class="od-page">
 
     <a class="od-back" href="{{ route('ext.shopee.orders.index') }}">
-        <x-ui.icon name="chevron-left" size="14" />
+        <x-blotter.icon name="chevron-left" size="14" />
         Orders
     </a>
 
@@ -62,14 +62,14 @@
         <div class="od-head__id">
             <h1 class="x-page-title od-title">{{ $order->order_sn }}</h1>
             @if($statusStr !== '')
-                <x-ui.badge :tone="$tone">{{ $statusLabel }}</x-ui.badge>
+                <x-blotter.badge :tone="$tone">{{ $statusLabel }}</x-blotter.badge>
             @endif
         </div>
         @if($canManageShopeeOrders)
         <div class="od-head__actions">
-            <x-ui.button :href="route('ext.shopee.orders.show', ['orderSn' => $order->order_sn, 'refresh' => 1])">Refresh from Shopee</x-ui.button>
+            <x-blotter.button :href="route('ext.shopee.orders.show', ['orderSn' => $order->order_sn, 'refresh' => 1])">Refresh from Shopee</x-blotter.button>
             @if($isToPack)
-                <x-ui.button variant="primary" class="btnArrangeShipment" data-order-sn="{{ $order->order_sn }}" data-pc-channel="shopee" data-pc-order="{{ $order->id }}">Arrange shipment</x-ui.button>
+                <x-blotter.button variant="primary" class="btnArrangeShipment" data-order-sn="{{ $order->order_sn }}" data-pc-channel="shopee" data-pc-order="{{ $order->id }}">Arrange shipment</x-blotter.button>
             @endif
         </div>
         @endif
@@ -174,7 +174,7 @@
                     <h2 class="od-section__title">{{ $breakdown?->title ?? 'Order income' }}</h2>
                     @if($order->payout_status)
                         <span class="od-payout">
-                            <x-ui.badge :tone="$order->payout_status === 'Paid' ? 'success' : 'warning'">{{ $order->payout_status }}</x-ui.badge>
+                            <x-blotter.badge :tone="$order->payout_status === 'Paid' ? 'success' : 'warning'">{{ $order->payout_status }}</x-blotter.badge>
                             @if($order->paid_at)
                                 <span class="od-payout__when">Paid out {{ $order->paid_at->format('M d, Y') }}</span>
                             @endif
@@ -208,7 +208,7 @@
                 <div class="od-section__head">
                     <h2 class="od-section__title">Invoice request</h2>
                     @if($invState === 'requested')
-                        <x-ui.badge tone="warning">Requested by customer</x-ui.badge>
+                        <x-blotter.badge tone="warning">Requested by customer</x-blotter.badge>
                     @endif
                 </div>
 
@@ -274,7 +274,7 @@
                             <span class="od-fact__k">Status</span>
                             <span class="od-fact__v">
                                 @if($ret->status)
-                                    <x-ui.badge :tone="\App\Support\ChannelStatusTone::toneFor('shopee.returns', $ret->status)">{{ \App\Support\ChannelStatusTone::labelFor('shopee.returns', $ret->status) }}</x-ui.badge>
+                                    <x-blotter.badge :tone="\App\Support\ChannelStatusTone::toneFor('shopee.returns', $ret->status)">{{ \App\Support\ChannelStatusTone::labelFor('shopee.returns', $ret->status) }}</x-blotter.badge>
                                 @else
                                     <span class="co-empty-mark">Not recorded</span>
                                 @endif

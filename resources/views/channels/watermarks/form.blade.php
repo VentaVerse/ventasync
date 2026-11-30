@@ -22,7 +22,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ $indexUrl }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Watermarks
+                <x-blotter.icon name="chevron-left" size="14" /> Watermarks
             </a>
             <h1 class="fm-title">{{ $mode === 'create' ? 'New watermark template' : $template->name }}</h1>
         </div>
@@ -39,13 +39,13 @@
                 <section class="fm-section">
                     <div class="fm-section__head"><h2 class="fm-section__title">The mark</h2></div>
                     <div class="fm-fields">
-                        <x-ui.field label="Name" for="wm-name" name="name" :required="true" wide
+                        <x-blotter.field label="Name" for="wm-name" name="name" :required="true" wide
                                     hint="What you will call it when choosing it on a listing.">
-                            <x-ui.input id="wm-name" name="name" maxlength="120" required
+                            <x-blotter.input id="wm-name" name="name" maxlength="120" required
                                         :value="old('name', $template->name)" placeholder="Shop logo, bottom right" />
-                        </x-ui.field>
+                        </x-blotter.field>
 
-                        <x-ui.field label="Picture" name="image_path" :required="true" wide
+                        <x-blotter.field label="Picture" name="image_path" :required="true" wide
                                     hint="A PNG with a transparent background. Where it is clear, the photograph shows through.">
                             <div class="wm-pick" data-wm-pick data-browse-url="{{ $browseUrl }}">
                                 <input type="hidden" name="image_path" data-wm-path
@@ -55,18 +55,18 @@
                                         <img src="{{ \App\Support\Catalog\ProductImages::url(old('image_path', $template->image_path)) }}" alt="">
                                     @endif
                                 </span>
-                                <x-ui.button type="button" size="sm" data-wm-browse>
-                                    <x-ui.icon name="image" size="14" /> Choose from the library
-                                </x-ui.button>
+                                <x-blotter.button type="button" size="sm" data-wm-browse>
+                                    <x-blotter.icon name="image" size="14" /> Choose from the library
+                                </x-blotter.button>
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
                     </div>
                 </section>
 
                 <section class="fm-section">
                     <div class="fm-section__head"><h2 class="fm-section__title">Where it sits</h2></div>
                     <div class="fm-fields">
-                        <x-ui.field label="Position" name="position" :required="true" wide>
+                        <x-blotter.field label="Position" name="position" :required="true" wide>
                             <div class="wm-grid" role="radiogroup" aria-label="Position">
                                 @foreach($positions as $p)
                                     <label class="wm-grid__cell">
@@ -76,9 +76,9 @@
                                     </label>
                                 @endforeach
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
 
-                        <x-ui.field label="Size" for="wm-size" name="size_percent" :required="true" wide
+                        <x-blotter.field label="Size" for="wm-size" name="size_percent" :required="true" wide
                                     hint="How wide the mark is, as a share of the picture's shorter edge, so it looks the same on a square photo and a tall one. 100 fills the frame, which is how a border is made.">
                             <div class="wm-slider">
                                 <input id="wm-size" class="wm-slider__range" type="range" name="size_percent"
@@ -86,9 +86,9 @@
                                        value="{{ old('size_percent', (int) round((float) $template->size_percent)) }}">
                                 <output class="wm-slider__value" for="wm-size" data-wm-readout></output>
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
 
-                        <x-ui.field label="Offset across" for="wm-offset-x" name="offset_x_percent" :required="true" wide
+                        <x-blotter.field label="Offset across" for="wm-offset-x" name="offset_x_percent" :required="true" wide
                                     hint="Moves the mark left or right from its position, as a share of the shorter edge. Zero sits it flush against the position you picked.">
                             <div class="wm-slider wm-slider--signed">
                                 <input id="wm-offset-x" class="wm-slider__range" type="range" name="offset_x_percent"
@@ -97,9 +97,9 @@
                                 <output class="wm-slider__value" for="wm-offset-x" data-wm-readout></output>
                                 <span class="wm-slider__ends" aria-hidden="true"><span>Left</span><span>Right</span></span>
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
 
-                        <x-ui.field label="Offset down" for="wm-offset-y" name="offset_y_percent" :required="true" wide
+                        <x-blotter.field label="Offset down" for="wm-offset-y" name="offset_y_percent" :required="true" wide
                                     hint="Moves the mark up or down from its position, as a share of the shorter edge. Zero sits it flush against the position you picked.">
                             <div class="wm-slider wm-slider--signed">
                                 <input id="wm-offset-y" class="wm-slider__range" type="range" name="offset_y_percent"
@@ -108,9 +108,9 @@
                                 <output class="wm-slider__value" for="wm-offset-y" data-wm-readout></output>
                                 <span class="wm-slider__ends" aria-hidden="true"><span>Up</span><span>Down</span></span>
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
 
-                        <x-ui.field label="Transparency" for="wm-transparency" name="transparency" :required="true" wide
+                        <x-blotter.field label="Transparency" for="wm-transparency" name="transparency" :required="true" wide
                                     hint="0 is the mark exactly as drawn. Higher lets more of the photograph show through it, without editing the file.">
                             <div class="wm-slider">
                                 <input id="wm-transparency" class="wm-slider__range" type="range" name="transparency"
@@ -118,7 +118,7 @@
                                        value="{{ old('transparency', $template->transparencyPercent()) }}">
                                 <output class="wm-slider__value" for="wm-transparency" data-wm-readout></output>
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
                     </div>
                 </section>
             </div>
@@ -132,10 +132,10 @@
             </aside>
         </div>
 
-        <x-ui.form-bar :cancel="$indexUrl">
+        <x-blotter.form-bar :cancel="$indexUrl">
             <x-slot:note>{{ $mode === 'edit' ? 'Template ' . $template->id : '' }}</x-slot:note>
-            <x-slot:primary><x-ui.button type="submit" variant="primary">Save template</x-ui.button></x-slot:primary>
-        </x-ui.form-bar>
+            <x-slot:primary><x-blotter.button type="submit" variant="primary">Save template</x-blotter.button></x-slot:primary>
+        </x-blotter.form-bar>
     </form>
 </div>
 

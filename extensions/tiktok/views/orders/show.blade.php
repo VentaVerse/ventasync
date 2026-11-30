@@ -53,7 +53,7 @@
 <div id="tiktok-order-detail-page" class="od-page">
 
     <a class="od-back" href="{{ route('ext.tiktok.orders.index') }}">
-        <x-ui.icon name="chevron-left" size="14" />
+        <x-blotter.icon name="chevron-left" size="14" />
         Orders
     </a>
 
@@ -61,12 +61,12 @@
         <div class="od-head__id">
             <h1 class="x-page-title od-title">{{ $orderId }}</h1>
             @if($status !== '')
-                <x-ui.badge :tone="$tone">{{ $statusLabel }}</x-ui.badge>
+                <x-blotter.badge :tone="$tone">{{ $statusLabel }}</x-blotter.badge>
             @endif
         </div>
         @if($canManageTiktokOrders)
         <div class="od-head__actions">
-            <x-ui.button :href="route('ext.tiktok.orders.show', ['id' => $order->id, 'refresh' => 1])">Refresh from TikTok</x-ui.button>
+            <x-blotter.button :href="route('ext.tiktok.orders.show', ['id' => $order->id, 'refresh' => 1])">Refresh from TikTok</x-blotter.button>
         </div>
         @endif
     </header>
@@ -196,7 +196,7 @@
                     <h2 class="od-section__title">{{ $breakdown?->title ?? 'Order income' }}</h2>
                     @if($order->payout_status)
                         <span class="od-payout">
-                            <x-ui.badge :tone="$order->payout_status === 'Paid' ? 'success' : 'warning'">{{ $order->payout_status }}</x-ui.badge>
+                            <x-blotter.badge :tone="$order->payout_status === 'Paid' ? 'success' : 'warning'">{{ $order->payout_status }}</x-blotter.badge>
                             @if($order->paid_at)
                                 <span class="od-payout__when">Paid out {{ $order->paid_at->format('M d, Y') }}</span>
                             @endif

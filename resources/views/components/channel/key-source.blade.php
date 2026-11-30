@@ -7,7 +7,7 @@
             <dd class="cs-source__value">
                 <a class="cs-source__link" href="{{ $portal }}" target="_blank" rel="noopener">
                     <span class="cs-source__name">{{ $portalName }}</span>
-                    <span class="cs-source__tail"><span class="cs-source__url">{{ preg_replace('#^https?://#', '', $portal) }}</span><x-ui.icon name="external-link" size="12" class="cs-source__icon" /></span>
+                    <span class="cs-source__tail"><span class="cs-source__url">{{ preg_replace('#^https?://#', '', $portal) }}</span><x-blotter.icon name="external-link" size="12" class="cs-source__icon" /></span>
                 </a>
                 <span class="cs-source__what">issues the {{ $keys }}</span>
             </dd>
@@ -18,7 +18,7 @@
         <dd class="cs-source__value">
             <a class="cs-source__link" href="{{ $docs }}" target="_blank" rel="noopener">
                 <span class="cs-source__name">VentaSync docs</span>
-                <span class="cs-source__tail"><span class="cs-source__url">{{ preg_replace('#^https?://#', '', $docs) }}</span><x-ui.icon name="external-link" size="12" class="cs-source__icon" /></span>
+                <span class="cs-source__tail"><span class="cs-source__url">{{ preg_replace('#^https?://#', '', $docs) }}</span><x-blotter.icon name="external-link" size="12" class="cs-source__icon" /></span>
             </a>
             <span class="cs-source__what">setup guides for every channel</span>
         </dd>

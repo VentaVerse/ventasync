@@ -39,7 +39,7 @@
         return '<a class="x-menu__item" href="' . e($a['href']) . '"' . $attrs . '>' . e($label) . '</a>';
     };
 @endphp
-<x-ui.menu label="{{ $m['label'] ?? 'Actions' }}">
+<x-blotter.menu label="{{ $m['label'] ?? 'Actions' }}">
     @if(! empty($m['edit']))
         <a class="x-menu__item" href="{{ $m['edit'] }}">Edit listing</a>
     @endif
@@ -91,4 +91,4 @@
         <div class="x-menu__sep" role="separator"></div>
         {!! $formOf($m['remove'] + ['verb' => $m['remove']['verb'] ?? ($m['remove']['label'] ?? 'Remove')], $m['remove']['label'] ?? 'Remove from this channel', 'x-menu__item x-menu__item--danger') !!}
     @endif
-</x-ui.menu>
+</x-blotter.menu>

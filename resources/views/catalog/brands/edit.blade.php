@@ -23,7 +23,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ $backUrl }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Brands
+                <x-blotter.icon name="chevron-left" size="14" /> Brands
             </a>
             <h1 class="fm-title">{{ $brand->name ?: 'Untitled brand' }}</h1>
             <div class="fm-stamps">
@@ -35,11 +35,11 @@
         </div>
 
         <div class="fm-head__actions">
-            <x-ui.menu label="Brand {{ $brand->brand_id }} actions">
+            <x-blotter.menu label="Brand {{ $brand->brand_id }} actions">
                 <button type="button" class="x-menu__item x-menu__item--danger"
                         data-confirm="Delete {{ $brand->name ?: 'this brand' }}? This cannot be undone."
                         data-confirm-submit="brand-delete-form">Delete brand</button>
-            </x-ui.menu>
+            </x-blotter.menu>
         </div>
     </div>
 
@@ -52,9 +52,9 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Name" for="brand_name_field" name="name" :required="true" wide>
-                        <x-ui.input id="brand_name_field" name="name" value="{{ old('name', $brand->name) }}" />
-                    </x-ui.field>
+                    <x-blotter.field label="Name" for="brand_name_field" name="name" :required="true" wide>
+                        <x-blotter.input id="brand_name_field" name="name" value="{{ old('name', $brand->name) }}" />
+                    </x-blotter.field>
                 </div>
             </section>
         </div>
@@ -64,18 +64,18 @@
             <div class="fm-card">
                 <div class="fm-card__head"><h2 class="fm-card__title">Details</h2></div>
                 <div class="fm-card__body">
-                    <x-ui.field label="Sort order" for="sort_order" name="sort_order" hint="Lower numbers show first.">
-                        <x-ui.input id="sort_order" name="sort_order" class="fm-input--num" value="{{ old('sort_order', $brand->sort_order) }}" />
-                    </x-ui.field>
+                    <x-blotter.field label="Sort order" for="sort_order" name="sort_order" hint="Lower numbers show first.">
+                        <x-blotter.input id="sort_order" name="sort_order" class="fm-input--num" value="{{ old('sort_order', $brand->sort_order) }}" />
+                    </x-blotter.field>
                 </div>
             </div>
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="$backUrl">
+    <x-blotter.form-bar :cancel="$backUrl">
         <x-slot:note>Brand {{ $brand->brand_id }}</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Save changes</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Save changes</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 
 <form id="brand-delete-form" method="POST" action="{{ route('brands.destroy', $brand->brand_id) }}" class="x-sr">

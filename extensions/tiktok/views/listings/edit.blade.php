@@ -31,7 +31,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ \App\Support\BackTo::safe(request('back'), route('ext.tiktok.products.index')) }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Products
+                <x-blotter.icon name="chevron-left" size="14" /> Products
             </a>
             <h1 class="fm-title">{{ ($product->name ?? '') !== '' ? $product->name : 'Product ' . $product->product_id }}</h1>
             <div class="fm-stamps">
@@ -80,14 +80,14 @@
                               data-guard-stale data-confirm="Deactivate this product on TikTok Shop? Customers stop seeing it. It can be activated again at any time." data-confirm-verb="Deactivate">
                             @csrf
                             <input type="hidden" name="action" value="deactivate">
-                            <x-ui.button type="submit" size="sm">Deactivate on TikTok Shop</x-ui.button>
+                            <x-blotter.button type="submit" size="sm">Deactivate on TikTok Shop</x-blotter.button>
                         </form>
                     @elseif($live && $live['status'] === 'SELLER_DEACTIVATED')
                         <form method="POST" action="{{ route('ext.tiktok.listings.toggle', $product->product_id) }}"
                               data-guard-stale data-confirm="Activate this product on TikTok Shop? Customers see it again once TikTok applies it." data-confirm-tone="primary" data-confirm-verb="Activate">
                             @csrf
                             <input type="hidden" name="action" value="activate">
-                            <x-ui.button type="submit" variant="oncolor" size="sm">Activate on TikTok Shop</x-ui.button>
+                            <x-blotter.button type="submit" variant="oncolor" size="sm">Activate on TikTok Shop</x-blotter.button>
                         </form>
                     @endif
                 @endif
@@ -106,9 +106,9 @@
                 <section class="fm-section">
                     <div class="fm-section__head"><h2 class="fm-section__title">Content on this channel</h2></div>
                     <div class="fm-fields">
-                        <x-ui.field label="Title" for="tl-title" name="title" wide>
-                            <x-ui.input id="tl-title" name="title" :value="old('title', \App\Channels\Listings\ListingContent::editable($listing->title ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
-                        </x-ui.field>
+                        <x-blotter.field label="Title" for="tl-title" name="title" wide>
+                            <x-blotter.input id="tl-title" name="title" :value="old('title', \App\Channels\Listings\ListingContent::editable($listing->title ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
+                        </x-blotter.field>
                         @include('partials.channel-description-pick', [
                             'id' => 'tl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -149,20 +149,20 @@
                             'required' => true,
                             'requiredWord' => 'Pick a TikTok category from the list.',
                         ])
-                        <x-ui.field label="Brand" for="tl-brand" name="brand_id" wide hint="TikTok Shop's own brand list, searched by name. Leave it empty for no brand.">
+                        <x-blotter.field label="Brand" for="tl-brand" name="brand_id" wide hint="TikTok Shop's own brand list, searched by name. Leave it empty for no brand.">
                             <div class="gf-combo" data-category-combo data-combo-mode="remote" data-combo-plain-label
                                  data-combo-search-url="{{ route('ext.tiktok.products.brandsSearch') }}"
                                  data-combo-extra-param="category_id" data-combo-extra-source="#tl-category-value">
                                 <div class="gf-combo__field">
                                     <input type="hidden" name="brand_id" data-combo-value value="{{ old('brand_id', $listing->brand_id ?? '') }}">
                                     <input type="hidden" name="brand_name" value="{{ old('brand_name', $listing->brand_name ?? '') }}" data-combo-label-store>
-                                    <x-ui.input id="tl-brand" type="search" autocomplete="off" data-combo-input
+                                    <x-blotter.input id="tl-brand" type="search" autocomplete="off" data-combo-input
                                                 value="{{ old('brand_name', $listing->brand_name ?? '') }}"
                                                 placeholder="Type to search TikTok brands" :disabled="!$canManage" />
                                     <div class="gf-combo__results" data-combo-results role="listbox" aria-label="TikTok brands" hidden></div>
                                 </div>
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
                     </div>
                 </section>
 
@@ -173,7 +173,7 @@
                          data-attributes-field="tiktok_category_id"
                          data-attributes-source="#tl-category-value"
                          @if(empty($attrRows) && !$attrTemplate) hidden @endif>
-                    <div class="fm-section__head"><h2 class="fm-section__title">Category attributes <x-ui.hint label="About the attributes">What TikTok Shop asks for this category. Answers are saved with the listing and go with every push; TikTok refuses a push without the required ones.</x-ui.hint></h2></div>
+                    <div class="fm-section__head"><h2 class="fm-section__title">Category attributes <x-blotter.hint label="About the attributes">What TikTok Shop asks for this category. Answers are saved with the listing and go with every push; TikTok refuses a push without the required ones.</x-blotter.hint></h2></div>
                     <div data-attributes-target>
                         @include('ext-tiktok::listings._attributes', [
                             'rows' => $attrRows, 'saved' => $savedAttributes, 'template' => $attrTemplate, 'canManage' => $canManage,
@@ -216,19 +216,19 @@
         </x-channel.listing-body>
     </form>
 
-    <x-ui.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.tiktok.products.index'))" :cancel-label="$canManage ? 'Cancel' : 'Back'">
+    <x-blotter.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.tiktok.products.index'))" :cancel-label="$canManage ? 'Cancel' : 'Back'">
         @unless($canManage)
             <x-slot:note>You can read this. Editing needs the TikTok manage permission.</x-slot:note>
         @endunless
         @if($canManage)
-            <x-ui.button type="submit" form="listing-form">Save listing</x-ui.button>
+            <x-blotter.button type="submit" form="listing-form">Save listing</x-blotter.button>
         @endif
         <x-slot:primary>
             @if($canManage)
-                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to TikTok Shop</x-ui.button>
+                <x-blotter.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to TikTok Shop</x-blotter.button>
             @endif
         </x-slot:primary>
-    </x-ui.form-bar>
+    </x-blotter.form-bar>
 
 </div>
 @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.tiktok.description-templates.store', ['store' => $storeId])])

@@ -24,7 +24,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ $backUrl }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Categories
+                <x-blotter.icon name="chevron-left" size="14" /> Categories
             </a>
             <h1 class="fm-title">{{ html_entity_decode($category->name ?: 'Untitled category', ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</h1>
             <div class="fm-stamps">
@@ -36,11 +36,11 @@
         </div>
 
         <div class="fm-head__actions">
-            <x-ui.menu label="Category {{ $category->category_id }} actions">
+            <x-blotter.menu label="Category {{ $category->category_id }} actions">
                 <button type="button" class="x-menu__item x-menu__item--danger"
                         data-confirm="Delete {{ html_entity_decode($category->name ?: 'this category', ENT_QUOTES | ENT_HTML5, 'UTF-8') }}? This cannot be undone."
                         data-confirm-submit="category-delete-form">Delete category</button>
-            </x-ui.menu>
+            </x-blotter.menu>
         </div>
     </div>
 
@@ -53,11 +53,11 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Name" for="category_name" name="name" :required="true" wide>
-                        <x-ui.input id="category_name" name="name" value="{{ old('name', html_entity_decode($category->name ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8')) }}" />
-                    </x-ui.field>
+                    <x-blotter.field label="Name" for="category_name" name="name" :required="true" wide>
+                        <x-blotter.input id="category_name" name="name" value="{{ old('name', html_entity_decode($category->name ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8')) }}" />
+                    </x-blotter.field>
 
-                    <x-ui.field label="Parent category" for="parent_id" name="parent_id" wide
+                    <x-blotter.field label="Parent category" for="parent_id" name="parent_id" wide
                                 hint="Leave as No parent to put this at the top level.">
                         <div class="x-select-wrap">
                             <select id="parent_id" name="parent_id" class="x-input">
@@ -66,14 +66,14 @@
                                     <option value="{{ $p->category_id }}" @selected((int) old('parent_id', $category->parent_id) === (int) $p->category_id)>{{ $p->name }}</option>
                                 @endforeach
                             </select>
-                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Description" name="description" wide>
+                    <x-blotter.field label="Description" name="description" wide>
                         {{-- Escaped, not raw: a description containing </textarea> would break out of the control. --}}
-                        <x-ui.textarea id="f-description" name="description" class="wysiwyg">{{ old('description', $category->description) }}</x-ui.textarea>
-                    </x-ui.field>
+                        <x-blotter.textarea id="f-description" name="description" class="wysiwyg">{{ old('description', $category->description) }}</x-blotter.textarea>
+                    </x-blotter.field>
                 </div>
             </section>
         </div>
@@ -95,18 +95,18 @@
                     </label>
                     @error('status')<div class="fm-error">{{ $message }}</div>@enderror
 
-                    <x-ui.field label="Sort order" for="sort_order" name="sort_order" hint="Lower numbers show first.">
-                        <x-ui.input id="sort_order" name="sort_order" class="fm-input--num" value="{{ old('sort_order', $category->sort_order) }}" />
-                    </x-ui.field>
+                    <x-blotter.field label="Sort order" for="sort_order" name="sort_order" hint="Lower numbers show first.">
+                        <x-blotter.input id="sort_order" name="sort_order" class="fm-input--num" value="{{ old('sort_order', $category->sort_order) }}" />
+                    </x-blotter.field>
                 </div>
             </div>
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="$backUrl">
+    <x-blotter.form-bar :cancel="$backUrl">
         <x-slot:note>Category {{ $category->category_id }}</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Save changes</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Save changes</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 
 <form id="category-delete-form" method="POST" action="{{ route('categories.destroy', $category->category_id) }}" class="x-sr">

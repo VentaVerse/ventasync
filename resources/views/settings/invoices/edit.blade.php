@@ -31,10 +31,10 @@
 
     <section class="fm-section">
         <div class="fm-fields fm-fields--2">
-            <x-ui.field label="Invoice prefix" for="iv-prefix" name="prefix" :required="true">
-                <x-ui.input id="iv-prefix" name="prefix" maxlength="24" required :readonly="!$canManage"
+            <x-blotter.field label="Invoice prefix" for="iv-prefix" name="prefix" :required="true">
+                <x-blotter.input id="iv-prefix" name="prefix" maxlength="24" required :readonly="!$canManage"
                             value="{{ old('prefix', $settings->prefix) }}" placeholder="INV-" />
-            </x-ui.field>
+            </x-blotter.field>
 
             <div class="fm-field">
                 <span class="fm-label">Last number given</span>
@@ -55,9 +55,9 @@
     </section>
 
     @if($canManage)
-        <x-ui.form-bar :cancel="route('settings.hub')">
-            <x-slot:primary><x-ui.button type="submit" variant="primary">Save</x-ui.button></x-slot:primary>
-        </x-ui.form-bar>
+        <x-blotter.form-bar :cancel="route('settings.hub')">
+            <x-slot:primary><x-blotter.button type="submit" variant="primary">Save</x-blotter.button></x-slot:primary>
+        </x-blotter.form-bar>
     @endif
 </form>
 @endsection

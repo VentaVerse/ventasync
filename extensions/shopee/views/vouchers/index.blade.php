@@ -32,23 +32,23 @@
             @endforeach
         </select>
     </div>
-    <noscript><x-ui.button type="submit" variant="secondary">View</x-ui.button></noscript>
+    <noscript><x-blotter.button type="submit" variant="secondary">View</x-blotter.button></noscript>
 </form>
 
 @if($vouchers === null)
-    <x-ui.empty title="Shopee did not answer"
+    <x-blotter.empty title="Shopee did not answer"
                 :description="'The voucher list could not be fetched. Nothing shown here is guessed; reload to ask again.'">
         <x-slot:action>
             <div class="fm-note__body">@include('partials.channel-answer', ['channel' => 'Shopee', 'raw' => $liveError, 'settingsRoute' => 'ext.shopee.index'])</div>
         </x-slot:action>
-    </x-ui.empty>
+    </x-blotter.empty>
 @elseif($vouchers->isEmpty())
-    <x-ui.empty title="No vouchers here"
+    <x-blotter.empty title="No vouchers here"
                 :description="$status === 'all'
                     ? 'The shop has no vouchers yet.' . ($canManage ? ' Create the first one below.' : '')
                     : 'No vouchers in that state. Switch the filter to see the rest.'" />
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             <th scope="col">Voucher</th>
@@ -95,25 +95,25 @@
                 {{ \Illuminate\Support\Carbon::createFromTimestamp((int) ($v['start_time'] ?? 0), config('app.timezone'))->format('M j, Y H:i') }}
                 to {{ \Illuminate\Support\Carbon::createFromTimestamp((int) ($v['end_time'] ?? 0), config('app.timezone'))->format('M j, Y H:i') }}
             </td>
-            <td data-label="Status"><x-ui.badge :tone="$stateTone">{{ $stateLabel }}</x-ui.badge></td>
+            <td data-label="Status"><x-blotter.badge :tone="$stateTone">{{ $stateLabel }}</x-blotter.badge></td>
             <td class="x-td-actions">
                 @if($canManage && $v['state'] === 'upcoming')
                     <form method="POST" action="{{ route('ext.shopee.vouchers.delete', $v['voucher_id']) }}"
                           data-confirm="Delete voucher {{ $v['voucher_code'] ?? '' }} before it starts? Customers never see it and this cannot be undone." data-confirm-verb="Delete voucher">
                         @csrf
-                        <x-ui.button type="submit" variant="danger">Delete</x-ui.button>
+                        <x-blotter.button type="submit" variant="danger">Delete</x-blotter.button>
                     </form>
                 @elseif($canManage && $v['state'] === 'ongoing')
                     <form method="POST" action="{{ route('ext.shopee.vouchers.end', $v['voucher_id']) }}"
                           data-confirm="End voucher {{ $v['voucher_code'] ?? '' }} now? Customers can no longer claim or use it, and an ended voucher cannot restart." data-confirm-verb="End voucher">
                         @csrf
-                        <x-ui.button type="submit">End now</x-ui.button>
+                        <x-blotter.button type="submit">End now</x-blotter.button>
                     </form>
                 @endif
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 @endif
 
 @if($canManage)
@@ -124,44 +124,44 @@
         <div class="fm-card__body">
             <p class="fm-section__note">A shop voucher: customers claim it and spend it on anything in the shop. Give an amount off or a percent off, not both. Shopee wants the start in the future.</p>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="Name (customers see this)" for="vc-name" name="voucher_name">
-                    <x-ui.input id="vc-name" name="voucher_name" maxlength="20" :value="old('voucher_name')" />
-                </x-ui.field>
-                <x-ui.field label="Code (5 letters or numbers)" for="vc-code" name="voucher_code">
-                    <x-ui.input id="vc-code" name="voucher_code" maxlength="5" :value="old('voucher_code')" placeholder="CODE5" />
-                </x-ui.field>
+                <x-blotter.field label="Name (customers see this)" for="vc-name" name="voucher_name">
+                    <x-blotter.input id="vc-name" name="voucher_name" maxlength="20" :value="old('voucher_name')" />
+                </x-blotter.field>
+                <x-blotter.field label="Code (5 letters or numbers)" for="vc-code" name="voucher_code">
+                    <x-blotter.input id="vc-code" name="voucher_code" maxlength="5" :value="old('voucher_code')" placeholder="CODE5" />
+                </x-blotter.field>
             </div>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="Amount off" for="vc-amount" name="discount_amount">
-                    <x-ui.input id="vc-amount" name="discount_amount" type="number" step="0.01" min="1" :value="old('discount_amount')" placeholder="50.00" />
-                </x-ui.field>
-                <x-ui.field label="Or percent off" for="vc-percent" name="percentage">
-                    <x-ui.input id="vc-percent" name="percentage" type="number" step="1" min="1" max="99" :value="old('percentage')" placeholder="10" />
-                </x-ui.field>
+                <x-blotter.field label="Amount off" for="vc-amount" name="discount_amount">
+                    <x-blotter.input id="vc-amount" name="discount_amount" type="number" step="0.01" min="1" :value="old('discount_amount')" placeholder="50.00" />
+                </x-blotter.field>
+                <x-blotter.field label="Or percent off" for="vc-percent" name="percentage">
+                    <x-blotter.input id="vc-percent" name="percentage" type="number" step="1" min="1" max="99" :value="old('percentage')" placeholder="10" />
+                </x-blotter.field>
             </div>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="Cap (max amount a percent can take off)" for="vc-cap" name="max_price">
-                    <x-ui.input id="vc-cap" name="max_price" type="number" step="0.01" min="1" :value="old('max_price')" placeholder="100.00" />
-                </x-ui.field>
-                <x-ui.field label="Minimum spend" for="vc-min" name="min_basket_price">
-                    <x-ui.input id="vc-min" name="min_basket_price" type="number" step="0.01" min="0" :value="old('min_basket_price')" placeholder="0" />
-                </x-ui.field>
+                <x-blotter.field label="Cap (max amount a percent can take off)" for="vc-cap" name="max_price">
+                    <x-blotter.input id="vc-cap" name="max_price" type="number" step="0.01" min="1" :value="old('max_price')" placeholder="100.00" />
+                </x-blotter.field>
+                <x-blotter.field label="Minimum spend" for="vc-min" name="min_basket_price">
+                    <x-blotter.input id="vc-min" name="min_basket_price" type="number" step="0.01" min="0" :value="old('min_basket_price')" placeholder="0" />
+                </x-blotter.field>
             </div>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="How many customers can use it" for="vc-qty" name="usage_quantity">
-                    <x-ui.input id="vc-qty" name="usage_quantity" type="number" step="1" min="1" :value="old('usage_quantity')" placeholder="100" />
-                </x-ui.field>
+                <x-blotter.field label="How many customers can use it" for="vc-qty" name="usage_quantity">
+                    <x-blotter.input id="vc-qty" name="usage_quantity" type="number" step="1" min="1" :value="old('usage_quantity')" placeholder="100" />
+                </x-blotter.field>
             </div>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="From" for="vc-from" name="starts_at">
-                    <x-ui.input id="vc-from" name="starts_at" type="datetime-local" :value="old('starts_at')" />
-                </x-ui.field>
-                <x-ui.field label="To" for="vc-to" name="ends_at">
-                    <x-ui.input id="vc-to" name="ends_at" type="datetime-local" :value="old('ends_at')" />
-                </x-ui.field>
+                <x-blotter.field label="From" for="vc-from" name="starts_at">
+                    <x-blotter.input id="vc-from" name="starts_at" type="datetime-local" :value="old('starts_at')" />
+                </x-blotter.field>
+                <x-blotter.field label="To" for="vc-to" name="ends_at">
+                    <x-blotter.input id="vc-to" name="ends_at" type="datetime-local" :value="old('ends_at')" />
+                </x-blotter.field>
             </div>
             <div class="cc-head-actions">
-                <x-ui.button type="submit" variant="primary">Create on Shopee</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Create on Shopee</x-blotter.button>
             </div>
         </div>
     </details>

@@ -25,9 +25,9 @@
     <div class="st-head-actions">
         <form method="POST" action="{{ route('currencies.update_rates') }}">
             @csrf
-            <x-ui.button type="submit">Refresh rates</x-ui.button>
+            <x-blotter.button type="submit">Refresh rates</x-blotter.button>
         </form>
-        <x-ui.button variant="primary" :href="route('currencies.create')">New currency</x-ui.button>
+        <x-blotter.button variant="primary" :href="route('currencies.create')">New currency</x-blotter.button>
     </div>
     @endif
 </div>
@@ -36,22 +36,22 @@
 
 <form method="GET" action="{{ route('currencies.index') }}" class="x-filters">
     <label class="x-sr" for="st-cur-q">Search currencies</label>
-    <x-ui.input type="search" id="st-cur-q" name="q" value="{{ $q ?? '' }}"
+    <x-blotter.input type="search" id="st-cur-q" name="q" value="{{ $q ?? '' }}"
                 placeholder="Search by code or name" class="x-filters__search" />
 </form>
 
 @if($currencies->isEmpty())
-    <x-ui.empty
+    <x-blotter.empty
         title="{{ $hasFilters ? 'No currencies match that search' : 'No currencies yet' }}"
         description="{{ $hasFilters ? 'Try a different code or name.' : 'Add the currencies you sell and buy in. One of them has to be the default that every figure is reported in.' }}">
         @if($canManageCurrencies && !$hasFilters)
             <x-slot:action>
-                <x-ui.button variant="primary" :href="route('currencies.create')">New currency</x-ui.button>
+                <x-blotter.button variant="primary" :href="route('currencies.create')">New currency</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             <th scope="col" class="st-col-code">Code</th>
@@ -86,7 +86,7 @@
                 </div>
             </td>
             <td class="st-col-stat" data-label="Status">
-                <x-ui.badge :tone="$c->status ? 'success' : 'neutral'">{{ $c->status ? 'Active' : 'Inactive' }}</x-ui.badge>
+                <x-blotter.badge :tone="$c->status ? 'success' : 'neutral'">{{ $c->status ? 'Active' : 'Inactive' }}</x-blotter.badge>
             </td>
             <td class="bl-col-actions">
                 @if($canManageCurrencies)
@@ -102,7 +102,7 @@
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
 @if($canManageCurrencies)
     @foreach($currencies as $c)
@@ -115,7 +115,7 @@
     @endforeach
 @endif
 
-<x-ui.pager :paginator="$currencies" />
+<x-blotter.pager :paginator="$currencies" />
 @endif
 
 <div class="st-cron">
@@ -128,7 +128,7 @@
     </p>
     <div class="st-cron__row">
         <code class="st-cron__cmd" id="st-cron-cmd">{{ $artisanPath }} currencies:update-rates</code>
-        <x-ui.button type="button" size="sm" data-copy-target="st-cron-cmd">Copy</x-ui.button>
+        <x-blotter.button type="button" size="sm" data-copy-target="st-cron-cmd">Copy</x-blotter.button>
     </div>
 </div>
 @endsection

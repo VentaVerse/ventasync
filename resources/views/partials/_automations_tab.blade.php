@@ -130,8 +130,8 @@
                         </div>
 
                         <div class="automation-actions">
-                            <x-ui.button type="submit" size="sm" form="automation-run-{{ $job->id }}"
-                                         title="Run {{ $job->display_name }} now, without waiting for the schedule">Run now</x-ui.button>
+                            <x-blotter.button type="submit" size="sm" form="automation-run-{{ $job->id }}"
+                                         title="Run {{ $job->display_name }} now, without waiting for the schedule">Run now</x-blotter.button>
                             <span class="automation-lastrun" aria-label="Last run">
                                 @if($job->last_run_at)
                                     <span class="automation-lastrun-prefix">Last run</span>
@@ -142,7 +142,7 @@
                                         <span class="badge badge-red">Failed</span>
                                         @php($failedUrl = \App\Channels\Support\PushFailureLink::for($job, $storeId ?? null))
                                         @if($failedUrl)
-                                            <x-ui.button size="sm" :href="$failedUrl" class="automation-failed-link">See which products failed</x-ui.button>
+                                            <x-blotter.button size="sm" :href="$failedUrl" class="automation-failed-link">See which products failed</x-blotter.button>
                                         @endif
                                     @endif
                                 @else
@@ -158,7 +158,7 @@
 
         @if(! $hostForm)
             <div class="cs-actions">
-                <x-ui.button type="submit" variant="primary">Save All Automations</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Save All Automations</x-blotter.button>
             </div>
         </form>
         @endif

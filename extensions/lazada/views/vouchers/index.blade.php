@@ -30,23 +30,23 @@
             @endforeach
         </select>
     </div>
-    <noscript><x-ui.button type="submit" variant="secondary">View</x-ui.button></noscript>
+    <noscript><x-blotter.button type="submit" variant="secondary">View</x-blotter.button></noscript>
 </form>
 
 @if($vouchers === null)
-    <x-ui.empty title="Lazada did not answer"
+    <x-blotter.empty title="Lazada did not answer"
                 :description="'The voucher list could not be fetched. Nothing shown here is guessed; reload to ask again.'">
         <x-slot:action>
             <div class="fm-note__body">@include('partials.channel-answer', ['channel' => 'Lazada', 'raw' => $liveError, 'settingsRoute' => 'ext.lazada.index'])</div>
         </x-slot:action>
-    </x-ui.empty>
+    </x-blotter.empty>
 @elseif($vouchers->isEmpty())
-    <x-ui.empty title="No vouchers here"
+    <x-blotter.empty title="No vouchers here"
                 :description="$status === 'all'
                     ? 'The shop has no vouchers yet.' . ($canManage ? ' Create the first one below.' : '')
                     : 'No vouchers in that state. Switch the filter to see the rest.'" />
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             <th scope="col">Voucher</th>
@@ -96,7 +96,7 @@
                     <span class="x-cell-muted">Not set</span>
                 @endif
             </td>
-            <td data-label="Status"><x-ui.badge :tone="$stateTone">{{ $stateLabel }}</x-ui.badge></td>
+            <td data-label="Status"><x-blotter.badge :tone="$stateTone">{{ $stateLabel }}</x-blotter.badge></td>
             <td class="x-td-actions">
                 @if($canStop)
                     <form method="POST" action="{{ route('ext.lazada.vouchers.deactivate', $v['id'] ?? ($v['voucher_id'] ?? 0)) }}"
@@ -105,13 +105,13 @@
                               : 'End voucher ' . ($v['name'] ?? '') . ' now? Customers can no longer collect or use it, and an ended voucher cannot restart.' }}"
                           data-confirm-verb="{{ $notStarted ? 'Cancel voucher' : 'End voucher' }}">
                         @csrf
-                        <x-ui.button type="submit">{{ $notStarted ? 'Cancel before it starts' : 'End now' }}</x-ui.button>
+                        <x-blotter.button type="submit">{{ $notStarted ? 'Cancel before it starts' : 'End now' }}</x-blotter.button>
                     </form>
                 @endif
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 @endif
 
 @if($canManage)
@@ -122,39 +122,39 @@
         <div class="fm-card__body">
             <p class="fm-section__note">A collectible shop voucher: customers collect it and spend it on anything in the shop. Give an amount off or a percent off, not both. Lazada wants the start in the future.</p>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="Name (customers see this)" for="lv-name" name="name">
-                    <x-ui.input id="lv-name" name="name" maxlength="50" :value="old('name')" />
-                </x-ui.field>
-                <x-ui.field label="How many customers can use it" for="lv-issued" name="issued">
-                    <x-ui.input id="lv-issued" name="issued" type="number" step="1" min="1" :value="old('issued')" placeholder="100" />
-                </x-ui.field>
+                <x-blotter.field label="Name (customers see this)" for="lv-name" name="name">
+                    <x-blotter.input id="lv-name" name="name" maxlength="50" :value="old('name')" />
+                </x-blotter.field>
+                <x-blotter.field label="How many customers can use it" for="lv-issued" name="issued">
+                    <x-blotter.input id="lv-issued" name="issued" type="number" step="1" min="1" :value="old('issued')" placeholder="100" />
+                </x-blotter.field>
             </div>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="Amount off" for="lv-amount" name="money_off">
-                    <x-ui.input id="lv-amount" name="money_off" type="number" step="0.01" min="1" :value="old('money_off')" placeholder="50.00" />
-                </x-ui.field>
-                <x-ui.field label="Or percent off" for="lv-percent" name="percentage_off">
-                    <x-ui.input id="lv-percent" name="percentage_off" type="number" step="1" min="1" max="99" :value="old('percentage_off')" placeholder="10" />
-                </x-ui.field>
+                <x-blotter.field label="Amount off" for="lv-amount" name="money_off">
+                    <x-blotter.input id="lv-amount" name="money_off" type="number" step="0.01" min="1" :value="old('money_off')" placeholder="50.00" />
+                </x-blotter.field>
+                <x-blotter.field label="Or percent off" for="lv-percent" name="percentage_off">
+                    <x-blotter.input id="lv-percent" name="percentage_off" type="number" step="1" min="1" max="99" :value="old('percentage_off')" placeholder="10" />
+                </x-blotter.field>
             </div>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="Cap (max amount a percent can take off)" for="lv-cap" name="max_discount">
-                    <x-ui.input id="lv-cap" name="max_discount" type="number" step="0.01" min="1" :value="old('max_discount')" placeholder="100.00" />
-                </x-ui.field>
-                <x-ui.field label="Minimum spend" for="lv-min" name="min_spend">
-                    <x-ui.input id="lv-min" name="min_spend" type="number" step="0.01" min="0" :value="old('min_spend')" placeholder="0" />
-                </x-ui.field>
+                <x-blotter.field label="Cap (max amount a percent can take off)" for="lv-cap" name="max_discount">
+                    <x-blotter.input id="lv-cap" name="max_discount" type="number" step="0.01" min="1" :value="old('max_discount')" placeholder="100.00" />
+                </x-blotter.field>
+                <x-blotter.field label="Minimum spend" for="lv-min" name="min_spend">
+                    <x-blotter.input id="lv-min" name="min_spend" type="number" step="0.01" min="0" :value="old('min_spend')" placeholder="0" />
+                </x-blotter.field>
             </div>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="From" for="lv-from" name="starts_at">
-                    <x-ui.input id="lv-from" name="starts_at" type="datetime-local" :value="old('starts_at')" />
-                </x-ui.field>
-                <x-ui.field label="To" for="lv-to" name="ends_at">
-                    <x-ui.input id="lv-to" name="ends_at" type="datetime-local" :value="old('ends_at')" />
-                </x-ui.field>
+                <x-blotter.field label="From" for="lv-from" name="starts_at">
+                    <x-blotter.input id="lv-from" name="starts_at" type="datetime-local" :value="old('starts_at')" />
+                </x-blotter.field>
+                <x-blotter.field label="To" for="lv-to" name="ends_at">
+                    <x-blotter.input id="lv-to" name="ends_at" type="datetime-local" :value="old('ends_at')" />
+                </x-blotter.field>
             </div>
             <div class="cc-head-actions">
-                <x-ui.button type="submit" variant="primary">Create on Lazada</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Create on Lazada</x-blotter.button>
             </div>
         </div>
     </details>

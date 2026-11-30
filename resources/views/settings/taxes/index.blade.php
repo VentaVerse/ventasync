@@ -27,32 +27,32 @@
         </div>
 
         <div class="fm-fields fm-fields--2">
-            <x-ui.field label="Tax status" for="iv-tax-status" name="tax_status" :required="true">
-                <x-ui.select id="iv-tax-status" name="tax_status" :disabled="!$canManage">
+            <x-blotter.field label="Tax status" for="iv-tax-status" name="tax_status" :required="true">
+                <x-blotter.select id="iv-tax-status" name="tax_status" :disabled="!$canManage">
                     <option value="vat" @selected(old('tax_status', $settings->tax_status) === 'vat')>VAT registered</option>
                     <option value="non_vat" @selected(old('tax_status', $settings->tax_status) === 'non_vat')>Non-VAT</option>
-                </x-ui.select>
-            </x-ui.field>
+                </x-blotter.select>
+            </x-blotter.field>
 
-            <x-ui.field label="Business style" for="iv-business-style" name="business_style">
-                <x-ui.input id="iv-business-style" name="business_style" maxlength="255" :readonly="!$canManage"
+            <x-blotter.field label="Business style" for="iv-business-style" name="business_style">
+                <x-blotter.input id="iv-business-style" name="business_style" maxlength="255" :readonly="!$canManage"
                             value="{{ old('business_style', $settings->business_style) }}" />
-            </x-ui.field>
+            </x-blotter.field>
 
-            <x-ui.field label="TIN" for="iv-tin" name="tin">
-                <x-ui.input id="iv-tin" name="tin" maxlength="11" class="fm-input--num" inputmode="numeric" :readonly="!$canManage"
+            <x-blotter.field label="TIN" for="iv-tin" name="tin">
+                <x-blotter.input id="iv-tin" name="tin" maxlength="11" class="fm-input--num" inputmode="numeric" :readonly="!$canManage"
                             value="{{ old('tin', $settings->tin) }}" placeholder="123456789" />
-            </x-ui.field>
+            </x-blotter.field>
 
-            <x-ui.field label="Branch code" for="iv-branch" name="branch_code">
-                <x-ui.input id="iv-branch" name="branch_code" maxlength="5" class="fm-input--num" inputmode="numeric" :readonly="!$canManage"
+            <x-blotter.field label="Branch code" for="iv-branch" name="branch_code">
+                <x-blotter.input id="iv-branch" name="branch_code" maxlength="5" class="fm-input--num" inputmode="numeric" :readonly="!$canManage"
                             value="{{ old('branch_code', $settings->branch_code) }}" placeholder="00000" />
-            </x-ui.field>
+            </x-blotter.field>
         </div>
 
         @if($canManage)
             <div class="iv-actions">
-                <x-ui.button type="submit" variant="primary">Save registration</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Save registration</x-blotter.button>
             </div>
         @endif
     </section>
@@ -61,20 +61,20 @@
 <div class="x-list-head iv-rates-head">
     <h2 class="fm-section__title">Tax rates</h2>
     @if($canManage)
-        <x-ui.button :href="route('taxes.create')">New tax rate</x-ui.button>
+        <x-blotter.button :href="route('taxes.create')">New tax rate</x-blotter.button>
     @endif
 </div>
 
 @if($rates->isEmpty())
-    <x-ui.empty title="No tax rates yet" description="Invoices show no VAT breakdown until a rate is marked as the default.">
+    <x-blotter.empty title="No tax rates yet" description="Invoices show no VAT breakdown until a rate is marked as the default.">
         @if($canManage)
             <x-slot:action>
-                <x-ui.button variant="primary" :href="route('taxes.create')">New tax rate</x-ui.button>
+                <x-blotter.button variant="primary" :href="route('taxes.create')">New tax rate</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             <th scope="col">Name</th>
@@ -95,7 +95,7 @@
             </td>
             <td class="x-td-num" data-label="Rate">{{ $rate->percent() }}</td>
             <td data-label="Default">
-                @if($rate->is_default)<x-ui.badge tone="success">Default</x-ui.badge>@endif
+                @if($rate->is_default)<x-blotter.badge tone="success">Default</x-blotter.badge>@endif
             </td>
             <td class="bl-col-actions">
                 @if($canManage)
@@ -111,7 +111,7 @@
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
 @if($canManage)
     @foreach($rates as $rate)

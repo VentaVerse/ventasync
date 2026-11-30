@@ -25,7 +25,7 @@
         <div class="fm-section__head">
             <h2 class="fm-section__title">Last result</h2>
             <div class="fm-section__aside">
-                <x-ui.badge :tone="$ok ? 'success' : 'danger'">{{ $ok ? 'Succeeded' : 'Failed' }}</x-ui.badge>
+                <x-blotter.badge :tone="$ok ? 'success' : 'danger'">{{ $ok ? 'Succeeded' : 'Failed' }}</x-blotter.badge>
             </div>
         </div>
         <p class="fm-section__note">{{ $title }}</p>

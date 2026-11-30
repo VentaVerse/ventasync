@@ -16,7 +16,7 @@
         <p class="x-page-sub">{{ number_format($groups->total()) }} {{ Str::plural('group', $groups->total()) }}. A group decides what everyone in it may open and change.</p>
     </div>
     @if($canManageUserGroups)
-        <x-ui.button variant="primary" :href="route('user_groups.create')">New group</x-ui.button>
+        <x-blotter.button variant="primary" :href="route('user_groups.create')">New group</x-blotter.button>
     @endif
 </div>
 
@@ -24,22 +24,22 @@
 
 <form method="GET" action="{{ route('user_groups.index') }}" class="x-filters">
     <label class="x-sr" for="st-groups-q">Search groups</label>
-    <x-ui.input type="search" id="st-groups-q" name="q" value="{{ $q ?? '' }}"
+    <x-blotter.input type="search" id="st-groups-q" name="q" value="{{ $q ?? '' }}"
                 placeholder="Search groups" class="x-filters__search" />
 </form>
 
 @if($groups->isEmpty())
-    <x-ui.empty
+    <x-blotter.empty
         title="{{ $hasFilters ? 'No groups match that search' : 'No user groups yet' }}"
         description="{{ $hasFilters ? 'Try a different name.' : 'Create a group for each kind of job, then set what that job is allowed to do.' }}">
         @if($canManageUserGroups && !$hasFilters)
             <x-slot:action>
-                <x-ui.button variant="primary" :href="route('user_groups.create')">New group</x-ui.button>
+                <x-blotter.button variant="primary" :href="route('user_groups.create')">New group</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             <th scope="col" class="st-col-id">ID</th>
@@ -80,7 +80,7 @@
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
 @if($canManageUserGroups)
     @foreach($groups as $g)
@@ -96,6 +96,6 @@
     @endforeach
 @endif
 
-<x-ui.pager :paginator="$groups" />
+<x-blotter.pager :paginator="$groups" />
 @endif
 @endsection

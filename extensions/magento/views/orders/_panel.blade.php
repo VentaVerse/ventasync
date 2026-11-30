@@ -54,7 +54,7 @@
 @foreach($panelHiddenParams as $panelHiddenKey => $panelHiddenValue)    <input type="hidden" name="{{ $panelHiddenKey }}" value="{{ $panelHiddenValue }}">
 @endforeach    <input type="hidden" name="sort" value="{{ $sort }}">
     <input type="hidden" name="dir" value="{{ $dir }}">
-    <x-ui.input type="search" name="q" class="x-filters__find" value="{{ $wcQ }}"
+    <x-blotter.input type="search" name="q" class="x-filters__find" value="{{ $wcQ }}"
                 placeholder="Order no, customer, product or tracking"
                 aria-label="Find an order by order number, customer, product or tracking" />
     <div class="x-select-wrap x-filters__select">
@@ -64,13 +64,13 @@
                 <option value="{{ $wcS }}" @selected($wcStatus === $wcS)>{{ $wcStatusLabel($wcS) }} ({{ number_format((int) ($wcStatusCounts[$wcS] ?? 0)) }})</option>
             @endforeach
         </select>
-        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
     </div>
-    <x-ui.foldout label="Filters" :count="$wcActiveFilters ?: null">
+    <x-blotter.foldout label="Filters" :count="$wcActiveFilters ?: null">
         <span class="x-filters__group">
             <span class="x-filters__group-label">Show orders placed</span>
-            <x-ui.input type="date" name="placed_from" class="x-filters__date" value="{{ $wcPlacedFrom }}" aria-label="Placed on or after" title="Placed on or after" />
-            <x-ui.input type="date" name="placed_to" class="x-filters__date" value="{{ $wcPlacedTo }}" aria-label="Placed on or before" title="Placed on or before" />
+            <x-blotter.input type="date" name="placed_from" class="x-filters__date" value="{{ $wcPlacedFrom }}" aria-label="Placed on or after" title="Placed on or after" />
+            <x-blotter.input type="date" name="placed_to" class="x-filters__date" value="{{ $wcPlacedTo }}" aria-label="Placed on or before" title="Placed on or before" />
         </span>
         <div class="x-select-wrap x-filters__select x-filters__select--narrow">
             <select name="per_page" class="x-input" data-autosubmit aria-label="Orders per page">
@@ -78,16 +78,16 @@
                     <option value="{{ $n }}" @selected($wcPerPage === $n)>{{ $n }} per page</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
-    </x-ui.foldout>
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    </x-blotter.foldout>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
     @if($wcHasFilters)
         <a class="x-filters__reset" href="{{ $panelUrl() }}">Reset</a>
     @endif
 </form>
 @if($canManageMagentoOrders)
-    <x-ui.foldout label="Sync" class="x-toolbar__sync" hint="Pulls orders from this store from the date below. The scheduled sync does this every five minutes.">
+    <x-blotter.foldout label="Sync" class="x-toolbar__sync" hint="Pulls orders from this store from the date below. The scheduled sync does this every five minutes.">
         <div class="x-cmdbar x-cmdbar--folded">
             <form method="POST" action="{{ route('ext.magento.orders.fetch', ['store' => $storeId]) }}" id="formFetchMagentoOrders" class="x-cmdbar__row"
                   data-confirm="Fetch orders from this Magento store from the chosen date? Any order that has not been seen before will adjust stock."
@@ -95,18 +95,18 @@
                 @csrf
                 <div class="x-cmdbar__field">
                     <label class="x-cmdbar__label" for="wcDateFrom">Pull orders modified from</label>
-                    <x-ui.input type="date" id="wcDateFrom" name="date_from" class="x-cmdbar__date"
+                    <x-blotter.input type="date" id="wcDateFrom" name="date_from" class="x-cmdbar__date"
                                 value="{{ old('date_from', request('date_from', now()->subDays(15)->format('Y-m-d'))) }}" />
                 </div>
                 <div class="x-cmdbar__spacer"></div>
                 <div class="x-cmdbar__actions">
-                    <x-ui.button type="submit" variant="primary" id="btnFetchMagentoOrders">Fetch orders</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary" id="btnFetchMagentoOrders">Fetch orders</x-blotter.button>
                 </div>
             </form>
             <x-channel.order-fetch channel="magento" :store-id="(int) $storeId" form-id="formFetchMagentoOrders" channel-label="Magento"
                 :begin-url="route('ext.magento.orders.fetch_run_begin', ['store' => $storeId])" :step-url="route('ext.magento.orders.fetch_run_step', ['store' => $storeId, 'run' => 0])" :stop-url="route('ext.magento.orders.fetch_run_stop', ['store' => $storeId, 'run' => 0])" :state-url="route('ext.magento.orders.fetch_run_state', ['store' => $storeId, 'run' => 0])" />
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 @endif
 </div>
 
@@ -121,17 +121,17 @@
         }
         $emptyFiltered = $wcHasFilters;
     @endphp
-    <x-ui.empty title="No orders here" :description="$wcEmptyDesc">
+    <x-blotter.empty title="No orders here" :description="$wcEmptyDesc">
         @if($emptyFiltered)
             <x-slot:action>
-                <x-ui.button variant="secondary" :href="$panelUrl()">Show all orders</x-ui.button>
+                <x-blotter.button variant="secondary" :href="$panelUrl()">Show all orders</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
 @if($canManageMagentoOrders)
 <div data-order-selection>
-    <x-ui.selectbar :step="$wcScopeStep">
+    <x-blotter.selectbar :step="$wcScopeStep">
         <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'magento']) }}"
               id="magento-bulk-form" class="x-selectbar__actions" data-selection-actions hidden>
             @csrf
@@ -141,43 +141,43 @@
                         <option value="{{ $wcS }}" @selected($wcS === 'complete')>{{ $wcStatusLabel($wcS) }}</option>
                     @endforeach
                 </select>
-                <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
             </div>
-            <x-ui.button type="submit" variant="primary" size="sm"
+            <x-blotter.button type="submit" variant="primary" size="sm"
                          formaction="{{ route('ext.magento.orders.bulk_status', ['store' => $storeId]) }}"
                          data-confirm="Change the selected orders' status on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed."
                          data-confirm-count="Change :n orders' status on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed."
-                         data-busy="Updating {{ $storeLabel }}">Change status</x-ui.button>
+                         data-busy="Updating {{ $storeLabel }}">Change status</x-blotter.button>
             <span class="x-selectbar__split"></span>
-            <x-ui.button type="submit" variant="secondary" size="sm" formtarget="_blank">Print pick list</x-ui.button>
-            <x-ui.button type="submit" variant="secondary" size="sm" formtarget="_blank"
-                         formaction="{{ route('fulfillment.print.packing', ['channel' => 'magento']) }}">Print packing lists</x-ui.button>
-            <x-ui.hint label="About these two lists">One pick list for the whole selection, with lines consolidated by SKU. Packing lists are one per order, to go in the parcel.</x-ui.hint>
+            <x-blotter.button type="submit" variant="secondary" size="sm" formtarget="_blank">Print pick list</x-blotter.button>
+            <x-blotter.button type="submit" variant="secondary" size="sm" formtarget="_blank"
+                         formaction="{{ route('fulfillment.print.packing', ['channel' => 'magento']) }}">Print packing lists</x-blotter.button>
+            <x-blotter.hint label="About these two lists">One pick list for the whole selection, with lines consolidated by SKU. Packing lists are one per order, to go in the parcel.</x-blotter.hint>
             <span class="x-selectbar__split"></span>
-            <x-ui.button type="submit" variant="danger" size="sm"
+            <x-blotter.button type="submit" variant="danger" size="sm"
                          formaction="{{ route('ext.magento.orders.bulk_delete', ['store' => $storeId]) }}"
                          data-confirm="Delete the selected orders from this store's list? The sales orders they created are not affected, and nothing on Magento changes."
-                         data-confirm-count="Delete :n selected orders from this store's list? The sales orders they created are not affected, and nothing on Magento changes.">Delete selected</x-ui.button>
+                         data-confirm-count="Delete :n selected orders from this store's list? The sales orders they created are not affected, and nothing on Magento changes.">Delete selected</x-blotter.button>
         </form>
-    </x-ui.selectbar>
+    </x-blotter.selectbar>
 @endif
-<x-ui.table caption="{{ 'Magento orders' . ($wcScopeStep ? ' in ' . $wcScopeStep : '') }}" class="x-table--stack">
+<x-blotter.table caption="{{ 'Magento orders' . ($wcScopeStep ? ' in ' . $wcScopeStep : '') }}" class="x-table--stack">
     <x-slot:head>
         <tr>
             <th scope="col" class="vt-col-products">Products</th>
             <th scope="col" class="vt-col-qty">Qty</th>
             <th scope="col" class="vt-col-price x-td-num">Price</th>
             <th scope="col" class="vt-col-total x-td-num">
-                <a class="x-th-sort x-th-sort--num" href="{{ $wcSortUrl('total') }}">Total @if($sort === 'total')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
+                <a class="x-th-sort x-th-sort--num" href="{{ $wcSortUrl('total') }}">Total @if($sort === 'total')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
             </th>
             <th scope="col" class="vt-col-pay">
-                <a class="x-th-sort" href="{{ $wcSortUrl('payment_method_title') }}">Payment @if($sort === 'payment_method_title')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
+                <a class="x-th-sort" href="{{ $wcSortUrl('payment_method_title') }}">Payment @if($sort === 'payment_method_title')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
             </th>
             <th scope="col" class="vt-col-track">
-                <a class="x-th-sort" href="{{ $wcSortUrl('tracking_number') }}">Tracking @if($sort === 'tracking_number')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
+                <a class="x-th-sort" href="{{ $wcSortUrl('tracking_number') }}">Tracking @if($sort === 'tracking_number')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
             </th>
             <th scope="col" class="vt-col-status">
-                <a class="x-th-sort" href="{{ $wcSortUrl('status') }}">Status @if($sort === 'status')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
+                <a class="x-th-sort" href="{{ $wcSortUrl('status') }}">Status @if($sort === 'status')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
             </th>
             <th scope="col" class="vt-col-act"><span class="x-sr">Actions</span></th>
         </tr>
@@ -282,7 +282,7 @@
                 @endif
             </td>
             <td class="vt-col-status" rowspan="{{ $wcLineCount }}" data-label="Status">
-                <div class="co-status"><x-ui.badge :tone="$wcTone">{{ $wcStatusLabel($wcStatusRaw) }}</x-ui.badge></div>
+                <div class="co-status"><x-blotter.badge :tone="$wcTone">{{ $wcStatusLabel($wcStatusRaw) }}</x-blotter.badge></div>
             </td>
             <td class="vt-col-act" rowspan="{{ $wcLineCount }}">
                 @if(!$canManageMagentoOrders)
@@ -300,10 +300,10 @@
                                         <option value="{{ $wcS }}" data-confirm-text="{{ $wcConfirmFor($wcS, $wcStatusRaw, $wcNumber) }}" @selected($wcS === $wcTarget)>{{ $wcStatusLabel($wcS) }}</option>
                                     @endforeach
                                 </select>
-                                <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                             </div>
-                            <x-ui.input name="tracking_number" size="sm" placeholder="Tracking" value="{{ $wcTracking }}" aria-label="Tracking number for order {{ $wcNumber }}, optional" />
-                            <x-ui.button type="submit" variant="secondary" size="sm">Update</x-ui.button>
+                            <x-blotter.input name="tracking_number" size="sm" placeholder="Tracking" value="{{ $wcTracking }}" aria-label="Tracking number for order {{ $wcNumber }}, optional" />
+                            <x-blotter.button type="submit" variant="secondary" size="sm">Update</x-blotter.button>
                         </form>
                     @endif
                     <form method="POST" class="x-docs" action="{{ route('fulfillment.print.packing', ['channel' => 'magento']) }}" target="_blank">
@@ -311,7 +311,7 @@
                         <input type="hidden" name="ids[]" value="{{ $o->id }}">
                         <button type="submit" class="x-doc">Packing list</button>
                     </form>
-                    <x-ui.menu label="Order {{ $wcNumber }} actions">
+                    <x-blotter.menu label="Order {{ $wcNumber }} actions">
                         <button type="button" class="x-menu__item x-menu__item--danger"
                                 data-confirm="Delete order {{ $wcNumber }} from this store's list? The sales order it created is not affected, and nothing on Magento changes."
                                 data-confirm-submit="wc-del-{{ $o->id }}">Delete</button>
@@ -319,7 +319,7 @@
                             @csrf
                             @method('DELETE')
                         </form>
-                    </x-ui.menu>
+                    </x-blotter.menu>
                 </div>
                 @endif
             </td>
@@ -327,7 +327,7 @@
         </tr>
         @endforeach
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 </div>
-<x-ui.pager :paginator="$orders" />
+<x-blotter.pager :paginator="$orders" />
 @endif

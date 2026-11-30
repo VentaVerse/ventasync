@@ -29,7 +29,7 @@
     </div>
     <div class="fm-head">
         <div class="fm-head__main">
-            <a class="fm-back" href="{{ $listingsUrl }}" data-guard-leave><x-ui.icon name="chevron-left" size="14" /> Products</a>
+            <a class="fm-back" href="{{ $listingsUrl }}" data-guard-leave><x-blotter.icon name="chevron-left" size="14" /> Products</a>
             <h1 class="fm-title">{{ ($product->name ?? '') !== '' ? $product->name : 'Product ' . $product->product_id }}</h1>
             <div class="fm-stamps">
                 <span class="fm-stamp"><span class="fm-stamp__k">Store</span><span class="fm-stamp__v">{{ $storeName }}</span></span>
@@ -80,13 +80,13 @@
                     <form method="POST" action="{{ $toggleUrl }}" data-guard-stale data-confirm="Set this product to draft on {{ $storeName }}? Customers stop seeing it. It can be published at any time." data-confirm-verb="Set to draft" data-busy="Updating {{ $storeName }}">
                         @csrf
                         <input type="hidden" name="action" value="draft">
-                        <x-ui.button type="submit" size="sm">Set to draft on {{ $storeName }}</x-ui.button>
+                        <x-blotter.button type="submit" size="sm">Set to draft on {{ $storeName }}</x-blotter.button>
                     </form>
                 @elseif($found && $live['status'] === \Extensions\Magento\Models\MagentoListing::STATUS_DRAFT)
                     <form method="POST" action="{{ $toggleUrl }}" data-guard-stale data-confirm="Publish this product on {{ $storeName }}? Customers see it at once." data-confirm-tone="primary" data-confirm-verb="Publish" data-busy="Publishing on {{ $storeName }}">
                         @csrf
                         <input type="hidden" name="action" value="publish">
-                        <x-ui.button type="submit" variant="oncolor" size="sm">Publish on {{ $storeName }}</x-ui.button>
+                        <x-blotter.button type="submit" variant="oncolor" size="sm">Publish on {{ $storeName }}</x-blotter.button>
                     </form>
                 @endif
             </x-slot:verbs>
@@ -104,9 +104,9 @@
                 <section class="fm-section">
                     <div class="fm-section__head"><h2 class="fm-section__title">Content on this store</h2></div>
                     <div class="fm-fields">
-                        <x-ui.field label="Name" for="wl-name" name="name" wide>
-                            <x-ui.input id="wl-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
-                        </x-ui.field>
+                        <x-blotter.field label="Name" for="wl-name" name="name" wide>
+                            <x-blotter.input id="wl-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
+                        </x-blotter.field>
                         @include('partials.channel-description-pick', [
                             'id' => 'wl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -187,19 +187,19 @@
             </x-slot:rail>
         </x-channel.listing-body>
     </form>
-    <x-ui.form-bar :cancel="$listingsUrl" :cancel-label="$canManage ? 'Cancel' : 'Back'">
+    <x-blotter.form-bar :cancel="$listingsUrl" :cancel-label="$canManage ? 'Cancel' : 'Back'">
         @unless($canManage)
             <x-slot:note>You can read this. Editing needs the Magento listing manage permission.</x-slot:note>
         @endunless
         @if($canManage)
-            <x-ui.button type="submit" form="listing-form" :variant="$setting->enabled ? 'secondary' : 'primary'">Save listing</x-ui.button>
+            <x-blotter.button type="submit" form="listing-form" :variant="$setting->enabled ? 'secondary' : 'primary'">Save listing</x-blotter.button>
         @endif
         <x-slot:primary>
             @if($canManage && $setting->enabled)
-                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
+                <x-blotter.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-blotter.button>
             @endif
         </x-slot:primary>
-    </x-ui.form-bar>
+    </x-blotter.form-bar>
 </div>
 <div class="modal-backdrop" data-busy-overlay>
     <div class="modal co-modal co-modal--sm">

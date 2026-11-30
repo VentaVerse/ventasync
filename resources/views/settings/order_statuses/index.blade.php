@@ -16,7 +16,7 @@
         <p class="x-page-sub">{{ number_format($statuses->total()) }} {{ Str::plural('status', $statuses->total()) }} an order can move through. Each channel maps its own statuses onto these in that channel's settings.</p>
     </div>
     @if($canManageOrderStatuses)
-        <x-ui.button variant="primary" :href="route('order_statuses.create')">New status</x-ui.button>
+        <x-blotter.button variant="primary" :href="route('order_statuses.create')">New status</x-blotter.button>
     @endif
 </div>
 
@@ -24,20 +24,20 @@
 
 <form method="GET" action="{{ route('order_statuses.index') }}" class="x-filters">
     <label class="x-sr" for="st-os-q">Search order statuses</label>
-    <x-ui.input type="search" id="st-os-q" name="q" value="{{ $q ?? '' }}"
+    <x-blotter.input type="search" id="st-os-q" name="q" value="{{ $q ?? '' }}"
                 placeholder="Search order statuses" class="x-filters__search" />
 </form>
 
 @if($statuses->isEmpty())
-    <x-ui.empty
+    <x-blotter.empty
         title="{{ $hasFilters ? 'No statuses match that search' : 'No order statuses yet' }}"
         description="{{ $hasFilters ? 'Try a different name.' : 'Add the statuses your orders move through, and say which ones take stock and which ones count as revenue.' }}">
         @if($canManageOrderStatuses && !$hasFilters)
             <x-slot:action>
-                <x-ui.button variant="primary" :href="route('order_statuses.create')">New status</x-ui.button>
+                <x-blotter.button variant="primary" :href="route('order_statuses.create')">New status</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
 <div class="st-os-page" x-data="{
         selected: [],
@@ -50,14 +50,14 @@
     <div class="st-bulkbar" x-show="selected.length > 0" x-cloak>
         <span class="st-bulkbar__count"><span class="x-num" x-text="selected.length"></span> selected</span>
         <div class="st-bulkbar__actions">
-            <x-ui.button type="button" variant="danger" size="sm"
+            <x-blotter.button type="button" variant="danger" size="sm"
                          data-confirm="Delete the selected order statuses? Any order still sitting on one of them keeps the number but loses its name. This cannot be undone."
-                         data-confirm-submit="st-os-bulk-form">Delete selected</x-ui.button>
+                         data-confirm-submit="st-os-bulk-form">Delete selected</x-blotter.button>
         </div>
     </div>
 @endif
 
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             @if($canManageOrderStatuses)
@@ -95,10 +95,10 @@
                 @endif
             </td>
             <td class="st-col-flag" data-label="Subtract stock">
-                <x-ui.badge :tone="$s->subtract_stock ? 'success' : 'neutral'">{{ $s->subtract_stock ? 'Yes' : 'No' }}</x-ui.badge>
+                <x-blotter.badge :tone="$s->subtract_stock ? 'success' : 'neutral'">{{ $s->subtract_stock ? 'Yes' : 'No' }}</x-blotter.badge>
             </td>
             <td class="st-col-flag" data-label="Counts as revenue">
-                <x-ui.badge :tone="$s->add_revenue ? 'success' : 'neutral'">{{ $s->add_revenue ? 'Yes' : 'No' }}</x-ui.badge>
+                <x-blotter.badge :tone="$s->add_revenue ? 'success' : 'neutral'">{{ $s->add_revenue ? 'Yes' : 'No' }}</x-blotter.badge>
             </td>
             <td class="bl-col-actions">
                 @if($canManageOrderStatuses)
@@ -112,7 +112,7 @@
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
 @if($canManageOrderStatuses)
     @foreach($statuses as $s)
@@ -123,7 +123,7 @@
     @endforeach
 @endif
 
-<x-ui.pager :paginator="$statuses" />
+<x-blotter.pager :paginator="$statuses" />
 </div>
 @endif
 @endsection

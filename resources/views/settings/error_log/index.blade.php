@@ -75,13 +75,13 @@
         <div class="st-head-actions">
             <form method="POST" action="{{ route('error_log.test') }}">
                 @csrf
-                <x-ui.button type="submit">Write a test line</x-ui.button>
+                <x-blotter.button type="submit">Write a test line</x-blotter.button>
             </form>
-            <x-ui.menu label="Error log actions">
+            <x-blotter.menu label="Error log actions">
                 <button type="button" class="x-menu__item x-menu__item--danger"
                         data-confirm="Empty error.log? Every line below is deleted from the file. This cannot be undone."
                         data-confirm-submit="st-log-clear">Empty the file</button>
-            </x-ui.menu>
+            </x-blotter.menu>
         </div>
         @endif
     </div>
@@ -103,7 +103,7 @@
         <div class="st-fact">
             <span class="st-fact__k">Writable</span>
             <span class="st-fact__v">
-                <x-ui.badge :tone="$writable ? 'success' : 'danger'">{{ $writable ? 'Yes' : 'No' }}</x-ui.badge>
+                <x-blotter.badge :tone="$writable ? 'success' : 'danger'">{{ $writable ? 'Yes' : 'No' }}</x-blotter.badge>
             </span>
             @unless($writable)
                 <span class="st-fact__note">Nothing new can be recorded until the file permissions are fixed.</span>
@@ -120,7 +120,7 @@
     @endunless
 
     @if($entries->isEmpty())
-        <x-ui.empty title="Nothing recorded"
+        <x-blotter.empty title="Nothing recorded"
                     description="The file is empty. Write a test line to prove the handler and the file permissions work." />
     @else
 
@@ -139,7 +139,7 @@
             @endforeach
         </div>
         <label class="x-sr" for="st-log-q">Search the lines below</label>
-        <x-ui.input type="search" id="st-log-q" x-model="term" class="x-filters__search"
+        <x-blotter.input type="search" id="st-log-q" x-model="term" class="x-filters__search"
                     placeholder="Search these lines" autocomplete="off" />
     </div>
 
@@ -156,7 +156,7 @@
                         && (term === '' || $el.dataset.hay.includes(term.toLowerCase()))"
                 data-hay="{{ Str::lower($entry['raw']) }}">
                 <div class="st-log__top">
-                    <x-ui.badge :tone="$entry['sev']['tone']">{{ $entry['sev']['label'] }}</x-ui.badge>
+                    <x-blotter.badge :tone="$entry['sev']['tone']">{{ $entry['sev']['label'] }}</x-blotter.badge>
                     @if($entry['at'])
                         <span class="st-log__at">{{ $entry['at'] }}</span>
                     @endif

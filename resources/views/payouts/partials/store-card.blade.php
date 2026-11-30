@@ -11,7 +11,7 @@
             <text x="11" y="11" text-anchor="middle" dominant-baseline="central">{{ Str::upper(Str::substr($card['channel']->name, 0, 1)) }}</text>
         </svg>
         <h3 class="po-store__name">{{ $card['channel']->name }} · {{ $card['storeName'] }}</h3>
-        <a class="po-store__go" href="{{ $card['url'] }}">Payouts <x-ui.icon name="chevron-right" size="12" /></a>
+        <a class="po-store__go" href="{{ $card['url'] }}">Payouts <x-blotter.icon name="chevron-right" size="12" /></a>
     </header>
 
     <div class="po-store__body">
@@ -47,6 +47,6 @@
             <span><strong>{{ $poPeso($poSum['not_paid']) }}</strong> · {{ $poSum['not_paid_count'] === 1 ? '1 order' : $poSum['not_paid_count'] . ' orders' }}</span>
         </a>
     @elseif($poSum)
-        <p class="po-store__foot po-store__foot--good"><x-ui.icon name="check" size="13" /> Every order paid or on time</p>
+        <p class="po-store__foot po-store__foot--good"><x-blotter.icon name="check" size="13" /> Every order paid or on time</p>
     @endif
 </section>

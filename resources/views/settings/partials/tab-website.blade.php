@@ -18,20 +18,20 @@
             </div>
 
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="Sender address" for="st-from-email" name="from_email" :required="true" wide
+                <x-blotter.field label="Sender address" for="st-from-email" name="from_email" :required="true" wide
                             :hint="$fromHint">
-                    <x-ui.input type="email" id="st-from-email" name="from_email" maxlength="255" :readonly="$ro"
+                    <x-blotter.input type="email" id="st-from-email" name="from_email" maxlength="255" :readonly="$ro"
                                 value="{{ old('from_email', $setting->from_email) }}" />
-                </x-ui.field>
+                </x-blotter.field>
 
-                <x-ui.field label="Timezone" for="st-timezone" name="timezone" :required="true" wide
+                <x-blotter.field label="Timezone" for="st-timezone" name="timezone" :required="true" wide
                             hint="Every date and time in this application is shown in this zone.">
-                    <x-ui.select id="st-timezone" name="timezone" :disabled="$ro">
+                    <x-blotter.select id="st-timezone" name="timezone" :disabled="$ro">
                         @foreach(timezone_identifiers_list() as $tz)
                             <option value="{{ $tz }}" @selected(old('timezone', $setting->timezone ?? 'Asia/Manila') === $tz)>{{ $tz }}</option>
                         @endforeach
-                    </x-ui.select>
-                </x-ui.field>
+                    </x-blotter.select>
+                </x-blotter.field>
             </div>
         </section>
 
@@ -40,11 +40,11 @@
                 <h2 class="fm-section__title">Activity history</h2>
             </div>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="Keep activity for (days)" for="st-retention" name="activity_log_retention_days" :required="true">
-                    <x-ui.input type="number" id="st-retention" name="activity_log_retention_days"
+                <x-blotter.field label="Keep activity for (days)" for="st-retention" name="activity_log_retention_days" :required="true">
+                    <x-blotter.input type="number" id="st-retention" name="activity_log_retention_days"
                                 min="{{ min(7, $activityCap) }}" max="{{ $activityCap }}" class="fm-input--num st-days" :readonly="$ro"
                                 value="{{ $retention }}" />
-                </x-ui.field>
+                </x-blotter.field>
             </div>
         </section>
 
@@ -60,24 +60,24 @@
                     \App\Services\Media\ImageCache::PUSH => 'Product (px)',
                 ] as $kind => $label)
                     @php [$min, $max] = \App\Services\Media\ImageCache::LIMITS[$kind]; @endphp
-                    <x-ui.field :label="$label" for="st-image-{{ $kind }}" name="image_{{ $kind }}_size">
-                        <x-ui.input type="number" id="st-image-{{ $kind }}" name="image_{{ $kind }}_size"
+                    <x-blotter.field :label="$label" for="st-image-{{ $kind }}" name="image_{{ $kind }}_size">
+                        <x-blotter.input type="number" id="st-image-{{ $kind }}" name="image_{{ $kind }}_size"
                                     min="{{ $min }}" max="{{ $max }}" class="fm-input--num" :readonly="$ro"
                                     value="{{ old('image_' . $kind . '_size', $setting->{'image_' . $kind . '_size'} ?? \App\Services\Media\ImageCache::DEFAULTS[$kind]) }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 @endforeach
 
                 @foreach([
                     \App\Services\Media\LogoImage::NAV => 'Sidebar logo height (px)',
                     \App\Services\Media\LogoImage::LOGIN => 'Sign-in logo height (px)',
                 ] as $place => $label)
-                    <x-ui.field :label="$label" for="st-logo-{{ $place }}-h" name="logo_{{ $place }}_h">
-                        <x-ui.input type="number" id="st-logo-{{ $place }}-h" name="logo_{{ $place }}_h"
+                    <x-blotter.field :label="$label" for="st-logo-{{ $place }}-h" name="logo_{{ $place }}_h">
+                        <x-blotter.input type="number" id="st-logo-{{ $place }}-h" name="logo_{{ $place }}_h"
                                     min="{{ \App\Services\Media\LogoImage::LIMITS['h'][0] }}"
                                     max="{{ \App\Services\Media\LogoImage::LIMITS['h'][1] }}"
                                     class="fm-input--num" :readonly="$ro"
                                     value="{{ old('logo_' . $place . '_h', \App\Services\Media\LogoImage::height($place)) }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 @endforeach
             </div>
         </section>
@@ -87,7 +87,7 @@
                 <h2 class="fm-section__title">Branding</h2>
             </div>
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="Logo" for="st-logo" name="logo" wide>
+                <x-blotter.field label="Logo" for="st-logo" name="logo" wide>
                     <div class="st-file">
                         <label class="st-file__btn" for="st-logo">Choose file</label>
                         <span class="st-file__name" data-file-name-for="st-logo">No file chosen</span>
@@ -108,9 +108,9 @@
                                 data-confirm="Remove the uploaded logo? The sidebar and the sign-in screen go back to the VentaSync logo."
                                 data-confirm-verb="Remove">Remove logo</button>
                     @endif
-                </x-ui.field>
+                </x-blotter.field>
 
-                <x-ui.field label="Favicon" for="st-favicon" name="favicon" wide>
+                <x-blotter.field label="Favicon" for="st-favicon" name="favicon" wide>
                     <div class="st-file">
                         <label class="st-file__btn" for="st-favicon">Choose file</label>
                         <span class="st-file__name" data-file-name-for="st-favicon">No file chosen</span>
@@ -131,7 +131,7 @@
                                 data-confirm="Remove the uploaded favicon? The browser tab goes back to the VentaSync icon."
                                 data-confirm-verb="Remove">Remove favicon</button>
                     @endif
-                </x-ui.field>
+                </x-blotter.field>
             </div>
         </section>
 

@@ -13,7 +13,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ $backUrl }}">
-                <x-ui.icon name="chevron-left" size="14" /> Products
+                <x-blotter.icon name="chevron-left" size="14" /> Products
             </a>
             <h1 class="fm-title">Sales history</h1>
             <div class="fm-stamps">
@@ -30,12 +30,12 @@
             </div>
         </div>
         <div class="fm-head__actions">
-            <x-ui.button :href="route('products.edit', $product->product_id)">Edit product</x-ui.button>
+            <x-blotter.button :href="route('products.edit', $product->product_id)">Edit product</x-blotter.button>
         </div>
     </div>
 
 @if($sales->isEmpty())
-    <x-ui.empty title="No sales yet"
+    <x-blotter.empty title="No sales yet"
                 description="Once this product sells, every order line shows up here with its cost and margin." />
 @else
     @php
@@ -71,7 +71,7 @@
         </div>
     </div>
 
-    <x-ui.table>
+    <x-blotter.table>
         <x-slot:head>
             <tr>
                 <th scope="col" class="fm-vcol-qty">Order</th>
@@ -98,7 +98,7 @@
                     $chanOpt = $src === '' ? null : (($sourceLabelsMap ?? [])[$src] ?? null);
                     $chanLabel = $src === '' ? 'Manual' : ($chanOpt['label'] ?? ucfirst($chanKey));
                 @endphp
-                <td data-label="Channel"><x-ui.badge :tone="$chanTone" :dot="false">{{ $chanLabel }}</x-ui.badge></td>
+                <td data-label="Channel"><x-blotter.badge :tone="$chanTone" :dot="false">{{ $chanLabel }}</x-blotter.badge></td>
                 <td data-label="Product">
                     <div class="co-item__name">{{ $s->name }}</div>
                     @if(count($s->variations))
@@ -125,9 +125,9 @@
                 </td>
             </tr>
         @endforeach
-    </x-ui.table>
+    </x-blotter.table>
 
-    <x-ui.pager :paginator="$sales" />
+    <x-blotter.pager :paginator="$sales" />
 @endif
 </div>
 @endsection

@@ -19,15 +19,15 @@
     </div>
     @if($canManageOrders)
         @if($ordersFull)
-            <x-ui.button variant="primary" disabled>New order</x-ui.button>
+            <x-blotter.button variant="primary" disabled>New order</x-blotter.button>
         @else
-            <x-ui.button variant="primary" :href="route('orders.create')">New order</x-ui.button>
+            <x-blotter.button variant="primary" :href="route('orders.create')">New order</x-blotter.button>
         @endif
     @endif
 </div>
 
 <form method="GET" action="{{ route('orders.index') }}" class="x-filters" id="orders-filter">
-    <x-ui.input type="search" name="q" value="{{ $q }}" placeholder="Order no, customer, product or tracking" class="x-filters__search" />
+    <x-blotter.input type="search" name="q" value="{{ $q }}" placeholder="Order no, customer, product or tracking" class="x-filters__search" />
     <div class="x-select-wrap x-filters__select">
         <select name="status" class="x-input" data-autosubmit>
             <option value="0">All statuses</option>
@@ -35,7 +35,7 @@
                 <option value="{{ $s->order_status_id }}" @selected($statusId == $s->order_status_id)>{{ $s->name }}</option>
             @endforeach
         </select>
-        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
     </div>
     <div class="x-select-wrap x-filters__select">
         <select name="source" class="x-input" data-autosubmit>
@@ -45,14 +45,14 @@
                 <option value="{{ $opt['value'] }}" @selected($source === $opt['value'])>{{ $opt['label'] }}</option>
             @endforeach
         </select>
-        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
     </div>
     <input type="hidden" name="sort" value="{{ $sort }}">
     <input type="hidden" name="dir" value="{{ $dir }}">
 </form>
 
 @if($orders->isEmpty())
-    <x-ui.empty title="No orders match those filters"
+    <x-blotter.empty title="No orders match those filters"
                 description="Try clearing the search or choosing a different status." />
 @else
 @php
@@ -61,19 +61,19 @@
         ['sort' => $col, 'dir' => ($sort === $col && $dir === 'asc') ? 'desc' : 'asc']
     ));
 @endphp
-<x-ui.table class="so-table">
+<x-blotter.table class="so-table">
     <x-slot:head>
         <tr>
             <th scope="col" class="x-col-id">
                 <a class="x-th-sort" href="{{ $sortUrl('order_id') }}">
                     Order
-                    @if($sort === 'order_id')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'order_id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col">
                 <a class="x-th-sort" href="{{ $sortUrl('firstname') }}">
                     Customer
-                    @if($sort === 'firstname')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'firstname')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="x-col-chan">Channel</th>
@@ -81,13 +81,13 @@
             <th scope="col" class="x-td-num x-col-total">
                 <a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('total') }}">
                     Total
-                    @if($sort === 'total')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'total')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="x-col-date">
                 <a class="x-th-sort" href="{{ $sortUrl('date_added') }}">
                     Created
-                    @if($sort === 'date_added')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'date_added')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
@@ -111,14 +111,14 @@
                 <a class="x-row-link x-num" href="{{ route('orders.show', $o->order_id) }}">{{ $o->order_id }}</a>
             </td>
             <td class="x-cell-strong" data-label="Customer">{{ trim($o->firstname . ' ' . $o->lastname) ?: 'Guest' }}</td>
-            <td data-label="Channel"><x-ui.badge :tone="$chanTone" :dot="false">{{ $chanLabel }}</x-ui.badge></td>
-            <td data-label="Status"><x-ui.badge :tone="\App\Support\OrderStatusTone::for($o->status->name ?? null)">{{ $o->status->name ?? '-' }}</x-ui.badge></td>
+            <td data-label="Channel"><x-blotter.badge :tone="$chanTone" :dot="false">{{ $chanLabel }}</x-blotter.badge></td>
+            <td data-label="Status"><x-blotter.badge :tone="\App\Support\OrderStatusTone::for($o->status->name ?? null)">{{ $o->status->name ?? '-' }}</x-blotter.badge></td>
             <td class="x-td-num x-col-total" data-label="Total">
                 <x-money :php="(float) $o->total" :foreign="$o->foreign_total" :foreign-code="$o->currency_code" />
             </td>
             <td class="x-num x-cell-muted" data-label="Created">{{ \Illuminate\Support\Carbon::parse($o->date_added)->format('Y-m-d H:i') }}</td>
             <td class="x-td-actions">
-                <x-ui.menu label="Order {{ $o->order_id }} actions">
+                <x-blotter.menu label="Order {{ $o->order_id }} actions">
                     <a class="x-menu__item" href="{{ route('orders.show', $o->order_id) }}">View</a>
                     @if($canManageOrders)
                     <a class="x-menu__item" href="{{ route('orders.edit', $o->order_id) }}">Edit</a>
@@ -131,12 +131,12 @@
                         @method('DELETE')
                     </form>
                     @endif
-                </x-ui.menu>
+                </x-blotter.menu>
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$orders" />
+<x-blotter.pager :paginator="$orders" />
 @endif
 @endsection

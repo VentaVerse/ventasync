@@ -26,9 +26,9 @@
     </div>
     @if($canManageUsers)
         @if($planFull)
-            <x-ui.button variant="primary" disabled>New user</x-ui.button>
+            <x-blotter.button variant="primary" disabled>New user</x-blotter.button>
         @else
-            <x-ui.button variant="primary" :href="route('users.create')">New user</x-ui.button>
+            <x-blotter.button variant="primary" :href="route('users.create')">New user</x-blotter.button>
         @endif
     @endif
 </div>
@@ -37,22 +37,22 @@
 
 <form method="GET" action="{{ route('users.index') }}" class="x-filters">
     <label class="x-sr" for="st-users-q">Search users</label>
-    <x-ui.input type="search" id="st-users-q" name="q" value="{{ $q ?? '' }}"
+    <x-blotter.input type="search" id="st-users-q" name="q" value="{{ $q ?? '' }}"
                 placeholder="Search name, username or email" class="x-filters__search" />
 </form>
 
 @if($users->isEmpty())
-    <x-ui.empty
+    <x-blotter.empty
         title="{{ $hasFilters ? 'No users match that search' : 'No users yet' }}"
         description="{{ $hasFilters ? 'Try a different name, username or email address.' : 'Add the people who need to sign in, and put each one in the group that matches what they do.' }}">
         @if($canManageUsers && !$hasFilters)
             <x-slot:action>
-                <x-ui.button variant="primary" :href="route('users.create')">New user</x-ui.button>
+                <x-blotter.button variant="primary" :href="route('users.create')">New user</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             <th scope="col" class="st-col-id">ID</th>
@@ -84,14 +84,14 @@
             <td data-label="Email">{{ $u->email }}</td>
             <td class="st-col-user" data-label="Group">
                 @if($u->userGroup)
-                    <x-ui.badge :tone="$isAdminAccount ? 'info' : 'neutral'" :dot="false">{{ $u->userGroup->name }}</x-ui.badge>
+                    <x-blotter.badge :tone="$isAdminAccount ? 'info' : 'neutral'" :dot="false">{{ $u->userGroup->name }}</x-blotter.badge>
                 @else
                     <span class="st-note">No group</span>
                 @endif
             </td>
             <td class="st-col-when" data-label="Last sign-in">
                 @if(\App\Support\Auth\AccountLock::isLocked($u))
-                    <x-ui.badge tone="danger" :dot="false">Locked until {{ $u->locked_until->format('H:i') }}</x-ui.badge>
+                    <x-blotter.badge tone="danger" :dot="false">Locked until {{ $u->locked_until->format('H:i') }}</x-blotter.badge>
                 @elseif($u->last_login_at)
                     <span class="x-num">{{ $u->last_login_at->format('Y-m-d H:i') }}</span>
                 @else
@@ -118,7 +118,7 @@
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
 @if($canManageUsers)
     @foreach($users as $u)
@@ -134,6 +134,6 @@
     @endforeach
 @endif
 
-<x-ui.pager :paginator="$users" />
+<x-blotter.pager :paginator="$users" />
 @endif
 @endsection

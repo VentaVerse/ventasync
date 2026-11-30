@@ -50,7 +50,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('orders.index') }}">
-                <x-ui.icon name="chevron-left" size="14" /> Orders
+                <x-blotter.icon name="chevron-left" size="14" /> Orders
             </a>
             <h1 class="fm-title">New order</h1>
         </div>
@@ -66,18 +66,18 @@
             <div class="fm-card">
                 <div class="fm-card__head"><h2 class="fm-card__title">Order</h2></div>
                 <div class="fm-card__body">
-                    <x-ui.field label="Status" for="of-status" name="order_status_id"
+                    <x-blotter.field label="Status" for="of-status" name="order_status_id"
                                 hint="A status that takes stock will deduct it the moment this order is saved.">
-                        <x-ui.select id="of-status" name="order_status_id" data-status-select data-current-subtract="0">
+                        <x-blotter.select id="of-status" name="order_status_id" data-status-select data-current-subtract="0">
                             @include('sales.orders.partials._status_options', ['statuses' => $statuses, 'selected' => (int) old('order_status_id', 1)])
-                        </x-ui.select>
+                        </x-blotter.select>
                         <p class="fm-hint" data-status-note hidden></p>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Customer note" for="of-customer-note" name="customer_note"
+                    <x-blotter.field label="Customer note" for="of-customer-note" name="customer_note"
                                 hint="Kept with the order and shown on its first history entry.">
-                        <x-ui.textarea id="of-customer-note" name="customer_note" rows="3">{{ old('customer_note') }}</x-ui.textarea>
-                    </x-ui.field>
+                        <x-blotter.textarea id="of-customer-note" name="customer_note" rows="3">{{ old('customer_note') }}</x-blotter.textarea>
+                    </x-blotter.field>
                 </div>
             </div>
 
@@ -91,10 +91,10 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('orders.index')">
+    <x-blotter.form-bar :cancel="route('orders.index')">
         <x-slot:note>Creates the order with its lines. A status that takes stock deducts it on save.</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Save order</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Save order</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 
 @include('sales.orders.partials._picker')

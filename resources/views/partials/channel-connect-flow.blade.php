@@ -12,20 +12,20 @@
                 <div class="cs-flow__body">
                     <span class="cs-step__title">{{ $step['title'] }}
                         @if(!empty($step['hint']))
-                            <x-ui.hint :class="$loop->last ? 'bl-hint--end' : ''" label="About this step">{{ $step['hint'] }}</x-ui.hint>
+                            <x-blotter.hint :class="$loop->last ? 'bl-hint--end' : ''" label="About this step">{{ $step['hint'] }}</x-blotter.hint>
                         @endif
                     </span>
                     @if($canManage && $button)
                         <div>
                             @if(isset($button['href']))
-                                <x-ui.button size="sm" :variant="$button['variant'] ?? 'secondary'" :href="$button['href']" :target="($button['newTab'] ?? false) ? '_blank' : null" :rel="($button['newTab'] ?? false) ? 'noopener' : null">{{ $button['label'] }}</x-ui.button>
+                                <x-blotter.button size="sm" :variant="$button['variant'] ?? 'secondary'" :href="$button['href']" :target="($button['newTab'] ?? false) ? '_blank' : null" :rel="($button['newTab'] ?? false) ? 'noopener' : null">{{ $button['label'] }}</x-blotter.button>
                             @elseif(isset($button['post']))
                                 <form method="POST" action="{{ $button['post'] }}">
                                     @csrf
                                     @foreach(($button['fields'] ?? []) as $name => $value)
                                         <input type="hidden" name="{{ $name }}" value="{{ $value }}">
                                     @endforeach
-                                    <x-ui.button type="submit" size="sm" :variant="$button['variant'] ?? 'secondary'">{{ $button['label'] }}</x-ui.button>
+                                    <x-blotter.button type="submit" size="sm" :variant="$button['variant'] ?? 'secondary'">{{ $button['label'] }}</x-blotter.button>
                                 </form>
                             @else
                                 <button type="button" class="x-btn x-btn--{{ $button['variant'] ?? 'secondary' }} x-btn--sm" {{ $button['attr'] ?? '' }}>{{ $button['label'] }}</button>

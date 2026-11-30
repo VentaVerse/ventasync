@@ -25,14 +25,14 @@
 
         @if($canManage)
         <div class="od-head__actions">
-            <x-ui.button variant="primary" type="button" data-fetch-toggle
-                         aria-controls="rv-fetch" aria-expanded="false">Fetch reviews</x-ui.button>
+            <x-blotter.button variant="primary" type="button" data-fetch-toggle
+                         aria-controls="rv-fetch" aria-expanded="false">Fetch reviews</x-blotter.button>
 
-            <x-ui.menu label="Review actions">
+            <x-blotter.menu label="Review actions">
                 <button type="button" class="x-menu__item x-menu__item--danger"
                         data-confirm="Delete every review stored here? This removes all {{ number_format($channelCounts['all'] ?? 0) }} of them from VentaSync. Reviews already pushed to OpenCart stay there. This cannot be undone."
                         data-confirm-submit="rv-delete-all">Delete every review</button>
-            </x-ui.menu>
+            </x-blotter.menu>
         </div>
         @endif
     </div>
@@ -45,11 +45,11 @@
             @csrf
             <div class="rv-fetch__field">
                 <label class="rv-fetch__label" for="rv-from">From</label>
-                <x-ui.input type="date" id="rv-from" name="date_from" value="{{ old('date_from') }}" required />
+                <x-blotter.input type="date" id="rv-from" name="date_from" value="{{ old('date_from') }}" required />
             </div>
             <div class="rv-fetch__field">
                 <label class="rv-fetch__label" for="rv-to">To</label>
-                <x-ui.input type="date" id="rv-to" name="date_to" value="{{ old('date_to') }}" required />
+                <x-blotter.input type="date" id="rv-to" name="date_to" value="{{ old('date_to') }}" required />
             </div>
             <div class="rv-fetch__field">
                 <label class="rv-fetch__label" for="rv-channel">Channel</label>
@@ -59,10 +59,10 @@
                         <option value="shopee">Shopee only</option>
                         <option value="lazada">Lazada only</option>
                     </select>
-                    <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                    <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                 </div>
             </div>
-            <x-ui.button variant="primary" type="submit">Fetch</x-ui.button>
+            <x-blotter.button variant="primary" type="submit">Fetch</x-blotter.button>
         </form>
         <p class="rv-fetch__note">
             Fetching runs in the background and can take a few minutes.
@@ -89,7 +89,7 @@
         <input type="hidden" name="channel" value="{{ $channel }}">
 
         <label class="x-sr" for="rv-q">Search</label>
-        <x-ui.input type="search" id="rv-q" name="q" value="{{ $q }}"
+        <x-blotter.input type="search" id="rv-q" name="q" value="{{ $q }}"
                     placeholder="Author, comment or product" class="x-filters__search" />
 
         <div class="x-select-wrap x-filters__select x-filters__select--narrow">
@@ -100,7 +100,7 @@
                     <option value="{{ $i }}" @selected($rating === $i)>{{ $i }} {{ Str::plural('star', $i) }}</option>
                 @endfor
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
 
         <div class="x-select-wrap x-filters__select">
@@ -111,7 +111,7 @@
                     <option value="{{ $state }}" @selected($syncStatus === $state)>{{ ChannelStatusTone::labelFor('opencart.reviews', $state) }}</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
 
         <div class="x-select-wrap x-filters__select x-filters__select--narrow">
@@ -122,7 +122,7 @@
                 <option value="photos" @selected($hasMedia === 'photos')>Has photos</option>
                 <option value="videos" @selected($hasMedia === 'videos')>Has videos</option>
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
 
         <div class="rp-range">
@@ -133,7 +133,7 @@
             <input id="rv-date-to" type="date" name="date_to" value="{{ $dateTo }}">
         </div>
 
-        <x-ui.button type="submit">Search</x-ui.button>
+        <x-blotter.button type="submit">Search</x-blotter.button>
 
         @if($hasFilters)
             <a class="x-filters__reset" href="{{ route('ext.opencart.reviews.index', ['channel' => $channel]) }}">Clear</a>
@@ -143,14 +143,14 @@
     @if($canManage && $pendingCount > 0)
         <div class="rv-nudge">
             <span>{{ number_format($pendingCount) }} {{ Str::plural('review', $pendingCount) }} {{ $pendingCount === 1 ? 'has' : 'have' }} not been pushed to OpenCart yet.</span>
-            <x-ui.button type="button"
+            <x-blotter.button type="button"
                          data-confirm="Push every review that is waiting or that failed? This runs in the background against your OpenCart stores."
-                         data-confirm-submit="rv-push-all">Push them all</x-ui.button>
+                         data-confirm-submit="rv-push-all">Push them all</x-blotter.button>
         </div>
     @endif
 
     @if($reviews->isEmpty())
-        <x-ui.empty title="{{ $hasFilters ? 'No reviews match those filters' : 'No reviews stored yet' }}"
+        <x-blotter.empty title="{{ $hasFilters ? 'No reviews match those filters' : 'No reviews stored yet' }}"
                     description="{{ $hasFilters ? 'Try a different search, any rating, or a wider date range.' : 'Use Fetch reviews to pull what Shopee and Lazada already hold for your listings.' }}" />
     @else
         @if($canManage)
@@ -159,11 +159,11 @@
 
         <div class="rv-bulk" data-bulk-bar hidden>
             <span class="rv-bulk__count" data-bulk-count>0 reviews selected</span>
-            <x-ui.button variant="primary" type="submit" form="rv-bulk-form">Push selected</x-ui.button>
+            <x-blotter.button variant="primary" type="submit" form="rv-bulk-form">Push selected</x-blotter.button>
         </div>
         @endif
 
-        <x-ui.table>
+        <x-blotter.table>
             <x-slot:head>
                 <tr>
                     @if($canManage)
@@ -205,7 +205,7 @@
                         </a>
                     </td>
                     <td class="rv-col-plat" data-label="Channel">
-                        <x-ui.badge :tone="$review->channel">{{ Str::headline($review->channel) }}</x-ui.badge>
+                        <x-blotter.badge :tone="$review->channel">{{ Str::headline($review->channel) }}</x-blotter.badge>
                     </td>
                     <td class="x-cell-strong" data-label="Product">{{ $review->product_name ?? 'Not matched to a product' }}</td>
                     <td class="rv-col-rate" data-label="Rating">
@@ -226,7 +226,7 @@
                                 @endif
                                 @if(!empty($videos))
                                     <span class="rv-media__vid" title="{{ count($videos) }} {{ Str::plural('video', count($videos)) }}">
-                                        <x-ui.icon name="chevron-right" size="10" />{{ count($videos) }}
+                                        <x-blotter.icon name="chevron-right" size="10" />{{ count($videos) }}
                                     </span>
                                 @endif
                             </span>
@@ -235,25 +235,25 @@
                         @endif
                     </td>
                     <td class="rv-col-stat" data-label="OpenCart">
-                        <x-ui.badge :tone="ChannelStatusTone::toneFor('opencart.reviews', $review->opencart_sync_status)">{{ ChannelStatusTone::labelFor('opencart.reviews', $review->opencart_sync_status) }}</x-ui.badge>
+                        <x-blotter.badge :tone="ChannelStatusTone::toneFor('opencart.reviews', $review->opencart_sync_status)">{{ ChannelStatusTone::labelFor('opencart.reviews', $review->opencart_sync_status) }}</x-blotter.badge>
                     </td>
                     <td class="x-td-actions">
                         @if($canManage && $canPush)
-                            <x-ui.menu label="Actions for review {{ $review->channel_review_id }}">
+                            <x-blotter.menu label="Actions for review {{ $review->channel_review_id }}">
                                 <a class="x-menu__item" href="{{ route('ext.opencart.reviews.show', $review->id) }}">Open</a>
                                 <div class="x-menu__sep"></div>
                                 <button type="submit" class="x-menu__item" form="rv-push-{{ $review->id }}">
                                     {{ $review->opencart_sync_status === 'error' ? 'Try the push again' : 'Push to OpenCart' }}
                                 </button>
                                 <button type="submit" class="x-menu__item" form="rv-skip-{{ $review->id }}">Skip this one</button>
-                            </x-ui.menu>
+                            </x-blotter.menu>
                         @endif
                     </td>
                 </tr>
             @endforeach
-        </x-ui.table>
+        </x-blotter.table>
 
-        <x-ui.pager :paginator="$reviews" />
+        <x-blotter.pager :paginator="$reviews" />
 
         @if($canManage)
             @foreach($reviews as $review)

@@ -15,7 +15,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ $backUrl }}">
-                <x-ui.icon name="chevron-left" size="14" /> Products
+                <x-blotter.icon name="chevron-left" size="14" /> Products
             </a>
             <h1 class="fm-title">Edit {{ number_format($count) }} {{ $count === 1 ? 'listing' : 'listings' }} on {{ $storeName }}</h1>
             <p class="be-page__lead">Tick what to change. Anything left unticked stays as each listing has it.</p>
@@ -108,7 +108,7 @@
                                                 <option value="set">Pick a brand</option>
                                                 <option value="none">No brand</option>
                                             </select>
-                                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                                         </div>
                                         @if(($brand['kind'] ?? '') === 'lazada')
                                             <div class="be-brand__pick" data-be-brand-pick hidden data-brand-picker data-brand-url="{{ $brand['searchUrl'] }}">
@@ -130,7 +130,7 @@
                                                  @if(! empty($brand['warm'])) data-combo-warm @endif>
                                                 <div class="gf-combo__field">
                                                     <input type="hidden" name="changes[brand][value]" data-combo-value value="">
-                                                    <x-ui.input id="be-brand" type="search" autocomplete="off" data-combo-input
+                                                    <x-blotter.input id="be-brand" type="search" autocomplete="off" data-combo-input
                                                                 placeholder="Type to search {{ $storeName }} brands" aria-label="{{ $storeName }} brand" />
                                                     <div class="gf-combo__results" data-combo-results role="listbox" aria-label="{{ $storeName }} brands" hidden></div>
                                                     <div class="gf-combo__progress" data-combo-progress role="status" aria-live="polite" hidden>
@@ -169,7 +169,7 @@
                                                 <option value="{{ $option['id'] }}">{{ $option['name'] }}</option>
                                             @endforeach
                                         </select>
-                                        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                                     </div>
                                     @error($key)<div class="fm-error">{{ $message }}</div>@enderror
                             @endswitch

@@ -38,8 +38,8 @@ class ProductFormAccessibilityTest extends TestCase
 
     public function test_a_field_publishes_ids_for_its_hint_and_error(): void
     {
-        $field = File::get(base_path('resources/views/components/ui/field.blade.php'));
-        $hint = File::get(base_path('resources/views/components/ui/hint.blade.php'));
+        $field = File::get(base_path('resources/views/components/blotter/field.blade.php'));
+        $hint = File::get(base_path('resources/views/components/blotter/hint.blade.php'));
 
         $this->assertStringContainsString(":bubble-id=\"\$controlId ? \$controlId . '-hint' : null\"", $field);
         $this->assertStringContainsString('id="{{ $hintId }}"', $hint);

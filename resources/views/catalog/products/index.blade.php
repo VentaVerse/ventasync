@@ -34,28 +34,28 @@
         </div>
         @if($canManageProducts)
             @if($planFull)
-                <x-ui.button variant="primary" disabled>
-                    <x-ui.icon name="plus" size="14" /> New product
-                </x-ui.button>
+                <x-blotter.button variant="primary" disabled>
+                    <x-blotter.icon name="plus" size="14" /> New product
+                </x-blotter.button>
             @else
-                <x-ui.button variant="primary" :href="route('products.create')">
-                    <x-ui.icon name="plus" size="14" /> New product
-                </x-ui.button>
+                <x-blotter.button variant="primary" :href="route('products.create')">
+                    <x-blotter.icon name="plus" size="14" /> New product
+                </x-blotter.button>
             @endif
         @endif
     </div>
 
     <form method="GET" action="{{ route('products.index') }}" id="products-filter" class="x-filters">
         <label class="x-sr" for="products-q">Search products</label>
-        <x-ui.input type="search" id="products-q" name="q" :value="$q"
+        <x-blotter.input type="search" id="products-q" name="q" :value="$q"
                     placeholder="Search name or SKU" class="x-filters__search" />
 
         <label class="x-sr" for="products-status">Filter by status</label>
-        <x-ui.select id="products-status" name="status" class="x-filters__select--narrow" data-autosubmit>
+        <x-blotter.select id="products-status" name="status" class="x-filters__select--narrow" data-autosubmit>
             <option value="">All statuses</option>
             <option value="1" @selected($status === '1')>Enabled</option>
             <option value="0" @selected($status === '0')>Disabled</option>
-        </x-ui.select>
+        </x-blotter.select>
 
         <label class="x-sr" for="products-sort">Sort products</label>
         @php $sortChoices = [
@@ -69,14 +69,14 @@
             'quantity:asc' => 'Stock, low to high',
             'quantity:desc' => 'Stock, high to low',
         ]; @endphp
-        <x-ui.select id="products-sort" name="sort_by" class="x-filters__select--narrow" data-autosubmit>
+        <x-blotter.select id="products-sort" name="sort_by" class="x-filters__select--narrow" data-autosubmit>
             @unless(array_key_exists($sort . ':' . $dir, $sortChoices))
                 <option value="{{ $sort }}:{{ $dir }}" selected>Sorted by column</option>
             @endunless
             @foreach($sortChoices as $value => $label)
                 <option value="{{ $value }}" @selected($value === $sort . ':' . $dir)>{{ $label }}</option>
             @endforeach
-        </x-ui.select>
+        </x-blotter.select>
 
         @if($hasFilters)
             <a href="{{ route('products.index') }}" class="x-filters__reset">Clear filters</a>
@@ -145,31 +145,31 @@
                             <th scope="col" class="w-16">
                                 <a class="bl-sort" href="{{ $sortUrl('product_id') }}">
                                     ID
-                                    @if($sortArrow('product_id'))<x-ui.icon :name="$sortArrow('product_id')" size="12" />@endif
+                                    @if($sortArrow('product_id'))<x-blotter.icon :name="$sortArrow('product_id')" size="12" />@endif
                                 </a>
                             </th>
                             <th scope="col">
                                 <a class="bl-sort" href="{{ $sortUrl('name') }}">
                                     Product
-                                    @if($sortArrow('name'))<x-ui.icon :name="$sortArrow('name')" size="12" />@endif
+                                    @if($sortArrow('name'))<x-blotter.icon :name="$sortArrow('name')" size="12" />@endif
                                 </a>
                             </th>
                             <th scope="col" class="num">
                                 <a class="bl-sort" href="{{ $sortUrl('quantity') }}">
                                     On hand
-                                    @if($sortArrow('quantity'))<x-ui.icon :name="$sortArrow('quantity')" size="12" />@endif
+                                    @if($sortArrow('quantity'))<x-blotter.icon :name="$sortArrow('quantity')" size="12" />@endif
                                 </a>
                             </th>
                             <th scope="col" class="num">
                                 <a class="bl-sort" href="{{ $sortUrl('price') }}">
                                     Price
-                                    @if($sortArrow('price'))<x-ui.icon :name="$sortArrow('price')" size="12" />@endif
+                                    @if($sortArrow('price'))<x-blotter.icon :name="$sortArrow('price')" size="12" />@endif
                                 </a>
                             </th>
                             <th scope="col">
                                 <a class="bl-sort" href="{{ $sortUrl('status') }}">
                                     Status
-                                    @if($sortArrow('status'))<x-ui.icon :name="$sortArrow('status')" size="12" />@endif
+                                    @if($sortArrow('status'))<x-blotter.icon :name="$sortArrow('status')" size="12" />@endif
                                 </a>
                             </th>
                             <th scope="col" class="w-10"><span class="sr-only">Actions</span></th>
@@ -229,7 +229,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <x-ui.menu label="Product {{ $p->product_id }} actions">
+                                    <x-blotter.menu label="Product {{ $p->product_id }} actions">
                                         <a class="x-menu__item" href="{{ route('products.sales', $p->product_id) }}?back={{ $backUrl }}">Sales history</a>
                                         <a class="x-menu__item" href="{{ route('products.stock_history', $p->product_id) }}?back={{ $backUrl }}">Stock history</a>
                                         @if($canManageProducts)
@@ -238,7 +238,7 @@
                                                     data-confirm="Delete {{ $p->name }}? This cannot be undone.{{ (($channelNote ?? [])[(int) $p->product_id] ?? '') !== '' ? ' ' . $channelNote[(int) $p->product_id] : '' }}"
                                                     data-confirm-submit="prod-del-{{ $p->product_id }}">Delete</button>
                                         @endif
-                                    </x-ui.menu>
+                                    </x-blotter.menu>
                                     @if($canManageProducts)
                                         <form id="prod-del-{{ $p->product_id }}" method="POST"
                                               action="{{ route('products.destroy', $p->product_id) }}" class="sr-only">
@@ -296,7 +296,7 @@
                 </table>
             </div>
 
-            <x-ui.pager :paginator="$products" />
+            <x-blotter.pager :paginator="$products" />
 
         @endif
     </div>

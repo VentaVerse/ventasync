@@ -55,7 +55,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('orders.index') }}">
-                <x-ui.icon name="chevron-left" size="14" /> Orders
+                <x-blotter.icon name="chevron-left" size="14" /> Orders
             </a>
             <h1 class="fm-title">Order #{{ $order->order_id }}</h1>
             <div class="fm-stamps">
@@ -77,12 +77,12 @@
         </div>
 
         <div class="fm-head__actions">
-            <x-ui.button :href="route('orders.show', $order->order_id)">Open record</x-ui.button>
-            <x-ui.menu label="Order #{{ $order->order_id }} actions">
+            <x-blotter.button :href="route('orders.show', $order->order_id)">Open record</x-blotter.button>
+            <x-blotter.menu label="Order #{{ $order->order_id }} actions">
                 <button type="button" class="x-menu__item x-menu__item--danger"
                         data-confirm="Delete order #{{ $order->order_id }} and its history? Any stock this order took is not returned. This cannot be undone."
                         data-confirm-submit="of-delete">Delete order</button>
-            </x-ui.menu>
+            </x-blotter.menu>
         </div>
     </div>
 
@@ -141,23 +141,23 @@
             <div class="fm-card">
                 <div class="fm-card__head"><h2 class="fm-card__title">Order</h2></div>
                 <div class="fm-card__body">
-                    <x-ui.field label="Status" for="of-status" name="order_status_id"
+                    <x-blotter.field label="Status" for="of-status" name="order_status_id"
                                 hint="Moving to or from a status that takes stock adjusts inventory on save.">
-                        <x-ui.select id="of-status" name="order_status_id" data-status-select data-current-subtract="{{ (int) ($order->status->subtract_stock ?? 0) }}">
+                        <x-blotter.select id="of-status" name="order_status_id" data-status-select data-current-subtract="{{ (int) ($order->status->subtract_stock ?? 0) }}">
                             @include('sales.orders.partials._status_options', ['statuses' => $statuses, 'selected' => (int) old('order_status_id', $order->order_status_id)])
-                        </x-ui.select>
+                        </x-blotter.select>
                         <p class="fm-hint" data-status-note hidden></p>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Tracking" for="of-tracking" name="tracking_number">
-                        <x-ui.input id="of-tracking" name="tracking_number" maxlength="32" class="fm-input--num"
+                    <x-blotter.field label="Tracking" for="of-tracking" name="tracking_number">
+                        <x-blotter.input id="of-tracking" name="tracking_number" maxlength="32" class="fm-input--num"
                                     value="{{ old('tracking_number', $order->tracking_number) }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Customer note" for="of-customer-note" name="customer_note"
+                    <x-blotter.field label="Customer note" for="of-customer-note" name="customer_note"
                                 hint="Added to the history entry this save writes.">
-                        <x-ui.textarea id="of-customer-note" name="customer_note" rows="3">{{ old('customer_note', $order->customer_note) }}</x-ui.textarea>
-                    </x-ui.field>
+                        <x-blotter.textarea id="of-customer-note" name="customer_note" rows="3">{{ old('customer_note', $order->customer_note) }}</x-blotter.textarea>
+                    </x-blotter.field>
                 </div>
             </div>
 
@@ -185,10 +185,10 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('orders.index')">
+    <x-blotter.form-bar :cancel="route('orders.index')">
         <x-slot:note>Saves the lines, status and customer note. A status that takes stock moves it on save.</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Save order</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Save order</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 
 <form id="of-delete" method="POST" action="{{ route('orders.destroy', $order->order_id) }}" class="x-sr">

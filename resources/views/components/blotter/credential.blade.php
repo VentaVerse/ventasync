@@ -19,7 +19,7 @@
     $dots = str_repeat('•', min((int) $length, 48));
 @endphp
 
-<x-ui.field :label="$label" :for="$id" :name="$name" :hint="$hint" :required="$required" wide>
+<x-blotter.field :label="$label" :for="$id" :name="$name" :hint="$hint" :required="$required" wide>
     {{-- Keep the x-data payload on one line; newlines break Blade's component tokenizer. --}}
     @php
         $bind = $stored && $canReveal
@@ -29,7 +29,7 @@
 
     <div @if($bind) x-data="credentialField({{ $bind }})" @endif>
     <div class="x-cred">
-        <x-ui.input
+        <x-blotter.input
             :id="$id"
             :name="$name"
             type="password"
@@ -52,8 +52,8 @@
                     :aria-pressed="shown ? 'true' : 'false'"
                     :aria-label="shown ? 'Hide {{ $label ?? $name }}' : 'View and edit {{ $label ?? $name }}'"
                     :disabled="busy">
-                <template x-if="! shown"><x-ui.icon name="eye" size="14" /></template>
-                <template x-if="shown"><x-ui.icon name="eye-off" size="14" /></template>
+                <template x-if="! shown"><x-blotter.icon name="eye" size="14" /></template>
+                <template x-if="shown"><x-blotter.icon name="eye-off" size="14" /></template>
                 <span class="x-cred__eye-label" x-text="shown ? 'Hide' : 'View and edit'">View and edit</span>
             </button>
         @endif
@@ -70,4 +70,4 @@
         </p>
     @endif
     </div>
-</x-ui.field>
+</x-blotter.field>

@@ -31,7 +31,7 @@
             </a>
             <button type="button" @click="nav = false"
                     class="ml-auto text-side-ink hover:text-white lg:hidden" aria-label="Close navigation">
-                <x-ui.icon name="x" size="16" />
+                <x-blotter.icon name="x" size="16" />
             </button>
         </div>
 
@@ -51,7 +51,7 @@
             <button type="button" @click="nav = true"
                     class="grid h-[30px] w-8 place-items-center rounded-[2px] border border-rule-2 bg-sheet lg:hidden"
                     aria-label="Open navigation">
-                <x-ui.icon name="menu" size="16" />
+                <x-blotter.icon name="menu" size="16" />
             </button>
 
             <div class="hidden min-w-0 sm:block">
@@ -64,7 +64,7 @@
                     x-data="{ mac: /Mac|iPod|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '') }"
                     @click="$dispatch('ventasync-open-palette')"
                     aria-label="Search. Opens the command palette.">
-                <x-ui.icon name="search" size="14" />
+                <x-blotter.icon name="search" size="14" />
                 <span class="x-search-trigger__label">Search products, orders, SKUs</span>
                 <kbd class="x-search-trigger__hint" x-text="mac ? '&#8984;K' : 'Ctrl K'"></kbd>
             </button>
@@ -78,17 +78,17 @@
                     <button type="button" @click="mode='light'; window.ventasyncTheme.set('light')"
                             :class="mode === 'light' ? 'bg-ink text-paper' : 'text-ink-3 hover:text-ink'"
                             class="grid h-6 w-6 place-items-center rounded-[2px]" aria-label="Light theme">
-                        <x-ui.icon name="sun" size="13" />
+                        <x-blotter.icon name="sun" size="13" />
                     </button>
                     <button type="button" @click="mode='dark'; window.ventasyncTheme.set('dark')"
                             :class="mode === 'dark' ? 'bg-ink text-paper' : 'text-ink-3 hover:text-ink'"
                             class="grid h-6 w-6 place-items-center rounded-[2px]" aria-label="Dark theme">
-                        <x-ui.icon name="moon" size="13" />
+                        <x-blotter.icon name="moon" size="13" />
                     </button>
                     <button type="button" @click="mode='system'; window.ventasyncTheme.set('system')"
                             :class="mode === 'system' ? 'bg-ink text-paper' : 'text-ink-3 hover:text-ink'"
                             class="grid h-6 w-6 place-items-center rounded-[2px]" aria-label="Match system theme">
-                        <x-ui.icon name="monitor" size="13" />
+                        <x-blotter.icon name="monitor" size="13" />
                     </button>
                 </div>
 
@@ -117,7 +117,7 @@
                                 @csrf
                                 <button type="submit"
                                         class="flex w-full items-center gap-2 px-3.5 py-1.5 text-left text-[13px] text-ink-2 hover:bg-chrome-2 hover:text-ink">
-                                    <x-ui.icon name="log-out" size="14" />
+                                    <x-blotter.icon name="log-out" size="14" />
                                     Log out
                                 </button>
                             </form>
@@ -138,7 +138,7 @@
 </div>
 @stack('forms')
 @include('partials.confirm-modal')
-<x-ui.palette />
+<x-blotter.palette />
 @stack('scripts')
 </body>
 </html>

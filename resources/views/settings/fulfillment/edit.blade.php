@@ -12,7 +12,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('settings.hub') }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Settings
+                <x-blotter.icon name="chevron-left" size="14" /> Settings
             </a>
             <h1 class="fm-title">Fulfillment</h1>
         </div>
@@ -36,8 +36,8 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('settings.hub')">
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Save changes</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+    <x-blotter.form-bar :cancel="route('settings.hub')">
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Save changes</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 @endsection

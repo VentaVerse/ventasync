@@ -14,7 +14,7 @@
         <div class="cc-addpanel__head">
             <h2 id="{{ $id }}-title" class="cc-addpanel__title">{{ $title }}</h2>
             <button type="button" class="cc-addpanel__close" data-add-panel-close aria-label="Close">
-                <x-ui.icon name="x" size="16" />
+                <x-blotter.icon name="x" size="16" />
             </button>
         </div>
         <p class="cc-addpanel__sub">Pick products from your Master Catalog. They join this store with the values below.</p>
@@ -63,7 +63,7 @@
             <input type="hidden" name="product_list" value="" data-add-panel-ids>
             <span class="cc-addpanel__added" data-add-panel-picked aria-live="polite">None picked</span>
             <button type="button" class="fm-cancel cc-addpanel__cancel" data-add-panel-close>Cancel</button>
-            <x-ui.button type="submit" variant="primary" size="sm" data-add-panel-submit disabled>Add to store</x-ui.button>
+            <x-blotter.button type="submit" variant="primary" size="sm" data-add-panel-submit disabled>Add to store</x-blotter.button>
         </form>
     </div>
 </div>

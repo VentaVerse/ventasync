@@ -13,12 +13,12 @@
             <li>Sales already imported stay, under the name {{ $storeName !== '' ? $storeName : 'of this store' }}.</li>
             <li>There is no undo.</li>
         </ul>
-        <x-ui.field label="Type the store name to confirm" for="cs-delete-name" name="confirm_name" :required="true" wide>
-            <x-ui.input id="cs-delete-name" name="confirm_name" type="text" autocomplete="off" data-delete-name data-expect="{{ $storeName }}" />
-        </x-ui.field>
+        <x-blotter.field label="Type the store name to confirm" for="cs-delete-name" name="confirm_name" :required="true" wide>
+            <x-blotter.input id="cs-delete-name" name="confirm_name" type="text" autocomplete="off" data-delete-name data-expect="{{ $storeName }}" />
+        </x-blotter.field>
         <div class="cs-delete__foot">
-            <x-ui.button type="button" size="sm" data-delete-close>Keep the store</x-ui.button>
-            <x-ui.button type="submit" size="sm" variant="danger" data-delete-submit disabled>Delete this store</x-ui.button>
+            <x-blotter.button type="button" size="sm" data-delete-close>Keep the store</x-blotter.button>
+            <x-blotter.button type="submit" size="sm" variant="danger" data-delete-submit disabled>Delete this store</x-blotter.button>
         </div>
     </form>
 </div>

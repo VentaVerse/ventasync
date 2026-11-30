@@ -19,7 +19,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('order_statuses.index') }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Order statuses
+                <x-blotter.icon name="chevron-left" size="14" /> Order statuses
             </a>
             <h1 class="fm-title">New order status</h1>
         </div>
@@ -33,11 +33,11 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Name" for="st-os-name" name="name" :required="true" wide
+                    <x-blotter.field label="Name" for="st-os-name" name="name" :required="true" wide
                                 hint="Up to 32 characters. This is what operators see on the order.">
-                        <x-ui.input id="st-os-name" name="name" maxlength="32" required
+                        <x-blotter.input id="st-os-name" name="name" maxlength="32" required
                                     value="{{ old('name') }}" placeholder="Ready to ship" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </section>
         </div>
@@ -70,9 +70,9 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('order_statuses.index')">
+    <x-blotter.form-bar :cancel="route('order_statuses.index')">
         <x-slot:note>Nothing is saved until you create the status.</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Create status</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Create status</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 @endsection

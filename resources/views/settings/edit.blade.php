@@ -66,7 +66,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('settings.hub') }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Settings
+                <x-blotter.icon name="chevron-left" size="14" /> Settings
             </a>
             <h1 class="fm-title">{{ $tab['label'] }}</h1>
         </div>
@@ -97,10 +97,10 @@
             @include('settings.partials.carry', ['setting' => $setting, 'activeTab' => $activeTab])
 
             @if($canManage)
-            <x-ui.form-bar>
+            <x-blotter.form-bar>
                 <x-slot:note>{{ $tab['label'] }}</x-slot:note>
-                <x-slot:primary><x-ui.button type="submit" variant="primary">Save settings</x-ui.button></x-slot:primary>
-            </x-ui.form-bar>
+                <x-slot:primary><x-blotter.button type="submit" variant="primary">Save settings</x-blotter.button></x-slot:primary>
+            </x-blotter.form-bar>
             @endif
         </form>
     @else

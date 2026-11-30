@@ -9,20 +9,20 @@
         <p class="x-page-sub">Written once here, used by any listing on this store.</p>
     </div>
     @if($canManage)
-        <x-ui.button variant="primary" data-dt-new>New template</x-ui.button>
+        <x-blotter.button variant="primary" data-dt-new>New template</x-blotter.button>
     @endif
 </div>
 
 @if($templates->isEmpty())
-    <x-ui.empty title="No templates yet">
+    <x-blotter.empty title="No templates yet">
         @if($canManage)
             <x-slot:action>
-                <x-ui.button variant="primary" data-dt-new>New template</x-ui.button>
+                <x-blotter.button variant="primary" data-dt-new>New template</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-    <x-ui.table>
+    <x-blotter.table>
         <x-slot:head>
             <tr>
                 <th scope="col">Name</th>
@@ -38,20 +38,20 @@
                 <td data-label="Used by">{{ $t->used_by !== '' ? $t->used_by : 'Not used' }}</td>
                 <td class="x-td-actions">
                     @if($canManage)
-                        <x-ui.button size="sm" data-dt-edit
+                        <x-blotter.button size="sm" data-dt-edit
                                      data-dt-url="{{ $t->update_url }}"
                                      data-dt-name="{{ $t->name }}"
-                                     data-dt-body="{{ $t->body }}">Edit</x-ui.button>
+                                     data-dt-body="{{ $t->body }}">Edit</x-blotter.button>
                         <form method="POST" action="{{ $t->destroy_url }}"
                               data-confirm="Delete the template &quot;{{ $t->name }}&quot;?" data-confirm-verb="Delete">
                             @csrf @method('DELETE')
-                            <x-ui.button type="submit" size="sm" :disabled="$t->used_by !== ''">Delete</x-ui.button>
+                            <x-blotter.button type="submit" size="sm" :disabled="$t->used_by !== ''">Delete</x-blotter.button>
                         </form>
                     @endif
                 </td>
             </tr>
         @endforeach
-    </x-ui.table>
+    </x-blotter.table>
 @endif
 
 @if($canManage)
@@ -66,18 +66,18 @@
                 </div>
                 <div class="dt-modal__body">
                     <div class="fm-fields">
-                        <x-ui.field label="Name" for="dt-name" name="name" :required="true" wide>
-                            <x-ui.input id="dt-name" name="name" maxlength="128" data-dt-field-name />
-                        </x-ui.field>
-                        <x-ui.field label="Description" for="dt-body" name="body" wide>
-                            <x-ui.textarea id="dt-body" name="body" rows="8" maxlength="20000" data-dt-field-body
-                                           :class="$richText ? 'wysiwyg' : ''"></x-ui.textarea>
-                        </x-ui.field>
+                        <x-blotter.field label="Name" for="dt-name" name="name" :required="true" wide>
+                            <x-blotter.input id="dt-name" name="name" maxlength="128" data-dt-field-name />
+                        </x-blotter.field>
+                        <x-blotter.field label="Description" for="dt-body" name="body" wide>
+                            <x-blotter.textarea id="dt-body" name="body" rows="8" maxlength="20000" data-dt-field-body
+                                           :class="$richText ? 'wysiwyg' : ''"></x-blotter.textarea>
+                        </x-blotter.field>
                     </div>
                 </div>
                 <div class="dt-modal__foot">
-                    <x-ui.button type="button" data-dt-cancel>Cancel</x-ui.button>
-                    <x-ui.button type="submit" variant="primary">Save</x-ui.button>
+                    <x-blotter.button type="button" data-dt-cancel>Cancel</x-blotter.button>
+                    <x-blotter.button type="submit" variant="primary">Save</x-blotter.button>
                 </div>
             </form>
         </div>

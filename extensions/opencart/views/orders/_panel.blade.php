@@ -38,7 +38,7 @@
 @endforeach    <input type="hidden" name="sort" value="{{ $sort }}">
     <input type="hidden" name="dir" value="{{ $dir }}">
 
-    <x-ui.input type="search" name="q" class="x-filters__search"
+    <x-blotter.input type="search" name="q" class="x-filters__search"
                 value="{{ $openCartQ }}" placeholder="Order no, customer, product or tracking" aria-label="Search orders" />
 
     <div class="x-select-wrap x-filters__select">
@@ -48,10 +48,10 @@
                 <option value="{{ $openCartS->order_status_id }}" @selected($openCartStatusId === (int) $openCartS->order_status_id)>{{ $openCartS->name }}</option>
             @endforeach
         </select>
-        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
     </div>
 
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
 
     @if($openCartHasFilters)
         <a class="x-filters__reset" href="{{ $panelUrl() }}">Reset</a>
@@ -69,15 +69,15 @@
             ->filter(fn ($v, $k) => $v !== null && $v !== '' && !($k === 'tab' && $v === 'ALL'))
             ->isNotEmpty();
     @endphp
-    <x-ui.empty title="No orders here" :description="$openCartEmptyDesc">
+    <x-blotter.empty title="No orders here" :description="$openCartEmptyDesc">
         @if($emptyFiltered)
             <x-slot:action>
-                <x-ui.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all orders</x-ui.button>
+                <x-blotter.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all orders</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table caption="OpenCart orders" class="x-table--stack">
+<x-blotter.table caption="OpenCart orders" class="x-table--stack">
     <x-slot:head>
         <tr>
             <th scope="col" class="oc-col-products">Products</th>
@@ -86,7 +86,7 @@
             <th scope="col" class="oc-col-total x-td-num">
                 <a class="x-th-sort x-th-sort--num" href="{{ $openCartSortUrl('total') }}">
                     Total
-                    @if($sort === 'total')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'total')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="oc-col-status">Status</th>
@@ -198,7 +198,7 @@
             <td class="oc-col-status" rowspan="{{ $openCartLineCount }}" data-label="Status">
                 <div class="co-status">
                     @if($openCartStatusName !== '')
-                        <x-ui.badge :tone="$openCartTone">{{ $openCartStatusName }}</x-ui.badge>
+                        <x-blotter.badge :tone="$openCartTone">{{ $openCartStatusName }}</x-blotter.badge>
                     @else
                         <span class="co-empty-mark">-</span>
                     @endif
@@ -211,7 +211,7 @@
                     <span class="co-empty-mark">-</span>
                 @else
                 <div class="co-actions">
-                    <x-ui.menu label="Order {{ $o->order_id }} actions">
+                    <x-blotter.menu label="Order {{ $o->order_id }} actions">
                         <a class="x-menu__item" href="{{ route('orders.edit', $o->order_id) }}">Edit</a>
                         <div class="x-menu__sep"></div>
                         <button type="button" class="x-menu__item x-menu__item--danger"
@@ -222,7 +222,7 @@
                             @csrf
                             @method('DELETE')
                         </form>
-                    </x-ui.menu>
+                    </x-blotter.menu>
                 </div>
                 @endif
             </td>
@@ -230,7 +230,7 @@
         </tr>
         @endforeach
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$orders" />
+<x-blotter.pager :paginator="$orders" />
 @endif

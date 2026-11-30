@@ -30,20 +30,20 @@
     <form method="POST" action="{{ route('ext.shopee.logistics.fetch') }}" class="x-cmdbar__row">
         @csrf
         <div class="x-cmdbar__actions">
-            <x-ui.button type="submit" variant="primary">Fetch couriers</x-ui.button>
-            <x-ui.hint>Reads the courier list Shopee has switched on for your shop. Presets pick their couriers from this list, so refresh it after changing anything in Seller Centre.</x-ui.hint>
+            <x-blotter.button type="submit" variant="primary">Fetch couriers</x-blotter.button>
+            <x-blotter.hint>Reads the courier list Shopee has switched on for your shop. Presets pick their couriers from this list, so refresh it after changing anything in Seller Centre.</x-blotter.hint>
         </div>
     </form>
 </div>
 @endif
 
 @if($channels->count() === 0)
-    <x-ui.empty title="No couriers here"
+    <x-blotter.empty title="No couriers here"
                 :description="$canManageShopee
                     ? 'Nothing has been cached yet. Click Fetch couriers to read the list from Shopee.'
                     : 'Nothing has been cached yet. Someone with the manage tier needs to read the list from Shopee.'" />
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             <th scope="col" class="cc-col-chanid">Channel ID</th>
@@ -83,7 +83,7 @@
                 @endif
             </td>
             <td class="cc-col-stat" data-label="Status">
-                <x-ui.badge :tone="$statusTone">{{ $statusLabel }}</x-ui.badge>
+                <x-blotter.badge :tone="$statusTone">{{ $statusLabel }}</x-blotter.badge>
             </td>
             <td class="cc-col-flag" data-label="Cash on delivery">
                 @if($ch->cod_enabled)
@@ -118,7 +118,7 @@
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 @endif
 
 </div>

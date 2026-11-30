@@ -34,9 +34,9 @@
         @endif
 
         <div class="x-pager__nav">
-            <x-ui.button size="sm" :href="$p->previousPageUrl()" :disabled="!$p->previousPageUrl()">
-                <x-ui.icon name="chevron-left" size="14" /> Previous
-            </x-ui.button>
+            <x-blotter.button size="sm" :href="$p->previousPageUrl()" :disabled="!$p->previousPageUrl()">
+                <x-blotter.icon name="chevron-left" size="14" /> Previous
+            </x-blotter.button>
 
             @if($pages !== [])
                 <ol class="x-pager__pages" aria-label="Pages"
@@ -66,9 +66,9 @@
                 </ol>
             @endif
 
-            <x-ui.button size="sm" :href="$p->nextPageUrl()" :disabled="!$p->nextPageUrl()">
-                Next <x-ui.icon name="chevron-right" size="14" />
-            </x-ui.button>
+            <x-blotter.button size="sm" :href="$p->nextPageUrl()" :disabled="!$p->nextPageUrl()">
+                Next <x-blotter.icon name="chevron-right" size="14" />
+            </x-blotter.button>
         </div>
     </div>
 @endif

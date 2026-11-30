@@ -30,31 +30,31 @@
             @foreach($visibleMenu as $item)
                 <a class="int-mod__navlink" href="{{ route($item->routeName, $item->routeParams) }}">
                     {{ $item->label }}
-                    <x-ui.icon name="chevron-right" size="12" />
+                    <x-blotter.icon name="chevron-right" size="12" />
                 </a>
             @endforeach
         </nav>
     @endif
 
     @if($stores->isEmpty())
-        <x-ui.empty
+        <x-blotter.empty
             title="No stores connected"
             description="{{ $card->addStore
                 ? 'Nobody has connected a ' . $card->name . ' store yet. Add store on the Channels page connects the first one.'
                 : 'Nobody has connected a ' . $card->name . ' store yet.' }}">
             @if($card->addStore)
                 <x-slot:action>
-                    <x-ui.button variant="secondary" :href="route('channels.index')">Channels</x-ui.button>
+                    <x-blotter.button variant="secondary" :href="route('channels.index')">Channels</x-blotter.button>
                 </x-slot:action>
             @endif
-        </x-ui.empty>
+        </x-blotter.empty>
     @else
 
     <p class="x-page-sub int-mod__count">
         {{ number_format($stores->count()) }} {{ Str::plural('store', $stores->count()) }} connected@if($pending > 0), {{ number_format($pending) }} still needing setup@endif.
     </p>
 
-    <x-ui.table>
+    <x-blotter.table>
         <x-slot:head>
             <tr>
                 <th scope="col">Store</th>
@@ -78,20 +78,20 @@
                     @endif
                 </td>
                 <td class="x-col-stat" data-label="State">
-                    <x-ui.badge :tone="$isPending ? 'warning' : 'success'">{{ $isPending ? 'Setup pending' : 'Connected' }}</x-ui.badge>
+                    <x-blotter.badge :tone="$isPending ? 'warning' : 'success'">{{ $isPending ? 'Setup pending' : 'Connected' }}</x-blotter.badge>
                 </td>
                 <td class="x-td-actions">
                     @if($storeMenu->isNotEmpty())
-                    <x-ui.menu label="{{ $store->label }} actions">
+                    <x-blotter.menu label="{{ $store->label }} actions">
                         @foreach($storeMenu as $item)
                             <a class="x-menu__item" href="{{ route($item->routeName, $item->routeParams) }}">{{ $item->label }}</a>
                         @endforeach
-                    </x-ui.menu>
+                    </x-blotter.menu>
                     @endif
                 </td>
             </tr>
         @endforeach
-    </x-ui.table>
+    </x-blotter.table>
 
     @endif
 </div>

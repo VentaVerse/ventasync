@@ -24,7 +24,7 @@
     <div class="cc-addpanel__sheet" role="dialog" aria-modal="true" aria-labelledby="lcx-title">
         <div class="cc-addpanel__head">
             <h2 class="cc-addpanel__title" id="lcx-title">Master Catalog change</h2>
-            <button type="button" class="cc-addpanel__close" data-lcx-close aria-label="Close"><x-ui.icon name="x" size="16" /></button>
+            <button type="button" class="cc-addpanel__close" data-lcx-close aria-label="Close"><x-blotter.icon name="x" size="16" /></button>
         </div>
 
         <form method="POST" action="{{ $saveUrl }}" class="lcx-form" data-lcx-form>
@@ -81,12 +81,12 @@
                                             <img src="{{ \App\Support\Catalog\ProductImages::url($path) }}" alt="">
                                             <span class="lcx-tile__n">{{ $i + 1 }}</span>
                                             @if($s['can'])
-                                                <button type="button" class="lcx-tile__x" data-lcx-drop aria-label="Remove photo {{ $i + 1 }}"><x-ui.icon name="x" size="12" /></button>
+                                                <button type="button" class="lcx-tile__x" data-lcx-drop aria-label="Remove photo {{ $i + 1 }}"><x-blotter.icon name="x" size="12" /></button>
                                             @endif
                                         </span>
                                     @endforeach
                                     @if($s['can'])
-                                        <button type="button" class="lcx-add" data-lcx-add aria-label="Add a photo from the media library"><x-ui.icon name="plus" size="18" /></button>
+                                        <button type="button" class="lcx-add" data-lcx-add aria-label="Add a photo from the media library"><x-blotter.icon name="plus" size="18" /></button>
                                     @endif
                                 </div>
                                 <input type="hidden" @if($side === 'listing') name="listing[photos]" @endif id="lcx-{{ $side }}-photos" value="{{ json_encode($s['photos']) }}"
@@ -156,7 +156,7 @@
             <span class="lcx-tile" data-path="" role="listitem">
                 <img src="" alt="">
                 <span class="lcx-tile__n"></span>
-                <button type="button" class="lcx-tile__x" data-lcx-drop aria-label="Remove photo"><x-ui.icon name="x" size="12" /></button>
+                <button type="button" class="lcx-tile__x" data-lcx-drop aria-label="Remove photo"><x-blotter.icon name="x" size="12" /></button>
             </span>
         </template>
     </div>

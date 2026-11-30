@@ -48,9 +48,9 @@
     </div>
     <div class="cs-state">
         @if($store->enabled)
-            <x-ui.badge tone="success">Syncing</x-ui.badge>
+            <x-blotter.badge tone="success">Syncing</x-blotter.badge>
         @else
-            <x-ui.badge tone="neutral">Paused</x-ui.badge>
+            <x-blotter.badge tone="neutral">Paused</x-blotter.badge>
         @endif
     </div>
 </div>
@@ -81,19 +81,19 @@
                 <input type="hidden" name="store_id" value="{{ $store->id }}">
 
                 <div class="fm-fields">
-                    <x-ui.field label="Store name" for="oc-store-name" name="store_name" wide
+                    <x-blotter.field label="Store name" for="oc-store-name" name="store_name" wide
                                 hint="What this store is called in VentaSync. It is never sent to the store itself.">
-                        <x-ui.input id="oc-store-name" name="store_name" value="{{ $store->store_name }}"
+                        <x-blotter.input id="oc-store-name" name="store_name" value="{{ $store->store_name }}"
                                     placeholder="e.g. Main store" :disabled="!$canManageOpencart" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Base URL" for="oc-base-url" name="base_url" :required="true" wide
+                    <x-blotter.field label="Base URL" for="oc-base-url" name="base_url" :required="true" wide
                                 hint="The storefront's address, with no trailing slash.">
-                        <x-ui.input id="oc-base-url" name="base_url" value="{{ $store->base_url }}"
+                        <x-blotter.input id="oc-base-url" name="base_url" value="{{ $store->base_url }}"
                                     placeholder="https://store.example.com" :disabled="!$canManageOpencart" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.credential
+                    <x-blotter.credential
                         name="api_key"
                         id="oc-api-key"
                         label="API key"
@@ -104,17 +104,17 @@
                         :can-reveal="$canManageOpencart"
                         :disabled="!$canManageOpencart" />
 
-                    <x-ui.field label="Color" for="oc-brand-color" name="brand_color"
+                    <x-blotter.field label="Color" for="oc-brand-color" name="brand_color"
                                 hint="Used wherever this store appears in a chart or a report.">
                         <div class="cs-color" data-color-pair>
                             <input type="color" id="oc-brand-color" name="brand_color" class="cs-color__swatch"
                                    value="{{ $store->brand_color ?: '#16a34a' }}" data-color-input
                                    @disabled(!$canManageOpencart) aria-label="Store color">
-                            <x-ui.input class="cs-color__hex fm-input--num" maxlength="7" data-color-hex
+                            <x-blotter.input class="cs-color__hex fm-input--num" maxlength="7" data-color-hex
                                         value="{{ $store->brand_color ?: '#16a34a' }}"
                                         aria-label="Store color as a hex value" :disabled="!$canManageOpencart" />
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
                     <div class="fm-field fm-field--wide">
                         <label class="fm-switch">
@@ -131,8 +131,8 @@
 
                 @if($canManageOpencart)
                 <div class="cs-actions">
-                    <x-ui.button type="submit" variant="primary">Save connection</x-ui.button>
-                    <x-ui.button type="button" data-test-connection>Test connection</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary">Save connection</x-blotter.button>
+                    <x-blotter.button type="button" data-test-connection>Test connection</x-blotter.button>
                     <span class="cs-actions__note" data-test-result role="status" aria-live="polite"></span>
                 </div>
                 @endif
@@ -154,9 +154,9 @@
             @if($canManageOpencart)
             <div class="cs-danger">
                 <div>
-                    <span class="cs-danger__title">Remove this store <x-ui.hint label="What removal does">Everything this store holds in VentaSync goes with it: product links, listings, the status map and the sync log. Sales already imported stay under its name. Nothing on the OpenCart store is touched. There is no undo.</x-ui.hint></span>
+                    <span class="cs-danger__title">Remove this store <x-blotter.hint label="What removal does">Everything this store holds in VentaSync goes with it: product links, listings, the status map and the sync log. Sales already imported stay under its name. Nothing on the OpenCart store is touched. There is no undo.</x-blotter.hint></span>
                 </div>
-                <x-ui.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-ui.button>
+                <x-blotter.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-blotter.button>
             </div>
             @endif
         </section>
@@ -193,27 +193,27 @@
             <input type="hidden" name="store_id" value="{{ $store->id }}">
 
             <div class="fm-fields fm-fields--2">
-                <x-ui.field label="A rolling window of" for="oc-sync-days" name="sync_last_days"
+                <x-blotter.field label="A rolling window of" for="oc-sync-days" name="sync_last_days"
                             hint="Wins over the fixed date whenever it is set.">
                     <div class="cs-inline">
-                        <x-ui.input id="oc-sync-days" name="sync_last_days" type="number" min="1" max="365"
+                        <x-blotter.input id="oc-sync-days" name="sync_last_days" type="number" min="1" max="365"
                                     class="fm-input--num cs-days" value="{{ $store->sync_last_days }}"
                                     placeholder="7" :disabled="!$canManageOpencart" />
                         <span class="cs-inline__unit">days</span>
                     </div>
-                </x-ui.field>
+                </x-blotter.field>
 
-                <x-ui.field label="Or a fixed date" for="oc-sync-from" name="sync_orders_from"
+                <x-blotter.field label="Or a fixed date" for="oc-sync-from" name="sync_orders_from"
                             hint="Only used when the rolling window is empty.">
-                    <x-ui.input id="oc-sync-from" name="sync_orders_from" type="date"
+                    <x-blotter.input id="oc-sync-from" name="sync_orders_from" type="date"
                                 value="{{ $store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : '' }}"
                                 :disabled="!$canManageOpencart" />
-                </x-ui.field>
+                </x-blotter.field>
             </div>
 
             @if($canManageOpencart)
             <div class="cs-actions">
-                <x-ui.button type="submit" variant="primary">Save the window</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Save the window</x-blotter.button>
             </div>
             @endif
         </form>
@@ -223,21 +223,21 @@
     <section class="fm-section">
         <div class="fm-section__head">
             <h2 class="fm-section__title">Run one now</h2>
-            <x-ui.hint label="About running one now">Outside the schedule, for when you need something immediately. Leave both dates empty to use the window above.</x-ui.hint>
+            <x-blotter.hint label="About running one now">Outside the schedule, for when you need something immediately. Leave both dates empty to use the window above.</x-blotter.hint>
         </div>
 
         <div class="fm-fields fm-fields--2">
-            <x-ui.field label="From" for="oc-pull-from">
-                <x-ui.input id="oc-pull-from" type="date" data-pull-from />
-            </x-ui.field>
-            <x-ui.field label="To" for="oc-pull-to">
-                <x-ui.input id="oc-pull-to" type="date" data-pull-to />
-            </x-ui.field>
+            <x-blotter.field label="From" for="oc-pull-from">
+                <x-blotter.input id="oc-pull-from" type="date" data-pull-from />
+            </x-blotter.field>
+            <x-blotter.field label="To" for="oc-pull-to">
+                <x-blotter.input id="oc-pull-to" type="date" data-pull-to />
+            </x-blotter.field>
         </div>
 
         <div class="cs-actions">
-            <x-ui.button type="button" data-sync-run data-entity="orders">Pull orders</x-ui.button>
-            <x-ui.button type="button" data-push-qty>Push stock</x-ui.button>
+            <x-blotter.button type="button" data-sync-run data-entity="orders">Pull orders</x-blotter.button>
+            <x-blotter.button type="button" data-push-qty>Push stock</x-blotter.button>
             <span class="cs-actions__note">Both talk to the store directly and can take a while. The result lands on the Run log tab.</span>
         </div>
     </section>
@@ -266,7 +266,7 @@
 
             @if($canManageOpencart)
             <div class="cs-actions">
-                <x-ui.button type="submit" variant="primary">Save review setting</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Save review setting</x-blotter.button>
             </div>
             @endif
         </form>
@@ -283,7 +283,7 @@
             <h2 class="fm-section__title">Order status mapping</h2>
             @if($canManageOpencart)
             <div class="fm-section__aside">
-                <x-ui.button type="button" size="sm" data-fetch-statuses>Fetch statuses from OpenCart</x-ui.button>
+                <x-blotter.button type="button" size="sm" data-fetch-statuses>Fetch statuses from OpenCart</x-blotter.button>
             </div>
             @endif
         </div>
@@ -291,12 +291,12 @@
 
         <div data-status-map>
             @if($statusMap->isEmpty())
-                <x-ui.empty title="Nothing mapped yet"
+                <x-blotter.empty title="Nothing mapped yet"
                             :description="$canManageOpencart
                                 ? 'Fetch the statuses from the store, then choose what each one becomes here.'
                                 : 'Someone with the manage tier needs to fetch the statuses from the store first.'" />
             @else
-                <x-ui.table>
+                <x-blotter.table>
                     <x-slot:head>
                         <tr>
                             <th scope="col" class="cs-col-src">OpenCart status</th>
@@ -320,18 +320,18 @@
                                             <option value="{{ $salesStatus->order_status_id }}" @selected((int) $map->order_status_id === (int) $salesStatus->order_status_id)>{{ $salesStatus->name }}</option>
                                         @endforeach
                                     </select>
-                                    <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                    <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                                 </div>
                             </td>
                         </tr>
                     @endforeach
-                </x-ui.table>
+                </x-blotter.table>
             @endif
         </div>
 
         @if($canManageOpencart)
         <div class="cs-actions" data-save-map-bar @if($statusMap->isEmpty()) hidden @endif>
-            <x-ui.button type="button" variant="primary" data-save-map>Save mapping</x-ui.button>
+            <x-blotter.button type="button" variant="primary" data-save-map>Save mapping</x-blotter.button>
         </div>
         @endif
 
@@ -344,7 +344,7 @@
     <section class="fm-section">
         <div class="fm-section__head">
             <h2 class="fm-section__title">Scheduled jobs</h2>
-            <x-ui.hint label="About the scheduled jobs">How often each OpenCart sync runs for {{ $store->store_name ?: $store->base_url }}. Changes take effect the next time the scheduler wakes up.</x-ui.hint>
+            <x-blotter.hint label="About the scheduled jobs">How often each OpenCart sync runs for {{ $store->store_name ?: $store->base_url }}. Changes take effect the next time the scheduler wakes up.</x-blotter.hint>
         </div>
 
         @include('partials._automations_tab', ['extension' => 'opencart', 'storeId' => $store->id])
@@ -360,10 +360,10 @@
         <p class="fm-section__note">One line per scheduled or manual run against {{ $storeName }}. The counts are what the run itself reported.</p>
 
         @if($storeSyncLogs->count() === 0)
-            <x-ui.empty title="Nothing has run yet"
+            <x-blotter.empty title="Nothing has run yet"
                         description="Runs appear here once the scheduled commands on the Scheduling tab have fired at least once, or you run one from the Order sync tab." />
         @else
-            <x-ui.table>
+            <x-blotter.table>
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="cs-col-when">When</th>
@@ -385,9 +385,9 @@
                         <td class="cs-col-dir" data-label="Direction">{{ $log->direction === 'pull' ? 'Pulled in' : 'Pushed out' }}</td>
                         <td class="cs-col-status" data-label="Result">
                             @if($log->status === 'completed')
-                                <x-ui.badge tone="success">Completed</x-ui.badge>
+                                <x-blotter.badge tone="success">Completed</x-blotter.badge>
                             @elseif($log->status === 'failed')
-                                <x-ui.badge tone="danger">Failed</x-ui.badge>
+                                <x-blotter.badge tone="danger">Failed</x-blotter.badge>
                             @else
                                 <span class="x-cell-muted">{{ ucfirst((string) $log->status) }}</span>
                             @endif
@@ -411,7 +411,7 @@
                         </td>
                     </tr>
                 @endforeach
-            </x-ui.table>
+            </x-blotter.table>
         @endif
     </section>
 </div>

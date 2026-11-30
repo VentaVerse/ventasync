@@ -14,12 +14,12 @@
         <p class="x-page-sub">{{ number_format($categories->total()) }} {{ Str::plural('category', $categories->total()) }}</p>
     </div>
     @if($canManageCategories)
-    <x-ui.button variant="primary" :href="route('categories.create')">New category</x-ui.button>
+    <x-blotter.button variant="primary" :href="route('categories.create')">New category</x-blotter.button>
     @endif
 </div>
 
 <form method="GET" action="{{ route('categories.index') }}" class="x-filters" id="categories-filter">
-    <x-ui.input type="search" name="q" value="{{ $q }}" placeholder="Search categories" class="x-filters__search" />
+    <x-blotter.input type="search" name="q" value="{{ $q }}" placeholder="Search categories" class="x-filters__search" />
 </form>
 
 <div class="cat-page" x-data="{
@@ -36,23 +36,23 @@
     <div class="cat-bulkbar" x-show="selected.length > 0" x-cloak>
         <span class="cat-bulkbar__count"><span class="x-num" x-text="selected.length"></span> selected</span>
         <div class="cat-bulkbar__actions">
-            <x-ui.button type="button" size="sm" @click="$refs.bulkAction.value = 'enable'; $refs.bulkForm.requestSubmit()">Enable</x-ui.button>
-            <x-ui.button type="button" size="sm" @click="$refs.bulkAction.value = 'disable'; $refs.bulkForm.requestSubmit()">Disable</x-ui.button>
+            <x-blotter.button type="button" size="sm" @click="$refs.bulkAction.value = 'enable'; $refs.bulkForm.requestSubmit()">Enable</x-blotter.button>
+            <x-blotter.button type="button" size="sm" @click="$refs.bulkAction.value = 'disable'; $refs.bulkForm.requestSubmit()">Disable</x-blotter.button>
         </div>
     </div>
 @endif
 
 @if($categories->isEmpty())
-    <x-ui.empty title="{{ $hasFilters ? 'No categories match that search' : 'No categories yet' }}"
+    <x-blotter.empty title="{{ $hasFilters ? 'No categories match that search' : 'No categories yet' }}"
                 description="{{ $hasFilters ? 'Try a different search term.' : 'Add your first category to start organizing the catalog.' }}">
         @if($canManageCategories && !$hasFilters)
         <x-slot:action>
-            <x-ui.button variant="primary" :href="route('categories.create')">New category</x-ui.button>
+            <x-blotter.button variant="primary" :href="route('categories.create')">New category</x-blotter.button>
         </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             @if($canManageCategories)
@@ -91,11 +91,11 @@
             <td data-label="Parent">{{ $c->parent_name ?? '-' }}</td>
             <td class="cat-col-sort x-td-num" data-label="Sort"><span class="x-num">{{ (int) $c->sort_order }}</span></td>
             <td class="cat-col-stat" data-label="Status">
-                <x-ui.badge :tone="(int) $c->status === 1 ? 'success' : 'neutral'">{{ (int) $c->status === 1 ? 'Enabled' : 'Disabled' }}</x-ui.badge>
+                <x-blotter.badge :tone="(int) $c->status === 1 ? 'success' : 'neutral'">{{ (int) $c->status === 1 ? 'Enabled' : 'Disabled' }}</x-blotter.badge>
             </td>
             <td class="x-td-actions">
                 @if($canManageCategories)
-                <x-ui.menu label="Category {{ $c->category_id }} actions">
+                <x-blotter.menu label="Category {{ $c->category_id }} actions">
                     <a class="x-menu__item" href="{{ route('categories.edit', $c->category_id) }}">Edit</a>
                     <div class="x-menu__sep"></div>
                     <button type="button" class="x-menu__item x-menu__item--danger"
@@ -105,14 +105,14 @@
                         @csrf
                         @method('DELETE')
                     </form>
-                </x-ui.menu>
+                </x-blotter.menu>
                 @endif
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$categories" />
+<x-blotter.pager :paginator="$categories" />
 @endif
 </div>
 @endsection

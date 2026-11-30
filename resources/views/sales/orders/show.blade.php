@@ -69,7 +69,7 @@
     </div>
 
     <a class="od-back" href="{{ route('orders.index') }}">
-        <x-ui.icon name="chevron-left" size="14" />
+        <x-blotter.icon name="chevron-left" size="14" />
         Orders
     </a>
 
@@ -79,9 +79,9 @@
             @if($canManageOrders)
                 <details class="od-status">
                     <summary class="od-status__summary" aria-label="Change the order status">
-                        <x-ui.badge :tone="\App\Support\OrderStatusTone::for($order->status->name ?? null)">{{ $order->status->name ?? '-' }}</x-ui.badge>
+                        <x-blotter.badge :tone="\App\Support\OrderStatusTone::for($order->status->name ?? null)">{{ $order->status->name ?? '-' }}</x-blotter.badge>
                         <span class="od-status__hint">Change status</span>
-                        <x-ui.icon name="chevron-down" size="12" class="od-status__caret" />
+                        <x-blotter.icon name="chevron-down" size="12" class="od-status__caret" />
                     </summary>
                     <div class="od-status__panel">
         <form method="POST" action="{{ route('orders.toggle_override', $order->order_id) }}">
@@ -121,7 +121,7 @@
                                     data-units="{{ (int) $products->sum('quantity') }}">
                                 @include('sales.orders.partials._status_options', ['statuses' => $statuses, 'selected' => $order->order_status_id])
                             </select>
-                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                         </div>
                     </div>
                     <div class="od-field">
@@ -129,7 +129,7 @@
                         <input class="x-input" id="od-status-note" name="note" value="">
                     </div>
                     <div class="od-field">
-                        <x-ui.button variant="primary" type="submit">Update status</x-ui.button>
+                        <x-blotter.button variant="primary" type="submit">Update status</x-blotter.button>
                     </div>
                 </div>
             </form>
@@ -142,29 +142,29 @@
                     <div class="od-status__scrim" data-status-close aria-hidden="true"></div>
                 </details>
             @else
-                <x-ui.badge :tone="\App\Support\OrderStatusTone::for($order->status->name ?? null)">{{ $order->status->name ?? '-' }}</x-ui.badge>
+                <x-blotter.badge :tone="\App\Support\OrderStatusTone::for($order->status->name ?? null)">{{ $order->status->name ?? '-' }}</x-blotter.badge>
             @endif
-            <x-ui.badge :tone="$chanTone" :dot="false">{{ $chanLabel }}</x-ui.badge>
+            <x-blotter.badge :tone="$chanTone" :dot="false">{{ $chanLabel }}</x-blotter.badge>
             @if($invoice)
                 <p class="od-head__note">Invoice {{ $invoice->label() }} · {{ $invoice->issued_at->format('j M Y') }}</p>
             @endif
         </div>
         <div class="od-head__actions">
-            <x-ui.button :href="route('orders.pdf', $order->order_id)" target="_blank" rel="noopener">
-                <x-ui.icon name="eye" size="14" />
+            <x-blotter.button :href="route('orders.pdf', $order->order_id)" target="_blank" rel="noopener">
+                <x-blotter.icon name="eye" size="14" />
                 View PDF
-            </x-ui.button>
+            </x-blotter.button>
             @if($canManageOrders && !$invoice)
                 <form method="POST" action="{{ route('orders.invoice', $order->order_id) }}">
                     @csrf
-                    <x-ui.button type="submit"
+                    <x-blotter.button type="submit"
                                  data-confirm="Give order #{{ $order->order_id }} invoice number {{ $nextInvoice }}? Once given, it stays on this order."
                                  data-confirm-tone="primary"
-                                 data-confirm-verb="Generate">Generate invoice number</x-ui.button>
+                                 data-confirm-verb="Generate">Generate invoice number</x-blotter.button>
                 </form>
             @endif
             @if($canManageOrders)
-                <x-ui.button variant="primary" :href="route('orders.edit', $order->order_id)">Edit order</x-ui.button>
+                <x-blotter.button variant="primary" :href="route('orders.edit', $order->order_id)">Edit order</x-blotter.button>
             @endif
         </div>
     </header>
@@ -251,7 +251,7 @@
                         <span class="od-fact__v od-fact__v--mono">
                             @if($trackingHref = $order->trackingHref())
                                 <a href="{{ $trackingHref }}" target="_blank" rel="noopener">
-                                    {{ $order->tracking_number }}<x-ui.icon name="external-link" size="11" class="od-stamp__out" />
+                                    {{ $order->tracking_number }}<x-blotter.icon name="external-link" size="11" class="od-stamp__out" />
                                 </a>
                             @else
                                 {{ $order->tracking_number }}
@@ -344,7 +344,7 @@
                     <div class="od-section__aside">
                         <form method="POST" action="{{ route('orders.backfill_costs', $order->order_id) }}">
                             @csrf
-                            <x-ui.button size="sm" type="submit" title="Update products with missing costs from current catalog data">Backfill missing costs</x-ui.button>
+                            <x-blotter.button size="sm" type="submit" title="Update products with missing costs from current catalog data">Backfill missing costs</x-blotter.button>
                         </form>
                     </div>
                     @endif
@@ -532,7 +532,7 @@
                     <div class="od-ledger__row">
                         <span class="od-ledger__k">
                             Shipping the customer paid
-                            <x-ui.hint label="Why the customer's shipping counts">On your own store the customer pays shipping to you, and you pay the courier. The customer's shipping is your income; what you paid the courier is the shipping cost below.</x-ui.hint>
+                            <x-blotter.hint label="Why the customer's shipping counts">On your own store the customer pays shipping to you, and you pay the courier. The customer's shipping is your income; what you paid the courier is the shipping cost below.</x-blotter.hint>
                         </span>
                         <span class="od-ledger__v od-pos">+{{ \App\Support\Money::base($orderProfit->shippingIncome()) }}</span>
                     </div>
@@ -582,7 +582,7 @@
                                         class="od-icon-btn"
                                         title="Remove fee"
                                         aria-label="Remove fee {{ $fee['label'] }}">
-                                    <x-ui.icon name="trash" size="13" />
+                                    <x-blotter.icon name="trash" size="13" />
                                 </button>
                             @else
                                 -{{ \App\Support\Money::base($fee['amount']) }}
@@ -606,14 +606,14 @@
                     @endforeach
 
                     <details class="od-disclose">
-                        <summary><x-ui.icon name="plus" size="12" /> Add fee</summary>
+                        <summary><x-blotter.icon name="plus" size="12" /> Add fee</summary>
                         <form method="POST" action="{{ route('orders.store_fee', $order->order_id) }}" class="od-ledger__form">
                             @csrf
                             <label class="x-sr" for="od-fee-label">Fee label</label>
                             <input type="text" id="od-fee-label" name="label" class="x-input od-fee-label" placeholder="Fee label" required>
                             <label class="x-sr" for="od-fee-amount">Fee amount</label>
                             <input type="number" id="od-fee-amount" name="amount" class="x-input od-fee-amount" placeholder="0.00" step="0.01" min="0.01" required>
-                            <x-ui.button size="sm" type="submit">Add fee</x-ui.button>
+                            <x-blotter.button size="sm" type="submit">Add fee</x-blotter.button>
                         </form>
                     </details>
                     @endif
@@ -637,14 +637,14 @@
                     <h2 class="od-section__title">Payments</h2>
                     @if($order->track_payments)
                         @if($balance <= 0 && $orderTotal > 0)
-                            <x-ui.badge tone="success">Paid in full</x-ui.badge>
+                            <x-blotter.badge tone="success">Paid in full</x-blotter.badge>
                         @elseif($totalPaid > 0)
-                            <x-ui.badge tone="warning">Partly paid</x-ui.badge>
+                            <x-blotter.badge tone="warning">Partly paid</x-blotter.badge>
                         @endif
                         @if($canManagePayments)
-                        <x-ui.menu label="Receivables options">
+                        <x-blotter.menu label="Receivables options">
                             <button type="submit" form="od-toggle-payments" class="x-menu__item">Remove from receivables</button>
-                        </x-ui.menu>
+                        </x-blotter.menu>
                         <form id="od-toggle-payments"
                               method="POST"
                               action="{{ route('orders.toggle_payments', $order->order_id) }}"
@@ -675,7 +675,7 @@
                                     <span class="od-pay__amount">{{ \App\Support\Money::base((float) $pay->amount) }}</span>
                                     @if($canManagePayments)
                                     <span class="od-pay__act">
-                                        <x-ui.menu label="Payment {{ $pay->id }} actions">
+                                        <x-blotter.menu label="Payment {{ $pay->id }} actions">
                                             <button type="button"
                                                     class="x-menu__item x-menu__item--danger"
                                                     data-confirm="Delete this payment?"
@@ -687,7 +687,7 @@
                                                 @csrf
                                                 @method('DELETE')
                                             </form>
-                                        </x-ui.menu>
+                                        </x-blotter.menu>
                                     </span>
                                     @endif
                                     <span class="od-pay__meta">
@@ -703,7 +703,7 @@
 
                         @if($canManagePayments)
                         <details class="od-disclose">
-                            <summary><x-ui.icon name="plus" size="12" /> Record a payment</summary>
+                            <summary><x-blotter.icon name="plus" size="12" /> Record a payment</summary>
                             <form method="POST" action="{{ route('orders.store_payment', $order->order_id) }}">
                                 @csrf
                                 <div class="od-fields">
@@ -723,7 +723,7 @@
                                                     <option value="{{ $method }}">{{ $method }}</option>
                                                 @endforeach
                                             </select>
-                                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                                         </div>
                                     </div>
                                     <div class="od-field">
@@ -736,7 +736,7 @@
                                     </div>
                                 </div>
                                 <div class="od-form__actions">
-                                    <x-ui.button variant="primary" size="sm" type="submit">Add payment</x-ui.button>
+                                    <x-blotter.button variant="primary" size="sm" type="submit">Add payment</x-blotter.button>
                                 </div>
                             </form>
                         </details>
@@ -745,7 +745,7 @@
                         <p class="od-empty">Not in receivables.</p>
                         <form method="POST" action="{{ route('orders.toggle_payments', $order->order_id) }}">
                             @csrf
-                            <x-ui.button size="sm" type="submit">Add to receivables</x-ui.button>
+                            <x-blotter.button size="sm" type="submit">Add to receivables</x-blotter.button>
                         </form>
                     @endif
 

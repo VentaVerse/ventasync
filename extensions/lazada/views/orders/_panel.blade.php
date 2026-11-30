@@ -90,7 +90,7 @@
             <a href="{{ $panelSelfUrl(['tab' => $key], ['page', 'pending_sub', 'fd_sub', 'courier']) }}"
                class="x-segment__item {{ $key === \App\Support\OrderAttention::TAB ? 'x-segment__item--alarm' : '' }} {{ $isActive ? 'is-active' : '' }}"
                @if($isActive) aria-current="true" @endif>
-                @if($key === \App\Support\OrderAttention::TAB)<x-ui.icon name="alert-triangle" size="14" />@endif
+                @if($key === \App\Support\OrderAttention::TAB)<x-blotter.icon name="alert-triangle" size="14" />@endif
                 <span>{{ $label }}</span>
                 @if($count !== null)
                     <span class="x-segment__count">{{ number_format($count) }}</span>
@@ -100,7 +100,7 @@
     </nav>
     <a class="x-segment-bar__aside" href="{{ $panelReturnsUrl ?? route('ext.lazada.orders.returns') }}">
         Returns and refunds
-        <x-ui.icon name="chevron-right" size="12" />
+        <x-blotter.icon name="chevron-right" size="12" />
     </a>
 </div>
 
@@ -172,21 +172,21 @@
         <input type="hidden" name="fd_sub" value="{{ $fdSub }}">
     @endif
 
-    <x-ui.input type="search" name="q" class="x-filters__find"
+    <x-blotter.input type="search" name="q" class="x-filters__find"
                 value="{{ $findFilter }}"
                 placeholder="Order no, customer, product or tracking"
                 aria-label="Find an order by order number, customer, product or tracking" />
 
-    <x-ui.hint label="About searching Lazada customers">Lazada sends customer names already masked, so the rows show
+    <x-blotter.hint label="About searching Lazada customers">Lazada sends customer names already masked, so the rows show
         "J*******e" and a name typed here will not match. Order number, product and the date range all
-        search normally.</x-ui.hint>
+        search normally.</x-blotter.hint>
 
-    <x-ui.foldout label="Filters" :count="$lzActiveFilters ?: null">
+    <x-blotter.foldout label="Filters" :count="$lzActiveFilters ?: null">
     <span class="x-filters__group">
             <span class="x-filters__group-label">Show orders placed</span>
-            <x-ui.input type="date" name="placed_from" class="x-filters__date"
+            <x-blotter.input type="date" name="placed_from" class="x-filters__date"
                         value="{{ $placedFromFilter }}" aria-label="Placed on or after" title="Placed on or after" />
-            <x-ui.input type="date" name="placed_to" class="x-filters__date"
+            <x-blotter.input type="date" name="placed_to" class="x-filters__date"
                         value="{{ $placedToFilter }}" aria-label="Placed on or before" title="Placed on or before" />
         </span>
 
@@ -196,7 +196,7 @@
                     <option value="{{ $value }}" @selected(($sort ?? '') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
 
         <div class="x-select-wrap x-filters__select x-filters__select--narrow">
@@ -205,11 +205,11 @@
                     <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }} per page</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
 
     @if($hasSearch)
         <a class="x-filters__reset" href="{{ $panelUrl(['tab' => $active_tab, 'per_page' => $perPage]) }}">Reset</a>
@@ -217,7 +217,7 @@
 </form>
 
 @if($canManageLazadaOrders)
-    <x-ui.foldout label="Sync" class="x-toolbar__sync"
+    <x-blotter.foldout label="Sync" class="x-toolbar__sync"
                   hint="Pulls orders from Lazada for the dates below. Fetching an order that has not been seen before adjusts stock.">
         <div class="x-cmdbar x-cmdbar--folded">
             <form method="POST" action="{{ route('ext.lazada.orders.fetch') }}" id="formFetchLazadaOrders" class="x-cmdbar__row"
@@ -226,28 +226,28 @@
             @csrf
             <div class="x-cmdbar__field">
                 <label class="x-cmdbar__label" for="lzDateFrom">Pull orders from</label>
-                <x-ui.input type="date" id="lzDateFrom" name="date_from" class="x-cmdbar__date"
+                <x-blotter.input type="date" id="lzDateFrom" name="date_from" class="x-cmdbar__date"
                             value="{{ old('date_from', request('date_from', now()->subDays(15)->format('Y-m-d'))) }}" />
             </div>
             <div class="x-cmdbar__field">
                 <label class="x-cmdbar__label" for="lzDateTo">Pull orders to</label>
-                <x-ui.input type="date" id="lzDateTo" name="date_to" class="x-cmdbar__date"
+                <x-blotter.input type="date" id="lzDateTo" name="date_to" class="x-cmdbar__date"
                             value="{{ old('date_to', request('date_to', now()->format('Y-m-d'))) }}" />
             </div>
             <div class="x-cmdbar__spacer"></div>
             <div class="x-cmdbar__actions">
-                <x-ui.button type="submit" variant="primary" id="btnFetchOrders">Fetch orders</x-ui.button>
-                <x-ui.button type="submit" variant="secondary" id="btnUpdateOrders"
+                <x-blotter.button type="submit" variant="primary" id="btnFetchOrders">Fetch orders</x-blotter.button>
+                <x-blotter.button type="submit" variant="secondary" id="btnUpdateOrders"
                              data-confirm="Re-read the statuses of Lazada orders in the chosen dates? Existing orders are updated in place; no new orders are pulled."
                              data-confirm-tone="primary"
-                             formaction="{{ route('ext.lazada.orders.update_statuses') }}">Update statuses</x-ui.button>
-                <x-ui.hint>Fetch pulls the orders created between these dates. Update statuses uses the same two dates, so both are required.</x-ui.hint>
+                             formaction="{{ route('ext.lazada.orders.update_statuses') }}">Update statuses</x-blotter.button>
+                <x-blotter.hint>Fetch pulls the orders created between these dates. Update statuses uses the same two dates, so both are required.</x-blotter.hint>
             </div>
         </form>
         <x-channel.order-fetch channel="lazada" :store-id="\Extensions\Lazada\Models\LazadaStore::defaultStore()?->id" form-id="formFetchLazadaOrders" channel-label="Lazada"
             :begin-url="route('ext.lazada.orders.fetch_run_begin')" :step-url="route('ext.lazada.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.lazada.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.lazada.orders.fetch_run_state', ['run' => 0])" />
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 @endif
 </div>
 
@@ -268,39 +268,39 @@
             ->filter(fn ($v, $k) => $v !== null && $v !== '' && !($k === 'tab' && $v === 'ALL'))
             ->isNotEmpty();
     @endphp
-    <x-ui.empty title="No orders here" :description="$lzEmptyDesc">
+    <x-blotter.empty title="No orders here" :description="$lzEmptyDesc">
         @if($emptyFiltered)
             <x-slot:action>
-                <x-ui.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all orders</x-ui.button>
+                <x-blotter.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all orders</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
 
 <div data-order-selection>
-    <x-ui.selectbar :step="$active_tab !== 'ALL' ? ($tabs[$active_tab] ?? null) : null">
+    <x-blotter.selectbar :step="$active_tab !== 'ALL' ? ($tabs[$active_tab] ?? null) : null">
         <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'lazada']) }}"
               id="lazada-print-pick" class="x-selectbar__actions" target="_blank" data-selection-actions hidden>
             @csrf
-            <x-ui.button type="submit" variant="secondary" size="sm">Print pick list</x-ui.button>
-            <x-ui.button type="submit" variant="secondary" size="sm"
-                         formaction="{{ route('fulfillment.print.packing', ['channel' => 'lazada']) }}">Print packing lists</x-ui.button>
-            <x-ui.hint label="About these two lists">One pick list for the whole selection, with lines consolidated by SKU so three of the same item is one trip to the shelf. Packing lists are one per order, nothing consolidated, to go in the parcel.</x-ui.hint>
+            <x-blotter.button type="submit" variant="secondary" size="sm">Print pick list</x-blotter.button>
+            <x-blotter.button type="submit" variant="secondary" size="sm"
+                         formaction="{{ route('fulfillment.print.packing', ['channel' => 'lazada']) }}">Print packing lists</x-blotter.button>
+            <x-blotter.hint label="About these two lists">One pick list for the whole selection, with lines consolidated by SKU so three of the same item is one trip to the shelf. Packing lists are one per order, nothing consolidated, to go in the parcel.</x-blotter.hint>
 
             @if($canManageLazadaOrders && $pendingSub === 'to_pack' && ($active_tab ?? '') === 'TO_SHIP')
-                <x-ui.button type="submit" variant="primary" size="sm"
+                <x-blotter.button type="submit" variant="primary" size="sm"
                              formaction="{{ route('ext.lazada.orders.bulk_pack_print') }}"
                              data-pc-channel="lazada" data-pc-bulk="ids[]"
                              formtarget="_self"
                              data-confirm="Pack the selected orders on Lazada? This creates a package for each one and cannot be undone from here."
                              data-confirm-count="Pack :n selected orders on Lazada? This creates a package for each one and cannot be undone from here."
                              data-busy="Packing the selected orders on Lazada"
-                             data-busy-count="Packing :n orders on Lazada">Pack and print selected</x-ui.button>
+                             data-busy-count="Packing :n orders on Lazada">Pack and print selected</x-blotter.button>
             @endif
         </form>
-    </x-ui.selectbar>
+    </x-blotter.selectbar>
 
-<x-ui.table caption="{{ 'Lazada orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
+<x-blotter.table caption="{{ 'Lazada orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
     <x-slot:head>
         <tr>
             <th scope="col" class="lz-col-products">Products</th>
@@ -532,7 +532,7 @@
 
             <td class="lz-col-status" rowspan="{{ $lineCount }}" data-label="Status">
                 <div class="co-status">
-                    <x-ui.badge :tone="$tone">{{ $statusLabel }}</x-ui.badge>
+                    <x-blotter.badge :tone="$tone">{{ $statusLabel }}</x-blotter.badge>
                     <x-sla-chip :deadline="$shipBy" />
                 </div>
             </td>
@@ -551,52 +551,52 @@
                                   data-confirm="Pack this order now? This creates the packages and makes the waybill available."
                                   data-busy="Packing this order on Lazada">
                                 @csrf
-                                <x-ui.button type="submit" variant="secondary" size="sm">Pack and print</x-ui.button>
+                                <x-blotter.button type="submit" variant="secondary" size="sm">Pack and print</x-blotter.button>
                             </form>
                         @endif
 
                         @if($isToArrange)
-                            <x-ui.button size="sm"
+                            <x-blotter.button size="sm"
                                          :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])"
-                                         target="_blank" rel="noopener">Print waybill</x-ui.button>
+                                         target="_blank" rel="noopener">Print waybill</x-blotter.button>
 
                             <form method="POST" action="{{ route('ext.lazada.orders.rts', ['orderId' => $orderId]) }}"
                                   data-confirm="Arrange shipment for this order? Lazada will mark it ready to ship."
                                   data-busy="Arranging shipment on Lazada">
                                 @csrf
-                                <x-ui.button type="submit" variant="secondary" size="sm">Arrange shipment</x-ui.button>
+                                <x-blotter.button type="submit" variant="secondary" size="sm">Arrange shipment</x-blotter.button>
                             </form>
 
                             <form method="POST" action="{{ route('ext.lazada.orders.recreate_package', ['orderId' => $orderId]) }}"
                                   data-confirm="Recreate the package locally? Lazada may still keep the original package. Continue?"
                                   data-busy="Recreating the package">
                                 @csrf
-                                <x-ui.button type="submit" variant="secondary" size="sm">Recreate package</x-ui.button>
+                                <x-blotter.button type="submit" variant="secondary" size="sm">Recreate package</x-blotter.button>
                             </form>
                         @endif
 
                         @if($isToHandover)
-                            <x-ui.button size="sm"
+                            <x-blotter.button size="sm"
                                          :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])"
-                                         target="_blank" rel="noopener">Print waybill</x-ui.button>
+                                         target="_blank" rel="noopener">Print waybill</x-blotter.button>
                         @endif
                     @else
                         @if(!$isToPack && $hasAwb)
-                            <x-ui.button size="sm"
+                            <x-blotter.button size="sm"
                                          :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])"
-                                         target="_blank" rel="noopener">Print waybill</x-ui.button>
+                                         target="_blank" rel="noopener">Print waybill</x-blotter.button>
                         @endif
                     @endif
 
                     @if($canManageLazadaOrders && !$isToPack && !$isToArrange && !$isToHandover && !$isCanceled && $hasAwb)
-                        <x-ui.button size="sm"
+                        <x-blotter.button size="sm"
                                      :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])"
-                                     target="_blank" rel="noopener">Print waybill</x-ui.button>
+                                     target="_blank" rel="noopener">Print waybill</x-blotter.button>
                     @endif
 
                     @if(!$isCanceled && !$isToPack)
-                        <x-ui.button size="sm" class="btnLzLogistics"
-                                     data-url="{{ route('ext.lazada.orders.logistics_trace', ['orderId' => $orderId]) }}">Tracking</x-ui.button>
+                        <x-blotter.button size="sm" class="btnLzLogistics"
+                                     data-url="{{ route('ext.lazada.orders.logistics_trace', ['orderId' => $orderId]) }}">Tracking</x-blotter.button>
                     @endif
                 </div>
 
@@ -616,10 +616,10 @@
         </tr>
         @endforeach
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 </div>
 
-<x-ui.pager :paginator="$orders" />
+<x-blotter.pager :paginator="$orders" />
 @endif
 
 <div id="lzLoadingOverlay" class="modal-backdrop" data-busy-overlay>
@@ -649,12 +649,12 @@
         <div class="co-modal__foot co-modal__foot--end">
             <form method="POST" id="formRecreatePackage" action="#" data-busy="Recreating the package">
                 @csrf
-                <x-ui.button type="submit" variant="secondary">Recreate package</x-ui.button>
+                <x-blotter.button type="submit" variant="secondary">Recreate package</x-blotter.button>
             </form>
             <a href="#" id="linkPrintOnly" class="x-btn x-btn--secondary" target="_blank" rel="noopener">Print only</a>
             <form method="POST" id="formShipPrint" action="#" data-busy="Arranging shipment on Lazada">
                 @csrf
-                <x-ui.button type="submit" variant="primary">Ship and print</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Ship and print</x-blotter.button>
             </form>
         </div>
     </div>
@@ -688,7 +688,7 @@
                         };
                     @endphp
                     <li class="co-outcome">
-                        <x-ui.badge :tone="$lzOutTone">{{ $lzOutWord }}</x-ui.badge>
+                        <x-blotter.badge :tone="$lzOutTone">{{ $lzOutWord }}</x-blotter.badge>
                         <span class="co-outcome__id">
                             @if($lzOut['order_id'] !== '')
                                 {{ $lzOut['order_id'] }}
@@ -702,14 +702,14 @@
             </ul>
 
             <div class="co-modal__foot co-modal__foot--end">
-                <x-ui.button type="button" id="btnBulkPackDone" variant="secondary">Close</x-ui.button>
+                <x-blotter.button type="button" id="btnBulkPackDone" variant="secondary">Close</x-blotter.button>
                 @if(!empty($lzBulk['packed_ids']))
                     <form method="POST" action="{{ route('ext.lazada.orders.bulk_awb') }}" target="_blank">
                         @csrf
                         @foreach($lzBulk['packed_ids'] as $lzPackedId)
                             <input type="hidden" name="ids[]" value="{{ $lzPackedId }}">
                         @endforeach
-                        <x-ui.button type="submit" variant="primary">Print {{ count($lzBulk['packed_ids']) }} {{ count($lzBulk['packed_ids']) === 1 ? 'waybill' : 'waybills' }}</x-ui.button>
+                        <x-blotter.button type="submit" variant="primary">Print {{ count($lzBulk['packed_ids']) }} {{ count($lzBulk['packed_ids']) === 1 ? 'waybill' : 'waybills' }}</x-blotter.button>
                     </form>
                 @endif
             </div>

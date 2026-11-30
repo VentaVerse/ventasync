@@ -15,7 +15,7 @@
             @endforeach
         </ul>
         @if(!empty($mappingUrl))
-            <x-ui.button :href="$mappingUrl">Open status mapping</x-ui.button>
+            <x-blotter.button :href="$mappingUrl">Open status mapping</x-blotter.button>
         @endif
     </div>
 @endif

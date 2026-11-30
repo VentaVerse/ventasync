@@ -53,9 +53,9 @@
     </div>
     @if($canManageShopee)
         <div class="cc-head-actions">
-            <x-ui.button type="button" variant="primary" data-add-panel-open>
-                <x-ui.icon name="plus" size="14" /> Add products
-            </x-ui.button>
+            <x-blotter.button type="button" variant="primary" data-add-panel-open>
+                <x-blotter.icon name="plus" size="14" /> Add products
+            </x-blotter.button>
         </div>
     @endif
 </div>
@@ -86,7 +86,7 @@
         <input type="hidden" name="shopee_tab" value="{{ $shopeeTab }}">
     @endif
     @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
-    <x-ui.input type="search" name="q" class="x-filters__search"
+    <x-blotter.input type="search" name="q" class="x-filters__search"
                 value="{{ $q }}" placeholder="Name or SKU" aria-label="Search listings" />
 
     <div class="x-select-wrap x-filters__select x-filters__select--narrow">
@@ -95,14 +95,14 @@
             <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
             <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
         </select>
-        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
     </div>
 
     @if(!empty($orderVariations))
         @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
     @endif
 
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
 
     @if($hasFilters)
         <a class="x-filters__reset" href="{{ route('ext.shopee.products.index') }}">Clear</a>
@@ -131,7 +131,7 @@
 @endif
 
 @if($products->count() === 0)
-    <x-ui.empty title="{{ $hasFilters ? 'Nothing matches those filters' : (($shopeeTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
+    <x-blotter.empty title="{{ $hasFilters ? 'Nothing matches those filters' : (($shopeeTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
                 :description="$hasFilters
                     ? 'Try clearing the search, or the filters on the left.'
                     : ((($shopeeTab ?? 'all') !== 'all')
@@ -139,21 +139,21 @@
                         : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to Shopee.')">
         @if($hasFilters)
         <x-slot:action>
-            <x-ui.button :href="route('ext.shopee.products.index')">Clear filters</x-ui.button>
+            <x-blotter.button :href="route('ext.shopee.products.index')">Clear filters</x-blotter.button>
         </x-slot:action>
         @elseif(($shopeeTab ?? 'all') !== 'all')
         <x-slot:action>
-            <x-ui.button :href="route('ext.shopee.products.index')">Show every status</x-ui.button>
+            <x-blotter.button :href="route('ext.shopee.products.index')">Show every status</x-blotter.button>
         </x-slot:action>
         @elseif($canManageShopee)
         <x-slot:action>
-            <x-ui.button variant="primary" type="button" data-add-panel-open>Add products</x-ui.button>
+            <x-blotter.button variant="primary" type="button" data-add-panel-open>Add products</x-blotter.button>
         </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
 @php $colCount = 9 + ($canManageShopee ? 1 : 0); @endphp
-<x-ui.table id="shopee-listings-table">
+<x-blotter.table id="shopee-listings-table">
     <x-slot:head>
         <tr>
             @if($canManageShopee)
@@ -168,25 +168,25 @@
             <th scope="col" class="cc-col-id" @if($sort === 'id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                 <a class="x-th-sort" href="{{ $sortUrl('id') }}">
                     ID
-                    @if($sort === 'id')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                 <a class="x-th-sort" href="{{ $sortUrl('product') }}">
                     Product
-                    @if($sort === 'product')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'product')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                 <a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">
                     Stock
-                    @if($sort === 'quantity')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'quantity')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="cc-col-price x-td-num" @if($sort === 'price') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                 <a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('price') }}">
                     Price
-                    @if($sort === 'price')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'price')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="cc-col-markup">Markup</th>
@@ -270,7 +270,7 @@
                 @if($link)
                     @php $liveUrl = \Extensions\Shopee\Models\ShopeeStore::publicListingUrl($link->shopee_item_id); @endphp
                     @if($liveUrl)
-                        <a class="x-num" href="{{ $liveUrl }}" target="_blank" rel="noopener">{{ $link->shopee_item_id }}<x-ui.icon name="external-link" size="10" class="x-extlink" /><span class="x-sr"> (opens Shopee in a new tab)</span></a>
+                        <a class="x-num" href="{{ $liveUrl }}" target="_blank" rel="noopener">{{ $link->shopee_item_id }}<x-blotter.icon name="external-link" size="10" class="x-extlink" /><span class="x-sr"> (opens Shopee in a new tab)</span></a>
                     @else
                         <span class="x-num">{{ $link->shopee_item_id }}</span>
                     @endif
@@ -280,25 +280,25 @@
             </td>
 
             <td class="cc-col-stat" data-label="Catalog">
-                <x-ui.badge :tone="(int) $p->status === 1 ? 'success' : 'neutral'">{{ (int) $p->status === 1 ? 'Enabled' : 'Disabled' }}</x-ui.badge>
+                <x-blotter.badge :tone="(int) $p->status === 1 ? 'success' : 'neutral'">{{ (int) $p->status === 1 ? 'Enabled' : 'Disabled' }}</x-blotter.badge>
             </td>
 
             <td class="cc-col-sync" data-label="Listing">
                 @php $rowState = $listingStates[(int) $p->product_id] ?? null; @endphp
                 @if($rowState === null)
-                    <x-ui.badge tone="neutral">Not listed</x-ui.badge>
+                    <x-blotter.badge tone="neutral">Not listed</x-blotter.badge>
                 @elseif($rowState->state === \App\Channels\Listings\ListingState::UNKNOWN && $link && ($liveCounts ?? null) === null)
-                    <x-ui.badge tone="success">Listed</x-ui.badge>
+                    <x-blotter.badge tone="success">Listed</x-blotter.badge>
                 @elseif($rowState->state === \App\Channels\Listings\ListingState::UNKNOWN)
-                    <x-ui.badge tone="neutral" title="Press Refresh from Shopee to read its status">{{ $rowState->label() }}</x-ui.badge>
+                    <x-blotter.badge tone="neutral" title="Press Refresh from Shopee to read its status">{{ $rowState->label() }}</x-blotter.badge>
                 @elseif($rowState->state === \App\Channels\Listings\ListingState::NOT_LISTED)
-                    <x-ui.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-ui.badge>
+                    <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
                 @else
                     <span @if($rowState->checkedAt) title="Checked {{ $rowState->checkedAt->diffForHumans() }}" @endif>
-                        <x-ui.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-ui.badge>
+                        <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
                     </span>
                     @if($rowState->reasons)
-                        <x-ui.hint label="What Shopee says">{{ implode(' ', $rowState->reasons) }}</x-ui.hint>
+                        <x-blotter.hint label="What Shopee says">{{ implode(' ', $rowState->reasons) }}</x-blotter.hint>
                     @endif
                 @endif
                 @if($rowState?->driftLabel() && $canManageShopee)
@@ -349,9 +349,9 @@
             @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageShopee, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-stat', 'cc-col-sync', 'x-td-actions']])
         @endif
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$products" />
+<x-blotter.pager :paginator="$products" />
 
 @endif
 

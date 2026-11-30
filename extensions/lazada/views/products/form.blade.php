@@ -72,7 +72,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ \App\Support\BackTo::safe(request('back'), route('ext.lazada.products.index')) }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Products
+                <x-blotter.icon name="chevron-left" size="14" /> Products
             </a>
             <h1 class="fm-title">{{ $productName !== '' ? $productName : 'Listing ' . $listing->id }}</h1>
             <div class="fm-stamps">
@@ -165,14 +165,14 @@
                               data-guard-stale data-confirm="Deactivate this item on Lazada? Customers stop seeing it immediately. It stays here and can be activated again." data-confirm-verb="Deactivate">
                             @csrf
                             <input type="hidden" name="action" value="deactivate">
-                            <x-ui.button type="submit" size="sm">Deactivate on Lazada</x-ui.button>
+                            <x-blotter.button type="submit" size="sm">Deactivate on Lazada</x-blotter.button>
                         </form>
                     @elseif(($live['status'] ?? '') === 'inactive')
                         <form method="POST" action="{{ route('ext.lazada.listings.toggle', $listing->product_id) }}"
                               data-guard-stale data-confirm="Activate this item on Lazada? Customers see it again once Lazada applies it." data-confirm-tone="primary" data-confirm-verb="Activate">
                             @csrf
                             <input type="hidden" name="action" value="activate">
-                            <x-ui.button type="submit" variant="oncolor" size="sm">Activate on Lazada</x-ui.button>
+                            <x-blotter.button type="submit" variant="oncolor" size="sm">Activate on Lazada</x-blotter.button>
                         </form>
                     @endif
                 </x-slot:verbs>
@@ -194,10 +194,10 @@
                         <h2 class="fm-section__title">Content on this channel</h2>
                     </div>
                     <div class="fm-fields">
-                        <x-ui.field label="Title" for="lz-item-name" name="item_name" wide>
-                            <x-ui.input id="lz-item-name" name="item_name" maxlength="255"
+                        <x-blotter.field label="Title" for="lz-item-name" name="item_name" wide>
+                            <x-blotter.input id="lz-item-name" name="item_name" maxlength="255"
                                         :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $productName))" />
-                        </x-ui.field>
+                        </x-blotter.field>
                         @include('partials.channel-description-pick', [
                             'id' => 'lz-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -243,10 +243,10 @@
                         ])
                                 <div class="fm-hint">
                                     <span data-template-read-at>@if($template && $template->fetched_at) Attributes read from Lazada {{ $template->fetched_at->format('Y-m-d H:i') }}. @elseif($listing->primary_category_id) Attributes not read from Lazada yet. @else Attributes appear once a category is picked. @endif</span>
-                                    <x-ui.button type="button" size="sm" data-attributes-reread :disabled="empty($listing->primary_category_id)">Re-read the template</x-ui.button>
+                                    <x-blotter.button type="button" size="sm" data-attributes-reread :disabled="empty($listing->primary_category_id)">Re-read the template</x-blotter.button>
                                 </div>
 
-                        <x-ui.field label="Brand" for="lz-brand" name="brand_id" :required="true" wide
+                        <x-blotter.field label="Brand" for="lz-brand" name="brand_id" :required="true" wide
                                     hint="Start typing and pick a match, or say there is no brand. Lazada rejects a name it does not know.">
                             <div data-brand-picker data-brand-url="{{ route('ext.lazada.brands.autocomplete') }}"
                                  data-must-pick="Pick a brand from the list, or press No brand."
@@ -262,13 +262,13 @@
 
                                 <div class="fm-hint">
                                     Matched brand ID <span class="x-num" data-brand-picked>{{ $brandId ?: 'None' }}</span>
-                                    <x-ui.button type="button" size="sm" data-brand-none>No brand</x-ui.button>
-                                    <x-ui.button type="button" size="sm" data-list-refresh="{{ route('ext.lazada.products.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('lazada'), 'list' => 'brands']) }}">Refresh</x-ui.button>
+                                    <x-blotter.button type="button" size="sm" data-brand-none>No brand</x-blotter.button>
+                                    <x-blotter.button type="button" size="sm" data-list-refresh="{{ route('ext.lazada.products.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('lazada'), 'list' => 'brands']) }}">Refresh</x-blotter.button>
                                     <a class="fm-cancel" href="{{ route('ext.lazada.brands.index') }}" target="_blank" rel="noopener">Browse the brand list</a>
                                     <span class="list-refresh__say" role="status" aria-live="polite" data-list-refresh-say></span>
                                 </div>
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
                     </div>
 
                     @if(!empty($productRow?->brand_name))
@@ -362,12 +362,12 @@
             </div>
         </div>
 
-    <x-ui.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.lazada.products.index'))">
-        <x-ui.button type="submit" form="lazada-listing">Save listing</x-ui.button>
+    <x-blotter.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.lazada.products.index'))">
+        <x-blotter.button type="submit" form="lazada-listing">Save listing</x-blotter.button>
         <x-slot:primary>
-            <x-ui.button type="submit" form="lazada-listing" name="push" value="1" variant="primary">Save and push to Lazada</x-ui.button>
+            <x-blotter.button type="submit" form="lazada-listing" name="push" value="1" variant="primary">Save and push to Lazada</x-blotter.button>
         </x-slot:primary>
-    </x-ui.form-bar>
+    </x-blotter.form-bar>
 </div>
 @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.lazada.description-templates.store', ['store' => $storeId])])
 

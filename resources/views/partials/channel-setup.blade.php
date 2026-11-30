@@ -20,7 +20,7 @@
         </ol>
         <p class="cs-setup__status" id="cs-setup-status" role="status" aria-live="polite" data-setup-status></p>
         <div class="cs-setup__foot">
-            <x-ui.button type="button" size="sm" variant="primary" data-setup-done hidden>Continue</x-ui.button>
+            <x-blotter.button type="button" size="sm" variant="primary" data-setup-done hidden>Continue</x-blotter.button>
         </div>
     </div>
 </div>

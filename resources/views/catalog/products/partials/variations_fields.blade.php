@@ -14,7 +14,7 @@
                         </label>
                         <input class="x-input" id="opt1-name-input" placeholder="Color, cable length" autocomplete="off">
                     </div>
-                    <x-ui.button type="button" variant="danger" size="sm" id="remove-opt1-btn">Remove</x-ui.button>
+                    <x-blotter.button type="button" variant="danger" size="sm" id="remove-opt1-btn">Remove</x-blotter.button>
                 </div>
 
                 <div class="d-none" id="opt1-values-section">
@@ -23,16 +23,16 @@
                     <div class="fm-vars__add">
                         <input class="x-input" id="opt1-new-value" placeholder="Value name, Enter to add"
                                aria-label="Add a value to variation 1" autocomplete="off">
-                        <x-ui.button type="button" size="sm" id="opt1-add-value-btn">Add</x-ui.button>
+                        <x-blotter.button type="button" size="sm" id="opt1-add-value-btn">Add</x-blotter.button>
                     </div>
                 </div>
             </div>
         </div>
 
         <div id="add-opt2-wrapper" class="d-none fm-vars__mid">
-            <x-ui.button type="button" size="sm" id="add-opt2-btn">
-                <x-ui.icon name="plus" size="14" /> Second variation
-            </x-ui.button>
+            <x-blotter.button type="button" size="sm" id="add-opt2-btn">
+                <x-blotter.icon name="plus" size="14" /> Second variation
+            </x-blotter.button>
         </div>
 
         <div id="type2-group" class="d-none fm-vars__col">
@@ -44,7 +44,7 @@
                         </label>
                         <input class="x-input" id="opt2-name-input" placeholder="Size, plug type" autocomplete="off">
                     </div>
-                    <x-ui.button type="button" variant="danger" size="sm" id="remove-opt2-btn">Remove</x-ui.button>
+                    <x-blotter.button type="button" variant="danger" size="sm" id="remove-opt2-btn">Remove</x-blotter.button>
                 </div>
 
                 <div>
@@ -53,7 +53,7 @@
                     <div class="fm-vars__add">
                         <input class="x-input" id="opt2-new-value" placeholder="Value name, Enter to add"
                                aria-label="Add a value to variation 2" autocomplete="off">
-                        <x-ui.button type="button" size="sm" id="opt2-add-value-btn">Add</x-ui.button>
+                        <x-blotter.button type="button" size="sm" id="opt2-add-value-btn">Add</x-blotter.button>
                     </div>
                 </div>
             </div>
@@ -64,7 +64,7 @@
         @if(isset($product))
             <div class="fm-vars__lock">
                 <p class="fm-vars__lock-note" id="vars-cost-lock-note">Cost and Additional are set when a purchase order is received.</p>
-                <x-ui.button type="button" size="sm" id="vars-cost-override-btn">Edit by hand</x-ui.button>
+                <x-blotter.button type="button" size="sm" id="vars-cost-override-btn">Edit by hand</x-blotter.button>
             </div>
         @endif
         <p id="vars-cost-note" class="fm-vars__note d-none"></p>
@@ -75,17 +75,17 @@
             </table>
         </div>
         <div class="fm-vars__add">
-            <x-ui.button type="button" size="sm" id="add-row-btn">
-                <x-ui.icon name="plus" size="14" /> Add value
-            </x-ui.button>
+            <x-blotter.button type="button" size="sm" id="add-row-btn">
+                <x-blotter.icon name="plus" size="14" /> Add value
+            </x-blotter.button>
         </div>
     </div>
 </div>
 
 <div id="add-type-wrapper">
-    <x-ui.button type="button" id="add-type-btn">
-        <x-ui.icon name="plus" size="14" /> Add a variation
-    </x-ui.button>
+    <x-blotter.button type="button" id="add-type-btn">
+        <x-blotter.icon name="plus" size="14" /> Add a variation
+    </x-blotter.button>
 </div>
 
 @push('scripts')

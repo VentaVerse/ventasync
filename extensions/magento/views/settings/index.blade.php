@@ -48,9 +48,9 @@
     </div>
     <div class="cs-state">
         @if($store->enabled)
-            <x-ui.badge tone="success">Syncing</x-ui.badge>
+            <x-blotter.badge tone="success">Syncing</x-blotter.badge>
         @else
-            <x-ui.badge tone="neutral">Paused</x-ui.badge>
+            <x-blotter.badge tone="neutral">Paused</x-blotter.badge>
         @endif
     </div>
 </div>
@@ -91,25 +91,25 @@
             <form method="POST" action="{{ route('ext.magento.save', ['store' => $store->id]) }}">
                 @csrf
                 <div class="fm-fields">
-                    <x-ui.field label="Store name" for="wc-store-name" name="store_name" :required="true" wide
+                    <x-blotter.field label="Store name" for="wc-store-name" name="store_name" :required="true" wide
                                 hint="What this store is called in VentaSync. It is never sent to the store itself.">
-                        <x-ui.input id="wc-store-name" name="store_name" value="{{ $store->store_name }}"
+                        <x-blotter.input id="wc-store-name" name="store_name" value="{{ $store->store_name }}"
                                     placeholder="e.g. Main store" :disabled="!$canManage" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Store URL" for="wc-base-url" name="base_url" :required="true" wide
+                    <x-blotter.field label="Store URL" for="wc-base-url" name="base_url" :required="true" wide
                                 hint="The address of the Magento storefront, with no trailing slash.">
-                        <x-ui.input id="wc-base-url" name="base_url" value="{{ $store->base_url }}"
+                        <x-blotter.input id="wc-base-url" name="base_url" value="{{ $store->base_url }}"
                                     placeholder="https://shop.example.com" :disabled="!$canManage" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Store view code" for="wc-store-code" name="store_code"
+                    <x-blotter.field label="Store view code" for="wc-store-code" name="store_code"
                                 hint="Which Magento store view VentaSync reads and pushes to. Most stores have one, called default.">
-                        <x-ui.input id="wc-store-code" name="store_code" value="{{ $store->store_code ?: 'default' }}"
+                        <x-blotter.input id="wc-store-code" name="store_code" value="{{ $store->store_code ?: 'default' }}"
                                     placeholder="default" :disabled="!$canManage" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.credential
+                    <x-blotter.credential
                         name="consumer_key"
                         id="wc-consumer-key"
                         label="Consumer key"
@@ -120,7 +120,7 @@
                         :can-reveal="$canManage"
                         :disabled="!$canManage" />
 
-                    <x-ui.credential
+                    <x-blotter.credential
                         name="consumer_secret"
                         id="wc-consumer-secret"
                         label="Consumer secret"
@@ -131,7 +131,7 @@
                         :can-reveal="$canManage"
                         :disabled="!$canManage" />
 
-                    <x-ui.credential
+                    <x-blotter.credential
                         name="access_token"
                         id="wc-access-token"
                         label="Access token"
@@ -142,7 +142,7 @@
                         :can-reveal="$canManage"
                         :disabled="!$canManage" />
 
-                    <x-ui.credential
+                    <x-blotter.credential
                         name="access_token_secret"
                         id="wc-access-token-secret"
                         label="Access token secret"
@@ -153,29 +153,29 @@
                         :can-reveal="$canManage"
                         :disabled="!$canManage" />
 
-                    <x-ui.field label="Warehouse" for="wc-warehouse" name="warehouse_id"
+                    <x-blotter.field label="Warehouse" for="wc-warehouse" name="warehouse_id"
                                 hint="Optional. Stock operations for this store read and write that warehouse only.">
-                        <x-ui.input id="wc-warehouse" name="warehouse_id" type="number" min="1"
+                        <x-blotter.input id="wc-warehouse" name="warehouse_id" type="number" min="1"
                                     class="fm-input--num" value="{{ $store->warehouse_id }}"
                                     placeholder="Any" :disabled="!$canManage" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Pull orders from the last" for="wc-sync-days" name="sync_last_days"
+                    <x-blotter.field label="Pull orders from the last" for="wc-sync-days" name="sync_last_days"
                                 hint="A rolling window. It wins over the fixed date below whenever it is set.">
                         <div class="cs-inline">
-                            <x-ui.input id="wc-sync-days" name="sync_last_days" type="number" min="1" max="365"
+                            <x-blotter.input id="wc-sync-days" name="sync_last_days" type="number" min="1" max="365"
                                         class="fm-input--num cs-days" value="{{ $store->sync_last_days }}"
                                         placeholder="30" :disabled="!$canManage" />
                             <span class="cs-inline__unit">days</span>
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Or from a fixed date" for="wc-sync-from" name="sync_orders_from"
+                    <x-blotter.field label="Or from a fixed date" for="wc-sync-from" name="sync_orders_from"
                                 hint="Only used when the rolling window above is empty.">
-                        <x-ui.input id="wc-sync-from" name="sync_orders_from" type="date"
+                        <x-blotter.input id="wc-sync-from" name="sync_orders_from" type="date"
                                     value="{{ $store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : '' }}"
                                     :disabled="!$canManage" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
                     <div class="fm-field fm-field--wide">
                         <label class="fm-switch">
@@ -192,7 +192,7 @@
 
                 @if($canManage)
                 <div class="cs-actions">
-                    <x-ui.button type="submit" variant="primary">Save connection</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary">Save connection</x-blotter.button>
                     <span class="cs-actions__note" data-test-result role="status" aria-live="polite"></span>
                 </div>
                 @endif
@@ -201,7 +201,7 @@
 
         <section class="fm-section">
             <div class="fm-section__head">
-                <h2 class="fm-section__title">What connects here <x-ui.hint label="About the connection">Magento's own REST API, through an Integration made in the Magento Admin. Every request is signed with its four values. Magento sends no notices of its own, so Sync Orders asks for new and changed orders on a schedule.</x-ui.hint></h2>
+                <h2 class="fm-section__title">What connects here <x-blotter.hint label="About the connection">Magento's own REST API, through an Integration made in the Magento Admin. Every request is signed with its four values. Magento sends no notices of its own, so Sync Orders asks for new and changed orders on a schedule.</x-blotter.hint></h2>
             </div>
 
             <dl class="cs-facts">
@@ -218,7 +218,7 @@
                 <form method="POST" action="{{ route('ext.magento.disconnect', ['store' => $store->id]) }}" data-slow-action
                       data-confirm="Disconnect {{ $storeName }}? The keys are forgotten. Groups, links and history stay." data-confirm-verb="Disconnect">
                     @csrf
-                    <x-ui.button type="submit" size="sm" variant="secondary">Disconnect</x-ui.button>
+                    <x-blotter.button type="submit" size="sm" variant="secondary">Disconnect</x-blotter.button>
                 </form>
             </div>
             @endif
@@ -226,9 +226,9 @@
             @if($canManage)
             <div class="cs-danger">
                 <div>
-                    <span class="cs-danger__title">Remove this store <x-ui.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, links, groups, categories, Magento orders and its logs. Sales already imported stay under its name. Nothing on the Magento store is deleted. There is no undo.</x-ui.hint></span>
+                    <span class="cs-danger__title">Remove this store <x-blotter.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, links, groups, categories, Magento orders and its logs. Sales already imported stay under its name. Nothing on the Magento store is deleted. There is no undo.</x-blotter.hint></span>
                 </div>
-                <x-ui.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-ui.button>
+                <x-blotter.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-blotter.button>
             </div>
             @endif
         </section>
@@ -251,12 +251,12 @@
 <div id="wc-tab-status" class="cs-panel" @if($csSection !== 'status') hidden @endif>
     <section class="fm-section">
         <div class="fm-section__head">
-            <h2 class="fm-section__title">Order status mapping <x-ui.hint label="About the mapping">Magento starts with nine order statuses. When an order is pulled from {{ $storeName }}, its status becomes the sales order status chosen here. Unmapped statuses keep the raw Magento status.</x-ui.hint></h2>
+            <h2 class="fm-section__title">Order status mapping <x-blotter.hint label="About the mapping">Magento starts with nine order statuses. When an order is pulled from {{ $storeName }}, its status becomes the sales order status chosen here. Unmapped statuses keep the raw Magento status.</x-blotter.hint></h2>
         </div>
 
         <form method="POST" action="{{ route('ext.magento.save_status_map', ['store' => $store->id]) }}">
             @csrf
-            <x-ui.table>
+            <x-blotter.table>
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="cs-col-src">Magento status</th>
@@ -277,16 +277,16 @@
                                         <option value="{{ $salesStatus->order_status_id }}" @selected($mapped === (int) $salesStatus->order_status_id)>{{ $salesStatus->name }}</option>
                                     @endforeach
                                 </select>
-                                <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                             </div>
                         </td>
                     </tr>
                 @endforeach
-            </x-ui.table>
+            </x-blotter.table>
 
             @if($canManage)
             <div class="cs-actions">
-                <x-ui.button type="submit" variant="primary">Save mapping</x-ui.button>
+                <x-blotter.button type="submit" variant="primary">Save mapping</x-blotter.button>
             </div>
             @endif
         </form>
@@ -297,7 +297,7 @@
     <section class="fm-section">
         <div class="fm-section__head">
             <h2 class="fm-section__title">Scheduled jobs</h2>
-            <x-ui.hint label="About the scheduled jobs">How often each Magento sync runs for {{ $storeName }}. Changes take effect the next time the scheduler wakes up.</x-ui.hint>
+            <x-blotter.hint label="About the scheduled jobs">How often each Magento sync runs for {{ $storeName }}. Changes take effect the next time the scheduler wakes up.</x-blotter.hint>
         </div>
         @include('partials._automations_tab', ['extension' => 'magento', 'storeId' => $store->id])
     </section>
@@ -324,9 +324,9 @@
 <div id="wc-tab-sync" class="cs-panel" @if($csSection !== 'sync') hidden @endif>
     <section class="fm-section">
         <div class="fm-section__head">
-            <h2 class="fm-section__title">Recording <x-ui.hint label="About recording">A run that pulled nothing is rarely worth keeping. Only runs that had a problem turns this into an exception list. How long the kept rows survive is set once for every channel in Settings, Website.</x-ui.hint></h2>
+            <h2 class="fm-section__title">Recording <x-blotter.hint label="About recording">A run that pulled nothing is rarely worth keeping. Only runs that had a problem turns this into an exception list. How long the kept rows survive is set once for every channel in Settings, Website.</x-blotter.hint></h2>
             <div class="fm-section__aside">
-                <x-ui.badge :tone="$syncLevel === 'off' ? 'neutral' : 'success'">{{ $syncLevelLabel }}</x-ui.badge>
+                <x-blotter.badge :tone="$syncLevel === 'off' ? 'neutral' : 'success'">{{ $syncLevelLabel }}</x-blotter.badge>
             </div>
         </div>
 
@@ -334,17 +334,17 @@
             <form method="POST" action="{{ route('ext.magento.sync_log_level', ['store' => $store->id]) }}">
                 @csrf
                 <div class="fm-fields">
-                    <x-ui.field label="What to record" for="wc-sync-level-{{ $store->id }}" name="sync_log_level">
-                        <x-ui.select id="wc-sync-level-{{ $store->id }}" name="sync_log_level">
+                    <x-blotter.field label="What to record" for="wc-sync-level-{{ $store->id }}" name="sync_log_level">
+                        <x-blotter.select id="wc-sync-level-{{ $store->id }}" name="sync_log_level">
                             <option value="" @selected($syncLevel === null)>Follow the default</option>
                             @foreach(\App\Support\LogRetention::LEVELS as $value => $label)
                                 <option value="{{ $value }}" @selected($syncLevel === $value)>{{ $label }}</option>
                             @endforeach
-                        </x-ui.select>
-                    </x-ui.field>
+                        </x-blotter.select>
+                    </x-blotter.field>
                 </div>
                 <div class="cs-actions">
-                    <x-ui.button type="submit" variant="primary">Save</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary">Save</x-blotter.button>
                 </div>
             </form>
         @endif
@@ -360,17 +360,17 @@
                       data-confirm="Delete every recorded sync run for {{ $storeName }}? This cannot be undone."
                       data-busy="Deleting the sync log">
                     @csrf
-                    <x-ui.button type="submit" variant="danger" size="sm">Delete all</x-ui.button>
+                    <x-blotter.button type="submit" variant="danger" size="sm">Delete all</x-blotter.button>
                 </form>
             </div>
             @endif
         </div>
 
         @if($syncLogs->total() === 0)
-            <x-ui.empty title="Nothing has run yet"
+            <x-blotter.empty title="Nothing has run yet"
                         description="Runs appear here once the scheduled jobs under Automations have fired at least once." />
         @else
-            <x-ui.table>
+            <x-blotter.table>
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="cs-col-when">When</th>
@@ -391,9 +391,9 @@
                         <td class="cs-col-dir" data-label="Direction">{{ $log->direction === 'pull' ? 'Pulled in' : 'Pushed out' }}</td>
                         <td class="cs-col-status" data-label="Result">
                             @if($log->status === 'completed')
-                                <x-ui.badge tone="success">Completed</x-ui.badge>
+                                <x-blotter.badge tone="success">Completed</x-blotter.badge>
                             @elseif($log->status === 'failed')
-                                <x-ui.badge tone="danger">Failed</x-ui.badge>
+                                <x-blotter.badge tone="danger">Failed</x-blotter.badge>
                             @else
                                 <span class="x-cell-muted">{{ ucfirst((string) $log->status) }}</span>
                             @endif
@@ -417,8 +417,8 @@
                         </td>
                     </tr>
                 @endforeach
-            </x-ui.table>
-            <x-ui.pager :paginator="$syncLogs" />
+            </x-blotter.table>
+            <x-blotter.pager :paginator="$syncLogs" />
         @endif
     </section>
 </div>

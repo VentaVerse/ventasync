@@ -135,7 +135,7 @@
         <div class="flex gap-1.5 db-head-actions">
             @include('dashboard.partials.store-control')
             <a href="{{ route('search') }}" class="bl-btn">
-                <x-ui.icon name="search" size="14" /> Find an order
+                <x-blotter.icon name="search" size="14" /> Find an order
             </a>
         </div>
     </div>
@@ -144,14 +144,14 @@
         <a class="bl-stat bl-stat--violet" href="{{ route('orders.index') }}">
             <span class="bl-stat__top">
                 <span class="bl-stat__k">Orders today</span>
-                <span class="bl-stat__ic"><x-ui.icon name="cart" size="17" /></span>
+                <span class="bl-stat__ic"><x-blotter.icon name="cart" size="17" /></span>
             </span>
             <span class="bl-stat__v">{{ number_format($todayOrders) }}</span>
             <span class="bl-stat__d">
                 @if($ordersDelta === null)
                     none yesterday to compare
                 @else
-                    <x-ui.icon :name="$ordersDelta >= 0 ? 'arrow-up-right' : 'arrow-down-right'" size="13" />
+                    <x-blotter.icon :name="$ordersDelta >= 0 ? 'arrow-up-right' : 'arrow-down-right'" size="13" />
                     {{ $ordersDelta >= 0 ? '+' : '' }}{{ number_format($ordersDelta, 1) }}% vs yesterday
                 @endif
             </span>
@@ -160,14 +160,14 @@
         <a class="bl-stat bl-stat--cyan" href="{{ route('orders.index') }}">
             <span class="bl-stat__top">
                 <span class="bl-stat__k">Revenue today</span>
-                <span class="bl-stat__ic"><x-ui.icon name="banknote" size="17" /></span>
+                <span class="bl-stat__ic"><x-blotter.icon name="banknote" size="17" /></span>
             </span>
             <span class="bl-stat__v">{{ Money::base($todayRevenue) }}</span>
             <span class="bl-stat__d">
                 @if($revenueDelta === null)
                     none yesterday to compare
                 @else
-                    <x-ui.icon :name="$revenueDelta >= 0 ? 'arrow-up-right' : 'arrow-down-right'" size="13" />
+                    <x-blotter.icon :name="$revenueDelta >= 0 ? 'arrow-up-right' : 'arrow-down-right'" size="13" />
                     {{ $revenueDelta >= 0 ? '+' : '' }}{{ number_format($revenueDelta, 1) }}% vs yesterday
                 @endif
             </span>
@@ -176,12 +176,12 @@
         <a class="bl-stat bl-stat--green" href="{{ route('orders.index') }}">
             <span class="bl-stat__top">
                 <span class="bl-stat__k">Week to date</span>
-                <span class="bl-stat__ic"><x-ui.icon name="trending-up" size="17" /></span>
+                <span class="bl-stat__ic"><x-blotter.icon name="trending-up" size="17" /></span>
             </span>
             <span class="bl-stat__v">{{ Money::base($weekRevenue) }}</span>
             <span class="bl-stat__d">
                 @if($weekDelta !== null)
-                    <x-ui.icon :name="$weekDelta >= 0 ? 'arrow-up-right' : 'arrow-down-right'" size="13" />
+                    <x-blotter.icon :name="$weekDelta >= 0 ? 'arrow-up-right' : 'arrow-down-right'" size="13" />
                 @endif
                 {{ number_format($weekOrders) }} {{ Str::plural('order', $weekOrders) }}
                 @if($weekDelta !== null)
@@ -193,7 +193,7 @@
         <a class="bl-stat bl-stat--amber" href="{{ route('channels.fulfillment') }}">
             <span class="bl-stat__top">
                 <span class="bl-stat__k">Waiting to ship</span>
-                <span class="bl-stat__ic"><x-ui.icon name="send" size="17" /></span>
+                <span class="bl-stat__ic"><x-blotter.icon name="send" size="17" /></span>
             </span>
             <span class="bl-stat__v">{{ number_format($pendingTotal) }}</span>
             <span class="bl-stat__d">
@@ -204,7 +204,7 @@
         <a class="bl-stat bl-stat--indigo" href="{{ route('products.index') }}">
             <span class="bl-stat__top">
                 <span class="bl-stat__k">Stock at cost</span>
-                <span class="bl-stat__ic"><x-ui.icon name="boxes" size="17" /></span>
+                <span class="bl-stat__ic"><x-blotter.icon name="boxes" size="17" /></span>
             </span>
             <span class="bl-stat__v">{{ abs($stockAtCost) >= 1000000 ? Money::compactAxis($stockAtCost) : Money::base($stockAtCost) }}</span>
             <span class="bl-stat__d">{{ number_format($stockMargin, 1) }}% margin at list</span>
@@ -369,10 +369,10 @@
                 <div class="bl-panel-head">
                     <h2>Orders by store</h2>
                     <span class="text-[12px] text-ink-3">{{ $rangeHeading }}</span>
-                    <x-ui.hint label="What this ring counts">Orders, not revenue. A store with one large
+                    <x-blotter.hint label="What this ring counts">Orders, not revenue. A store with one large
                         order can hold a small share of the ring and the largest figure in the revenue
                         column beside it. A store that has been deleted still ranks under the name it
-                        sold under.</x-ui.hint>
+                        sold under.</x-blotter.hint>
                 </div>
                 @php
                     $ringTotal = max(1, collect($channelSlices)->sum('orders'));

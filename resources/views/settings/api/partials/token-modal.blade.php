@@ -16,11 +16,11 @@
             <input class="x-input st-reveal__value" id="st-token-value" type="text" readonly
                    autocomplete="off" spellcheck="false" data-select-on-focus
                    aria-label="API token" value="{{ $flash }}" @if($flash) data-token-flash @endif>
-            <x-ui.button type="button" data-copy-target="st-token-value">Copy</x-ui.button>
+            <x-blotter.button type="button" data-copy-target="st-token-value">Copy</x-blotter.button>
         </div>
 
         <div class="st-reveal__foot">
-            <x-ui.button type="button" variant="secondary" data-token-close>Done</x-ui.button>
+            <x-blotter.button type="button" variant="secondary" data-token-close>Done</x-blotter.button>
         </div>
     </div>
 </div>

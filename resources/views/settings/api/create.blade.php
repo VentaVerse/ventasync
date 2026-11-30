@@ -23,7 +23,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('api_clients.index') }}">
-                <x-ui.icon name="chevron-left" size="14" /> API applications
+                <x-blotter.icon name="chevron-left" size="14" /> API applications
             </a>
             <h1 class="fm-title">New API application</h1>
         </div>
@@ -37,11 +37,11 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Name" for="st-api-name" name="name" :required="true" wide
+                    <x-blotter.field label="Name" for="st-api-name" name="name" :required="true" wide
                                 hint="Name the software, not the person who set it up. It is what appears in the request log.">
-                        <x-ui.input id="st-api-name" name="name" maxlength="255" required
+                        <x-blotter.input id="st-api-name" name="name" maxlength="255" required
                                     value="{{ old('name') }}" placeholder="Pricing assistant" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </section>
 
@@ -70,11 +70,11 @@
                     </label>
                     @error('no_expiry')<div class="fm-error">{{ $message }}</div>@enderror
 
-                    <x-ui.field label="Stop working on" for="st-api-expires" name="expires_at" class="st-expiry-date"
+                    <x-blotter.field label="Stop working on" for="st-api-expires" name="expires_at" class="st-expiry-date"
                                 hint="The token stops working at the end of this day.">
-                        <x-ui.input type="date" id="st-api-expires" name="expires_at"
+                        <x-blotter.input type="date" id="st-api-expires" name="expires_at"
                                     class="st-date" value="{{ old('expires_at') }}" :disabled="$noExpiry" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </div>
 
@@ -82,8 +82,8 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('api_clients.index')">
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Create and issue token</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+    <x-blotter.form-bar :cancel="route('api_clients.index')">
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Create and issue token</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 @endsection

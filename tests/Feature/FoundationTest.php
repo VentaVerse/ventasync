@@ -305,7 +305,7 @@ class FoundationTest extends TestCase
             $channel = basename(dirname($panel, 3));
             $markup = File::get($panel);
 
-            if (str_contains($markup, '<x-ui.menu')) {
+            if (str_contains($markup, '<x-blotter.menu')) {
                 $hiding[] = $channel;
             }
         }
@@ -333,7 +333,7 @@ class FoundationTest extends TestCase
                 "{$channel} returns no longer offers \"{$label}\""
             );
             $this->assertStringContainsString(
-                '<x-ui.button size="sm"',
+                '<x-blotter.button size="sm"',
                 $markup,
                 "{$channel} returns does not use the shared small button for its row action"
             );
@@ -690,7 +690,7 @@ class FoundationTest extends TestCase
 
         $this->assertSame([], $loose, sprintf(
             "These panels render a command bar outside a fold: %s\n\n"
-            ."The sync form belongs in <x-ui.foldout label=\"Sync\">. Left loose it sits\n"
+            ."The sync form belongs in <x-blotter.foldout label=\"Sync\">. Left loose it sits\n"
             ."above every row on every page load, for a control touched a few times a day.",
             implode(', ', $loose)
         ));

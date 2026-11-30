@@ -8,7 +8,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('ext.shopee.index') }}">
-                <x-ui.icon name="chevron-left" size="14" /> Shopee settings
+                <x-blotter.icon name="chevron-left" size="14" /> Shopee settings
             </a>
             <h1 class="fm-title">Shopee sent these back</h1>
         </div>
@@ -23,25 +23,25 @@
                 <p class="fm-section__note">These two values are what the settings screen exchanges for an access token. They are short lived, so do it now rather than later.</p>
 
                 <div class="fm-fields fm-fields--2">
-                    <x-ui.field label="Code" for="cb-code" hint="Shopee's one-time authorisation code.">
-                        <x-ui.input id="cb-code" class="fm-input--num" value="{{ $code }}" readonly
+                    <x-blotter.field label="Code" for="cb-code" hint="Shopee's one-time authorisation code.">
+                        <x-blotter.input id="cb-code" class="fm-input--num" value="{{ $code }}" readonly
                                     aria-label="Shopee authorisation code, read only" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Shop ID" for="cb-shop" hint="Which Shopee shop authorised this.">
-                        <x-ui.input id="cb-shop" class="fm-input--num" value="{{ $shop_id }}" readonly
+                    <x-blotter.field label="Shop ID" for="cb-shop" hint="Which Shopee shop authorised this.">
+                        <x-blotter.input id="cb-shop" class="fm-input--num" value="{{ $shop_id }}" readonly
                                     aria-label="Shopee shop ID, read only" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </section>
         </div>
     </div>
 
-    <x-ui.form-bar>
+    <x-blotter.form-bar>
         <x-slot:note>Nothing has been saved. The settings screen is where these are exchanged.</x-slot:note>
         <x-slot:primary>
-            <x-ui.button variant="primary" :href="route('ext.shopee.index')">Go to Shopee settings</x-ui.button>
+            <x-blotter.button variant="primary" :href="route('ext.shopee.index')">Go to Shopee settings</x-blotter.button>
         </x-slot:primary>
-    </x-ui.form-bar>
+    </x-blotter.form-bar>
 </div>
 @endsection

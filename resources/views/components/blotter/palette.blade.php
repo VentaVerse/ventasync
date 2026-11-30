@@ -29,7 +29,7 @@
     <div class="x-palette__scrim" @click="close()"></div>
     <div class="x-palette__panel" role="dialog" aria-modal="true" aria-label="Command palette">
         <div class="x-palette__search">
-            <x-ui.icon name="search" size="14" />
+            <x-blotter.icon name="search" size="14" />
             <input type="search" class="x-palette__input" x-ref="input" x-model="q"
                    placeholder="Search pages, orders and products" aria-label="Search"
                    autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true"

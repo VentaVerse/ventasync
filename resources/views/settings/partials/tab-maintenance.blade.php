@@ -13,7 +13,7 @@
 
             <div class="st-cron__row">
                 <code class="st-cron__cmd" id="st-cron-line">{{ $cronLine }}</code>
-                <x-ui.button type="button" size="sm" data-copy-target="st-cron-line">Copy</x-ui.button>
+                <x-blotter.button type="button" size="sm" data-copy-target="st-cron-line">Copy</x-blotter.button>
             </div>
         </section>
 

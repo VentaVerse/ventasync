@@ -67,7 +67,7 @@
         @endforeach
     </nav>
     <a class="x-segment-bar__aside" href="{{ $panelOrdersUrl }}">
-        <x-ui.icon name="chevron-left" size="12" />
+        <x-blotter.icon name="chevron-left" size="12" />
         All orders
     </a>
 </div>
@@ -77,13 +77,13 @@
 @foreach($panelHiddenParams as $k => $v)    <input type="hidden" name="{{ $k }}" value="{{ $v }}">
 @endforeach
     <input type="hidden" name="tab" value="{{ $active_tab }}">
-    <x-ui.input type="search" name="q" class="x-filters__find" value="{{ $findFilter }}"
+    <x-blotter.input type="search" name="q" class="x-filters__find" value="{{ $findFilter }}"
                 placeholder="Return no, order no or product" aria-label="Find a return by return number, order number or product" />
-    <x-ui.foldout label="Filters" :count="$activeFilters ?: null">
+    <x-blotter.foldout label="Filters" :count="$activeFilters ?: null">
         <span class="x-filters__group">
             <span class="x-filters__group-label">Opened</span>
-            <x-ui.input type="date" name="opened_from" class="x-filters__date" value="{{ $openedFromFilter }}" aria-label="Opened on or after" title="Opened on or after" />
-            <x-ui.input type="date" name="opened_to" class="x-filters__date" value="{{ $openedToFilter }}" aria-label="Opened on or before" title="Opened on or before" />
+            <x-blotter.input type="date" name="opened_from" class="x-filters__date" value="{{ $openedFromFilter }}" aria-label="Opened on or after" title="Opened on or after" />
+            <x-blotter.input type="date" name="opened_to" class="x-filters__date" value="{{ $openedToFilter }}" aria-label="Opened on or before" title="Opened on or before" />
         </span>
         <div class="x-select-wrap x-filters__select x-filters__select--wide">
             <select name="sort" class="x-input" data-autosubmit aria-label="Sort returns">
@@ -91,7 +91,7 @@
                     <option value="{{ $value }}" @selected(($sort ?? 'updated_desc') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
         <div class="x-select-wrap x-filters__select x-filters__select--narrow">
             <select name="per_page" class="x-input" data-autosubmit aria-label="Returns per page">
@@ -99,41 +99,41 @@
                     <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }} per page</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
-    </x-ui.foldout>
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    </x-blotter.foldout>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
     @if($hasSearch)
         <a class="x-filters__reset" href="{{ $panelUrl(['tab' => $active_tab, 'per_page' => $perPage]) }}">Reset</a>
     @endif
 </form>
 
 @if($canManage)
-    <x-ui.foldout label="Sync" class="x-toolbar__sync" hint="Pulls returns from TikTok Shop opened between the dates below.">
+    <x-blotter.foldout label="Sync" class="x-toolbar__sync" hint="Pulls returns from TikTok Shop opened between the dates below.">
         <div class="x-cmdbar x-cmdbar--folded">
             <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}" class="x-cmdbar__row"
                   data-confirm="Fetch the returns and refunds TikTok Shop has on file for these dates?" data-confirm-tone="primary" data-confirm-verb="Fetch returns">
                 @csrf
                 <div class="x-cmdbar__field">
                     <label class="x-cmdbar__label" for="ttReturnFrom">Pull returns from</label>
-                    <x-ui.input type="date" id="ttReturnFrom" name="date_from" class="x-cmdbar__date" value="{{ old('date_from', request('date_from', now()->subDays(15)->format('Y-m-d'))) }}" />
+                    <x-blotter.input type="date" id="ttReturnFrom" name="date_from" class="x-cmdbar__date" value="{{ old('date_from', request('date_from', now()->subDays(15)->format('Y-m-d'))) }}" />
                 </div>
                 <div class="x-cmdbar__field">
                     <label class="x-cmdbar__label" for="ttReturnTo">Pull returns to</label>
-                    <x-ui.input type="date" id="ttReturnTo" name="date_to" class="x-cmdbar__date" value="{{ old('date_to', request('date_to', now()->format('Y-m-d'))) }}" />
+                    <x-blotter.input type="date" id="ttReturnTo" name="date_to" class="x-cmdbar__date" value="{{ old('date_to', request('date_to', now()->format('Y-m-d'))) }}" />
                 </div>
                 <div class="x-cmdbar__spacer"></div>
                 <div class="x-cmdbar__actions">
-                    <x-ui.button type="submit" variant="primary">Fetch returns</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary">Fetch returns</x-blotter.button>
                 </div>
             </form>
             <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}"
                   data-confirm="Re-read every return TikTok Shop has on file, ignoring the dates? This refreshes statuses for returns the customer may have canceled." data-confirm-tone="primary" data-confirm-verb="Update statuses">
                 @csrf
-                <x-ui.button type="submit" variant="secondary">Update statuses</x-ui.button>
+                <x-blotter.button type="submit" variant="secondary">Update statuses</x-blotter.button>
             </form>
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 @endif
 </div>
 
@@ -145,15 +145,15 @@
                 : 'Nothing has been synced yet. Someone with permission to sync returns needs to pull them from TikTok Shop first.'));
         $emptyFiltered = $active_tab !== 'ALL' || $hasSearch;
     @endphp
-    <x-ui.empty title="No returns here" :description="$emptyDesc">
+    <x-blotter.empty title="No returns here" :description="$emptyDesc">
         @if($emptyFiltered)
             <x-slot:action>
-                <x-ui.button variant="secondary" :href="$panelUrl(['tab' => 'ALL'])">Show all returns</x-ui.button>
+                <x-blotter.button variant="secondary" :href="$panelUrl(['tab' => 'ALL'])">Show all returns</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table caption="{{ 'TikTok Shop returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
+<x-blotter.table caption="{{ 'TikTok Shop returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
     <x-slot:head>
         <tr>
             <th scope="col" class="lz-col-rproducts">Returned products</th>
@@ -249,7 +249,7 @@
                 </td>
                 <td class="lz-col-rstatus" rowspan="{{ $lineCount }}" data-label="Status">
                     <div class="co-status">
-                        <x-ui.badge :tone="$tone">{{ $statusLabel }}</x-ui.badge>
+                        <x-blotter.badge :tone="$tone">{{ $statusLabel }}</x-blotter.badge>
                         @if($ret->reason)
                             <span class="co-status__note">Reason: {{ \Illuminate\Support\Str::limit($ret->reason, 40) }}</span>
                         @endif
@@ -257,13 +257,13 @@
                 </td>
                 <td class="lz-col-ract" rowspan="{{ $lineCount }}">
                     @if($orderShowUrl)
-                        <div class="co-actions"><x-ui.button size="sm" :href="$orderShowUrl">Open order</x-ui.button></div>
+                        <div class="co-actions"><x-blotter.button size="sm" :href="$orderShowUrl">Open order</x-blotter.button></div>
                     @endif
                 </td>
                 @endif
             </tr>
         @endforeach
     @endforeach
-</x-ui.table>
-<x-ui.pager :paginator="$orders" />
+</x-blotter.table>
+<x-blotter.pager :paginator="$orders" />
 @endif

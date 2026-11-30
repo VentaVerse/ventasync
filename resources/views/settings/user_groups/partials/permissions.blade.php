@@ -106,7 +106,7 @@
     </div>
 
     <div class="permv2-search-wrap">
-        <x-ui.icon name="search" size="14" class="permv2-search-icon" />
+        <x-blotter.icon name="search" size="14" class="permv2-search-icon" />
         <input type="search" class="permv2-search" data-permv2="search"
                placeholder="Filter permissions. Press Esc to clear."
                aria-label="Filter permissions">

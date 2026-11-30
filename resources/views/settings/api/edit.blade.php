@@ -25,7 +25,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('api_clients.index') }}">
-                <x-ui.icon name="chevron-left" size="14" /> API applications
+                <x-blotter.icon name="chevron-left" size="14" /> API applications
             </a>
             <h1 class="fm-title">{{ $client->name }}</h1>
             <div class="fm-stamps">
@@ -45,7 +45,7 @@
         </div>
 
         <div class="fm-head__actions">
-            <x-ui.menu label="{{ $client->name }} actions">
+            <x-blotter.menu label="{{ $client->name }} actions">
                 <button type="button" class="x-menu__item"
                         data-token-view="{{ route('api_clients.token', $client->id) }}"
                         data-token-name="{{ $client->name }}">View token</button>
@@ -56,7 +56,7 @@
                 <button type="button" class="x-menu__item x-menu__item--danger"
                         data-confirm="Revoke {{ $client->name }}? Its token stops working immediately. This cannot be undone."
                         data-confirm-submit="st-api-delete-form">Revoke application</button>
-            </x-ui.menu>
+            </x-blotter.menu>
         </div>
     </div>
 
@@ -68,11 +68,11 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Name" for="st-api-name" name="name" :required="true" wide
+                    <x-blotter.field label="Name" for="st-api-name" name="name" :required="true" wide
                                 hint="Name the software, not the person who set it up. It is what appears in the request log.">
-                        <x-ui.input id="st-api-name" name="name" maxlength="255" required
+                        <x-blotter.input id="st-api-name" name="name" maxlength="255" required
                                     value="{{ old('name', $client->name) }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </section>
 
@@ -101,11 +101,11 @@
                     </label>
                     @error('no_expiry')<div class="fm-error">{{ $message }}</div>@enderror
 
-                    <x-ui.field label="Stop working on" for="st-api-expires" name="expires_at" class="st-expiry-date"
+                    <x-blotter.field label="Stop working on" for="st-api-expires" name="expires_at" class="st-expiry-date"
                                 hint="The token stops working at the end of this day.">
-                        <x-ui.input type="date" id="st-api-expires" name="expires_at"
+                        <x-blotter.input type="date" id="st-api-expires" name="expires_at"
                                     class="st-date" value="{{ $expiresValue }}" :disabled="$noExpiry" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </div>
 
@@ -113,10 +113,10 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('api_clients.index')">
+    <x-blotter.form-bar :cancel="route('api_clients.index')">
         <x-slot:note>{{ $client->name }}</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Save changes</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Save changes</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 
 @include('settings.api.partials.token-modal')

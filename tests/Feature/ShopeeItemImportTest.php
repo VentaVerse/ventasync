@@ -141,7 +141,7 @@ class ShopeeItemImportTest extends TestCase
             ->get(route('ext.shopee.products.index'))->assertOk()->getContent();
         $this->assertStringNotContainsString('Scan Shopee for new items', $workbench,
             'the workbench grew the import card back');
-        $this->assertStringNotContainsString('New listing</x-ui.button>', $workbench, 'the picker page retired - every unlisted row offers its own push');
+        $this->assertStringNotContainsString('New listing</x-blotter.button>', $workbench, 'the picker page retired - every unlisted row offers its own push');
     }
 
     public function test_an_imported_item_is_ready_at_once(): void

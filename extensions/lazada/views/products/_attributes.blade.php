@@ -66,7 +66,7 @@
                                 <option value="{{ $variationValue }}" @selected((string) $value === $variationValue)>{{ $variationValue }}</option>
                             @endforeach
                         </select>
-                        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                     </div>
                 @else
                     <div class="gf-attr__mode" data-attr-row>
@@ -75,7 +75,7 @@
                                 <option value="manual" @selected(!$isMapped)>Type a value</option>
                                 <option value="product_field" @selected($isMapped)>Read it off the product</option>
                             </select>
-                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                         </div>
 
                         <div class="gf-attr__value">
@@ -91,7 +91,7 @@
                                         <option value="{{ $fieldKey }}" @selected($isMapped && $mappedField === $fieldKey)>{{ $fieldLabel }}</option>
                                     @endforeach
                                 </select>
-                                <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                             </div>
                         </div>
 

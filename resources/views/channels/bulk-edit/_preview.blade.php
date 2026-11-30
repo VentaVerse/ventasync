@@ -22,7 +22,7 @@
     @php $below = count($preview['below_cost']); @endphp
     @if($below > 0)
         <div class="be-warn be-warn--bad" data-be-below-warn>
-            <x-ui.icon name="alert-triangle" size="14" />
+            <x-blotter.icon name="alert-triangle" size="14" />
             <span>{{ number_format($below) }} {{ $below === 1 ? 'listing would sell' : 'listings would sell' }} under cost at the new store price.</span>
         </div>
         <label class="be-check be-check--below">
@@ -34,13 +34,13 @@
     @if($droppedTotal > 0)
         @php $hit = count($preview['answers_dropped']); @endphp
         <div class="be-warn">
-            <x-ui.icon name="alert-triangle" size="14" />
+            <x-blotter.icon name="alert-triangle" size="14" />
             <span>{{ number_format($droppedTotal) }} {{ $droppedTotal === 1 ? 'answer is' : 'answers are' }} dropped on {{ number_format($hit) }} {{ $hit === 1 ? 'listing' : 'listings' }}: the new category does not ask for {{ $droppedTotal === 1 ? 'it' : 'them' }}.</span>
         </div>
     @endif
     @foreach($warnings as $warning)
         <div class="be-warn">
-            <x-ui.icon name="alert-triangle" size="14" />
+            <x-blotter.icon name="alert-triangle" size="14" />
             <span>{{ $warning }}</span>
         </div>
     @endforeach

@@ -23,7 +23,7 @@
         @if($count)
             <span class="x-fold__count">{{ $count }}</span>
         @endif
-        <x-ui.icon name="chevron-down" size="13" class="x-fold__chev" ::class="open && 'is-open'" />
+        <x-blotter.icon name="chevron-down" size="13" class="x-fold__chev" ::class="open && 'is-open'" />
     </button>
 
     <div id="{{ $foldId }}-p"

@@ -38,12 +38,12 @@
                        href="{{ route($entry['route'], $entry['params'] ?? []) }}"
                        @if($isActive) aria-current="page" @endif
                     >
-                        <x-ui.icon :name="$entry['icon']" size="15" />
+                        <x-blotter.icon :name="$entry['icon']" size="15" />
                         <span>{{ $entry['label'] }}</span>
                     </a>
                     <a class="x-nav__add {{ $isActive ? 'bg-side-active text-white' : 'text-side-ink hover:bg-side-hover hover:text-white' }}"
                        href="{{ route('channels.index', ['add' => 1]) }}" aria-label="Add store" title="Add store">
-                        <x-ui.icon name="plus" size="13" />
+                        <x-blotter.icon name="plus" size="13" />
                     </a>
                 </div>
                 @continue
@@ -55,7 +55,7 @@
                href="{{ route($entry['route'], $entry['params'] ?? []) }}"
                @if($isActive) aria-current="page" @endif
             >
-                <x-ui.icon :name="$entry['icon']" size="15" />
+                <x-blotter.icon :name="$entry['icon']" size="15" />
                 <span>{{ $entry['label'] }}</span>
                 @if(($blBadge = $navBadges[$entry['route']] ?? 0) > 0)
                     <span class="ml-auto x-nav__badge">{{ number_format($blBadge) }}</span>
@@ -69,11 +69,11 @@
                         :aria-expanded="group === '{{ $key }}' ? 'true' : 'false'"
                         class="flex w-full items-center gap-2.5 px-4 py-1.5 text-left text-[13.5px]
                                font-medium text-side-ink hover:bg-side-hover hover:text-white">
-                    <x-ui.icon :name="$entry['icon']" size="15" />
+                    <x-blotter.icon :name="$entry['icon']" size="15" />
                     <span class="flex-1">{{ $entry['label'] }}</span>
                     <span class="transition-transform duration-150 {{ $blOpenGroup === $key ? 'rotate-90' : '' }}"
                           :class="{ 'rotate-90': group === '{{ $key }}' }">
-                        <x-ui.icon name="chevron-right" size="12" />
+                        <x-blotter.icon name="chevron-right" size="12" />
                     </span>
                 </button>
                 {{-- Keep the object-form :class binding; Alpine cannot remove a class the server rendered otherwise. --}}
@@ -96,7 +96,7 @@
                                     <span class="flex-1">{{ $item['label'] }}</span>
                                     <span class="transition-transform duration-150 {{ $blOpenSub === $subKey ? 'rotate-90' : '' }}"
                                           :class="{ 'rotate-90': sub === '{{ $subKey }}' }">
-                                        <x-ui.icon name="chevron-right" size="11" />
+                                        <x-blotter.icon name="chevron-right" size="11" />
                                     </span>
                                 </button>
                                 <div class="bl-collapse {{ $blOpenSub === $subKey ? 'is-open' : '' }}"
@@ -130,7 +130,7 @@
                                 >{{ $item['label'] }}</a>
                                 <a class="x-nav__add {{ $itemActive ? 'bg-side-active text-white' : 'text-side-ink hover:bg-side-hover hover:text-white' }}"
                                    href="{{ route('channels.index', ['add' => 1]) }}" aria-label="Add store" title="Add store">
-                                    <x-ui.icon name="plus" size="13" />
+                                    <x-blotter.icon name="plus" size="13" />
                                 </a>
                             </div>
                             @continue

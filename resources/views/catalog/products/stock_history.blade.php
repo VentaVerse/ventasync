@@ -32,7 +32,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ $backUrl }}">
-                <x-ui.icon name="chevron-left" size="14" /> Products
+                <x-blotter.icon name="chevron-left" size="14" /> Products
             </a>
             <h1 class="fm-title">Stock history</h1>
             <div class="fm-stamps">
@@ -49,7 +49,7 @@
             </div>
         </div>
         <div class="fm-head__actions">
-            <x-ui.button :href="route('products.edit', $product->product_id)">Edit product</x-ui.button>
+            <x-blotter.button :href="route('products.edit', $product->product_id)">Edit product</x-blotter.button>
         </div>
     </div>
 
@@ -69,10 +69,10 @@
     </div>
 
 @if($history->isEmpty())
-    <x-ui.empty title="No stock movements yet"
+    <x-blotter.empty title="No stock movements yet"
                 description="Every change to this product's quantity, from an order, a sync or a manual edit, is recorded here." />
 @else
-    <x-ui.table>
+    <x-blotter.table>
         <x-slot:head>
             <tr>
                 <th scope="col" class="fm-vcol-opt">When</th>
@@ -92,7 +92,7 @@
             <tr>
                 <td data-label="When"><span class="x-num">{{ \Carbon\Carbon::parse($h->created_at)->format('Y-m-d H:i') }}</span></td>
                 <td data-label="Type">
-                    <x-ui.badge :tone="$typeTone($h->type)">{{ $typeLabel($h->type) }}</x-ui.badge>
+                    <x-blotter.badge :tone="$typeTone($h->type)">{{ $typeLabel($h->type) }}</x-blotter.badge>
                 </td>
                 <td data-label="Variation">
                     @if($h->product_variation_value_id)
@@ -118,9 +118,9 @@
                 <td class="fm-col-who" data-label="By">{{ $h->user_name ?? 'System' }}</td>
             </tr>
         @endforeach
-    </x-ui.table>
+    </x-blotter.table>
 
-    <x-ui.pager :paginator="$history" />
+    <x-blotter.pager :paginator="$history" />
 @endif
 </div>
 @endsection

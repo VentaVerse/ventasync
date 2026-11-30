@@ -61,7 +61,7 @@
      data-solutions-url="{{ route('ext.shopee.orders.return_solutions', ['returnSn' => $return->return_sn]) }}">
 
     <a class="od-back" href="{{ route('ext.shopee.orders.returns') }}">
-        <x-ui.icon name="chevron-left" size="14" />
+        <x-blotter.icon name="chevron-left" size="14" />
         Returns
     </a>
 
@@ -69,7 +69,7 @@
         <div class="od-head__id">
             <h1 class="x-page-title od-title">{{ $return->return_sn }}</h1>
             @if($statusStr !== '')
-                <x-ui.badge :tone="$tone">{{ $statusLabel }}</x-ui.badge>
+                <x-blotter.badge :tone="$tone">{{ $statusLabel }}</x-blotter.badge>
             @endif
         </div>
     </header>
@@ -115,7 +115,7 @@
                 <h2 class="rs__title">What can be offered</h2>
                 <p class="rs__sub">Shopee decides which resolutions are open on a return, and up to how much. Asking shows the answer here. Nothing is sent to the customer and nothing is resolved.</p>
             </div>
-            <x-ui.button size="sm" type="button" data-solutions-ask>Ask Shopee</x-ui.button>
+            <x-blotter.button size="sm" type="button" data-solutions-ask>Ask Shopee</x-blotter.button>
         </div>
         <div class="rs__out" data-solutions-out role="status" aria-live="polite"></div>
     </div>

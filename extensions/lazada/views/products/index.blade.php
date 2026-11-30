@@ -52,9 +52,9 @@
     </div>
     @if($canManageLazada)
         <div class="cc-head-actions">
-            <x-ui.button type="button" variant="primary" data-add-panel-open>
-                <x-ui.icon name="plus" size="14" /> Add products
-            </x-ui.button>
+            <x-blotter.button type="button" variant="primary" data-add-panel-open>
+                <x-blotter.icon name="plus" size="14" /> Add products
+            </x-blotter.button>
         </div>
     @endif
 </div>
@@ -105,7 +105,7 @@
                 @if($canManageLazada)
                     <form method="POST" action="{{ route('ext.lazada.products.refresh_status') }}" class="x-segment-group__refresh" data-slow-action>
                         @csrf
-                        <x-ui.button type="submit"><x-ui.icon name="refresh-cw" size="14" /> Refresh from Lazada</x-ui.button>
+                        <x-blotter.button type="submit"><x-blotter.icon name="refresh-cw" size="14" /> Refresh from Lazada</x-blotter.button>
                     </form>
                 @endif
             </div>
@@ -129,7 +129,7 @@
         <input type="hidden" name="lazada_tab" value="{{ $lazadaTab }}">
     @endif
     @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
-    <x-ui.input type="search" name="q" class="x-filters__search"
+    <x-blotter.input type="search" name="q" class="x-filters__search"
                 value="{{ $q }}" placeholder="Name, SKU or Lazada ID" aria-label="Search listings" />
 
     <div class="x-select-wrap x-filters__select x-filters__select--narrow">
@@ -138,14 +138,14 @@
             <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
             <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
         </select>
-        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
     </div>
 
     @if(!empty($orderVariations))
         @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
     @endif
 
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
 
     @if($hasFilters)
         <a class="x-filters__reset" href="{{ route('ext.lazada.products.index') }}">Clear</a>
@@ -186,7 +186,7 @@
 @endif
 
 @if($products->count() === 0)
-    <x-ui.empty title="{{ $hasFilters ? 'Nothing matches those filters' : (($lazadaTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
+    <x-blotter.empty title="{{ $hasFilters ? 'Nothing matches those filters' : (($lazadaTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
                 :description="$hasFilters
                     ? 'Try clearing the search, or the filters on the left.'
                     : ((($lazadaTab ?? 'all') !== 'all')
@@ -194,21 +194,21 @@
                         : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to Lazada.')">
         @if($hasFilters)
         <x-slot:action>
-            <x-ui.button :href="route('ext.lazada.products.index')">Clear filters</x-ui.button>
+            <x-blotter.button :href="route('ext.lazada.products.index')">Clear filters</x-blotter.button>
         </x-slot:action>
         @elseif(($lazadaTab ?? 'all') !== 'all')
         <x-slot:action>
-            <x-ui.button :href="route('ext.lazada.products.index')">Show every status</x-ui.button>
+            <x-blotter.button :href="route('ext.lazada.products.index')">Show every status</x-blotter.button>
         </x-slot:action>
         @elseif($canManageLazada)
         <x-slot:action>
-            <x-ui.button variant="primary" type="button" data-add-panel-open>Add products</x-ui.button>
+            <x-blotter.button variant="primary" type="button" data-add-panel-open>Add products</x-blotter.button>
         </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
 @php $colCount = 8 + ($canManageLazada ? 1 : 0); @endphp
-<x-ui.table id="lazada-listings-table">
+<x-blotter.table id="lazada-listings-table">
     <x-slot:head>
         <tr>
             @if($canManageLazada)
@@ -223,19 +223,19 @@
             <th scope="col" class="cc-col-id" @if($sort === 'id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                 <a class="x-th-sort" href="{{ $sortUrl('id') }}">
                     ID
-                    @if($sort === 'id')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                 <a class="x-th-sort" href="{{ $sortUrl('product') }}">
                     Product
-                    @if($sort === 'product')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'product')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                 <a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">
                     Stock
-                    @if($sort === 'quantity')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'quantity')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="cc-col-price x-td-num">Price</th>
@@ -243,13 +243,13 @@
             <th scope="col" class="cc-col-chanid" @if($sort === 'lazada_item_id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                 <a class="x-th-sort" href="{{ $sortUrl('lazada_item_id') }}">
                     Lazada ID
-                    @if($sort === 'lazada_item_id')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'lazada_item_id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="cc-col-sync" @if($sort === 'lazada_status') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
                 <a class="x-th-sort" href="{{ $sortUrl('lazada_status') }}">
                     Listing
-                    @if($sort === 'lazada_status')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'lazada_status')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
@@ -316,7 +316,7 @@
                             <span class="co-item__name">{{ $pName ?: 'Unnamed product' }}</span>
                         @endif
                         <div class="co-item__meta">
-                            <x-ui.badge :tone="$pStatus ? 'success' : 'neutral'">{{ $pStatus ? 'Enabled' : 'Disabled' }}</x-ui.badge>
+                            <x-blotter.badge :tone="$pStatus ? 'success' : 'neutral'">{{ $pStatus ? 'Enabled' : 'Disabled' }}</x-blotter.badge>
                             <span class="co-item__sku">{{ $pSku ?: 'No SKU' }}</span>
                             @if($pMfg !== '')
                                 <span>{{ $pMfg }}</span>
@@ -350,19 +350,19 @@
             </td>
             <td class="cc-col-sync" data-label="Listing">
                 @if($rowState === null)
-                    <x-ui.badge tone="neutral">Not listed</x-ui.badge>
+                    <x-blotter.badge tone="neutral">Not listed</x-blotter.badge>
                 @elseif($rowState->state === $stateClass::UNKNOWN && $hasItemId && ($liveCounts ?? null) === null)
-                    <x-ui.badge tone="success">Listed</x-ui.badge>
+                    <x-blotter.badge tone="success">Listed</x-blotter.badge>
                 @elseif($rowState->state === $stateClass::UNKNOWN)
-                    <x-ui.badge tone="neutral" title="Press Refresh from Lazada to read its status">{{ $rowState->label() }}</x-ui.badge>
+                    <x-blotter.badge tone="neutral" title="Press Refresh from Lazada to read its status">{{ $rowState->label() }}</x-blotter.badge>
                 @elseif($rowState->state === $stateClass::NOT_LISTED)
-                    <x-ui.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-ui.badge>
+                    <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
                 @else
                     <span @if($rowState->checkedAt) title="Checked {{ $rowState->checkedAt->diffForHumans() }}" @endif>
-                        <x-ui.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-ui.badge>
+                        <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
                     </span>
                     @if($rowState->reasons)
-                        <x-ui.hint label="What Lazada says">{{ implode(' ', $rowState->reasons) }}</x-ui.hint>
+                        <x-blotter.hint label="What Lazada says">{{ implode(' ', $rowState->reasons) }}</x-blotter.hint>
                     @endif
                 @endif
                 @if($rowState?->driftLabel() && $canManageLazada)
@@ -415,9 +415,9 @@
             @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageLazada, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-sync', 'x-td-actions']])
         @endif
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$paginator" />
+<x-blotter.pager :paginator="$paginator" />
 
 @endif
 

@@ -34,13 +34,13 @@
             <div class="st-head-actions">
                 <form method="POST" action="{{ route('extensions.refresh') }}">
                     @csrf
-                    <x-ui.button type="submit"><x-ui.icon name="refresh-cw" size="14" /> Refresh</x-ui.button>
+                    <x-blotter.button type="submit"><x-blotter.icon name="refresh-cw" size="14" /> Refresh</x-blotter.button>
                 </form>
                 @if($canUpload)
-                    <x-ui.button type="button" @click="installOpen = !installOpen"
+                    <x-blotter.button type="button" @click="installOpen = !installOpen"
                                  x-bind:aria-expanded="installOpen ? 'true' : 'false'">
-                        <x-ui.icon name="plus" size="14" /> Install extension
-                    </x-ui.button>
+                        <x-blotter.icon name="plus" size="14" /> Install extension
+                    </x-blotter.button>
                 @endif
             </div>
         @endif
@@ -63,19 +63,19 @@
                     <span class="st-file__name" data-file-name-for="st-ext-file">No file chosen</span>
                     <input type="file" id="st-ext-file" name="file" accept=".erpx,.zip" class="st-file__input" required>
                 </div>
-                <x-ui.button variant="primary" type="submit">Install</x-ui.button>
+                <x-blotter.button variant="primary" type="submit">Install</x-blotter.button>
             </div>
         </div>
     </form>
     @endif
 
     @if($rows->isEmpty())
-        <x-ui.empty
+        <x-blotter.empty
             title="No extensions on this server"
             description="An extension is a folder under extensions/ carrying an extension.json. Upload a package to add one." />
     @else
 
-    <x-ui.table>
+    <x-blotter.table>
         <x-slot:head>
             <tr>
                 <th scope="col">Extension</th>
@@ -106,14 +106,14 @@
                 <td class="st-col-ver x-num x-cell-muted" data-label="Version">{{ $ext['version'] }}</td>
                 <td class="st-col-author x-cell-muted" data-label="Author">{{ $ext['author'] ?: 'Not stated' }}</td>
                 <td class="st-col-stat" data-label="State">
-                    <x-ui.badge :tone="$state['tone']">{{ $state['label'] }}</x-ui.badge>
+                    <x-blotter.badge :tone="$state['tone']">{{ $state['label'] }}</x-blotter.badge>
                 </td>
                 @php $rowCount = array_sum($ext['data']); @endphp
                 <td class="st-col-data x-num x-cell-muted" data-label="Data">{{ $rowCount > 0 ? number_format($rowCount) . ' ' . Str::plural('row', $rowCount) : 'None' }}</td>
                 <td class="x-td-actions">
                     @php $settingsAt = $settingsRoute($ext); @endphp
                     @if(! $ext['locked'] && ($canManage || $settingsAt))
-                    <x-ui.menu label="{{ $ext['name'] }} actions">
+                    <x-blotter.menu label="{{ $ext['name'] }} actions">
                         @if($settingsAt)
                             <a class="x-menu__item" href="{{ route($settingsAt) }}">Settings</a>
                             @if($canManage)<div class="x-menu__sep"></div>@endif
@@ -146,12 +146,12 @@
                                         data-confirm-submit="st-ext-delete-data-{{ $ext['id'] }}">Delete its data</button>
                             @endif
                         @endif
-                    </x-ui.menu>
+                    </x-blotter.menu>
                     @endif
                 </td>
             </tr>
         @endforeach
-    </x-ui.table>
+    </x-blotter.table>
 
     @if($canManage)
         @foreach($rows as $ext)

@@ -79,9 +79,9 @@
     </div>
     <div class="cs-state">
         @if($store->enabled)
-            <x-ui.badge tone="success">Syncing</x-ui.badge>
+            <x-blotter.badge tone="success">Syncing</x-blotter.badge>
         @else
-            <x-ui.badge tone="neutral">Paused</x-ui.badge>
+            <x-blotter.badge tone="neutral">Paused</x-blotter.badge>
         @endif
     </div>
 </div>
@@ -125,19 +125,19 @@
                 <input type="hidden" name="store_id" value="{{ $store->id }}">
 
                 <div class="fm-fields">
-                    <x-ui.field label="Store name" for="vt-store-name" name="store_name" wide
+                    <x-blotter.field label="Store name" for="vt-store-name" name="store_name" wide
                                 hint="What this store is called in VentaSync. It is never sent to the store itself.">
-                        <x-ui.input id="vt-store-name" name="store_name" value="{{ $store->store_name }}"
+                        <x-blotter.input id="vt-store-name" name="store_name" value="{{ $store->store_name }}"
                                     placeholder="e.g. Main store" :disabled="!$canManageVenta" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Base URL" for="vt-base-url" name="base_url" :required="true" wide
+                    <x-blotter.field label="Base URL" for="vt-base-url" name="base_url" :required="true" wide
                                 hint="The store's address, with no trailing slash.">
-                        <x-ui.input id="vt-base-url" name="base_url" value="{{ $store->base_url }}"
+                        <x-blotter.input id="vt-base-url" name="base_url" value="{{ $store->base_url }}"
                                     placeholder="https://store.example.com" :disabled="!$canManageVenta" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.credential
+                    <x-blotter.credential
                         name="api_token"
                         id="vt-api-token"
                         label="API token"
@@ -148,41 +148,41 @@
                         :can-reveal="$canManageVenta"
                         :disabled="!$canManageVenta" />
 
-                    <x-ui.field label="Color" for="vt-brand-color" name="brand_color"
+                    <x-blotter.field label="Color" for="vt-brand-color" name="brand_color"
                                 hint="Used wherever this store appears in a chart or a report.">
                         <div class="cs-color" data-color-pair>
                             <input type="color" id="vt-brand-color" name="brand_color" class="cs-color__swatch"
                                    value="{{ $store->brand_color ?: '#059669' }}" data-color-input
                                    @disabled(!$canManageVenta) aria-label="Store color">
-                            <x-ui.input class="cs-color__hex fm-input--num" maxlength="7" data-color-hex
+                            <x-blotter.input class="cs-color__hex fm-input--num" maxlength="7" data-color-hex
                                         value="{{ $store->brand_color ?: '#059669' }}"
                                         aria-label="Store color as a hex value" :disabled="!$canManageVenta" />
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Warehouse" for="vt-warehouse" name="warehouse_id"
+                    <x-blotter.field label="Warehouse" for="vt-warehouse" name="warehouse_id"
                                 hint="Optional. Stock operations for this store read and write that warehouse only.">
-                        <x-ui.input id="vt-warehouse" name="warehouse_id" type="number" min="1"
+                        <x-blotter.input id="vt-warehouse" name="warehouse_id" type="number" min="1"
                                     class="fm-input--num" value="{{ $store->warehouse_id }}"
                                     placeholder="Any" :disabled="!$canManageVenta" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Pull orders from the last" for="vt-sync-days" name="sync_last_days"
+                    <x-blotter.field label="Pull orders from the last" for="vt-sync-days" name="sync_last_days"
                                 hint="A rolling window. It wins over the fixed date below whenever it is set.">
                         <div class="cs-inline">
-                            <x-ui.input id="vt-sync-days" name="sync_last_days" type="number" min="1" max="365"
+                            <x-blotter.input id="vt-sync-days" name="sync_last_days" type="number" min="1" max="365"
                                         class="fm-input--num cs-days" value="{{ $store->sync_last_days }}"
                                         placeholder="30" :disabled="!$canManageVenta" />
                             <span class="cs-inline__unit">days</span>
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Or from a fixed date" for="vt-sync-from" name="sync_orders_from"
+                    <x-blotter.field label="Or from a fixed date" for="vt-sync-from" name="sync_orders_from"
                                 hint="Only used when the rolling window above is empty.">
-                        <x-ui.input id="vt-sync-from" name="sync_orders_from" type="date"
+                        <x-blotter.input id="vt-sync-from" name="sync_orders_from" type="date"
                                     value="{{ $store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : '' }}"
                                     :disabled="!$canManageVenta" />
-                    </x-ui.field>
+                    </x-blotter.field>
 
                     <div class="fm-field fm-field--wide">
                         <label class="fm-switch">
@@ -199,7 +199,7 @@
 
                 @if($canManageVenta)
                 <div class="cs-actions">
-                    <x-ui.button type="submit" variant="primary">Save connection</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary">Save connection</x-blotter.button>
                     @if($csHasToken)
                         <button type="button" class="x-btn x-btn--secondary" data-test-connection>Check connection</button>
                     @endif
@@ -226,9 +226,9 @@
             @if($canManageVenta)
             <div class="cs-danger">
                 <div>
-                    <span class="cs-danger__title">Remove this store <x-ui.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, links, groups, categories, brands, VentaCart orders and its logs. Sales already imported stay under its name. Nothing on the VentaCart store is touched. There is no undo.</x-ui.hint></span>
+                    <span class="cs-danger__title">Remove this store <x-blotter.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, links, groups, categories, brands, VentaCart orders and its logs. Sales already imported stay under its name. Nothing on the VentaCart store is touched. There is no undo.</x-blotter.hint></span>
                 </div>
-                <x-ui.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-ui.button>
+                <x-blotter.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-blotter.button>
             </div>
             @endif
         </section>
@@ -254,24 +254,24 @@
             <h2 class="fm-section__title">Order status mapping</h2>
             @if($canManageVenta && $store->enabled)
             <div class="fm-section__aside">
-                <x-ui.button type="button" size="sm" data-fetch-statuses>Fetch statuses from VentaCart</x-ui.button>
+                <x-blotter.button type="button" size="sm" data-fetch-statuses>Fetch statuses from VentaCart</x-blotter.button>
             </div>
             @endif
         </div>
         <p class="fm-section__note">When an order is pulled from {{ $storeName }}, its VentaCart status becomes the sales order status chosen here. Fetching asks the store what statuses it has; anything already mapped keeps its mapping.</p>
 
         @unless($store->enabled)
-            <x-ui.empty title="Syncing is off for this store"
+            <x-blotter.empty title="Syncing is off for this store"
                         description="Turn syncing on under Connection before mapping statuses. Nothing is pulled from a paused store." />
         @else
             <div data-status-map>
                 @if($statusMap->isEmpty())
-                    <x-ui.empty title="Nothing mapped yet"
+                    <x-blotter.empty title="Nothing mapped yet"
                                 :description="$canManageVenta
                                     ? 'Fetch the statuses from the store, then choose what each one becomes here.'
                                     : 'Someone with the manage tier needs to fetch the statuses from the store first.'" />
                 @else
-                    <x-ui.table>
+                    <x-blotter.table>
                         <x-slot:head>
                             <tr>
                                 <th scope="col" class="cs-col-src">VentaCart status</th>
@@ -295,18 +295,18 @@
                                                 <option value="{{ $salesStatus->order_status_id }}" @selected((int) $map->order_status_id === (int) $salesStatus->order_status_id)>{{ $salesStatus->name }}</option>
                                             @endforeach
                                         </select>
-                                        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                                     </div>
                                 </td>
                             </tr>
                         @endforeach
-                    </x-ui.table>
+                    </x-blotter.table>
                 @endif
             </div>
 
             @if($canManageVenta)
             <div class="cs-actions" data-save-map-bar @if($statusMap->isEmpty()) hidden @endif>
-                <x-ui.button type="button" variant="primary" data-save-map>Save mapping</x-ui.button>
+                <x-blotter.button type="button" variant="primary" data-save-map>Save mapping</x-blotter.button>
             </div>
             @endif
 
@@ -319,7 +319,7 @@
     <section class="fm-section">
         <div class="fm-section__head">
             <h2 class="fm-section__title">Scheduled jobs</h2>
-            <x-ui.hint label="About the scheduled jobs">How often each VentaCart sync runs for {{ $storeName }}. Changes take effect the next time the scheduler wakes up.</x-ui.hint>
+            <x-blotter.hint label="About the scheduled jobs">How often each VentaCart sync runs for {{ $storeName }}. Changes take effect the next time the scheduler wakes up.</x-blotter.hint>
         </div>
 
         @include('partials._automations_tab', ['extension' => 'ventacart', 'storeId' => $store->id])
@@ -352,7 +352,7 @@
         <div class="fm-section__head">
             <h2 class="fm-section__title">Recording</h2>
             <div class="fm-section__aside">
-                <x-ui.badge :tone="$syncLevel === 'off' ? 'neutral' : 'success'">{{ $syncLevelLabel }}</x-ui.badge>
+                <x-blotter.badge :tone="$syncLevel === 'off' ? 'neutral' : 'success'">{{ $syncLevelLabel }}</x-blotter.badge>
             </div>
         </div>
         <p class="fm-section__note">
@@ -366,17 +366,17 @@
             <form method="POST" action="{{ route('ext.ventacart.set_sync_log_level', $store->id) }}">
                 @csrf
                 <div class="fm-fields">
-                    <x-ui.field label="What to record" for="vt-sync-level-{{ $store->id }}" name="sync_log_level">
-                        <x-ui.select id="vt-sync-level-{{ $store->id }}" name="sync_log_level">
+                    <x-blotter.field label="What to record" for="vt-sync-level-{{ $store->id }}" name="sync_log_level">
+                        <x-blotter.select id="vt-sync-level-{{ $store->id }}" name="sync_log_level">
                             <option value="" @selected($syncLevel === null)>Follow the default</option>
                             @foreach(\App\Support\LogRetention::LEVELS as $value => $label)
                                 <option value="{{ $value }}" @selected($syncLevel === $value)>{{ $label }}</option>
                             @endforeach
-                        </x-ui.select>
-                    </x-ui.field>
+                        </x-blotter.select>
+                    </x-blotter.field>
                 </div>
                 <div class="cs-actions">
-                    <x-ui.button type="submit" variant="primary">Save</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary">Save</x-blotter.button>
                 </div>
             </form>
         @endif
@@ -393,7 +393,7 @@
                       data-busy="Deleting the sync log">
                     @csrf
                     @method('DELETE')
-                    <x-ui.button type="submit" variant="danger" size="sm">Delete all</x-ui.button>
+                    <x-blotter.button type="submit" variant="danger" size="sm">Delete all</x-blotter.button>
                 </form>
             </div>
             @endif
@@ -401,10 +401,10 @@
         <p class="fm-section__note">One line per scheduled or manual run against {{ $storeName }}. The counts are what the run itself reported.</p>
 
         @if($storeSyncLogs->total() === 0)
-            <x-ui.empty title="Nothing has run yet"
+            <x-blotter.empty title="Nothing has run yet"
                         description="Runs appear here once the scheduled commands on the Scheduling tab have fired at least once." />
         @else
-            <x-ui.table>
+            <x-blotter.table>
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="cs-col-when">When</th>
@@ -426,9 +426,9 @@
                         <td class="cs-col-dir" data-label="Direction">{{ $log->direction === 'pull' ? 'Pulled in' : 'Pushed out' }}</td>
                         <td class="cs-col-status" data-label="Result">
                             @if($log->status === 'completed')
-                                <x-ui.badge tone="success">Completed</x-ui.badge>
+                                <x-blotter.badge tone="success">Completed</x-blotter.badge>
                             @elseif($log->status === 'failed')
-                                <x-ui.badge tone="danger">Failed</x-ui.badge>
+                                <x-blotter.badge tone="danger">Failed</x-blotter.badge>
                             @else
                                 <span class="x-cell-muted">{{ ucfirst((string) $log->status) }}</span>
                             @endif
@@ -452,9 +452,9 @@
                         </td>
                     </tr>
                 @endforeach
-            </x-ui.table>
+            </x-blotter.table>
 
-            <x-ui.pager :paginator="$storeSyncLogs" />
+            <x-blotter.pager :paginator="$storeSyncLogs" />
         @endif
     </section>
 </div>

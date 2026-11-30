@@ -2,8 +2,8 @@
     <div class="fm-card__head"><h2 class="fm-card__title">Currency</h2></div>
     <div class="fm-card__body">
 
-        <x-ui.field label="Currency" for="of-currency" name="currency_code">
-            <x-ui.select id="of-currency">
+        <x-blotter.field label="Currency" for="of-currency" name="currency_code">
+            <x-blotter.select id="of-currency">
                 @foreach($currencies as $cur)
                     <option value="{{ $cur->id }}"
                             data-code="{{ $cur->code }}"
@@ -12,16 +12,16 @@
                             data-is-default="{{ $cur->is_default ? 1 : 0 }}"
                             @selected($currentCode === $cur->code)>{{ $cur->code }}, {{ $cur->name }}</option>
                 @endforeach
-            </x-ui.select>
+            </x-blotter.select>
             <input type="hidden" name="currency_code" id="of-currency-code" value="{{ $currentCode }}">
             <input type="hidden" name="currency_id" id="of-currency-id" value="{{ $currentId }}">
-        </x-ui.field>
+        </x-blotter.field>
 
-        <x-ui.field label="Exchange rate" for="of-rate" name="currency_rate">
-            <x-ui.input type="number" id="of-rate" name="currency_rate"
+        <x-blotter.field label="Exchange rate" for="of-rate" name="currency_rate">
+            <x-blotter.input type="number" id="of-rate" name="currency_rate"
                         step="0.00000001" min="0.00000001" class="fm-input--num"
                         value="{{ $currentRate }}" />
-        </x-ui.field>
+        </x-blotter.field>
 
         <p class="of-rate__hint" id="of-rate-hint"></p>
     </div>

@@ -29,7 +29,7 @@
             @error('keys')<div class="fm-error">{{ $message }}</div>@enderror
             @if(! $ro)
                 <div class="nl-offer__foot">
-                    <x-ui.button type="submit" variant="primary" size="sm">Apply to the {{ number_format($nlOffer['total']) }} {{ $nlOffer['total'] === 1 ? 'listing' : 'listings' }}</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary" size="sm">Apply to the {{ number_format($nlOffer['total']) }} {{ $nlOffer['total'] === 1 ? 'listing' : 'listings' }}</x-blotter.button>
                 </div>
             @endif
         </form>
@@ -99,7 +99,7 @@
                                                 <option value="{{ $option['id'] }}" @selected((int) $old($key, $nlValues[$key]) === $option['id'])>{{ $option['name'] }}</option>
                                             @endforeach
                                         </select>
-                                        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                                     </div>
                                     @error($key)<div class="fm-error">{{ $message }}</div>@enderror
                                 </div>
@@ -131,9 +131,9 @@
             </section>
         </div>
         @if(! $ro)
-            <x-ui.form-bar>
-                <x-ui.button type="submit" variant="primary">Save</x-ui.button>
-            </x-ui.form-bar>
+            <x-blotter.form-bar>
+                <x-blotter.button type="submit" variant="primary">Save</x-blotter.button>
+            </x-blotter.form-bar>
         @endif
     </form>
 </div>

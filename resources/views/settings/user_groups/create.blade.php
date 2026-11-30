@@ -19,7 +19,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('user_groups.index') }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> User groups
+                <x-blotter.icon name="chevron-left" size="14" /> User groups
             </a>
             <h1 class="fm-title">New user group</h1>
         </div>
@@ -34,11 +34,11 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Group name" for="st-group-name" name="name" :required="true" wide
+                    <x-blotter.field label="Group name" for="st-group-name" name="name" :required="true" wide
                                 hint="Name it after the job, not the person. Operator, Warehouse, Accounts.">
-                        <x-ui.input id="st-group-name" name="name" maxlength="255" required
+                        <x-blotter.input id="st-group-name" name="name" maxlength="255" required
                                     value="{{ old('name') }}" placeholder="Operator" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </section>
 
@@ -61,9 +61,9 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('user_groups.index')">
+    <x-blotter.form-bar :cancel="route('user_groups.index')">
         <x-slot:note>Nothing is saved until you create the group.</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Create group</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Create group</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 @endsection

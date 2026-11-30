@@ -10,7 +10,7 @@
         <header class="mp-store__head mp-store__head--compact">
             <h2 class="mp-store__title">Payouts</h2>
             @if($card['report_url'])
-                <a class="mp-store__more" href="{{ $card['report_url'] }}">Payouts report <x-ui.icon name="chevron-right" size="12" /></a>
+                <a class="mp-store__more" href="{{ $card['report_url'] }}">Payouts report <x-blotter.icon name="chevron-right" size="12" /></a>
             @endif
         </header>
     @else
@@ -48,11 +48,11 @@
 
     @if($sum && $sum['not_paid_count'] > 0)
         <a class="mp-store__foot mp-store__foot--attn" href="{{ $card['unpaid_url'] ?? $card['url'] }}">
-            <x-ui.icon name="alert-triangle" size="15" />
+            <x-blotter.icon name="alert-triangle" size="15" />
             <span>{{ $sum['not_paid_count'] }} not paid</span>
             <strong>{{ $mpPeso($sum['not_paid']) }}</strong>
         </a>
     @elseif($sum)
-        <p class="mp-store__foot mp-store__foot--good"><x-ui.icon name="check" size="15" /> <span>{{ $compact ? 'All paid or on time' : 'Every delivered order is paid or on time' }}</span></p>
+        <p class="mp-store__foot mp-store__foot--good"><x-blotter.icon name="check" size="15" /> <span>{{ $compact ? 'All paid or on time' : 'Every delivered order is paid or on time' }}</span></p>
     @endif
 </article>

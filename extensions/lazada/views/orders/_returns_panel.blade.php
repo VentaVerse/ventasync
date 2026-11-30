@@ -84,7 +84,7 @@
         @endforeach
     </nav>
     <a class="x-segment-bar__aside" href="{{ $panelOrdersUrl }}">
-        <x-ui.icon name="chevron-left" size="12" />
+        <x-blotter.icon name="chevron-left" size="12" />
         All orders
     </a>
 </div>
@@ -103,17 +103,17 @@
 @endforeach
     <input type="hidden" name="tab" value="{{ $active_tab }}">
 
-    <x-ui.input type="search" name="q" class="x-filters__find"
+    <x-blotter.input type="search" name="q" class="x-filters__find"
                 value="{{ $findFilter }}"
                 placeholder="Return no, order no or product"
                 aria-label="Find a return by return number, order number or product" />
 
-    <x-ui.foldout label="Filters" :count="$lzrActiveFilters ?: null">
+    <x-blotter.foldout label="Filters" :count="$lzrActiveFilters ?: null">
         <span class="x-filters__group">
             <span class="x-filters__group-label" id="lz-opened-label">Opened</span>
-            <x-ui.input type="date" name="opened_from" class="x-filters__date"
+            <x-blotter.input type="date" name="opened_from" class="x-filters__date"
                         value="{{ $openedFromFilter }}" aria-label="Opened on or after" title="Opened on or after" />
-            <x-ui.input type="date" name="opened_to" class="x-filters__date"
+            <x-blotter.input type="date" name="opened_to" class="x-filters__date"
                         value="{{ $openedToFilter }}" aria-label="Opened on or before" title="Opened on or before" />
         </span>
 
@@ -123,7 +123,7 @@
                     <option value="{{ $value }}" @selected(($sort ?? 'updated_desc') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
 
         <div class="x-select-wrap x-filters__select x-filters__select--narrow">
@@ -132,11 +132,11 @@
                     <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }} per page</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
 
     @if($hasSearch)
         <a class="x-filters__reset" href="{{ $panelUrl(['tab' => $active_tab, 'per_page' => $perPage]) }}">Reset</a>
@@ -144,7 +144,7 @@
 </form>
 
 @if($canManageLazadaOrders)
-    <x-ui.foldout label="Sync" class="x-toolbar__sync"
+    <x-blotter.foldout label="Sync" class="x-toolbar__sync"
                   hint="Pulls returns from Lazada opened between the dates below.">
         <div class="x-cmdbar x-cmdbar--folded">
             <form method="POST" action="{{ route('ext.lazada.orders.fetch_returns') }}" id="formFetchLazadaReturns" class="x-cmdbar__row"
@@ -153,18 +153,18 @@
             @csrf
             <div class="x-cmdbar__field">
                 <label class="x-cmdbar__label" for="lzReturnFrom">Pull orders from</label>
-                <x-ui.input type="date" id="lzReturnFrom" name="date_from" class="x-cmdbar__date"
+                <x-blotter.input type="date" id="lzReturnFrom" name="date_from" class="x-cmdbar__date"
                             value="{{ old('date_from', request('date_from', now()->subDays(15)->format('Y-m-d'))) }}" />
             </div>
             <div class="x-cmdbar__field">
                 <label class="x-cmdbar__label" for="lzReturnTo">Pull orders to</label>
-                <x-ui.input type="date" id="lzReturnTo" name="date_to" class="x-cmdbar__date"
+                <x-blotter.input type="date" id="lzReturnTo" name="date_to" class="x-cmdbar__date"
                             value="{{ old('date_to', request('date_to', now()->format('Y-m-d'))) }}" />
             </div>
             <div class="x-cmdbar__spacer"></div>
             <div class="x-cmdbar__actions">
-                <x-ui.button type="submit" variant="primary" id="btnFetchLazadaReturns">Fetch returns</x-ui.button>
-                <x-ui.hint>Fetch pulls the returns opened between these dates. Update statuses ignores them and re-reads every return on file.</x-ui.hint>
+                <x-blotter.button type="submit" variant="primary" id="btnFetchLazadaReturns">Fetch returns</x-blotter.button>
+                <x-blotter.hint>Fetch pulls the returns opened between these dates. Update statuses ignores them and re-reads every return on file.</x-blotter.hint>
             </div>
         </form>
     
@@ -172,10 +172,10 @@
               data-confirm="Re-read every return Lazada has on file, ignoring the dates? This refreshes statuses for returns the customer may have canceled."
               data-confirm-tone="primary">
             @csrf
-            <x-ui.button type="submit" variant="secondary" id="btnUpdateLazadaReturns">Update statuses</x-ui.button>
+            <x-blotter.button type="submit" variant="secondary" id="btnUpdateLazadaReturns">Update statuses</x-blotter.button>
         </form>
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 @endif
 </div>
 
@@ -196,15 +196,15 @@
             ->filter(fn ($v, $k) => $v !== null && $v !== '' && !($k === 'tab' && $v === 'ALL'))
             ->isNotEmpty();
     @endphp
-    <x-ui.empty title="No returns here" :description="$lzEmptyDesc">
+    <x-blotter.empty title="No returns here" :description="$lzEmptyDesc">
         @if($emptyFiltered)
             <x-slot:action>
-                <x-ui.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all returns</x-ui.button>
+                <x-blotter.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all returns</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table caption="{{ 'Lazada returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
+<x-blotter.table caption="{{ 'Lazada returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
     <x-slot:head>
         <tr>
             <th scope="col" class="lz-col-rproducts">Returned products</th>
@@ -373,7 +373,7 @@
 
             <td class="lz-col-rstatus" rowspan="{{ $lineCount }}" data-label="Status">
                 <div class="co-status">
-                    <x-ui.badge :tone="$tone">{{ $statusLabel }}</x-ui.badge>
+                    <x-blotter.badge :tone="$tone">{{ $statusLabel }}</x-blotter.badge>
                     @if($order->sellerDueAt())
                         <x-sla-chip :deadline="$order->sellerDueAt()" label="Respond by" />
                     @endif
@@ -387,7 +387,7 @@
             <td class="lz-col-ract" rowspan="{{ $lineCount }}">
                 @if($orderShowUrl)
                     <div class="co-actions">
-                        <x-ui.button size="sm" :href="$orderShowUrl">Open order</x-ui.button>
+                        <x-blotter.button size="sm" :href="$orderShowUrl">Open order</x-blotter.button>
                     </div>
                 @endif
             </td>
@@ -395,9 +395,9 @@
         </tr>
         @endforeach
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$orders" />
+<x-blotter.pager :paginator="$orders" />
 @endif
 
 <div id="lzLoadingOverlay" class="modal-backdrop">

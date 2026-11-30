@@ -27,7 +27,7 @@
                         <select id="vtManualCourier" class="x-input">
                             <option value="">Loading the store's couriers</option>
                         </select>
-                        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                     </div>
                 </div>
                 <div class="vt-book__grid vt-book__grid--2">
@@ -55,7 +55,7 @@
                     <label for="vtBookAddress" class="vt-book__label">Ships from</label>
                     <div class="x-select-wrap">
                         <select id="vtBookAddress" class="x-input"></select>
-                        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                     </div>
                 </div>
 
@@ -64,14 +64,14 @@
                         <label for="vtBookService" class="vt-book__label">Schedule</label>
                         <div class="x-select-wrap">
                             <select id="vtBookService" class="x-input"></select>
-                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                         </div>
                     </div>
                     <div id="vtBookParcelWrap" class="vt-book__field vt-hidden">
                         <label for="vtBookParcel" class="vt-book__label">Parcel</label>
                         <div class="x-select-wrap">
                             <select id="vtBookParcel" class="x-input"></select>
-                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                         </div>
                     </div>
                 </div>
@@ -82,7 +82,7 @@
                         <select id="vtBookSlot" class="x-input">
                             <option value="">Drop off myself</option>
                         </select>
-                        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                     </div>
                 </div>
 
@@ -95,7 +95,7 @@
                     <label for="vtBookPayment" class="vt-book__label">You pay shipping</label>
                     <div class="x-select-wrap">
                         <select id="vtBookPayment" class="x-input"></select>
-                        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                     </div>
                 </div>
 

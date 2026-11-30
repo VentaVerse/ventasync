@@ -118,17 +118,17 @@
     <input type="hidden" name="sort" value="{{ $sort }}">
     <input type="hidden" name="dir" value="{{ $dir }}">
 
-    <x-ui.input type="search" name="q" class="x-filters__find"
+    <x-blotter.input type="search" name="q" class="x-filters__find"
                 value="{{ $vtQ }}"
                 placeholder="Order no, customer, product or tracking"
                 aria-label="Find an order by order number, customer, product or tracking" />
 
-    <x-ui.foldout label="Filters" :count="$vtActiveFilters ?: null">
+    <x-blotter.foldout label="Filters" :count="$vtActiveFilters ?: null">
         <span class="x-filters__group">
             <span class="x-filters__group-label">Show orders placed</span>
-            <x-ui.input type="date" name="placed_from" class="x-filters__date"
+            <x-blotter.input type="date" name="placed_from" class="x-filters__date"
                         value="{{ $vtPlacedFrom }}" aria-label="Placed on or after" title="Placed on or after" />
-            <x-ui.input type="date" name="placed_to" class="x-filters__date"
+            <x-blotter.input type="date" name="placed_to" class="x-filters__date"
                         value="{{ $vtPlacedTo }}" aria-label="Placed on or before" title="Placed on or before" />
         </span>
 
@@ -138,11 +138,11 @@
                     <option value="{{ $n }}" @selected($vtPerPage === $n)>{{ $n }} per page</option>
                 @endforeach
             </select>
-            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
 
     @if($vtHasFilters)
         <a class="x-filters__reset" href="{{ $panelUrl() }}">Reset</a>
@@ -150,7 +150,7 @@
 </form>
 
 @if($canManageVentaOrders)
-    <x-ui.foldout label="Sync" class="x-toolbar__sync"
+    <x-blotter.foldout label="Sync" class="x-toolbar__sync"
                   hint="Pulls orders from this storefront for the dates below.">
         <div class="x-cmdbar x-cmdbar--folded">
             <form method="POST" action="{{ route('ext.ventacart.orders.fetch', $storeId) }}" id="formFetchVentaOrders" class="x-cmdbar__row"
@@ -160,24 +160,24 @@
             @csrf
             <div class="x-cmdbar__field">
                 <label class="x-cmdbar__label" for="vtDateFrom">Pull orders from</label>
-                <x-ui.input type="date" id="vtDateFrom" name="date_from" class="x-cmdbar__date"
+                <x-blotter.input type="date" id="vtDateFrom" name="date_from" class="x-cmdbar__date"
                             value="{{ old('date_from', request('date_from', now()->subDays(15)->format('Y-m-d'))) }}" />
             </div>
             <div class="x-cmdbar__field">
                 <label class="x-cmdbar__label" for="vtDateTo">Pull orders to</label>
-                <x-ui.input type="date" id="vtDateTo" name="date_to" class="x-cmdbar__date"
+                <x-blotter.input type="date" id="vtDateTo" name="date_to" class="x-cmdbar__date"
                             value="{{ old('date_to', request('date_to', now()->format('Y-m-d'))) }}" />
             </div>
             <div class="x-cmdbar__spacer"></div>
             <div class="x-cmdbar__actions">
-                <x-ui.button type="submit" variant="primary" id="btnFetchVentaOrders">Fetch orders</x-ui.button>
-                <x-ui.hint>Fetching pulls the orders this store created between those two dates.</x-ui.hint>
+                <x-blotter.button type="submit" variant="primary" id="btnFetchVentaOrders">Fetch orders</x-blotter.button>
+                <x-blotter.hint>Fetching pulls the orders this store created between those two dates.</x-blotter.hint>
             </div>
         </form>
         <x-channel.order-fetch channel="ventacart" :store-id="(int) $storeId" form-id="formFetchVentaOrders" channel-label="VentaCart"
             :begin-url="route('ext.ventacart.orders.fetch_run_begin', ['store' => $storeId])" :step-url="route('ext.ventacart.orders.fetch_run_step', ['store' => $storeId, 'run' => 0])" :stop-url="route('ext.ventacart.orders.fetch_run_stop', ['store' => $storeId, 'run' => 0])" :state-url="route('ext.ventacart.orders.fetch_run_state', ['store' => $storeId, 'run' => 0])" />
         </div>
-    </x-ui.foldout>
+    </x-blotter.foldout>
 @endif
 </div>
 
@@ -198,33 +198,33 @@
             ->filter(fn ($v, $k) => $v !== null && $v !== '' && !($k === 'tab' && $v === 'ALL'))
             ->isNotEmpty();
     @endphp
-    <x-ui.empty title="No orders here" :description="$vtEmptyDesc">
+    <x-blotter.empty title="No orders here" :description="$vtEmptyDesc">
         @if($emptyFiltered)
             <x-slot:action>
-                <x-ui.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all orders</x-ui.button>
+                <x-blotter.button variant="secondary" :href="isset($active_tab) ? $panelUrl(['tab' => 'ALL']) : $panelUrl()">Show all orders</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
 @if($canManageVentaOrders)
 <div data-order-selection>
-    <x-ui.selectbar :step="$vtScopeStep">
+    <x-blotter.selectbar :step="$vtScopeStep">
         <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'ventacart']) }}"
               id="ventacart-bulk-form" class="x-selectbar__actions" data-selection-actions hidden>
             @csrf
-            <x-ui.button type="submit" variant="secondary" size="sm" formtarget="_blank">Print pick list</x-ui.button>
-            <x-ui.button type="submit" variant="secondary" size="sm" formtarget="_blank"
-                         formaction="{{ route('fulfillment.print.packing', ['channel' => 'ventacart']) }}">Print packing lists</x-ui.button>
-            <x-ui.hint label="About these two lists">One pick list for the whole selection, with lines consolidated by SKU so three of the same item is one trip to the shelf. Packing lists are one per order, nothing consolidated, to go in the parcel.</x-ui.hint>
+            <x-blotter.button type="submit" variant="secondary" size="sm" formtarget="_blank">Print pick list</x-blotter.button>
+            <x-blotter.button type="submit" variant="secondary" size="sm" formtarget="_blank"
+                         formaction="{{ route('fulfillment.print.packing', ['channel' => 'ventacart']) }}">Print packing lists</x-blotter.button>
+            <x-blotter.hint label="About these two lists">One pick list for the whole selection, with lines consolidated by SKU so three of the same item is one trip to the shelf. Packing lists are one per order, nothing consolidated, to go in the parcel.</x-blotter.hint>
             <span class="x-selectbar__split"></span>
-            <x-ui.button type="submit" variant="danger" size="sm"
+            <x-blotter.button type="submit" variant="danger" size="sm"
                          formaction="{{ route('ext.ventacart.orders.bulk_delete', $storeId) }}"
                          data-confirm="Delete the selected orders from this store? The sales orders they created are not affected."
-                         data-confirm-count="Delete :n selected orders from this store? The sales orders they created are not affected.">Delete selected</x-ui.button>
+                         data-confirm-count="Delete :n selected orders from this store? The sales orders they created are not affected.">Delete selected</x-blotter.button>
         </form>
-    </x-ui.selectbar>
+    </x-blotter.selectbar>
 @endif
-<x-ui.table caption="{{ 'Storefront orders' . ($vtScopeStep ? ' in ' . $vtScopeStep : '') }}" class="x-table--stack">
+<x-blotter.table caption="{{ 'Storefront orders' . ($vtScopeStep ? ' in ' . $vtScopeStep : '') }}" class="x-table--stack">
     <x-slot:head>
         <tr>
             <th scope="col" class="vt-col-products">Products</th>
@@ -233,25 +233,25 @@
             <th scope="col" class="vt-col-total x-td-num">
                 <a class="x-th-sort x-th-sort--num" href="{{ $vtSortUrl('total') }}">
                     Total
-                    @if($sort === 'total')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'total')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="vt-col-pay">
                 <a class="x-th-sort" href="{{ $vtSortUrl('payment_method') }}">
                     Payment
-                    @if($sort === 'payment_method')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'payment_method')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="vt-col-track">
                 <a class="x-th-sort" href="{{ $vtSortUrl('tracking_number') }}">
                     Tracking
-                    @if($sort === 'tracking_number')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'tracking_number')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="vt-col-status">
                 <a class="x-th-sort" href="{{ $vtSortUrl('status') }}">
                     Status
-                    @if($sort === 'status')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
+                    @if($sort === 'status')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
                 </a>
             </th>
             <th scope="col" class="vt-col-act"><span class="x-sr">Actions</span></th>
@@ -401,7 +401,7 @@
 
             <td class="vt-col-status" rowspan="{{ $vtLineCount }}" data-label="Status">
                 <div class="co-status">
-                    <x-ui.badge :tone="$vtTone">{{ $vtStatusLabel($vtStatusRaw) }}</x-ui.badge>
+                    <x-blotter.badge :tone="$vtTone">{{ $vtStatusLabel($vtStatusRaw) }}</x-blotter.badge>
                 </div>
             </td>
 
@@ -409,15 +409,15 @@
             <td class="vt-col-act" rowspan="{{ $vtLineCount }}">
                 @if(!$canManageVentaOrders)
                     @if($vtBooked)
-                        <x-ui.button size="sm" :href="route('ext.ventacart.orders.awb', [$storeId, $o->id])"
-                                     target="_blank" rel="noopener">Print waybill</x-ui.button>
+                        <x-blotter.button size="sm" :href="route('ext.ventacart.orders.awb', [$storeId, $o->id])"
+                                     target="_blank" rel="noopener">Print waybill</x-blotter.button>
                     @else
                         <span class="co-empty-mark">-</span>
                     @endif
                 @else
                 <div class="co-actions co-actions--wrap">
                     @if($vtIsToPack)
-                        <x-ui.button type="button" variant="secondary" size="sm" class="btnVentaBook"
+                        <x-blotter.button type="button" variant="secondary" size="sm" class="btnVentaBook"
                                      data-pc-channel="ventacart" data-pc-order="{{ $o->id }}"
                                      data-order-id="{{ $o->id }}"
                                      data-order-no="{{ $vtNumber }}"
@@ -427,15 +427,15 @@
                                      data-book-url="{{ route('ext.ventacart.orders.book', [$storeId, $o->id]) }}"
                                      data-couriers-url="{{ route('ext.ventacart.orders.shipping_couriers', $storeId) }}"
                                      data-addresses-url="{{ route('ext.ventacart.orders.pickup_addresses', $storeId) }}"
-                                     data-book-manual-url="{{ route('ext.ventacart.orders.book_manual', [$storeId, $o->id]) }}">Book courier</x-ui.button>
+                                     data-book-manual-url="{{ route('ext.ventacart.orders.book_manual', [$storeId, $o->id]) }}">Book courier</x-blotter.button>
                         <template data-parcel-for="{{ $o->id }}"><x-fulfillment.parcel :parcel="$vtParcel + ['sales_order_id' => $o->sales_order_id]" /></template>
                     @endif
 
                     @if(($vtIsToHandover || $vtBooked) && !$vtIsManual)
-                        <x-ui.button size="sm" :href="route('ext.ventacart.orders.awb', [$storeId, $o->id])"
-                                     target="_blank" rel="noopener">Print waybill</x-ui.button>
-                        <x-ui.button type="button" variant="secondary" size="sm" class="btnVentaTracking"
-                                     data-url="{{ route('ext.ventacart.orders.tracking', [$storeId, $o->id]) }}">Tracking</x-ui.button>
+                        <x-blotter.button size="sm" :href="route('ext.ventacart.orders.awb', [$storeId, $o->id])"
+                                     target="_blank" rel="noopener">Print waybill</x-blotter.button>
+                        <x-blotter.button type="button" variant="secondary" size="sm" class="btnVentaTracking"
+                                     data-url="{{ route('ext.ventacart.orders.tracking', [$storeId, $o->id]) }}">Tracking</x-blotter.button>
                     @endif
 
                     @if($vtIsToHandover && $vtIsManual)
@@ -443,14 +443,14 @@
                               data-confirm="Clear the shipment recorded for order {{ $vtNumber }}? The courier and tracking number are removed and the order goes back to To Pack."
                               data-busy="Clearing the shipment">
                             @csrf
-                            <x-ui.button type="submit" variant="secondary" size="sm">Clear shipment</x-ui.button>
+                            <x-blotter.button type="submit" variant="secondary" size="sm">Clear shipment</x-blotter.button>
                         </form>
                     @elseif($vtIsToHandover)
                         <form method="POST" action="{{ route('ext.ventacart.orders.cancel_booking', [$storeId, $o->id]) }}"
                               data-confirm="Cancel the courier booking for order {{ $vtNumber }}? The courier is told not to collect it and the order goes back to To Pack."
                               data-busy="Canceling the booking">
                             @csrf
-                            <x-ui.button type="submit" variant="secondary" size="sm">Cancel booking</x-ui.button>
+                            <x-blotter.button type="submit" variant="secondary" size="sm">Cancel booking</x-blotter.button>
                         </form>
                     @endif
 
@@ -462,7 +462,7 @@
                         <button type="submit" class="x-doc">Packing list</button>
                     </form>
 
-                    <x-ui.menu label="Order {{ $vtNumber }} actions">
+                    <x-blotter.menu label="Order {{ $vtNumber }} actions">
                         <button type="button" class="x-menu__item x-menu__item--danger"
                                 data-confirm="Delete order {{ $vtNumber }} from this store? The sales order it created is not affected."
                                 data-confirm-submit="vt-del-{{ $o->id }}">Delete</button>
@@ -471,7 +471,7 @@
                             @csrf
                             @method('DELETE')
                         </form>
-                    </x-ui.menu>
+                    </x-blotter.menu>
                 </div>
                 @endif
             </td>
@@ -479,10 +479,10 @@
         </tr>
         @endforeach
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 </div>
 
-<x-ui.pager :paginator="$orders" />
+<x-blotter.pager :paginator="$orders" />
 @endif
 
 @include('ext-ventacart::orders._modals')

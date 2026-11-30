@@ -16,7 +16,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('categories.index') }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Categories
+                <x-blotter.icon name="chevron-left" size="14" /> Categories
             </a>
             <h1 class="fm-title">New category</h1>
         </div>
@@ -31,11 +31,11 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Name" for="category_name" name="name" :required="true" wide>
-                        <x-ui.input id="category_name" name="name" value="{{ old('name') }}" />
-                    </x-ui.field>
+                    <x-blotter.field label="Name" for="category_name" name="name" :required="true" wide>
+                        <x-blotter.input id="category_name" name="name" value="{{ old('name') }}" />
+                    </x-blotter.field>
 
-                    <x-ui.field label="Parent category" for="parent_id" name="parent_id" wide
+                    <x-blotter.field label="Parent category" for="parent_id" name="parent_id" wide
                                 hint="Leave as No parent to put this at the top level.">
                         <div class="x-select-wrap">
                             <select id="parent_id" name="parent_id" class="x-input">
@@ -44,14 +44,14 @@
                                     <option value="{{ $p->category_id }}" @selected((int) old('parent_id', 0) === (int) $p->category_id)>{{ $p->name }}</option>
                                 @endforeach
                             </select>
-                            <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Description" name="description" wide>
+                    <x-blotter.field label="Description" name="description" wide>
                         {{-- Escaped, not raw: a description containing </textarea> would break out of the control. --}}
-                        <x-ui.textarea id="f-description" name="description" class="wysiwyg">{{ old('description', '') }}</x-ui.textarea>
-                    </x-ui.field>
+                        <x-blotter.textarea id="f-description" name="description" class="wysiwyg">{{ old('description', '') }}</x-blotter.textarea>
+                    </x-blotter.field>
                 </div>
             </section>
         </div>
@@ -73,18 +73,18 @@
                     </label>
                     @error('status')<div class="fm-error">{{ $message }}</div>@enderror
 
-                    <x-ui.field label="Sort order" for="sort_order" name="sort_order" hint="Lower numbers show first.">
-                        <x-ui.input id="sort_order" name="sort_order" class="fm-input--num" value="{{ old('sort_order', 0) }}" />
-                    </x-ui.field>
+                    <x-blotter.field label="Sort order" for="sort_order" name="sort_order" hint="Lower numbers show first.">
+                        <x-blotter.input id="sort_order" name="sort_order" class="fm-input--num" value="{{ old('sort_order', 0) }}" />
+                    </x-blotter.field>
                 </div>
             </div>
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('categories.index')">
+    <x-blotter.form-bar :cancel="route('categories.index')">
         <x-slot:note>Nothing is saved until you create the category.</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Create category</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Create category</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 
 @include('catalog.products.partials.wysiwyg')

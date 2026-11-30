@@ -25,7 +25,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('products.index') }}">
-                <x-ui.icon name="chevron-left" size="14" /> Products
+                <x-blotter.icon name="chevron-left" size="14" /> Products
             </a>
             <h1 class="fm-title">New product</h1>
         </div>
@@ -40,30 +40,30 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Brand" for="brand_search" name="brand_name"
+                    <x-blotter.field label="Brand" for="brand_search" name="brand_name"
                                 hint="Type to search, then pick from the list. Used on listings."
                                 wide>
                         <div class="fm-ta">
-                        <x-ui.input id="brand_search" name="brand_name" autocomplete="off"
+                        <x-blotter.input id="brand_search" name="brand_name" autocomplete="off"
                                     placeholder="Search brands"
                                     value="{{ old('brand_name', '') }}" />
                         <input type="hidden" name="brand_id" id="brand_id" value="{{ old('brand_id', 0) }}">
                         <div class="fm-ta__list" id="brand_list"></div>
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Name" for="product_name" name="name" :required="true" wide>
+                    <x-blotter.field label="Name" for="product_name" name="name" :required="true" wide>
                         <div class="fm-group">
-                            <x-ui.input id="product_name" name="name" value="{{ old('name') }}" />
+                            <x-blotter.input id="product_name" name="name" value="{{ old('name') }}" />
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="SKU" name="sku" :required="true"
+                    <x-blotter.field label="SKU" name="sku" :required="true"
                                 hint="How imports, stock pushes and link repair recognize this product.">
-                        <x-ui.input id="f-sku" name="sku" class="fm-input--num" value="{{ old('sku') }}" required />
-                    </x-ui.field>
+                        <x-blotter.input id="f-sku" name="sku" class="fm-input--num" value="{{ old('sku') }}" required />
+                    </x-blotter.field>
 
-                    <x-ui.field label="Categories" for="category_search" name="category_ids"
+                    <x-blotter.field label="Categories" for="category_search" name="category_ids"
                                 hint="Pick as many as apply."
                                 wide>
                         <div id="category_tags" class="fm-tags">
@@ -77,16 +77,16 @@
                             @endforeach
                         </div>
                         <div class="fm-ta">
-                        <x-ui.input id="category_search" autocomplete="off" placeholder="Search categories" />
+                        <x-blotter.input id="category_search" autocomplete="off" placeholder="Search categories" />
                         <div class="fm-ta__list" id="category_list"></div>
                         </div>
-                    </x-ui.field>
+                    </x-blotter.field>
 
-                    <x-ui.field label="Description" name="description" wide
+                    <x-blotter.field label="Description" name="description" wide
                                 hint="Optional here. A marketplace with a minimum of its own says so when the listing is pushed.">
                         {{-- Escaped, not raw: a description containing </textarea> would break out of the control. --}}
-                        <x-ui.textarea id="f-description" name="description" class="wysiwyg">{{ old('description', '') }}</x-ui.textarea>
-                    </x-ui.field>
+                        <x-blotter.textarea id="f-description" name="description" class="wysiwyg">{{ old('description', '') }}</x-blotter.textarea>
+                    </x-blotter.field>
                 </div>
             </section>
 
@@ -96,35 +96,35 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Selling price" for="product_price" name="price" :required="true">
-                        <x-ui.input id="product_price" name="price" class="fm-input--num" value="{{ old('price', '0') }}" />
-                    </x-ui.field>
+                    <x-blotter.field label="Selling price" for="product_price" name="price" :required="true">
+                        <x-blotter.input id="product_price" name="price" class="fm-input--num" value="{{ old('price', '0') }}" />
+                    </x-blotter.field>
                 </div>
 
                 <div class="fm-cost">
                     <div class="fm-cost__cell">
-                        <x-ui.field label="Cost" for="cost_amount" name="cost_amount" hint="A fixed amount per unit.">
-                            <x-ui.input id="cost_amount" name="cost_amount" class="fm-input--num" value="{{ old('cost_amount', '0') }}" />
-                        </x-ui.field>
+                        <x-blotter.field label="Cost" for="cost_amount" name="cost_amount" hint="A fixed amount per unit.">
+                            <x-blotter.input id="cost_amount" name="cost_amount" class="fm-input--num" value="{{ old('cost_amount', '0') }}" />
+                        </x-blotter.field>
                     </div>
                     <div class="fm-cost__op">plus</div>
                     <div class="fm-cost__cell">
-                        <x-ui.field label="Cost %" for="cost_percentage" name="cost_percentage" hint="Share of the selling price.">
-                            <x-ui.input id="cost_percentage" name="cost_percentage" class="fm-input--num" value="{{ old('cost_percentage', '0') }}" />
-                        </x-ui.field>
+                        <x-blotter.field label="Cost %" for="cost_percentage" name="cost_percentage" hint="Share of the selling price.">
+                            <x-blotter.input id="cost_percentage" name="cost_percentage" class="fm-input--num" value="{{ old('cost_percentage', '0') }}" />
+                        </x-blotter.field>
                     </div>
                     <div class="fm-cost__op">plus</div>
                     <div class="fm-cost__cell">
-                        <x-ui.field label="Additional cost" for="cost_additional" name="cost_additional" hint="Supplier shipping and the like.">
-                            <x-ui.input id="cost_additional" name="cost_additional" class="fm-input--num" value="{{ old('cost_additional', '0') }}" />
-                        </x-ui.field>
+                        <x-blotter.field label="Additional cost" for="cost_additional" name="cost_additional" hint="Supplier shipping and the like.">
+                            <x-blotter.input id="cost_additional" name="cost_additional" class="fm-input--num" value="{{ old('cost_additional', '0') }}" />
+                        </x-blotter.field>
                     </div>
                     <div class="fm-cost__op">equals</div>
                     <div class="fm-cost__cell">
-                        <x-ui.field label="Unit cost" for="product_cost" name="cost" hint="Worked out for you when you save.">
-                            <x-ui.input id="product_cost" name="cost" class="fm-input--num"
+                        <x-blotter.field label="Unit cost" for="product_cost" name="cost" hint="Worked out for you when you save.">
+                            <x-blotter.input id="product_cost" name="cost" class="fm-input--num"
                                         value="{{ old('cost', '0') }}" readonly tabindex="-1" />
-                        </x-ui.field>
+                        </x-blotter.field>
                     </div>
                 </div>
 
@@ -181,14 +181,14 @@
                 <div class="fm-card__head"><h2 class="fm-card__title">Stock</h2></div>
                 <div class="fm-card__body">
                     <div class="fm-fields fm-fields--2">
-                        <x-ui.field label="Quantity" for="product_quantity" name="quantity">
-                            <x-ui.input id="product_quantity" name="quantity" class="fm-input--num" value="{{ old('quantity', '0') }}" />
-                        </x-ui.field>
+                        <x-blotter.field label="Quantity" for="product_quantity" name="quantity">
+                            <x-blotter.input id="product_quantity" name="quantity" class="fm-input--num" value="{{ old('quantity', '0') }}" />
+                        </x-blotter.field>
 
-                        <x-ui.field label="Reorder level" name="reorder_level">
-                            <x-ui.input id="f-reorder-level" type="number" name="reorder_level" class="fm-input--num"
+                        <x-blotter.field label="Reorder level" name="reorder_level">
+                            <x-blotter.input id="f-reorder-level" type="number" name="reorder_level" class="fm-input--num"
                                         value="{{ old('reorder_level', 0) }}" min="0" />
-                        </x-ui.field>
+                        </x-blotter.field>
                     </div>
                     <div class="fm-hint d-none" id="qty_hint">Worked out from the variation quantities below.</div>
                     <div class="fm-hint">Reorder level 0 turns the low-stock alert off.</div>
@@ -199,18 +199,18 @@
                 <div class="fm-card__head"><h2 class="fm-card__title">Shipping</h2></div>
                 <div class="fm-card__body">
                     <div class="fm-fields fm-fields--2">
-                        <x-ui.field label="Weight" name="weight" :required="true">
-                            <x-ui.input id="f-weight" name="weight" class="fm-input--num" value="{{ old('weight') }}" placeholder="0.5" required />
-                        </x-ui.field>
-                        <x-ui.field label="Length" name="length" :required="true">
-                            <x-ui.input id="f-length" name="length" class="fm-input--num" value="{{ old('length') }}" placeholder="10" required />
-                        </x-ui.field>
-                        <x-ui.field label="Width" name="width" :required="true">
-                            <x-ui.input id="f-width" name="width" class="fm-input--num" value="{{ old('width') }}" placeholder="5" required />
-                        </x-ui.field>
-                        <x-ui.field label="Height" name="height" :required="true">
-                            <x-ui.input id="f-height" name="height" class="fm-input--num" value="{{ old('height') }}" placeholder="3" required />
-                        </x-ui.field>
+                        <x-blotter.field label="Weight" name="weight" :required="true">
+                            <x-blotter.input id="f-weight" name="weight" class="fm-input--num" value="{{ old('weight') }}" placeholder="0.5" required />
+                        </x-blotter.field>
+                        <x-blotter.field label="Length" name="length" :required="true">
+                            <x-blotter.input id="f-length" name="length" class="fm-input--num" value="{{ old('length') }}" placeholder="10" required />
+                        </x-blotter.field>
+                        <x-blotter.field label="Width" name="width" :required="true">
+                            <x-blotter.input id="f-width" name="width" class="fm-input--num" value="{{ old('width') }}" placeholder="5" required />
+                        </x-blotter.field>
+                        <x-blotter.field label="Height" name="height" :required="true">
+                            <x-blotter.input id="f-height" name="height" class="fm-input--num" value="{{ old('height') }}" placeholder="3" required />
+                        </x-blotter.field>
                     </div>
                     <div class="fm-hint">Weight and size are set once, here, and ride every listing.</div>
                 </div>
@@ -218,10 +218,10 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('products.index')">
+    <x-blotter.form-bar :cancel="route('products.index')">
         <x-slot:note>Nothing is saved until you create the product.</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Create product</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Create product</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 
 @include('catalog.products.partials.wysiwyg')

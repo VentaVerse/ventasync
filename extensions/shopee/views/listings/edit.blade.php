@@ -37,7 +37,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ \App\Support\BackTo::safe(request('back'), route('ext.shopee.products.index')) }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Products
+                <x-blotter.icon name="chevron-left" size="14" /> Products
             </a>
             <h1 class="fm-title">{{ $product->name !== '' ? $product->name : 'Product ' . $product->product_id }}</h1>
             <div class="fm-stamps">
@@ -54,7 +54,7 @@
                         <span class="fm-stamp__k">Item ID</span>
                         @php $liveUrl = \Extensions\Shopee\Models\ShopeeStore::publicListingUrl($link->shopee_item_id); @endphp
                         @if($liveUrl)
-                            <a class="fm-stamp__v" href="{{ $liveUrl }}" target="_blank" rel="noopener">{{ $link->shopee_item_id }}<x-ui.icon name="external-link" size="10" class="x-extlink" /><span class="x-sr"> (opens Shopee in a new tab)</span></a>
+                            <a class="fm-stamp__v" href="{{ $liveUrl }}" target="_blank" rel="noopener">{{ $link->shopee_item_id }}<x-blotter.icon name="external-link" size="10" class="x-extlink" /><span class="x-sr"> (opens Shopee in a new tab)</span></a>
                         @else
                             <span class="fm-stamp__v">{{ $link->shopee_item_id }}</span>
                         @endif
@@ -107,26 +107,26 @@
                               data-confirm="Delist this item from Shopee? Customers stop seeing it immediately. It stays here and can be published again at any time." data-confirm-verb="Unlist">
                             @csrf
                             <input type="hidden" name="action" value="unlist">
-                            <x-ui.button type="submit" size="sm">Delist from Shopee</x-ui.button>
+                            <x-blotter.button type="submit" size="sm">Delist from Shopee</x-blotter.button>
                         </form>
                     @elseif($live && $live['item_status'] === 'UNLIST')
                         <form method="POST" action="{{ route('ext.shopee.listings.toggle', $product->product_id) }}"
                               data-confirm="Publish this item on Shopee? Customers see it again immediately." data-confirm-tone="primary" data-confirm-verb="Relist">
                             @csrf
                             <input type="hidden" name="action" value="list">
-                            <x-ui.button type="submit" variant="oncolor" size="sm">Publish on Shopee</x-ui.button>
+                            <x-blotter.button type="submit" variant="oncolor" size="sm">Publish on Shopee</x-blotter.button>
                         </form>
                     @endif
                     @if(($coverage['missing'] ?? collect())->isNotEmpty())
                         <form method="POST" action="{{ route('ext.shopee.listings.push_missing_variations', $product->product_id) }}" data-slow-action
                               data-guard-stale data-confirm="Add the missing variations to the live Shopee listing? What is already live is not touched; new tier options are appended and the new variations go up priced by this listing's rule." data-confirm-tone="primary" data-confirm-verb="Add variations">
                             @csrf
-                            <x-ui.button type="submit" size="sm">Push missing variations</x-ui.button>
+                            <x-blotter.button type="submit" size="sm">Push missing variations</x-blotter.button>
                         </form>
                     @endif
                     <form method="POST" action="{{ route('ext.shopee.listings.reread_variations', $product->product_id) }}" data-slow-action>
                         @csrf
-                        <x-ui.button type="submit" size="sm">Re-read variations from Shopee</x-ui.button>
+                        <x-blotter.button type="submit" size="sm">Re-read variations from Shopee</x-blotter.button>
                     </form>
                 @endif
             </x-slot:verbs>
@@ -145,11 +145,11 @@
                         <h2 class="fm-section__title">Content on this channel</h2>
                     </div>
                     <div class="fm-fields">
-                        <x-ui.field label="Title" for="sl-name" name="item_name" wide>
-                            <x-ui.input id="sl-name" name="item_name" maxlength="255"
+                        <x-blotter.field label="Title" for="sl-name" name="item_name" wide>
+                            <x-blotter.input id="sl-name" name="item_name" maxlength="255"
                                         :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $product->name))"
                                         :disabled="!$canManage" />
-                        </x-ui.field>
+                        </x-blotter.field>
                         @include('partials.channel-description-pick', [
                             'id' => 'sl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -198,7 +198,7 @@
                                 ? (string) (optional($initialBrands->firstWhere('brand_id', $slBrandId))->name ?? '')
                                 : '';
                         @endphp
-                        <x-ui.field label="Brand" for="sl-brand" name="shopee_brand_id" wide
+                        <x-blotter.field label="Brand" for="sl-brand" name="shopee_brand_id" wide
                                     hint="Only brands Shopee registers for the chosen category are offered. Leave it empty for No brand.">
                             <div class="gf-combo"
                                  data-category-combo
@@ -212,7 +212,7 @@
                                 <div class="gf-combo__field">
                                     <input type="hidden" name="shopee_brand_id" data-combo-value
                                            value="{{ $slBrandId > 0 ? $slBrandId : '' }}">
-                                    <x-ui.input id="sl-brand" type="search" autocomplete="off"
+                                    <x-blotter.input id="sl-brand" type="search" autocomplete="off"
                                                 data-combo-input
                                                 value="{{ $slBrandName }}"
                                                 placeholder="Type to search this category's brands"
@@ -225,7 +225,7 @@
                                     </div>
                                 </div>
                             </div>
-                        </x-ui.field>
+                        </x-blotter.field>
                     </div>
                 </section>
 
@@ -237,7 +237,7 @@
                          data-attributes-source="#sl-category-value"
                          @if(empty($attrRows) && !$attrTemplate) hidden @endif>
                     <div class="fm-section__head">
-                        <h2 class="fm-section__title">Category attributes <x-ui.hint label="About the attributes">What Shopee asks for this category. Answers are saved with the listing and go with every push. Required ones block nothing here, but Shopee refuses a push without them.</x-ui.hint></h2>
+                        <h2 class="fm-section__title">Category attributes <x-blotter.hint label="About the attributes">What Shopee asks for this category. Answers are saved with the listing and go with every push. Required ones block nothing here, but Shopee refuses a push without them.</x-blotter.hint></h2>
                     </div>
                     <div data-attributes-target>
                         @include('ext-shopee::listings._attributes', [
@@ -305,19 +305,19 @@
 
 
 
-    <x-ui.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.shopee.products.index'))" :cancel-label="$canManage ? 'Cancel' : 'Back'">
+    <x-blotter.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.shopee.products.index'))" :cancel-label="$canManage ? 'Cancel' : 'Back'">
         @unless($canManage)
             <x-slot:note>You can read this. Editing needs the Shopee manage permission.</x-slot:note>
         @endunless
         @if($canManage)
-            <x-ui.button type="submit" form="listing-form">Save listing</x-ui.button>
+            <x-blotter.button type="submit" form="listing-form">Save listing</x-blotter.button>
         @endif
         <x-slot:primary>
             @if($canManage)
-                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to Shopee</x-ui.button>
+                <x-blotter.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to Shopee</x-blotter.button>
             @endif
         </x-slot:primary>
-    </x-ui.form-bar>
+    </x-blotter.form-bar>
 
 </div>
 

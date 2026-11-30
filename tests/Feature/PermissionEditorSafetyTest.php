@@ -142,7 +142,7 @@ class PermissionEditorSafetyTest extends TestCase
 
     public function test_every_icon_the_editor_asks_for_actually_exists(): void
     {
-        $icon = file_get_contents(base_path('resources/views/components/ui/icon.blade.php'));
+        $icon = file_get_contents(base_path('resources/views/components/blotter/icon.blade.php'));
         $this->assertNotFalse($icon, 'The icon component is unreadable.');
 
         $views = [

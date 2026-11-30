@@ -20,7 +20,7 @@
     <div class="fm-head">
         <div class="fm-head__main">
             <a class="fm-back" href="{{ route('order_statuses.index') }}" data-guard-leave>
-                <x-ui.icon name="chevron-left" size="14" /> Order statuses
+                <x-blotter.icon name="chevron-left" size="14" /> Order statuses
             </a>
             <h1 class="fm-title">{{ $orderStatus->name }}</h1>
             <div class="fm-stamps">
@@ -32,11 +32,11 @@
         </div>
 
         <div class="fm-head__actions">
-            <x-ui.menu label="{{ $orderStatus->name }} actions">
+            <x-blotter.menu label="{{ $orderStatus->name }} actions">
                 <button type="button" class="x-menu__item x-menu__item--danger"
                         data-confirm="Delete {{ $orderStatus->name }}? Any channel that maps its own status onto it stops resolving to a name. This cannot be undone."
                         data-confirm-submit="st-os-delete-form">Delete status</button>
-            </x-ui.menu>
+            </x-blotter.menu>
         </div>
     </div>
 
@@ -48,11 +48,11 @@
                 </div>
 
                 <div class="fm-fields">
-                    <x-ui.field label="Name" for="st-os-name" name="name" :required="true" wide
+                    <x-blotter.field label="Name" for="st-os-name" name="name" :required="true" wide
                                 hint="Up to 32 characters. This is what operators see on the order.">
-                        <x-ui.input id="st-os-name" name="name" maxlength="32" required
+                        <x-blotter.input id="st-os-name" name="name" maxlength="32" required
                                     value="{{ old('name', $orderStatus->name) }}" />
-                    </x-ui.field>
+                    </x-blotter.field>
                 </div>
             </section>
         </div>
@@ -85,10 +85,10 @@
         </div>
     </div>
 
-    <x-ui.form-bar :cancel="route('order_statuses.index')">
+    <x-blotter.form-bar :cancel="route('order_statuses.index')">
         <x-slot:note>Status {{ $orderStatus->order_status_id }}</x-slot:note>
-        <x-slot:primary><x-ui.button type="submit" variant="primary">Save changes</x-ui.button></x-slot:primary>
-    </x-ui.form-bar>
+        <x-slot:primary><x-blotter.button type="submit" variant="primary">Save changes</x-blotter.button></x-slot:primary>
+    </x-blotter.form-bar>
 </form>
 
 <form id="st-os-delete-form" method="POST" action="{{ route('order_statuses.destroy', $orderStatus->order_status_id) }}" class="x-sr">

@@ -86,7 +86,7 @@
                             @mouseenter="if (hoverable) open = {{ $mi }}"
                             :aria-expanded="open === {{ $mi }} ? 'true' : 'false'">
                         {{ $entry['label'] }}
-                        <x-ui.icon name="chevron-down" size="9" class="x-chnav__chev" />
+                        <x-blotter.icon name="chevron-down" size="9" class="x-chnav__chev" />
                     </button>
                     <div class="x-chnav__menu" x-show="open === {{ $mi }}" x-cloak>
                         @foreach($entry['items'] as $item)

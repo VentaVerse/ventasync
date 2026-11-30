@@ -12,11 +12,11 @@
             <p class="co-modal__prompt">How will this order be shipped?</p>
             <div class="co-modal__choices">
                 <button type="button" class="btnShipChoice x-btn x-btn--secondary" data-type="dropoff">
-                    <x-ui.icon name="map-pin" size="14" />
+                    <x-blotter.icon name="map-pin" size="14" />
                     Drop off
                 </button>
                 <button type="button" class="btnShipChoice x-btn x-btn--secondary" data-type="pickup">
-                    <x-ui.icon name="truck" size="14" />
+                    <x-blotter.icon name="truck" size="14" />
                     Pickup
                 </button>
             </div>

@@ -9,7 +9,7 @@
 <section class="fm-section">
     <div class="fm-section__head">
         <h2 class="fm-section__title">Recording</h2>
-        <x-ui.hint label="What each recording mode keeps">Everything keeps a copy of each request sent to {{ $logChannel }} and the answer that came back. Errors only keeps just the failed calls, so the every-minute order fetches stay out of the log while the rows that explain a problem stay in. Either way, rows older than {{ $keepDays }} days are removed nightly.</x-ui.hint>
+        <x-blotter.hint label="What each recording mode keeps">Everything keeps a copy of each request sent to {{ $logChannel }} and the answer that came back. Errors only keeps just the failed calls, so the every-minute order fetches stay out of the log while the rows that explain a problem stay in. Either way, rows older than {{ $keepDays }} days are removed nightly.</x-blotter.hint>
     </div>
     @if($canManage)
         <form method="POST" action="{{ $modeUrl }}" class="x-segment cs-modeseg" role="group" aria-label="What the API log records">
@@ -21,7 +21,7 @@
             @endforeach
         </form>
     @else
-        <x-ui.badge :tone="$logMode === \App\Support\ApiLogMode::OFF ? 'neutral' : 'success'">{{ $modeLabels[$logMode] ?? 'Everything' }}</x-ui.badge>
+        <x-blotter.badge :tone="$logMode === \App\Support\ApiLogMode::OFF ? 'neutral' : 'success'">{{ $modeLabels[$logMode] ?? 'Everything' }}</x-blotter.badge>
     @endif
 </section>
 
@@ -40,20 +40,20 @@
             <form method="GET" action="{{ request()->url() }}" class="cs-logsearch">
                 <input type="hidden" name="tab" value="logs">
                 @if($showErrors)<input type="hidden" name="log_show" value="errors">@endif
-                <x-ui.input name="log_q" value="{{ $logQ }}" placeholder="Filter by path"
+                <x-blotter.input name="log_q" value="{{ $logQ }}" placeholder="Filter by path"
                             class="cs-logsearch__q" aria-label="Show only calls whose path contains this" />
-                <x-ui.button type="submit" size="sm" variant="secondary">Filter</x-ui.button>
+                <x-blotter.button type="submit" size="sm" variant="secondary">Filter</x-blotter.button>
             </form>
             <a class="cc-iconbtn" href="{{ request()->fullUrl() }}"
                title="Refresh this list (keeps the filters and this tab)" aria-label="Refresh the call list">
-                <x-ui.icon name="refresh-cw" size="13" />
+                <x-blotter.icon name="refresh-cw" size="13" />
             </a>
             @if($canManage && $clearUrl && $logs->total() > 0)
                 <form method="POST" action="{{ $clearUrl }}"
                       data-confirm="Delete every recorded {{ $logChannel }} API call? This cannot be undone.">
                     @csrf
                     @method('DELETE')
-                    <x-ui.button type="submit" variant="danger" size="sm">Delete all</x-ui.button>
+                    <x-blotter.button type="submit" variant="danger" size="sm">Delete all</x-blotter.button>
                 </form>
             @endif
         </div>
@@ -61,14 +61,14 @@
 
     @if($logs->total() === 0)
         @if($filtered)
-            <x-ui.empty title="Nothing matches"
+            <x-blotter.empty title="Nothing matches"
                         description="No recorded call fits the current filter. Clear it to see everything that was kept." />
         @else
-            <x-ui.empty title="Nothing recorded yet"
+            <x-blotter.empty title="Nothing recorded yet"
                         description="Calls appear here as soon as a sync runs, provided recording is on." />
         @endif
     @else
-        <x-ui.table>
+        <x-blotter.table>
             <x-slot:head>
                 <tr>
                     <th scope="col" class="cs-col-when">When</th>
@@ -85,7 +85,7 @@
                 <tr>
                     <td class="cs-col-when" data-label="When">{{ $log->created_at?->format('M d, H:i:s') }}</td>
                     <td class="cs-col-method" data-label="Method">
-                        <x-ui.badge :tone="$rowOk ? 'success' : 'danger'">{{ $log->method }}</x-ui.badge>
+                        <x-blotter.badge :tone="$rowOk ? 'success' : 'danger'">{{ $log->method }}</x-blotter.badge>
                     </td>
                     <td data-label="Path">
                         @if(($map['pack'] ?? null) && !empty($log->{$map['pack']}))
@@ -115,8 +115,8 @@
                     @endif
                 </tr>
             @endforeach
-        </x-ui.table>
+        </x-blotter.table>
 
-        <x-ui.pager :paginator="$logs" />
+        <x-blotter.pager :paginator="$logs" />
     @endif
 </section>

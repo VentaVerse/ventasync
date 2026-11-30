@@ -10,12 +10,12 @@
 <section class="fm-section" aria-labelledby="sec-images">
     <div class="fm-section__head">
         <h2 class="fm-section__title" id="sec-images">Images</h2>
-        <x-ui.hint label="How image order works">Drag a tile to reorder. The first image is the one the
-            catalog and the stores show, and it is marked Main.</x-ui.hint>
+        <x-blotter.hint label="How image order works">Drag a tile to reorder. The first image is the one the
+            catalog and the stores show, and it is marked Main.</x-blotter.hint>
         <div class="fm-section__aside">
-            <x-ui.button type="button" size="sm" id="pimOpenManagerBtn">
-                <x-ui.icon name="image" size="14" /> Browse library
-            </x-ui.button>
+            <x-blotter.button type="button" size="sm" id="pimOpenManagerBtn">
+                <x-blotter.icon name="image" size="14" /> Browse library
+            </x-blotter.button>
         </div>
     </div>
 
@@ -36,27 +36,27 @@
       <h3 class="fm-pick__title" id="pimPickTitle">Image library</h3>
       <div class="fm-pick__actions">
         <span class="fm-pick__msg" id="pimModalMsg" role="status" aria-live="polite"></span>
-        <x-ui.button type="button" size="sm" data-close="1">Close</x-ui.button>
+        <x-blotter.button type="button" size="sm" data-close="1">Close</x-blotter.button>
       </div>
     </div>
 
     <div class="fm-pick__body" id="pimModalBody">
       <div class="fm-pick__tools">
-        <x-ui.button type="button" size="sm" id="pimServerUpBtn" disabled>
-          <x-ui.icon name="corner-up-left" size="14" /> Up
-        </x-ui.button>
+        <x-blotter.button type="button" size="sm" id="pimServerUpBtn" disabled>
+          <x-blotter.icon name="corner-up-left" size="14" /> Up
+        </x-blotter.button>
         <span class="fm-pick__path" id="pimServerPath">/</span>
         <span class="fm-pick__gap"></span>
         <input type="file" id="pimServerUploadInput" class="x-sr"
                aria-label="Choose image files to upload"
                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
-        <x-ui.button type="button" size="sm" id="pimServerUploadBtn">
-          <x-ui.icon name="upload" size="14" /> Upload files
-        </x-ui.button>
-        <x-ui.button type="button" size="sm" id="pimServerUrlBtn">Add from URL</x-ui.button>
-        <x-ui.button type="button" size="sm" id="pimNewFolderBtn">
-          <x-ui.icon name="folder" size="14" /> New folder
-        </x-ui.button>
+        <x-blotter.button type="button" size="sm" id="pimServerUploadBtn">
+          <x-blotter.icon name="upload" size="14" /> Upload files
+        </x-blotter.button>
+        <x-blotter.button type="button" size="sm" id="pimServerUrlBtn">Add from URL</x-blotter.button>
+        <x-blotter.button type="button" size="sm" id="pimNewFolderBtn">
+          <x-blotter.icon name="folder" size="14" /> New folder
+        </x-blotter.button>
         <input type="text" id="pimServerSearch" class="x-input fm-pick__search"
                placeholder="Search all images and folders" aria-label="Search all images and folders">
         <div class="x-select-wrap">
@@ -66,22 +66,22 @@
             <option value="name_asc">Name A to Z</option>
             <option value="name_desc">Name Z to A</option>
           </select>
-          <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+          <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
         </div>
       </div>
 
       <div class="fm-pick__tools d-none" id="pimFolderRow">
         <input type="text" id="pimFolderName" class="x-input fm-pick__search"
                aria-label="New folder name" placeholder="Folder name" autocomplete="off" maxlength="64">
-        <x-ui.button type="button" size="sm" variant="primary" id="pimFolderGo">Create</x-ui.button>
-        <x-ui.button type="button" size="sm" id="pimFolderCancel">Cancel</x-ui.button>
+        <x-blotter.button type="button" size="sm" variant="primary" id="pimFolderGo">Create</x-blotter.button>
+        <x-blotter.button type="button" size="sm" id="pimFolderCancel">Cancel</x-blotter.button>
       </div>
 
       <div class="fm-pick__tools d-none" id="pimUrlRow">
         <input type="url" id="pimUrlInput" class="x-input fm-pick__search"
                aria-label="Image address to add" placeholder="https://example.com/photo.jpg">
-        <x-ui.button type="button" size="sm" variant="primary" id="pimUrlGo">Add</x-ui.button>
-        <x-ui.button type="button" size="sm" id="pimUrlCancel">Cancel</x-ui.button>
+        <x-blotter.button type="button" size="sm" variant="primary" id="pimUrlGo">Add</x-blotter.button>
+        <x-blotter.button type="button" size="sm" id="pimUrlCancel">Cancel</x-blotter.button>
       </div>
 
       <div class="fm-pick__group" id="pimServerFoldersTitle">Folders</div>
@@ -98,7 +98,7 @@
 
 <template id="pimFolderIcon">
   <span class="fm-pick__ico">
-    <x-ui.icon name="folder" size="28" />
+    <x-blotter.icon name="folder" size="28" />
   </span>
 </template>
 

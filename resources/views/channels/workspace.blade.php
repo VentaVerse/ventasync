@@ -10,13 +10,13 @@
         </div>
 
         @if($channelAction && $channelState === 'setup')
-            <x-ui.button variant="primary" size="sm" :href="$channelAction['url']" target="_blank" rel="noopener">
+            <x-blotter.button variant="primary" size="sm" :href="$channelAction['url']" target="_blank" rel="noopener">
                 {{ $channelAction['label'] }}
-            </x-ui.button>
+            </x-blotter.button>
         @elseif($channelAction)
-            <x-ui.button variant="secondary" size="sm" :href="$channelAction['url']">
+            <x-blotter.button variant="secondary" size="sm" :href="$channelAction['url']">
                 {{ $channelAction['label'] }}
-            </x-ui.button>
+            </x-blotter.button>
         @endif
     </div>
 

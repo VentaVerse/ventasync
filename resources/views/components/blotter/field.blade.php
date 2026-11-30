@@ -22,10 +22,10 @@
                 @if($required)<span class="fm-req" data-required-marker aria-hidden="true">*</span><span class="x-sr">(required)</span>@endif
             </label>
             @isset($mark){{ $mark }}@endisset
-            @if($hint)<x-ui.hint class="fm-label__hint" :bubble-id="$controlId ? $controlId . '-hint' : null" :label="'About ' . $label">{{ $hint }}</x-ui.hint>@endif
+            @if($hint)<x-blotter.hint class="fm-label__hint" :bubble-id="$controlId ? $controlId . '-hint' : null" :label="'About ' . $label">{{ $hint }}</x-blotter.hint>@endif
         </div>
     @elseif($hint)
-        <x-ui.hint class="fm-label__hint" :bubble-id="$controlId ? $controlId . '-hint' : null">{{ $hint }}</x-ui.hint>
+        <x-blotter.hint class="fm-label__hint" :bubble-id="$controlId ? $controlId . '-hint' : null">{{ $hint }}</x-blotter.hint>
     @endif
 
     {{ $slot }}

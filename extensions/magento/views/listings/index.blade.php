@@ -45,12 +45,12 @@
             <form method="POST" action="{{ route('ext.magento.listings.check', ['store' => $setting->id]) }}"
                   data-confirm="Check every linked product against {{ $storeName }}? Nothing is sent or changed on {{ $storeName }}; VentaSync updates its own records to match what it finds, 200 products at a time." data-confirm-tone="primary" data-confirm-verb="Check">
                 @csrf
-                <x-ui.button type="submit" variant="secondary">Check against {{ $storeName }}</x-ui.button>
+                <x-blotter.button type="submit" variant="secondary">Check against {{ $storeName }}</x-blotter.button>
             </form>
             @endif
-            <x-ui.button type="button" variant="primary" data-add-panel-open>
-                <x-ui.icon name="plus" size="14" /> Add products
-            </x-ui.button>
+            <x-blotter.button type="button" variant="primary" data-add-panel-open>
+                <x-blotter.icon name="plus" size="14" /> Add products
+            </x-blotter.button>
         </div>
     @endif
 </div>
@@ -94,7 +94,7 @@
             @if($canManage && $live)
                 <form method="POST" action="{{ route('ext.magento.listings.refresh_status', ['store' => $setting->id]) }}" class="x-segment-group__refresh" data-slow-action>
                     @csrf
-                    <x-ui.button type="submit"><x-ui.icon name="refresh-cw" size="14" /> Refresh from {{ $storeName }}</x-ui.button>
+                    <x-blotter.button type="submit"><x-blotter.icon name="refresh-cw" size="14" /> Refresh from {{ $storeName }}</x-blotter.button>
                 </form>
             @endif
         </div>
@@ -111,20 +111,20 @@
         <input type="hidden" name="store_tab" value="{{ $storeTab }}">
     @endif
     @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
-    <x-ui.input type="search" name="q" class="x-filters__search" value="{{ $q }}" placeholder="Name or SKU" aria-label="Search listings" />
+    <x-blotter.input type="search" name="q" class="x-filters__search" value="{{ $q }}" placeholder="Name or SKU" aria-label="Search listings" />
     <div class="x-select-wrap x-filters__select x-filters__select--narrow">
         <select name="catalog_status" class="x-input" data-autosubmit aria-label="Filter by Master Catalog status">
             <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
             <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
             <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
         </select>
-        <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
     </div>
     @if(!empty($orderVariations))
         @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
     @endif
 
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
     @if($hasFilters)
         <a class="x-filters__reset" href="{{ $indexUrl() }}">Clear</a>
     @endif
@@ -155,18 +155,18 @@
 @endif
 
 @if($products->count() === 0)
-    <x-ui.empty title="{{ $hasFilters ? 'Nothing matches those filters' : 'Nothing on this store yet' }}">
+    <x-blotter.empty title="{{ $hasFilters ? 'Nothing matches those filters' : 'Nothing on this store yet' }}">
         <x-slot:action>
             @if($hasFilters)
-                <x-ui.button :href="$indexUrl()">Clear filters</x-ui.button>
+                <x-blotter.button :href="$indexUrl()">Clear filters</x-blotter.button>
             @elseif($canManage)
-                <x-ui.button variant="primary" type="button" data-add-panel-open>Add products</x-ui.button>
+                <x-blotter.button variant="primary" type="button" data-add-panel-open>Add products</x-blotter.button>
             @endif
         </x-slot:action>
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
 @php $colCount = 8 + ($canManage ? 1 : 0); @endphp
-<x-ui.table id="magento-listings-table">
+<x-blotter.table id="magento-listings-table">
     <x-slot:head>
         <tr>
             @if($canManage)
@@ -178,10 +178,10 @@
                        aria-label="Select every product on this page"></label>
             </th>
             @endif
-            <th scope="col" class="cc-col-id" @if($sort === 'id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('id') }}">ID @if($sort === 'id')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('product') }}">Product @if($sort === 'product')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">Stock @if($sort === 'quantity')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" class="cc-col-price x-td-num" @if($sort === 'price') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('price') }}">Price @if($sort === 'price')<x-ui.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
+            <th scope="col" class="cc-col-id" @if($sort === 'id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('id') }}">ID @if($sort === 'id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
+            <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('product') }}">Product @if($sort === 'product')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
+            <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">Stock @if($sort === 'quantity')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
+            <th scope="col" class="cc-col-price x-td-num" @if($sort === 'price') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('price') }}">Price @if($sort === 'price')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
             <th scope="col" class="cc-col-markup">Markup</th>
             <th scope="col" class="cc-col-chanid">Magento ID</th>
             <th scope="col" class="cc-col-sync">Listing</th>
@@ -249,9 +249,9 @@
                 @if($state)
                     @include('partials.channel-listing-state', ['state' => $state, 'listingUrl' => $listingUrl, 'canCompare' => $canManage])
                 @elseif($listed)
-                    <x-ui.badge tone="neutral">Not checked yet</x-ui.badge>
+                    <x-blotter.badge tone="neutral">Not checked yet</x-blotter.badge>
                 @else
-                    <x-ui.badge tone="neutral">Not listed</x-ui.badge>
+                    <x-blotter.badge tone="neutral">Not listed</x-blotter.badge>
                 @endif
             </td>
             <td class="x-td-actions">
@@ -294,8 +294,8 @@
             @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-sync', 'x-td-actions']])
         @endif
     @endforeach
-</x-ui.table>
-<x-ui.pager :paginator="$products" />
+</x-blotter.table>
+<x-blotter.pager :paginator="$products" />
 @endif
 
 </div>

@@ -27,7 +27,7 @@
     </div>
     <div class="fm-head">
         <div class="fm-head__main">
-            <a class="fm-back" href="{{ $listingsUrl }}" data-guard-leave><x-ui.icon name="chevron-left" size="14" /> Products</a>
+            <a class="fm-back" href="{{ $listingsUrl }}" data-guard-leave><x-blotter.icon name="chevron-left" size="14" /> Products</a>
             <h1 class="fm-title">{{ ($product->name ?? '') !== '' ? $product->name : 'Product ' . $product->product_id }}</h1>
             <div class="fm-stamps">
                 <span class="fm-stamp"><span class="fm-stamp__k">Store</span><span class="fm-stamp__v">{{ $storeName }}</span></span>
@@ -53,9 +53,9 @@
                 <section class="fm-section">
                     <div class="fm-section__head"><h2 class="fm-section__title">Content on this store</h2></div>
                     <div class="fm-fields">
-                        <x-ui.field label="Name" for="ol-name" name="name" wide>
-                            <x-ui.input id="ol-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
-                        </x-ui.field>
+                        <x-blotter.field label="Name" for="ol-name" name="name" wide>
+                            <x-blotter.input id="ol-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
+                        </x-blotter.field>
                         @include('partials.channel-description-pick', [
                             'id' => 'ol-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -119,19 +119,19 @@
             </x-slot:rail>
         </x-channel.listing-body>
     </form>
-    <x-ui.form-bar :cancel="$listingsUrl" :cancel-label="$canManage ? 'Cancel' : 'Back'">
+    <x-blotter.form-bar :cancel="$listingsUrl" :cancel-label="$canManage ? 'Cancel' : 'Back'">
         @unless($canManage)
             <x-slot:note>You can read this. Editing needs the OpenCart listing manage permission.</x-slot:note>
         @endunless
         @if($canManage)
-            <x-ui.button type="submit" form="listing-form" :variant="$live ? 'secondary' : 'primary'">Save listing</x-ui.button>
+            <x-blotter.button type="submit" form="listing-form" :variant="$live ? 'secondary' : 'primary'">Save listing</x-blotter.button>
         @endif
         <x-slot:primary>
             @if($canManage && $live)
-                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
+                <x-blotter.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-blotter.button>
             @endif
         </x-slot:primary>
-    </x-ui.form-bar>
+    </x-blotter.form-bar>
 </div>
 <div class="modal-backdrop" data-busy-overlay>
     <div class="modal co-modal co-modal--sm">

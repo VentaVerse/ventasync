@@ -58,7 +58,7 @@
 <div class="fh-head">
     @if($selectedChannel)
         <a class="fh-head__back" href="{{ route('channels.fulfillment') }}">
-            <x-ui.icon name="chevron-left" size="12" />
+            <x-blotter.icon name="chevron-left" size="12" />
             All channels
         </a>
     @endif
@@ -83,15 +83,15 @@
 </div>
 
 @if(empty($hasOrderTabs))
-    <x-ui.empty
+    <x-blotter.empty
         title="No channel orders available"
         description="Add a store, or ask for the orders permission for a channel that is already connected.">
         @if(\App\Support\Navigation::allows('extensions.index'))
             <x-slot:action>
-                <x-ui.button variant="secondary" :href="route('extensions.index')">Open Extensions</x-ui.button>
+                <x-blotter.button variant="secondary" :href="route('extensions.index')">Open Extensions</x-blotter.button>
             </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
     @php $fhIsReturnsViewNav = ($selectedView ?? 'orders') === 'returns'; @endphp
     @if($fhOpen !== null)

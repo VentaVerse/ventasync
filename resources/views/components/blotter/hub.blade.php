@@ -29,7 +29,7 @@
                     @continue(!\Route::has($d['route']))
                     <a href="{{ route($d['route']) }}" class="x-hub__card" x-show="hit(@js($hay($d)))">
                         <span class="x-hub__card-icon">
-                            <x-ui.icon :name="$d['icon'] ?? 'square'" />
+                            <x-blotter.icon :name="$d['icon'] ?? 'square'" />
                         </span>
                         <span class="x-hub__card-body">
                             <span class="x-hub__card-title">{{ $d['label'] }}</span>

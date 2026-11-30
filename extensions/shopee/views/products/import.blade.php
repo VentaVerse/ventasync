@@ -26,7 +26,7 @@
         <div class="cc-head-actions">
             <form method="GET" action="{{ route('ext.shopee.products.import') }}" data-slow-action>
                 <input type="hidden" name="fetch" value="1">
-                <x-ui.button type="submit" variant="secondary">Fetch again</x-ui.button>
+                <x-blotter.button type="submit" variant="secondary">Fetch again</x-blotter.button>
             </form>
         </div>
     @endif
@@ -38,21 +38,21 @@
     @if($fetchError)
         <p class="fm-section__note fm-section__note--strong">{{ $fetchError }}</p>
     @elseif($fetched === null)
-        <x-ui.empty title="Nothing fetched yet"
+        <x-blotter.empty title="Nothing fetched yet"
                     description="Read what is listed on Shopee and bring anything missing into your Master Catalog.">
-            <x-slot:icon><x-ui.icon name="download" size="22" /></x-slot:icon>
+            <x-slot:icon><x-blotter.icon name="download" size="22" /></x-slot:icon>
             <x-slot:action>
                 <form method="GET" action="{{ route('ext.shopee.products.import') }}" data-slow-action>
                     <input type="hidden" name="fetch" value="1">
-                    <x-ui.button type="submit" variant="primary">Fetch from {{ $storeLabel }}</x-ui.button>
+                    <x-blotter.button type="submit" variant="primary">Fetch from {{ $storeLabel }}</x-blotter.button>
                 </form>
             </x-slot:action>
-        </x-ui.empty>
+        </x-blotter.empty>
     @elseif(count($rows) === 0)
-        <x-ui.empty title="Everything matches"
+        <x-blotter.empty title="Everything matches"
                     description="Every item on Shopee already maps to an SKU in your Master Catalog. Nothing to import." />
     @else
-        <p class="fm-section__note">These items exist on Shopee but not in your Master Catalog. <x-ui.hint label="How importing works">Import one, or tick several and import them together, to create the real product in your Master Catalog - details, variations and images included. Or link it to a Master Catalog product it already is.</x-ui.hint></p>
+        <p class="fm-section__note">These items exist on Shopee but not in your Master Catalog. <x-blotter.hint label="How importing works">Import one, or tick several and import them together, to create the real product in your Master Catalog - details, variations and images included. Or link it to a Master Catalog product it already is.</x-blotter.hint></p>
 
         <div class="cc-bulkbar" data-import-bar hidden>
             <span class="cc-bulkbar__count"><span data-import-count>0</span> selected</span>
@@ -63,11 +63,11 @@
               data-confirm-many="Import the :n selected items into your Master Catalog? A real product is created there for each one - name, price, stock, variations and images - and linked. Nothing changes on Shopee."
               data-confirm-tone="primary" data-confirm-verb="Import">
                 @csrf
-                <x-ui.button type="submit" size="sm" variant="primary" data-import-selected-button>Import selected</x-ui.button>
+                <x-blotter.button type="submit" size="sm" variant="primary" data-import-selected-button>Import selected</x-blotter.button>
             </form>
         </div>
 
-        <x-ui.table>
+        <x-blotter.table>
             <x-slot:head>
                 <tr>
                     <th scope="col" class="cc-col-check"><input type="checkbox" class="cc-check" data-import-check-all aria-label="Select all for import"></th>
@@ -86,7 +86,7 @@
                     <td data-label="Shopee item">
                         <div class="co-item">
                             <div class="cc-thumb cc-thumb--sm">
-                                <x-ui.icon name="image" size="15" class="co-item__ph" />
+                                <x-blotter.icon name="image" size="15" class="co-item__ph" />
                                 @if($row['image_url'])
                                     <img src="{{ $row['image_url'] }}" alt="" loading="lazy" decoding="async" data-thumb>
                                 @endif
@@ -123,7 +123,7 @@
                                 <div class="fm-ta__list" data-unmatched-results role="listbox" aria-label="Master Catalog matches"></div>
                             </div>
                             <input type="hidden" name="product_id" value="" data-unmatched-id>
-                            <x-ui.button type="submit" size="sm" disabled data-unmatched-submit>Link</x-ui.button>
+                            <x-blotter.button type="submit" size="sm" disabled data-unmatched-submit>Link</x-blotter.button>
                         </form>
                     </td>
                     <td class="x-td-actions">
@@ -132,13 +132,13 @@
                                   data-confirm="Import this Shopee item into your Master Catalog? A real product is created there - name, price, stock, variations and images - and linked to the Shopee item. Nothing changes on Shopee." data-confirm-tone="primary" data-confirm-verb="Import">
                                 @csrf
                                 <input type="hidden" name="ref" value="{{ $row['ref'] }}">
-                                <x-ui.button type="submit" size="sm" variant="primary">Import</x-ui.button>
+                                <x-blotter.button type="submit" size="sm" variant="primary">Import</x-blotter.button>
                             </form>
                         </div>
                     </td>
                 </tr>
             @endforeach
-        </x-ui.table>
+        </x-blotter.table>
 
         @include('partials.channel-import-pager')
     @endif

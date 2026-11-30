@@ -4,5 +4,5 @@
             <option value="{{ $value }}" @selected($chosen === $value)>{{ $label }}</option>
         @endforeach
     </select>
-    <x-ui.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
+    <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
 </div>

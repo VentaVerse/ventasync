@@ -14,7 +14,7 @@
 
     $shown = $rich ? \App\Support\Catalog\DescriptionHtml::forEditor((string) $value) : $value;
 @endphp
-<x-ui.field :label="$label" :for="$id" :name="$name" wide>
+<x-blotter.field :label="$label" :for="$id" :name="$name" wide>
     <div class="dp-box" data-dp-box data-dp-prefix-for="{{ $prefixFor }}" data-dp-suffix-for="{{ $suffixFor }}" data-dp-kind="{{ $rich ? 'html' : 'text' }}">
         <div class="{{ $blockClass }} dp-block--prefix" data-dp-block="prefix" @if($prefixShown === null) hidden @endif>{!! $prefixShown ?? '' !!}</div>
         <textarea id="{{ $id }}" name="{{ $name }}" rows="{{ (int) $rows }}" class="x-input{{ $rich ? ' wysiwyg' : '' }}" @if($maxlength ?? null) maxlength="{{ (int) $maxlength }}" @endif @disabled($disabled)>{{ $shown }}</textarea>
@@ -27,4 +27,4 @@
         <input type="hidden" name="description_edited" value="0" data-rte-edited="{{ $id }}">
         @include('catalog.products.partials.wysiwyg')
     @endif
-</x-ui.field>
+</x-blotter.field>

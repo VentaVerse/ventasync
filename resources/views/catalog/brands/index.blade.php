@@ -14,12 +14,12 @@
         <p class="x-page-sub">{{ number_format($brands->total()) }} {{ Str::plural('brand', $brands->total()) }}</p>
     </div>
     @if($canManageBrands)
-    <x-ui.button variant="primary" :href="route('brands.create')">New brand</x-ui.button>
+    <x-blotter.button variant="primary" :href="route('brands.create')">New brand</x-blotter.button>
     @endif
 </div>
 
 <form method="GET" action="{{ route('brands.index') }}" class="x-filters" id="brands-filter">
-    <x-ui.input type="search" name="q" value="{{ $q }}" placeholder="Search brands" class="x-filters__search" />
+    <x-blotter.input type="search" name="q" value="{{ $q }}" placeholder="Search brands" class="x-filters__search" />
 </form>
 
 <div class="cat-page" x-data="{
@@ -35,24 +35,24 @@
     <div class="cat-bulkbar" x-show="selected.length > 0" x-cloak>
         <span class="cat-bulkbar__count"><span class="x-num" x-text="selected.length"></span> selected</span>
         <div class="cat-bulkbar__actions">
-            <x-ui.button type="button" variant="danger" size="sm"
+            <x-blotter.button type="button" variant="danger" size="sm"
                     data-confirm="Delete the selected brands? This cannot be undone."
-                    data-confirm-submit="brand-bulk-form">Delete</x-ui.button>
+                    data-confirm-submit="brand-bulk-form">Delete</x-blotter.button>
         </div>
     </div>
 @endif
 
 @if($brands->isEmpty())
-    <x-ui.empty title="{{ $hasFilters ? 'No brands match that search' : 'No brands yet' }}"
+    <x-blotter.empty title="{{ $hasFilters ? 'No brands match that search' : 'No brands yet' }}"
                 description="{{ $hasFilters ? 'Try a different search term.' : 'Add your first brand to start organizing the catalog.' }}">
         @if($canManageBrands && !$hasFilters)
         <x-slot:action>
-            <x-ui.button variant="primary" :href="route('brands.create')">New brand</x-ui.button>
+            <x-blotter.button variant="primary" :href="route('brands.create')">New brand</x-blotter.button>
         </x-slot:action>
         @endif
-    </x-ui.empty>
+    </x-blotter.empty>
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             @if($canManageBrands)
@@ -89,7 +89,7 @@
             <td class="cat-col-sort x-td-num" data-label="Sort"><span class="x-num">{{ (int) $m->sort_order }}</span></td>
             <td class="x-td-actions">
                 @if($canManageBrands)
-                <x-ui.menu label="Brand {{ $m->brand_id }} actions">
+                <x-blotter.menu label="Brand {{ $m->brand_id }} actions">
                     <a class="x-menu__item" href="{{ route('brands.edit', $m->brand_id) }}">Edit</a>
                     <div class="x-menu__sep"></div>
                     <button type="button" class="x-menu__item x-menu__item--danger"
@@ -99,14 +99,14 @@
                         @csrf
                         @method('DELETE')
                     </form>
-                </x-ui.menu>
+                </x-blotter.menu>
                 @endif
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$brands" />
+<x-blotter.pager :paginator="$brands" />
 @endif
 </div>
 @endsection

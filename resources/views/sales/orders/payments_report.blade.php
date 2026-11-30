@@ -31,7 +31,7 @@
             <h1 class="x-page-title">Accounts receivable</h1>
             <p class="x-page-sub">
                 Orders added to receivables, and what is still owed on each.
-                <x-ui.hint label="How these figures are counted">All figures in {{ $defaultCode }} ({{ Money::defaultSymbol() }}). An order taken in another currency is converted at the rate recorded on that order.</x-ui.hint>
+                <x-blotter.hint label="How these figures are counted">All figures in {{ $defaultCode }} ({{ Money::defaultSymbol() }}). An order taken in another currency is converted at the rate recorded on that order.</x-blotter.hint>
             </p>
         </div>
     </div>
@@ -50,16 +50,16 @@
     <form method="GET" action="{{ route('orders.payments_report') }}" class="x-filters">
         <input type="hidden" name="filter" value="{{ $filter }}">
         <label class="x-sr" for="op-search">Search by customer or order number</label>
-        <x-ui.input type="search" id="op-search" name="search" value="{{ $search }}"
+        <x-blotter.input type="search" id="op-search" name="search" value="{{ $search }}"
                     placeholder="Customer or order number" class="x-filters__search" />
-        <x-ui.button variant="primary" type="submit">Search</x-ui.button>
+        <x-blotter.button variant="primary" type="submit">Search</x-blotter.button>
         @if($hasSearch)
             <a class="x-filters__reset" href="{{ route('orders.payments_report', ['filter' => $filter]) }}">Clear</a>
         @endif
     </form>
 
     @if($count === 0)
-        <x-ui.empty
+        <x-blotter.empty
             title="{{ $hasSearch ? 'Nothing matches that search' : 'No orders here' }}"
             description="{{ $hasSearch
                 ? 'Try part of a customer name, or the order number on its own.'
@@ -87,7 +87,7 @@
     </div>
 
     <div class="rp-scroll">
-        <x-ui.table>
+        <x-blotter.table>
             <x-slot:head>
                 <tr>
                     <th scope="col" class="x-col-id">Order</th>
@@ -125,7 +125,7 @@
                     <td class="x-td-num {{ $row->balance > 0 ? 'op-owing' : '' }}" data-label="Balance">{{ Money::base((float) $row->balance) }}</td>
                     <td class="op-col-count x-td-num x-cell-muted x-num" data-label="Payments">{{ $row->payment_count }}</td>
                     <td class="x-col-stat" data-label="State">
-                        <x-ui.badge :tone="$state['tone']">{{ $state['label'] }}</x-ui.badge>
+                        <x-blotter.badge :tone="$state['tone']">{{ $state['label'] }}</x-blotter.badge>
                     </td>
                 </tr>
             @endforeach
@@ -137,7 +137,7 @@
                 <td class="x-td-num" data-label="Balance">{{ Money::base($totalBalance) }}</td>
                 <td colspan="2"></td>
             </tr>
-        </x-ui.table>
+        </x-blotter.table>
     </div>
 
     @endif

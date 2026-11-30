@@ -27,31 +27,31 @@
     <form method="POST" action="{{ route('ext.shopee.categories.fetch') }}" class="x-cmdbar__row">
         @csrf
         <div class="x-cmdbar__actions">
-            <x-ui.button type="submit" variant="primary">Fetch categories</x-ui.button>
-            <x-ui.hint>Pulls Shopee's whole category tree and replaces the cached copy. Presets map to categories from this list, so refresh it when Shopee adds one.</x-ui.hint>
+            <x-blotter.button type="submit" variant="primary">Fetch categories</x-blotter.button>
+            <x-blotter.hint>Pulls Shopee's whole category tree and replaces the cached copy. Presets map to categories from this list, so refresh it when Shopee adds one.</x-blotter.hint>
         </div>
     </form>
 </div>
 @endif
 
 <form method="GET" action="{{ route('ext.shopee.categories.index') }}" class="x-filters">
-    <x-ui.input type="search" name="q" class="x-filters__search"
+    <x-blotter.input type="search" name="q" class="x-filters__search"
                 value="{{ $q }}" placeholder="Category name or ID" aria-label="Search categories by name or ID" />
-    <x-ui.button type="submit" variant="secondary">Search</x-ui.button>
+    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
     @if($hasSearch)
         <a class="x-filters__reset" href="{{ route('ext.shopee.categories.index') }}">Reset</a>
     @endif
 </form>
 
 @if($categories->count() === 0)
-    <x-ui.empty title="No categories here"
+    <x-blotter.empty title="No categories here"
                 :description="$hasSearch
                     ? 'Nothing matches that name or ID. Clear the search to see the whole tree.'
                     : ($canManageShopee
                         ? 'Nothing has been cached yet. Click Fetch categories to pull the tree from Shopee.'
                         : 'Nothing has been cached yet. Someone with the manage tier needs to fetch the tree from Shopee.')" />
 @else
-<x-ui.table>
+<x-blotter.table>
     <x-slot:head>
         <tr>
             <th scope="col" class="cc-col-chanid">Category ID</th>
@@ -77,7 +77,7 @@
             </td>
             <td class="cc-col-leaf" data-label="Can list here">
                 @if($c->leaf)
-                    <x-ui.badge tone="success">Yes</x-ui.badge>
+                    <x-blotter.badge tone="success">Yes</x-blotter.badge>
                 @else
                     <span class="x-cell-muted">No</span>
                 @endif
@@ -91,15 +91,15 @@
             </td>
             <td class="cc-col-lvl x-td-num" data-label="Level"><span class="x-num">{{ $level }}</span></td>
             <td class="x-td-actions">
-                <x-ui.menu label="Category {{ $c->category_id }} actions">
+                <x-blotter.menu label="Category {{ $c->category_id }} actions">
                     <a class="x-menu__item" href="{{ $attrUrl }}">View attributes</a>
-                </x-ui.menu>
+                </x-blotter.menu>
             </td>
         </tr>
     @endforeach
-</x-ui.table>
+</x-blotter.table>
 
-<x-ui.pager :paginator="$categories" />
+<x-blotter.pager :paginator="$categories" />
 @endif
 
 </div>
