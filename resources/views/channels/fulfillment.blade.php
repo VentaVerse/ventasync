@@ -199,14 +199,6 @@
         @endforeach
     </nav>
 
-    @if($selectedChannel && (session('status') || session('error')))
-        <div class="co-notice {{ session('error') ? 'co-notice--fail' : 'co-notice--ok' }}"
-             role="status" aria-live="polite">
-            <span class="co-notice__title">{{ session('error') ? 'Failed' : 'Done' }}</span>
-            <span class="co-notice__body">{{ session('error') ?: session('status') }}</span>
-        </div>
-    @endif
-
     @if($selectedChannelBase === 'shopee')
         <div class="x-fh-panel co-page" data-desk-scope id="{{ ($selectedView ?? 'orders') === 'returns' ? 'shopee-returns-page' : 'shopee-orders-page' }}">
             @if(($selectedView ?? 'orders') === 'returns')

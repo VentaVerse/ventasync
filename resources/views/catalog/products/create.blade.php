@@ -12,9 +12,6 @@
     @csrf
 
     <div class="fm-flash" role="status" aria-live="polite">
-        @if(session('error'))
-            <div class="fm-note fm-note--fail"><div class="fm-note__body">{{ session('error') }}</div></div>
-        @endif
         @if($errors->any())
             <div class="fm-note fm-note--fail">
                 <div class="fm-note__body">Nothing was saved. Check the fields marked below.</div>

@@ -45,16 +45,6 @@
      data-base-url="{{ url('/sales/orders') }}">
 
     <div class="od-flash" id="od-flash" role="status" aria-live="polite">
-        @if(session('status'))
-            <div class="od-note od-note--ok">
-                <div class="od-note__body">{{ session('status') }}</div>
-            </div>
-        @endif
-        @if(session('error'))
-            <div class="od-note od-note--fail">
-                <div class="od-note__body">{{ session('error') }}</div>
-            </div>
-        @endif
         @if($errors->any())
             <div class="od-note od-note--fail">
                 <div class="od-note__body">

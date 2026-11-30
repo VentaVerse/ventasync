@@ -49,14 +49,16 @@
     }
 @endphp
 
-@foreach($__banners as $__banner)
-    <div class="alert {{ ($__banner['severity'] ?? 'info') === 'error' ? 'danger' : (($__banner['severity'] ?? 'info') === 'warning' ? 'warning' : 'info') }}">
-        <svg class="alert__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-        <span>
-            {{ $__banner['label'] ?? '' }}
-            @if(!empty($__banner['href']))
-                <a href="{{ $__banner['href'] }}">Open settings</a>
-            @endif
-        </span>
+@if($__banners !== [])
+    <div class="bl-kit bl-banners">
+        @foreach($__banners as $__banner)
+            @php $__state = ['error' => 'bad', 'warning' => 'warn'][$__banner['severity'] ?? 'info'] ?? 'info'; @endphp
+            <x-ui.banner :state="$__state">
+                {{ $__banner['label'] ?? '' }}
+                @if(!empty($__banner['href']))
+                    <x-slot:action><x-ui.button :href="$__banner['href']">Open settings</x-ui.button></x-slot:action>
+                @endif
+            </x-ui.banner>
+        @endforeach
     </div>
-@endforeach
+@endif
