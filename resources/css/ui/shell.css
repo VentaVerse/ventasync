@@ -82,6 +82,16 @@ input, textarea { caret-color: var(--ink); }
 }
 .nav__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav__scroll { flex: 1; overflow-y: auto; padding: 10px 0 16px; }
+.nav__foot {
+  flex: none; padding: 10px 16px 12px;
+  border-top: 1px solid var(--nav-line);
+  font-size: var(--text-caption); color: var(--nav-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.nav__foot p { margin: 0; }
+.nav__foot a { text-decoration: underline; text-underline-offset: 2px; border-radius: 4px; }
+.nav__foot a:hover { color: var(--nav-on); }
+.nav__foot a:focus-visible { outline-color: var(--focus-on-nav); }
 .nav__list, .nav__sub { list-style: none; margin: 0; padding: 0; }
 .nav__item { position: relative; }
 .nav__link {
@@ -154,6 +164,29 @@ input, textarea { caret-color: var(--ink); }
   .header__menu.btn--icon { width: var(--hit-touch); height: var(--hit-touch); }
 }
 .header__end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.header__search {
+  display: inline-flex; align-items: center; gap: 8px;
+  flex: 0 1 320px; min-width: 0; height: var(--control-h);
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--line); border-radius: var(--radius-control);
+  background: var(--sunken); color: var(--ink-3);
+  font-size: var(--text-body); text-align: left;
+  transition: border-color var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+}
+.header__search:hover { border-color: var(--line-2); color: var(--ink-2); }
+.header__search .icon { width: 16px; height: 16px; }
+.header__search-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header__search-hint {
+  flex: none; padding: 1px 6px;
+  border: 1px solid var(--line); border-radius: var(--radius-mark);
+  background: var(--surface);
+  font-family: var(--font-mono); font-size: 11px; color: var(--ink-3);
+}
+@media (max-width: 639px) {
+  .header__search { flex: none; width: var(--hit-touch); height: var(--hit-touch); padding: 0; justify-content: center; border-color: transparent; background: none; }
+  .header__search-label, .header__search-hint { display: none; }
+  .header__search .icon { width: 20px; height: 20px; }
+}
 .theme {
   display: inline-flex; gap: 2px; padding: 2px;
   border: 1px solid var(--line); border-radius: var(--radius-control);

@@ -183,6 +183,16 @@
     </div>
 </section>
 
+<section class="sheet" aria-labelledby="authbrand-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="authbrand-{{ $p }}">Sign-in brand</h3></div>
+    <div class="specimen__row">
+        <div class="auth__brand">
+            @if (filled($logo ?? null))<img class="auth__logo" src="{{ $logo }}" alt="">@endif
+            <span class="auth__name">{{ $brand }}</span>
+        </div>
+    </div>
+</section>
+
 <section class="sheet" aria-labelledby="emp-{{ $p }}">
     <div class="sheet__head"><h3 class="sheet__title" id="emp-{{ $p }}">Empty states</h3></div>
     <div class="grid grid--2">

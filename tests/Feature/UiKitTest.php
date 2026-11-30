@@ -97,6 +97,81 @@ class UiKitTest extends TestCase
         $this->assertSame(1, preg_match('~>Blank</span>\s*</a>~', $html));
     }
 
+    public function test_the_header_search_dispatches_ui_search_and_stays_on_a_phone(): void
+    {
+        $user = User::factory()->create();
+        $html = $this->actingAs($user)->get(route('ui.specimen'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<button type="button" class="header__search" aria-label="Search everything" data-search>', $html);
+        $this->assertStringContainsString('<kbd class="header__search-hint">Ctrl K</kbd>', $html);
+        $this->assertStringContainsString("doc.dispatchEvent(new CustomEvent('ui:search'))", File::get(base_path('resources/js/ui/admin.js')));
+
+        $shell = File::get(base_path('resources/css/ui/shell.css'));
+        $this->assertMatchesRegularExpression('/@media \(max-width: 639px\) \{\s*\.header__search \{[^}]*width: var\(--hit-touch\)/', $shell, 'on a phone it is an icon button, never hidden');
+        $this->assertStringNotContainsString('.header__search { display: none', $shell);
+
+        $plain = Blade::render('<x-layouts::admin title="T" :nav="[]" :search="null" :user="$user">Body</x-layouts::admin>', ['user' => $user]);
+        $this->assertStringNotContainsString('header__search', $plain, 'no search prop, no button');
+    }
+
+    public function test_the_nav_foot_is_drawn_only_when_given(): void
+    {
+        $html = Blade::render('<x-layouts::admin.nav :items="[]" home="/" brand="Shop" :foot="$foot" />', ['foot' => new \Illuminate\Support\HtmlString('<p>Version 1.0.0 <a href="/notes">Notes &amp; more</a></p>')]);
+        $this->assertStringContainsString('<div class="nav__foot"><p>Version 1.0.0 <a href="/notes">Notes &amp; more</a></p></div>', $html);
+
+        foreach ([null, ''] as $foot) {
+            $this->assertStringNotContainsString('nav__foot', Blade::render('<x-layouts::admin.nav :items="[]" home="/" brand="Shop" :foot="$foot" />', ['foot' => $foot]));
+        }
+
+        $page = $this->actingAs(User::factory()->create())->get(route('ui.specimen'))->getContent();
+        $this->assertStringContainsString('<div class="nav__foot">', $page);
+    }
+
+    public function test_a_page_can_name_the_document_without_a_page_header(): void
+    {
+        view()->share('errors', new ViewErrorBag);
+        $user = User::factory()->create();
+
+        $bare = Blade::render('<x-layouts::admin title="Orders" :header="false" :user="$user">Body</x-layouts::admin>', ['user' => $user]);
+        $this->assertStringContainsString('<title>Orders</title>', $bare);
+        $this->assertStringNotContainsString('class="phead', $bare);
+        $this->assertStringContainsString('Body', $bare);
+
+        $drawn = Blade::render('<x-layouts::admin title="Orders" :user="$user">Body</x-layouts::admin>', ['user' => $user]);
+        $this->assertStringContainsString('<h1 class="phead__title">Orders</h1>', $drawn);
+    }
+
+    public function test_the_confirm_leaves_an_element_inside_data_confirm_own_alone(): void
+    {
+        $js = File::get(base_path('resources/js/ui/admin.js'));
+
+        $this->assertStringContainsString("asker.closest('[data-confirm-own]')) return;", $js);
+    }
+
+    public function test_the_change_password_form_names_the_account_for_a_password_manager(): void
+    {
+        view()->share('errors', new ViewErrorBag);
+        $user = User::factory()->create(['email' => 'kit@example.com']);
+
+        $html = Blade::render('<x-layouts::admin.account :user="$user" password-url="/password" />', ['user' => $user]);
+
+        $this->assertMatchesRegularExpression('/<input type="text" value="[^"]+" autocomplete="username" aria-hidden="true" tabindex="-1" hidden>/', $html);
+        $this->assertStringNotContainsString('name="username"', $html, 'the field is never sent');
+    }
+
+    public function test_the_sign_in_brand_row_sits_above_the_card(): void
+    {
+        $pages = File::get(base_path('resources/css/ui/pages.css'));
+
+        foreach (['.auth__brand {', '.auth__logo {', '.auth__name {'] as $rule) {
+            $this->assertStringContainsString($rule, $pages);
+        }
+        $this->assertMatchesRegularExpression('/\.auth__main \{[^}]*flex-direction: column/', $pages);
+
+        $page = $this->actingAs(User::factory()->create())->get(route('ui.specimen'))->getContent();
+        $this->assertStringContainsString('<div class="auth__brand">', $page);
+    }
+
     /** @return array<string, array{0: string}> */
     public static function parts(): array
     {

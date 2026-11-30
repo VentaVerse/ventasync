@@ -32,7 +32,11 @@
     :logout-url="$shell['logoutUrl'] ?? null"
     :theme="$shell['theme'] ?? 'light'"
     :theme-key="$shell['themeKey'] ?? 'admin-theme'"
+    :search="['label' => 'Search everything', 'hint' => 'Ctrl K']"
 >
+    <x-slot:foot>
+        <p>Version 1.0.0 <a href="#content">Release notes</a></p>
+    </x-slot:foot>
     <x-slot:actions>
         <x-ui.row-menu label="More actions" id="specimen-more">
             <x-ui.menu-item icon="copy">Duplicate</x-ui.menu-item>

@@ -56,6 +56,11 @@ import { mountSortables } from './sortable.js';
     doc.addEventListener('ui:theme', syncTheme);
     syncTheme();
 
+    /* ---------------------------------------------------------------- search: the app opens its own on ui:search */
+    doc.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-search]')) doc.dispatchEvent(new CustomEvent('ui:search'));
+    });
+
     /* ---------------------------------------------------------------- nav: one area open at a time */
     all('[data-nav-toggle]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -319,7 +324,7 @@ import { mountSortables } from './sortable.js';
 
     doc.addEventListener('click', function (ev) {
         var asker = ev.target.closest('[data-confirm]');
-        if (!asker || !confirmBox || asker.hasAttribute('data-confirmed')) return;
+        if (!asker || !confirmBox || asker.hasAttribute('data-confirmed') || asker.closest('[data-confirm-own]')) return;
         ev.preventDefault();
         ev.stopImmediatePropagation();
         pending = asker;

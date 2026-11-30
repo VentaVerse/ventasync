@@ -46,6 +46,7 @@
 @if ($canChangePassword)
     <x-ui.modal id="account-password" title="Change password" :open="$passwordCameBack">
         <x-ui.form id="account-password-form" mode="unguarded" method="PUT" :action="$passwordUrl">
+            <input type="text" value="{{ (string) ($user->username ?? $email) }}" autocomplete="username" aria-hidden="true" tabindex="-1" hidden>
             <div class="grid">
                 <x-ui.input name="current_password" type="password" label="Current password" autocomplete="current-password" required />
                 <x-ui.input name="password" type="password" label="New password" autocomplete="new-password" required />

@@ -3,8 +3,8 @@
      The active entry is the deepest whose route is the current one; failing that, the entry whose
      route family the page belongs to ("users.edit" is in the family of "users.index"), or one of
      the further families an entry names. An entry with params matches only while the page's
-     own route parameters carry the same values. --}}
-@props(['items' => [], 'home' => null, 'brand' => null, 'logo' => null])
+     own route parameters carry the same values. foot is drawn under the nav when given. --}}
+@props(['items' => [], 'home' => null, 'brand' => null, 'logo' => null, 'foot' => null])
 @php
     $route = request()->route();
     $routeName = $route?->getName();
@@ -58,5 +58,8 @@
             <x-layouts::admin.nav-items :items="$items" :active="$active" :trail="$trail" />
         </ul>
     </nav>
+    @if ($foot !== null && trim((string) $foot) !== '')
+        <div class="nav__foot">{{ $foot }}</div>
+    @endif
 </aside>
 <div class="nav-scrim" data-nav-close></div>
