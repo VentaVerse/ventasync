@@ -1,4 +1,8 @@
 {
+  "_media-fields-Cv4zOyuO.js": {
+    "file": "assets/media-fields-Cv4zOyuO.js",
+    "name": "media-fields"
+  },
   "node_modules/uplot/dist/uPlot.esm.js": {
     "file": "assets/uPlot.esm-CluHQUMV.js",
     "name": "uPlot.esm",
@@ -6,12 +10,21 @@
     "isDynamicEntry": true
   },
   "resources/css/blotter.css": {
-    "file": "assets/blotter-K8dWnIY_.css",
+    "file": "assets/blotter-BD2nNB3J.css",
     "src": "resources/css/blotter.css",
     "isEntry": true,
     "name": "blotter",
     "names": [
       "blotter.css"
+    ]
+  },
+  "resources/css/media-library/media-library.css": {
+    "file": "assets/media-library-CZ16I69n.css",
+    "src": "resources/css/media-library/media-library.css",
+    "isEntry": true,
+    "name": "media-library",
+    "names": [
+      "media-library.css"
     ]
   },
   "resources/css/ui/admin.css": {
@@ -54,28 +67,40 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CWj1H9Y4.js",
+    "file": "assets/app-ACxxgofQ.js",
     "name": "app",
     "src": "resources/js/app.js",
+    "isEntry": true,
+    "imports": [
+      "_media-fields-Cv4zOyuO.js"
+    ]
+  },
+  "resources/js/media-library/index.js": {
+    "file": "assets/index-DGmN13Di.js",
+    "name": "index",
+    "src": "resources/js/media-library/index.js",
     "isEntry": true
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-ZA_E-1Da.js",
+    "file": "assets/admin-FaDprhCP.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,
+    "imports": [
+      "_media-fields-Cv4zOyuO.js"
+    ],
     "dynamicImports": [
       "resources/js/ui/rich-text/editor.js",
       "node_modules/uplot/dist/uPlot.esm.js"
     ]
   },
   "resources/js/ui/rich-text/editor.js": {
-    "file": "assets/editor-BJA471uv.js",
+    "file": "assets/editor-DC6e6DRz.js",
     "name": "editor",
     "src": "resources/js/ui/rich-text/editor.js",
     "isDynamicEntry": true,
     "imports": [
-      "resources/js/ui/admin.js"
+      "_media-fields-Cv4zOyuO.js"
     ]
   }
 }
