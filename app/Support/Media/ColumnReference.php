@@ -36,12 +36,14 @@ class ColumnReference implements MediaReferenceSource
         private readonly bool $countsAsUse,
         private readonly bool $isJson,
         private readonly array $alsoIn = [],
+        private readonly string $key = 'id',
     ) {}
 
     /**
      * A column whose whole value is a path. With $owner, the owner key is
      * "{label}:{owner value}", so a product's main image and gallery count it once.
-     * Without it the key is "{table}:{id}".
+     * Without it the key is "{table}:{key}". $key is the table's primary key column, `id`
+     * unless the table names it otherwise (product_id, say).
      *
      * $alsoIn names more path columns of the same table under the same label and owner, such
      * as a gallery video's poster beside the gallery path. They share each chunked read and
@@ -50,18 +52,19 @@ class ColumnReference implements MediaReferenceSource
      *
      * @param  list<string>  $alsoIn
      */
-    public static function path(string $table, string $column, string $label, ?string $owner = null, bool $countsAsUse = true, array $alsoIn = []): static
+    public static function path(string $table, string $column, string $label, ?string $owner = null, bool $countsAsUse = true, array $alsoIn = [], string $key = 'id'): static
     {
-        return new static($table, $column, $label, $owner, $countsAsUse, false, array_values(array_diff($alsoIn, [$column])));
+        return new static($table, $column, $label, $owner, $countsAsUse, false, array_values(array_diff($alsoIn, [$column])), $key);
     }
 
     /**
      * A column holding JSON (a list, an object, or nested ones), any string of which
-     * may be a path. A value that is not JSON is compared whole. Every row is read.
+     * may be a path. A value that is not JSON is compared whole. Every row is read, in the
+     * order of $key, the table's primary key column.
      */
-    public static function json(string $table, string $column, string $label, bool $countsAsUse = true): static
+    public static function json(string $table, string $column, string $label, bool $countsAsUse = true, string $key = 'id'): static
     {
-        return new static($table, $column, $label, null, $countsAsUse, true);
+        return new static($table, $column, $label, null, $countsAsUse, true, [], $key);
     }
 
     public function table(): string
@@ -154,7 +157,7 @@ class ColumnReference implements MediaReferenceSource
     private function pathOwners(array $paths, array $pathColumns): array
     {
         $wanted = array_flip($paths);
-        $columns = array_values(array_unique(array_filter(['id', ...$pathColumns, $this->owner])));
+        $columns = array_values(array_unique(array_filter([$this->key, ...$pathColumns, $this->owner])));
         $out = [];
 
         foreach (array_chunk($paths, self::IN_CHUNK) as $chunk) {
@@ -167,7 +170,7 @@ class ColumnReference implements MediaReferenceSource
             foreach ($query->get($columns) as $row) {
                 $key = $this->owner !== null
                     ? $this->label.':'.$row->{$this->owner}
-                    : $this->table.':'.$row->id;
+                    : $this->table.':'.$row->{$this->key};
 
                 foreach ($pathColumns as $column) {
                     $value = $row->{$column};
@@ -204,7 +207,7 @@ class ColumnReference implements MediaReferenceSource
                         }
                     }
                 })
-                ->select(['id', ...$pathColumns])
+                ->select([$this->key, ...$pathColumns])
                 ->chunkById(self::CHUNK, function ($rows) use ($moves, $pathColumns, &$updates) {
                     foreach ($rows as $row) {
                         foreach ($pathColumns as $column) {
@@ -212,17 +215,17 @@ class ColumnReference implements MediaReferenceSource
                             $moved = is_string($value) && $value !== '' ? self::moved($value, $moves) : null;
 
                             if ($moved !== null) {
-                                $updates[$row->id][$column] = $moved;
+                                $updates[$row->{$this->key}][$column] = $moved;
                             }
                         }
                     }
-                });
+                }, $this->key);
         }
 
         $changed = 0;
 
         foreach ($updates as $id => $columns) {
-            $changed += DB::table($this->table)->where('id', $id)->update($columns);
+            $changed += DB::table($this->table)->where($this->key, $id)->update($columns);
         }
 
         return $changed;
@@ -237,15 +240,15 @@ class ColumnReference implements MediaReferenceSource
         $wanted = array_flip($paths);
         $out = [];
 
-        $this->base()->select(['id', $this->column])->chunkById(self::CHUNK, function ($rows) use ($wanted, &$out) {
+        $this->base()->select([$this->key, $this->column])->chunkById(self::CHUNK, function ($rows) use ($wanted, &$out) {
             foreach ($rows as $row) {
                 foreach (self::strings(self::decodeWithKind($row->{$this->column})[1]) as $value) {
                     if (isset($wanted[$value])) {
-                        $out[$value][$this->table.':'.$row->id] = true;
+                        $out[$value][$this->table.':'.$row->{$this->key}] = true;
                     }
                 }
             }
-        });
+        }, $this->key);
 
         return array_map(fn (array $keys) => array_map('strval', array_keys($keys)), $out);
     }
@@ -255,7 +258,7 @@ class ColumnReference implements MediaReferenceSource
     {
         $updates = [];
 
-        $this->base()->select(['id', $this->column])->chunkById(self::CHUNK, function ($rows) use ($moves, &$updates) {
+        $this->base()->select([$this->key, $this->column])->chunkById(self::CHUNK, function ($rows) use ($moves, &$updates) {
             foreach ($rows as $row) {
                 [$isJson, $decoded] = self::decodeWithKind($row->{$this->column});
                 $hit = false;
@@ -266,23 +269,23 @@ class ColumnReference implements MediaReferenceSource
                 }
 
                 if ($isJson && self::hasBigInt($decoded, json_decode($row->{$this->column}))) {
-                    throw new RuntimeException("Cannot repoint {$this->table}.{$this->column} row {$row->id}: it holds an integer too large for PHP, which a rewrite would corrupt.");
+                    throw new RuntimeException("Cannot repoint {$this->table}.{$this->column} row {$row->{$this->key}}: it holds an integer too large for PHP, which a rewrite would corrupt.");
                 }
 
                 $stored = $isJson ? json_encode($rewritten, self::JSON_FLAGS) : $rewritten;
 
                 if ($stored === false) {
-                    throw new RuntimeException("Cannot repoint {$this->table}.{$this->column} row {$row->id}: the rewritten JSON could not be encoded.");
+                    throw new RuntimeException("Cannot repoint {$this->table}.{$this->column} row {$row->{$this->key}}: the rewritten JSON could not be encoded.");
                 }
 
-                $updates[$row->id] = $stored;
+                $updates[$row->{$this->key}] = $stored;
             }
-        });
+        }, $this->key);
 
         $changed = 0;
 
         foreach ($updates as $id => $stored) {
-            $changed += DB::table($this->table)->where('id', $id)->update([$this->column => $stored]);
+            $changed += DB::table($this->table)->where($this->key, $id)->update([$this->column => $stored]);
         }
 
         return $changed;

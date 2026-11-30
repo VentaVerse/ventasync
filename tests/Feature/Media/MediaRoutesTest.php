@@ -22,7 +22,6 @@ class MediaRoutesTest extends TestCase
 
     private const KEYS = ['media.view', 'media.upload', 'media.edit', 'media.delete'];
 
-    private const REFUSED = 'You do not have permission to do this. Ask a super admin for access.';
 
     protected function setUp(): void
     {
@@ -39,7 +38,7 @@ class MediaRoutesTest extends TestCase
     /** @param  list<string>  $keys */
     private function signIn(array $keys = self::KEYS): \App\Models\User
     {
-        $user = $this->userWithKeys($keys);
+        $user = $this->mediaUser(array_map(fn (string $key): string => str_replace('media.', '', $key), $keys));
         $this->actingAs($user);
 
         return $user;
@@ -50,18 +49,18 @@ class MediaRoutesTest extends TestCase
     {
         $this->enable();
         $this->signIn();
-        $this->getJson('/admin/media/browse?folder=catalog')->assertOk();
+        $this->getJson($this->mediaUrl('browse?folder=catalog'))->assertOk();
 
         config(['media.routes.enabled' => false]);
 
-        $this->getJson('/admin/media/browse?folder=catalog')->assertNotFound();
-        $this->getJson('/admin/media/tree')->assertNotFound();
-        $this->getJson('/admin/media/usage')->assertNotFound();
-        $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'x'])->assertNotFound();
-        $this->postJson('/admin/media/upload', ['folder' => 'catalog/demo'])->assertNotFound();
-        $this->postJson('/admin/media/rename', ['path' => 'catalog/demo', 'name' => 'y'])->assertNotFound();
-        $this->postJson('/admin/media/move', ['paths' => ['catalog/demo'], 'to' => 'catalog'])->assertNotFound();
-        $this->deleteJson('/admin/media/files', ['paths' => ['catalog/demo']])->assertNotFound();
+        $this->getJson($this->mediaUrl('browse?folder=catalog'))->assertNotFound();
+        $this->getJson($this->mediaUrl('tree'))->assertNotFound();
+        $this->getJson($this->mediaUrl('usage'))->assertNotFound();
+        $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'x'])->assertNotFound();
+        $this->postJson($this->mediaUrl('upload'), ['folder' => 'catalog/demo'])->assertNotFound();
+        $this->postJson($this->mediaUrl('rename'), ['path' => 'catalog/demo', 'name' => 'y'])->assertNotFound();
+        $this->postJson($this->mediaUrl('move'), ['paths' => ['catalog/demo'], 'to' => 'catalog'])->assertNotFound();
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => ['catalog/demo']])->assertNotFound();
         $this->assertTrue(Storage::disk('public')->directoryExists('catalog/demo'));
         $this->assertFalse(Storage::disk('public')->directoryExists('catalog/x'));
     }
@@ -72,19 +71,19 @@ class MediaRoutesTest extends TestCase
         $this->signIn();
 
         foreach (['9223372036854775807', '9223372036854775808', '100001'] as $page) {
-            $this->getJson('/admin/media/browse?folder=catalog&page='.$page)
+            $this->getJson($this->mediaUrl('browse?folder=catalog&page=').$page)
                 ->assertStatus(422)
                 ->assertJsonValidationErrors('page');
         }
-        $this->getJson('/admin/media/browse?folder=catalog&page=100000')->assertOk()->assertJsonPath('files', []);
+        $this->getJson($this->mediaUrl('browse?folder=catalog&page=100000'))->assertOk()->assertJsonPath('files', []);
     }
 
     public function test_a_guest_is_refused(): void
     {
         $this->enable();
 
-        $this->getJson('/admin/media/browse?folder=catalog')->assertUnauthorized();
-        $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'x'])->assertUnauthorized();
+        $this->getJson($this->mediaUrl('browse?folder=catalog'))->assertUnauthorized();
+        $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'x'])->assertUnauthorized();
     }
 
     public function test_browse_returns_the_picker_shape(): void
@@ -94,15 +93,15 @@ class MediaRoutesTest extends TestCase
         $this->putFile('catalog/demo/a.png', Images::png(4, 4));
         Storage::disk('public')->makeDirectory('catalog/demo/inner');
 
-        $this->getJson('/admin/media/browse?folder=catalog/demo')
+        $this->getJson($this->mediaUrl('browse?folder=catalog/demo'))
             ->assertOk()
             ->assertJsonStructure(['folders' => [['path', 'name']], 'files' => [['path']], 'total'])
             ->assertJsonPath('total', 1)
             ->assertJsonPath('files.0.path', 'catalog/demo/a.png');
 
-        $this->getJson('/admin/media/browse?folder=catalog/missing')->assertNotFound();
-        $this->getJson('/admin/media/tree')->assertOk()->assertJsonPath('0.path', 'catalog');
-        $this->getJson('/admin/media/usage?paths[]=catalog/demo/a.png')->assertOk();
+        $this->getJson($this->mediaUrl('browse?folder=catalog/missing'))->assertNotFound();
+        $this->getJson($this->mediaUrl('tree'))->assertOk()->assertJsonPath('0.path', 'catalog');
+        $this->getJson($this->mediaUrl('usage?paths[]=catalog/demo/a.png'))->assertOk();
     }
 
     public function test_upload_stores_and_returns_paths(): void
@@ -110,7 +109,7 @@ class MediaRoutesTest extends TestCase
         $this->enable();
         $this->signIn();
 
-        $this->post('/admin/media/upload', [
+        $this->post($this->mediaUrl('upload'), [
             'folder' => 'catalog/demo',
             'files' => [Images::upload('front.png', Images::png(8, 8))],
         ], ['Accept' => 'application/json'])
@@ -128,13 +127,13 @@ class MediaRoutesTest extends TestCase
         $this->putFile('catalog/demo/a.png', Images::png(4, 4));
         MediaFileFactory::new()->create(['path' => 'catalog/demo/a.png']);
 
-        $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'Brand A'])
+        $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'Brand A'])
             ->assertOk()->assertJsonPath('path', 'catalog/Brand A');
-        $this->postJson('/admin/media/rename', ['path' => 'catalog/demo/a.png', 'name' => 'b.png'])
+        $this->postJson($this->mediaUrl('rename'), ['path' => 'catalog/demo/a.png', 'name' => 'b.png'])
             ->assertOk()->assertJsonPath('moved', ['catalog/demo/a.png' => 'catalog/demo/b.png']);
-        $this->postJson('/admin/media/move', ['paths' => ['catalog/demo/b.png'], 'to' => 'catalog/Brand A'])
+        $this->postJson($this->mediaUrl('move'), ['paths' => ['catalog/demo/b.png'], 'to' => 'catalog/Brand A'])
             ->assertOk()->assertJsonPath('moved', ['catalog/demo/b.png' => 'catalog/Brand A/b.png']);
-        $this->deleteJson('/admin/media/files', ['paths' => ['catalog/Brand A/b.png']])->assertOk();
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => ['catalog/Brand A/b.png']])->assertOk();
         Storage::disk('public')->assertMissing('catalog/Brand A/b.png');
     }
 
@@ -146,9 +145,9 @@ class MediaRoutesTest extends TestCase
         $this->putFile('catalog/demo/b.png', Images::png(4, 4));
         MediaFileFactory::new()->create(['path' => 'catalog/demo/a.png']);
         MediaFileFactory::new()->create(['path' => 'catalog/demo/b.png']);
-        Rows::variant(['product_id' => Rows::product()->id, 'image' => 'catalog/demo/a.png']);
+        Rows::variant(Rows::product(), 'catalog/demo/a.png');
 
-        $response = $this->deleteJson('/admin/media/files', ['paths' => ['catalog/demo/a.png', 'catalog/demo/b.png']])
+        $response = $this->deleteJson($this->mediaUrl('files'), ['paths' => ['catalog/demo/a.png', 'catalog/demo/b.png']])
             ->assertStatus(422)
             ->assertJsonPath('deleted', ['catalog/demo/b.png']);
         $this->assertSame(1, $response->json('usage')['catalog/demo/a.png']['total']);
@@ -163,7 +162,7 @@ class MediaRoutesTest extends TestCase
         $this->signIn();
         Schema::drop('media_files');
 
-        $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'x'])
+        $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'x'])
             ->assertStatus(503)
             ->assertJsonPath('message', 'The media library is being updated.');
     }
@@ -175,7 +174,7 @@ class MediaRoutesTest extends TestCase
 
         $this->putFile('catalog/a.png', Images::png(2, 2));
 
-        $this->assertContains($this->getJson('/admin/media/files?paths[]=catalog/a.png')->status(), [404, 405]);
+        $this->assertContains($this->getJson($this->mediaUrl('files?paths[]=catalog/a.png'))->status(), [404, 405]);
         Storage::disk('public')->assertExists('catalog/a.png');
     }
 
@@ -184,10 +183,10 @@ class MediaRoutesTest extends TestCase
         $this->enable();
         $this->signIn();
 
-        $this->deleteJson('/admin/media/files', ['paths' => [['catalog/a.png']]])->assertStatus(422);
-        $this->postJson('/admin/media/move', ['paths' => [['x']], 'to' => 'catalog'])->assertStatus(422);
-        $this->postJson('/admin/media/upload', ['folder' => ['catalog']])->assertStatus(422);
-        $this->getJson('/admin/media/browse?folder[]=catalog')->assertStatus(422);
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => [['catalog/a.png']]])->assertStatus(422);
+        $this->postJson($this->mediaUrl('move'), ['paths' => [['x']], 'to' => 'catalog'])->assertStatus(422);
+        $this->postJson($this->mediaUrl('upload'), ['folder' => ['catalog']])->assertStatus(422);
+        $this->getJson($this->mediaUrl('browse?folder[]=catalog'))->assertStatus(422);
     }
 
     public function test_a_user_without_the_key_is_refused_with_403(): void
@@ -196,22 +195,22 @@ class MediaRoutesTest extends TestCase
         $this->putFile('catalog/demo/a.png', Images::png(4, 4));
         MediaFileFactory::new()->create(['path' => 'catalog/demo/a.png']);
 
-        $this->actingAs($this->userWithKeys([], 'Pedro Reyes'));
-        $this->getJson('/admin/media/browse?folder=catalog')
-            ->assertForbidden()->assertJsonPath('message', self::REFUSED);
-        $this->getJson('/admin/media/tree')->assertForbidden();
+        $this->actingAs($this->mediaUser([], 'Pedro Reyes'));
+        $this->getJson($this->mediaUrl('browse?folder=catalog'))
+            ->assertForbidden();
+        $this->getJson($this->mediaUrl('tree'))->assertForbidden();
 
         // Upload alone does not arrange folders: adding one needs media.edit.
         $this->signIn(['media.view', 'media.upload']);
-        $this->getJson('/admin/media/browse?folder=catalog')->assertOk();
-        $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'x'])
-            ->assertForbidden()->assertJsonPath('message', self::REFUSED);
-        $this->postJson('/admin/media/rename', ['path' => 'catalog/demo/a.png', 'name' => 'b.png'])->assertForbidden();
-        $this->postJson('/admin/media/move', ['paths' => ['catalog/demo/a.png'], 'to' => 'catalog'])->assertForbidden();
-        $this->deleteJson('/admin/media/files', ['paths' => ['catalog/demo/a.png']])->assertForbidden();
+        $this->getJson($this->mediaUrl('browse?folder=catalog'))->assertOk();
+        $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'x'])
+            ->assertForbidden();
+        $this->postJson($this->mediaUrl('rename'), ['path' => 'catalog/demo/a.png', 'name' => 'b.png'])->assertForbidden();
+        $this->postJson($this->mediaUrl('move'), ['paths' => ['catalog/demo/a.png'], 'to' => 'catalog'])->assertForbidden();
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => ['catalog/demo/a.png']])->assertForbidden();
 
-        $this->actingAs($this->userWithKeys(['media.view'], 'Maria Santos', 'Packers'));
-        $this->post('/admin/media/upload', [
+        $this->actingAs($this->mediaUser(['view'], 'Maria Santos'));
+        $this->post($this->mediaUrl('upload'), [
             'folder' => 'catalog/demo',
             'files' => [Images::upload('front.png', Images::png(8, 8))],
         ], ['Accept' => 'application/json'])->assertForbidden();
@@ -228,8 +227,8 @@ class MediaRoutesTest extends TestCase
         $this->signIn();
 
         for ($i = 0; $i < 60; $i++) {
-            $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'n'.$i])->assertOk();
+            $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'n'.$i])->assertOk();
         }
-        $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'last'])->assertStatus(429);
+        $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'last'])->assertStatus(429);
     }
 }

@@ -3,11 +3,11 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\Media\ColumnReference;
 use App\Support\Media\Contracts\BrandNames;
 use App\Support\Media\Contracts\MediaSizes;
 use App\Support\Media\MediaReferences;
 use App\Support\MediaAdapters\CatalogBrandNames;
-use App\Support\MediaAdapters\KeyedColumnReference;
 use App\Support\MediaAdapters\SettingsMediaSizes;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -36,11 +36,11 @@ class MediaServiceProvider extends ServiceProvider
         $this->app->scoped(MediaSizes::class, SettingsMediaSizes::class);
 
         $this->app->extend(MediaReferences::class, function (MediaReferences $references): MediaReferences {
-            $references->register(KeyedColumnReference::keyed('products', 'image', 'product_id', 'products', 'product_id'));
-            $references->register(KeyedColumnReference::keyed('product_images', 'image', 'product_image_id', 'products', 'product_id'));
-            $references->register(KeyedColumnReference::keyed('product_variations', 'image', 'id', 'products', 'product_id'));
-            $references->register(KeyedColumnReference::keyed('brands', 'image', 'brand_id', 'brands'));
-            $references->register(KeyedColumnReference::keyed('categories', 'image', 'category_id', 'categories'));
+            $references->register(ColumnReference::path('products', 'image', 'products', 'product_id', key: 'product_id'));
+            $references->register(ColumnReference::path('product_images', 'image', 'products', 'product_id', key: 'product_image_id'));
+            $references->register(ColumnReference::path('product_variations', 'image', 'products', 'product_id'));
+            $references->register(ColumnReference::path('brands', 'image', 'brands', key: 'brand_id'));
+            $references->register(ColumnReference::path('categories', 'image', 'categories', key: 'category_id'));
 
             return $references;
         });

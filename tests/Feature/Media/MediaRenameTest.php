@@ -51,7 +51,7 @@ class MediaRenameTest extends TestCase
 
     private function image(int $id): ?string
     {
-        return DB::table('products')->where('id', $id)->value('image');
+        return Rows::image('product', $id);
     }
 
     public function test_rename_a_file_keeps_its_extension_and_repoints(): void
@@ -59,7 +59,7 @@ class MediaRenameTest extends TestCase
         $this->picture('catalog/demo/Front.JPG');
         $this->picture('catalog/demo/a.jpg');
         $this->picture('catalog/demo/b.jpg');
-        $front = Rows::product(['image' => 'catalog/demo/Front.JPG'])->id;
+        $front = Rows::product('catalog/demo/Front.JPG');
         $copy = MediaCache::target('catalog/demo/Front.JPG', 200);
         $this->putFile($copy, 'x');
         Event::fake([MediaMoved::class]);
@@ -85,7 +85,7 @@ class MediaRenameTest extends TestCase
     public function test_a_colon_name_can_be_renamed_out(): void
     {
         $this->picture('catalog/a :b.jpg');
-        $product = Rows::product(['image' => 'catalog/a :b.jpg'])->id;
+        $product = Rows::product('catalog/a :b.jpg');
 
         $moves = $this->library()->rename('catalog/a :b.jpg', 'a-b');
 
@@ -98,7 +98,7 @@ class MediaRenameTest extends TestCase
     public function test_rename_a_folder_trims_and_checks_the_rule(): void
     {
         $this->picture('catalog/Brand A/a.jpg');
-        $product = Rows::product(['image' => 'catalog/Brand A/a.jpg'])->id;
+        $product = Rows::product('catalog/Brand A/a.jpg');
 
         $this->assertSame(['catalog/Brand A' => 'catalog/Brand B'], $this->library()->rename('catalog/Brand A', '  Brand B  '));
         $this->assertSame('catalog/Brand B/a.jpg', $this->image($product));
@@ -139,7 +139,7 @@ class MediaRenameTest extends TestCase
     public function test_a_case_only_rename_of_itself_is_allowed(): void
     {
         $this->picture('catalog/Demo/Photo.jpg');
-        $product = Rows::product(['image' => 'catalog/Demo/Photo.jpg'])->id;
+        $product = Rows::product('catalog/Demo/Photo.jpg');
 
         $this->assertSame(['catalog/Demo/Photo.jpg' => 'catalog/Demo/photo.jpg'], $this->library()->rename('catalog/Demo/Photo.jpg', 'photo'));
         $this->assertSame(['catalog/Demo' => 'catalog/demo'], $this->library()->rename('catalog/Demo', 'demo'));

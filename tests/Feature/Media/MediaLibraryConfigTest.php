@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Media;
 
-use App\Support\AdminPermissions;
 use App\Support\Media\Http\MediaLibraryConfig;
 use App\Support\Media\MediaRules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,7 +32,7 @@ class MediaLibraryConfigTest extends TestCase
     /** @param  list<string>  $keys */
     private function admin(array $keys, string $group)
     {
-        return $this->userWithKeys($keys, 'Maria Santos', $group);
+        return $this->mediaUser(array_map(fn (string $key): string => str_replace('media.', '', $key), $keys));
     }
 
     /** @return array<string, mixed> */
@@ -47,7 +46,7 @@ class MediaLibraryConfigTest extends TestCase
 
     public function test_the_config_holds_only_what_a_viewer_holds(): void
     {
-        $html = $this->actingAs($this->admin(['media.view'], 'Viewers'))->get('/admin/media')->getContent();
+        $html = $this->actingAs($this->admin(['media.view'], 'Viewers'))->get($this->mediaUrl())->getContent();
         $config = $this->configIn($html);
 
         $this->assertSame(1, $config['version']);
@@ -68,7 +67,7 @@ class MediaLibraryConfigTest extends TestCase
         ];
 
         foreach ($cases as $group => [$keys, $endpoints]) {
-            $config = $this->configIn($this->actingAs($this->admin($keys, $group))->get('/admin/media')->getContent());
+            $config = $this->configIn($this->actingAs($this->admin($keys, $group))->get($this->mediaUrl())->getContent());
 
             $this->assertSame($endpoints, array_keys($config['urls']), $group);
             foreach (['upload' => 'media.upload', 'edit' => 'media.edit', 'delete' => 'media.delete'] as $ability => $key) {
@@ -141,14 +140,13 @@ class MediaLibraryConfigTest extends TestCase
 
     public function test_each_endpoint_needs_the_permission_its_ability_names(): void
     {
-        $permissions = $this->app->make(AdminPermissions::class);
-
         foreach (MediaLibraryConfig::ENDPOINTS as $endpoint => [$name, $ability]) {
-            $route = Route::getRoutes()->getByName($name);
-            $this->assertNotNull($route, $endpoint);
-            $this->assertSame($ability, $permissions->requirementFor($name, $route->methods()[0]), $endpoint);
+            $this->assertNotNull(Route::getRoutes()->getByName($name), $endpoint);
+            // An admin with every ability but this one is not offered the endpoint.
+            $others = array_values(array_diff(['view', 'upload', 'edit', 'delete'], [str_replace('media.', '', $ability)]));
+            $without = MediaLibraryConfig::for($this->mediaUser($others));
+            $this->assertObjectNotHasProperty($endpoint, $without['urls'], $endpoint);
         }
-        $this->assertSame('media.view', $permissions->requirementFor('media.index', 'GET'));
 
         // A new folder is an edit of the library's arrangement, not an upload.
         $uploader = MediaLibraryConfig::for($this->admin(['media.view', 'media.upload'], 'Uploaders'));
@@ -182,7 +180,7 @@ class MediaLibraryConfigTest extends TestCase
 
         try {
             file_put_contents($public.'/build/manifest.json', '{}');
-            $html = $this->actingAs($viewer)->get('/admin/media')->assertOk()->getContent();
+            $html = $this->actingAs($viewer)->get($this->mediaUrl())->assertOk()->getContent();
             $this->assertStringContainsString('data-media-unbuilt>The media library\'s script is not built. Run the asset build (npm run build), then reload this page.</p>', $html);
             $this->assertStringNotContainsString('Loading the media library.', $html);
 
@@ -191,7 +189,7 @@ class MediaLibraryConfigTest extends TestCase
                 $entries[$entry] = ['file' => 'assets/'.basename($entry), 'src' => $entry, 'isEntry' => true];
             }
             file_put_contents($public.'/build/manifest.json', json_encode($entries));
-            $html = $this->actingAs($viewer)->get('/admin/media')->assertOk()->getContent();
+            $html = $this->actingAs($viewer)->get($this->mediaUrl())->assertOk()->getContent();
             $this->assertStringContainsString('data-media-status>Loading the media library.</p>', $html);
             $this->assertStringContainsString('<noscript><p class="media-host__status">The media library needs JavaScript.', $html);
             $this->assertStringNotContainsString('data-media-unbuilt', $html);

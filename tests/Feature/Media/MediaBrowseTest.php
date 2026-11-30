@@ -58,7 +58,7 @@ class MediaBrowseTest extends TestCase
     public function test_items_carry_the_picker_fields(): void
     {
         $this->putFile('catalog/a.png', Images::png(8, 6));
-        Rows::product(['image' => 'catalog/a.png']);
+        Rows::product('catalog/a.png');
 
         $file = $this->library()->browse('catalog')['files'][0];
 
@@ -240,7 +240,7 @@ class MediaBrowseTest extends TestCase
 
     public function test_usage_covers_readable_paths_only(): void
     {
-        Rows::product(['image' => 'catalog/a.png']);
+        Rows::product('catalog/a.png');
 
         $usage = $this->library()->usage(['catalog/a.png', 'catalog/../x']);
 

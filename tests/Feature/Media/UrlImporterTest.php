@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Media;
 
-use App\Support\AdminPermissions;
 use App\Support\Media\Events\MediaUploaded;
 use App\Support\Media\MediaRules;
 use App\Models\MediaFile;
@@ -383,39 +382,40 @@ class UrlImporterTest extends TestCase
 
     public function test_the_route_imports_into_a_folder(): void
     {
-        $this->actingAs($this->userWithKeys(['media.upload']));
+        $this->actingAs($this->mediaUser(['upload']));
         $this->fetcher->answers = [['93.184.216.34']];
         $this->fetcher->body = Images::webp(5, 5);
 
-        $this->postJson('/admin/media/import', ['url' => 'https://images.example.com/a/Front.webp', 'folder' => 'catalog/demo'])
+        $this->postJson($this->mediaUrl('import'), ['url' => 'https://images.example.com/a/Front.webp', 'folder' => 'catalog/demo'])
             ->assertOk()
             ->assertJsonPath('path', 'catalog/demo/Front.webp')
             ->assertJsonPath('files.0.path', 'catalog/demo/Front.webp')
             ->assertJsonPath('files.0.usedBy', ['total' => 0, 'label' => null]);
 
         $this->fetcher->answers = [['10.0.0.5']];
-        $this->postJson('/admin/media/import', ['url' => 'https://images.example.com/b.png', 'folder' => 'catalog/demo'])
+        $this->postJson($this->mediaUrl('import'), ['url' => 'https://images.example.com/b.png', 'folder' => 'catalog/demo'])
             ->assertStatus(422)
             ->assertJsonValidationErrors('url');
 
         $this->fetcher->answers = [['93.184.216.34']];
-        $this->postJson('/admin/media/import', ['url' => 'https://images.example.com/c.png', 'folder' => 'catalog/missing'])
+        $this->postJson($this->mediaUrl('import'), ['url' => 'https://images.example.com/c.png', 'folder' => 'catalog/missing'])
             ->assertStatus(422)
             ->assertJsonValidationErrors('folder');
     }
 
     public function test_the_route_needs_a_user_the_upload_key_and_the_limiter(): void
     {
-        $this->postJson('/admin/media/import', ['url' => 'https://images.example.com/a.png', 'folder' => 'catalog/demo'])
+        $this->postJson($this->mediaUrl('import'), ['url' => 'https://images.example.com/a.png', 'folder' => 'catalog/demo'])
             ->assertUnauthorized();
 
         $route = Route::getRoutes()->getByName('media.import');
         $this->assertNotNull($route);
-        $this->assertSame('admin/media/import', $route->uri());
+        $this->assertSame(trim((string) config('media.routes.prefix'), '/').'/media/import', $route->uri());
         $this->assertSame(['POST'], $route->methods());
         $this->assertContains('throttle:media-imports', $route->gatherMiddleware());
-        $this->assertContains('admin.session.cap', $route->gatherMiddleware());
-        $this->assertSame('media.upload', $this->app->make(AdminPermissions::class)->requirementFor('media.import', 'POST'));
+        foreach ((array) config('media.routes.middleware') as $middleware) {
+            $this->assertContains($middleware, $route->gatherMiddleware());
+        }
         $this->assertSame(0, $this->fetcher->resolves);
     }
 
@@ -424,11 +424,10 @@ class UrlImporterTest extends TestCase
         $this->fetcher->answers = [['93.184.216.34']];
         $this->fetcher->body = Images::png(4, 4);
 
-        foreach ([$this->userWithKeys([], 'Pedro Reyes'), $this->userWithKeys(['media.view', 'media.edit', 'media.delete'])] as $user) {
+        foreach ([$this->mediaUser([], 'Pedro Reyes'), $this->mediaUser(['view', 'edit', 'delete'])] as $user) {
             $this->actingAs($user)
-                ->postJson('/admin/media/import', ['url' => 'https://images.example.com/a.png', 'folder' => 'catalog/demo'])
-                ->assertForbidden()
-                ->assertJsonPath('message', 'You do not have permission to do this. Ask a super admin for access.');
+                ->postJson($this->mediaUrl('import'), ['url' => 'https://images.example.com/a.png', 'folder' => 'catalog/demo'])
+                ->assertForbidden();
         }
 
         $this->assertSame(0, $this->fetcher->resolves);

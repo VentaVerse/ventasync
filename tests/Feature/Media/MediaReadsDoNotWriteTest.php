@@ -22,7 +22,7 @@ class MediaReadsDoNotWriteTest extends TestCase
         parent::setUp();
         $this->setUpMedia();
         config(['media.routes.enabled' => true]);
-        $this->actingAs($this->userWithKeys(['media.view']));
+        $this->actingAs($this->mediaUser(['view']));
     }
 
     /** @return array<string, string> path => content hash, for every file on the disk */
@@ -38,9 +38,9 @@ class MediaReadsDoNotWriteTest extends TestCase
 
     public function test_reads_for_a_missing_folder_answer_404(): void
     {
-        $this->getJson('/admin/media/browse?folder=catalog/missing/deep')->assertNotFound();
-        $this->getJson('/admin/media/tree?folder=catalog/missing/deep')->assertOk();
-        $this->getJson('/admin/media/usage?folder=catalog/missing/deep')->assertOk();
+        $this->getJson($this->mediaUrl('browse?folder=catalog/missing/deep'))->assertNotFound();
+        $this->getJson($this->mediaUrl('tree?folder=catalog/missing/deep'))->assertOk();
+        $this->getJson($this->mediaUrl('usage?folder=catalog/missing/deep'))->assertOk();
 
         Storage::disk('public')->assertMissing('catalog/missing');
         $this->assertSame(0, DB::table('media_files')->count());
@@ -59,13 +59,13 @@ class MediaReadsDoNotWriteTest extends TestCase
         $local = $this->files('local');
 
         $reads = [
-            '/admin/media/browse?folder=catalog/demo',
-            '/admin/media/browse?folder=catalog/demo&sort=newest',
-            '/admin/media/browse?folder=catalog&q=p1',
-            '/admin/media/browse?folder=catalog/products',
-            '/admin/media/tree',
-            '/admin/media/usage?paths[]=catalog/demo/p0.png&paths[]=catalog/demo/Upper.JPG',
-            '/admin/media/usage?folder=catalog/demo',
+            $this->mediaUrl('browse?folder=catalog/demo'),
+            $this->mediaUrl('browse?folder=catalog/demo&sort=newest'),
+            $this->mediaUrl('browse?folder=catalog&q=p1'),
+            $this->mediaUrl('browse?folder=catalog/products'),
+            $this->mediaUrl('tree'),
+            $this->mediaUrl('usage?paths[]=catalog/demo/p0.png&paths[]=catalog/demo/Upper.JPG'),
+            $this->mediaUrl('usage?folder=catalog/demo'),
         ];
         foreach ($reads as $read) {
             $this->getJson($read)->assertOk();
@@ -84,9 +84,9 @@ class MediaReadsDoNotWriteTest extends TestCase
         $this->putFile('catalog/demo/p0.png', Images::png(300, 300));
         $before = $this->files('public');
         $rows = DB::table('media_files')->orderBy('id')->get()->all();
-        $this->actingAs($this->userWithKeys([], 'Pedro Reyes'));
+        $this->actingAs($this->mediaUser([], 'Pedro Reyes'));
 
-        foreach (['/admin/media/browse?folder=catalog/missing/deep', '/admin/media/browse?folder=catalog/demo', '/admin/media/tree', '/admin/media/usage?folder=catalog/demo'] as $read) {
+        foreach ([$this->mediaUrl('browse?folder=catalog/missing/deep'), $this->mediaUrl('browse?folder=catalog/demo'), $this->mediaUrl('tree'), $this->mediaUrl('usage?folder=catalog/demo')] as $read) {
             $this->getJson($read)->assertForbidden();
         }
 

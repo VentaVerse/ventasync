@@ -32,24 +32,34 @@ class MediaReferencesTest extends TestCase
         return app(MediaReferences::class);
     }
 
-    private function product(array $attributes = []): int
+    /**
+     * A table of the test's own, keyed id, owned by owner_id, with a path and a second path
+     * column, so a source's own behavior is tested apart from any app's catalog.
+     */
+    private function demoGallery(bool $withPoster = true): void
     {
-        return Rows::product($attributes)->id;
+        Schema::create('demo_gallery', function (Blueprint $table) use ($withPoster): void {
+            $table->id();
+            $table->unsignedBigInteger('owner_id');
+            $table->string('path')->nullable();
+            if ($withPoster) {
+                $table->string('poster_path')->nullable();
+            }
+        });
     }
 
-    public static function coreColumns(): array
+    public static function productKinds(): array
     {
-        return [['products'], ['product_images'], ['product_variants']];
+        return [['product'], ['gallery'], ['variant']];
     }
 
-    #[DataProvider('coreColumns')]
-    public function test_each_core_column_counts_as_one_product(string $table): void
+    #[DataProvider('productKinds')]
+    public function test_each_product_picture_counts_as_one_product(string $kind): void
     {
-        $id = $this->product();
-        match ($table) {
-            'products' => DB::table('products')->where('id', $id)->update(['image' => 'catalog/a.jpg']),
-            'product_images' => DB::table('product_images')->insert(['product_id' => $id, 'path' => 'catalog/a.jpg', 'sort_order' => 0]),
-            'product_variants' => Rows::variant(['product_id' => $id, 'image' => 'catalog/a.jpg']),
+        match ($kind) {
+            'product' => Rows::product('catalog/a.jpg'),
+            'gallery' => Rows::gallery(Rows::product(), 'catalog/a.jpg'),
+            'variant' => Rows::variant(Rows::product(), 'catalog/a.jpg'),
         };
 
         $usage = $this->refs()->usage(['catalog/a.jpg']);
@@ -60,17 +70,16 @@ class MediaReferencesTest extends TestCase
 
     public function test_main_image_and_gallery_of_one_product_count_once(): void
     {
-        $id = $this->product(['image' => 'catalog/a.jpg']);
-        DB::table('product_images')->insert(['product_id' => $id, 'path' => 'catalog/a.jpg', 'sort_order' => 0]);
+        Rows::gallery(Rows::product('catalog/a.jpg'), 'catalog/a.jpg');
 
         $this->assertSame(['total' => 1, 'label' => 'products'], $this->refs()->usage(['catalog/a.jpg'])['catalog/a.jpg']);
     }
 
     public function test_plural_message(): void
     {
-        $this->product(['image' => 'catalog/a.jpg']);
-        $this->product(['image' => 'catalog/a.jpg']);
-        $this->product(['image' => 'catalog/a.jpg']);
+        Rows::product('catalog/a.jpg');
+        Rows::product('catalog/a.jpg');
+        Rows::product('catalog/a.jpg');
 
         $usage = $this->refs()->usage(['catalog/a.jpg'])['catalog/a.jpg'];
 
@@ -92,9 +101,9 @@ class MediaReferencesTest extends TestCase
 
     public function test_case_twins_are_counted_separately(): void
     {
-        $this->product(['image' => 'catalog/Demo/a.jpg']);
-        $this->product(['image' => 'catalog/demo/a.jpg']);
-        $this->product(['image' => 'catalog/demo/a.jpg']);
+        Rows::product('catalog/Demo/a.jpg');
+        Rows::product('catalog/demo/a.jpg');
+        Rows::product('catalog/demo/a.jpg');
 
         $usage = $this->refs()->usage(['catalog/Demo/a.jpg', 'catalog/demo/a.jpg']);
 
@@ -104,23 +113,23 @@ class MediaReferencesTest extends TestCase
 
     public function test_case_twin_folders_repoint_only_the_exact_one(): void
     {
-        $upper = $this->product(['image' => 'catalog/Demo/a.jpg']);
-        $lower = $this->product(['image' => 'catalog/demo/a.jpg']);
+        $upper = Rows::product('catalog/Demo/a.jpg');
+        $lower = Rows::product('catalog/demo/a.jpg');
 
         $this->refs()->repointMany(['catalog/Demo' => 'catalog/New']);
 
-        $this->assertSame('catalog/New/a.jpg', DB::table('products')->where('id', $upper)->value('image'));
-        $this->assertSame('catalog/demo/a.jpg', DB::table('products')->where('id', $lower)->value('image'));
+        $this->assertSame('catalog/New/a.jpg', Rows::image('product', $upper));
+        $this->assertSame('catalog/demo/a.jpg', Rows::image('product', $lower));
     }
 
     public function test_underscore_and_percent_match_only_exact_prefixes(): void
     {
-        $hit = $this->product(['image' => 'catalog/Sale_2026/a.jpg']);
-        $miss = $this->product(['image' => 'catalog/SaleX2026/a.jpg']);
-        $pct = $this->product(['image' => 'catalog/50%_off/a.jpg']);
-        $m1 = $this->product(['image' => 'catalog/50X_off/a.jpg']);
-        $m2 = $this->product(['image' => 'catalog/50%_offx/a.jpg']);
-        $bang = $this->product(['image' => 'catalog/hi!/a.jpg']);
+        $hit = Rows::product('catalog/Sale_2026/a.jpg');
+        $miss = Rows::product('catalog/SaleX2026/a.jpg');
+        $pct = Rows::product('catalog/50%_off/a.jpg');
+        $m1 = Rows::product('catalog/50X_off/a.jpg');
+        $m2 = Rows::product('catalog/50%_offx/a.jpg');
+        $bang = Rows::product('catalog/hi!/a.jpg');
 
         $this->refs()->repointMany([
             'catalog/Sale_2026' => 'catalog/Sale',
@@ -128,7 +137,7 @@ class MediaReferencesTest extends TestCase
             'catalog/hi!' => 'catalog/hi',
         ]);
 
-        $image = fn (int $id) => DB::table('products')->where('id', $id)->value('image');
+        $image = fn (int $id) => Rows::image('product', $id);
         $this->assertSame('catalog/Sale/a.jpg', $image($hit));
         $this->assertSame('catalog/SaleX2026/a.jpg', $image($miss));
         $this->assertSame('catalog/fifty/a.jpg', $image($pct));
@@ -139,8 +148,8 @@ class MediaReferencesTest extends TestCase
 
     public function test_mixed_kinds_say_places(): void
     {
-        $this->product(['image' => 'catalog/a.jpg']);
-        Rows::category(['image' => 'catalog/a.jpg']);
+        Rows::product('catalog/a.jpg');
+        Rows::category('catalog/a.jpg');
 
         $usage = $this->refs()->usage(['catalog/a.jpg'])['catalog/a.jpg'];
 
@@ -170,20 +179,21 @@ class MediaReferencesTest extends TestCase
     #[DataProvider('unsafeMaps')]
     public function test_a_direct_call_with_an_unsafe_map_is_refused_whole(array $bad): void
     {
-        $id = $this->product(['image' => 'catalog/a.jpg']);
-        $other = $this->product(['image' => 'catalog/c.jpg']);
+        $this->demoGallery(false);
+        $id = Rows::product('catalog/a.jpg');
+        $other = Rows::product('catalog/c.jpg');
         $map = $bad + ['catalog/c.jpg' => 'catalog/d.jpg'];
 
         foreach ([
             fn () => $this->refs()->repointMany($map),
-            fn () => ColumnReference::path('products', 'image', 'products')->repointMany($map),
+            fn () => ColumnReference::path('demo_gallery', 'path', 'gallery')->repointMany($map),
         ] as $call) {
             try {
                 $call();
                 $this->fail('An unsafe map was accepted.');
             } catch (InvalidArgumentException) {
-                $this->assertSame('catalog/a.jpg', DB::table('products')->where('id', $id)->value('image'));
-                $this->assertSame('catalog/c.jpg', DB::table('products')->where('id', $other)->value('image'));
+                $this->assertSame('catalog/a.jpg', Rows::image('product', $id));
+                $this->assertSame('catalog/c.jpg', Rows::image('product', $other));
             }
         }
     }
@@ -198,7 +208,9 @@ class MediaReferencesTest extends TestCase
 
     public function test_a_source_on_a_column_not_migrated_yet_skips_itself(): void
     {
-        $this->refs()->register(ColumnReference::path('product_images', 'no_such_column', 'ghost'));
+        $this->demoGallery(false);
+        DB::table('demo_gallery')->insert(['owner_id' => 1, 'path' => 'catalog/a.jpg']);
+        $this->refs()->register(ColumnReference::path('demo_gallery', 'no_such_column', 'ghost'));
 
         $this->assertSame(0, $this->refs()->usage(['catalog/a.jpg'])['catalog/a.jpg']['total']);
         $this->assertSame([], array_filter($this->refs()->repointMany(['catalog/a.jpg' => 'catalog/b.jpg'])));
@@ -206,25 +218,23 @@ class MediaReferencesTest extends TestCase
 
     public function test_an_extra_column_not_migrated_yet_is_skipped_and_the_main_one_still_reads(): void
     {
-        $id = $this->product();
-        DB::table('product_images')->insert(['product_id' => $id, 'path' => 'catalog/a.jpg', 'sort_order' => 0]);
-        $source = ColumnReference::path('product_images', 'path', 'gallery', 'product_id', true, ['no_such_column']);
+        $this->demoGallery(false);
+        $id = 7;
+        DB::table('demo_gallery')->insert(['owner_id' => $id, 'path' => 'catalog/a.jpg']);
+        $source = ColumnReference::path('demo_gallery', 'path', 'gallery', 'owner_id', true, ['no_such_column']);
 
         $this->assertSame(['catalog/a.jpg' => ['gallery:'.$id]], $source->owners(['catalog/a.jpg']));
         $this->assertSame(1, $source->repointMany(['catalog/a.jpg' => 'catalog/b.jpg']));
-        $this->assertSame('catalog/b.jpg', DB::table('product_images')->value('path'));
+        $this->assertSame('catalog/b.jpg', DB::table('demo_gallery')->value('path'));
     }
 
     public function test_one_call_lists_the_columns_once_and_a_repoint_counts_rows_not_columns(): void
     {
         // A gallery that keeps a video's poster beside each entry, as an app may.
-        Schema::table('product_images', function (Blueprint $table): void {
-            $table->string('type')->nullable();
-            $table->string('poster_path')->nullable();
-        });
-        $id = $this->product();
-        DB::table('product_images')->insert(['product_id' => $id, 'path' => 'catalog/a.jpg', 'sort_order' => 0, 'type' => 'video', 'poster_path' => 'catalog/a.jpg']);
-        $source = ColumnReference::path('product_images', 'path', 'gallery', 'product_id', true, ['poster_path']);
+        $this->demoGallery();
+        $id = 7;
+        DB::table('demo_gallery')->insert(['owner_id' => $id, 'path' => 'catalog/a.jpg', 'poster_path' => 'catalog/a.jpg']);
+        $source = ColumnReference::path('demo_gallery', 'path', 'gallery', 'owner_id', true, ['poster_path']);
         $listings = 0;
         DB::listen(function ($query) use (&$listings): void {
             if (stripos($query->sql, 'information_schema') !== false || stripos($query->sql, 'pragma') !== false) {
@@ -239,6 +249,27 @@ class MediaReferencesTest extends TestCase
         // Both columns of the one row move: one row changed.
         $this->assertSame(1, $source->repointMany(['catalog/a.jpg' => 'catalog/b.jpg']));
         $this->assertSame(1, $listings);
-        $this->assertSame(['catalog/b.jpg', 'catalog/b.jpg'], array_values((array) DB::table('product_images')->first(['path', 'poster_path'])));
+        $this->assertSame(['catalog/b.jpg', 'catalog/b.jpg'], array_values((array) DB::table('demo_gallery')->first(['path', 'poster_path'])));
+    }
+
+    public function test_a_table_with_its_own_key_column_is_counted_and_repointed(): void
+    {
+        Schema::create('demo_things', function (Blueprint $table): void {
+            $table->id('thing_id');
+            $table->string('image')->nullable();
+            $table->text('data')->nullable();
+        });
+        $a = DB::table('demo_things')->insertGetId(['image' => 'catalog/a.jpg', 'data' => '["catalog/a.jpg"]']);
+        DB::table('demo_things')->insertGetId(['image' => 'catalog/b.jpg', 'data' => '["catalog/b.jpg"]']);
+        $path = ColumnReference::path('demo_things', 'image', 'things', key: 'thing_id');
+        $json = ColumnReference::json('demo_things', 'data', 'thing lists', key: 'thing_id');
+
+        $this->assertSame(['catalog/a.jpg' => ['demo_things:'.$a]], $path->owners(['catalog/a.jpg']));
+        $this->assertSame(['catalog/a.jpg' => ['demo_things:'.$a]], $json->owners(['catalog/a.jpg']));
+
+        $this->assertSame(1, $path->repointMany(['catalog/a.jpg' => 'catalog/c.jpg']));
+        $this->assertSame(1, $json->repointMany(['catalog/a.jpg' => 'catalog/c.jpg']));
+        $this->assertSame(['catalog/c.jpg', 'catalog/b.jpg'], DB::table('demo_things')->orderBy('thing_id')->pluck('image')->all());
+        $this->assertSame('["catalog/c.jpg"]', DB::table('demo_things')->where('thing_id', $a)->value('data'));
     }
 }

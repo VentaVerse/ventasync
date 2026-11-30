@@ -6,35 +6,69 @@ use App\Models\Admin\Permission;
 use App\Models\Admin\UserGroup;
 use App\Models\User;
 use App\Providers\MediaServiceProvider;
+use Illuminate\Support\Facades\Gate;
 
 /**
- * A signed-in person for media tests: one who may use every door of the library, or one whose
- * user group holds only the tiers the library abilities given map to (media.view is the view
- * tier of the Media library row, the rest its manage tier).
+ * Per app: VentaSync's version of the shared fixture.
+ *
+ *   MediaUser::make(string $name = 'Juan Dela Cruz'): Authenticatable
+ *     a user whose group holds both tiers of the Media library row, so every door is open
+ *
+ * with() is VentaSync's own, behind BuildsMediaAccess::mediaUser(). VentaSync's tiers cannot
+ * hold edit without delete, so for tests only it narrows the library's abilities for that one
+ * user with a Gate::before rule registered here; the app's own gates are untouched.
  */
 class MediaUser
 {
     public static function make(string $name = 'Juan Dela Cruz'): User
     {
-        return self::with(array_keys(MediaServiceProvider::ABILITIES), $name);
+        return self::group(['view', 'manage'], $name);
     }
 
-    /** @param  list<string>  $abilities */
+    /** @param  list<string>  $abilities  view, upload, edit, delete */
     public static function with(array $abilities, string $name = 'Maria Santos'): User
     {
-        $keys = [];
-        foreach ($abilities as $ability) {
-            $tier = MediaServiceProvider::ABILITIES[$ability] ?? null;
-            if ($tier !== null) {
-                $keys[] = $tier.'_'.MediaServiceProvider::PERMISSION;
-            }
+        $abilities = array_values(array_unique($abilities));
+        $tiers = [];
+        if ($abilities !== []) {
+            $tiers[] = 'view';
+        }
+        if (array_intersect($abilities, ['upload', 'edit', 'delete']) !== []) {
+            $tiers[] = 'manage';
         }
 
+        $user = self::group($tiers, $name);
+        self::narrow($user, $abilities);
+
+        return $user;
+    }
+
+    /** @param  list<string>  $tiers */
+    private static function group(array $tiers, string $name): User
+    {
         $group = UserGroup::create(['name' => 'Media '.uniqid('', true)]);
-        $group->permissions()->sync(collect(array_unique($keys))
-            ->map(fn (string $key): int => Permission::firstOrCreate(['key' => $key])->id)
+        $group->permissions()->sync(collect($tiers)
+            ->map(fn (string $tier): int => Permission::firstOrCreate(['key' => $tier.'_'.MediaServiceProvider::PERMISSION])->id)
             ->all());
 
         return User::factory()->create(['name' => $name, 'user_group_id' => $group->id]);
+    }
+
+    /** @param  list<string>  $abilities */
+    private static function narrow(User $user, array $abilities): void
+    {
+        $app = app();
+        if (! $app->bound('tests.media.grants')) {
+            $app->instance('tests.media.grants', new \ArrayObject);
+            Gate::before(function ($who, string $ability) use ($app): ?bool {
+                $grants = $app->make('tests.media.grants');
+                if (! $who instanceof User || ! str_starts_with($ability, 'media.') || ! isset($grants[$who->getKey()])) {
+                    return null;
+                }
+
+                return in_array(substr($ability, 6), $grants[$who->getKey()], true);
+            });
+        }
+        $app->make('tests.media.grants')[$user->getKey()] = $abilities;
     }
 }

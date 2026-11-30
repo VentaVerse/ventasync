@@ -23,10 +23,9 @@ class MediaBlankRowTest extends TestCase
 
     public function test_a_blank_image_row_reads_as_null_without_an_exception(): void
     {
-        $product = Rows::product();
-        DB::table('product_images')->insert(['product_id' => $product->id, 'path' => '', 'sort_order' => 0]);
+        $gallery = Rows::gallery(Rows::product(), '');
 
-        $path = DB::table('product_images')->where('product_id', $product->id)->value('path');
+        $path = Rows::image('gallery', $gallery);
 
         $this->assertSame('', $path);
         $this->assertNull(MediaUrl::for($path));

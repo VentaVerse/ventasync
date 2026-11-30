@@ -8,6 +8,7 @@ use App\Support\Media\MediaCache;
 use App\Support\Media\MediaLibrary;
 use App\Support\Media\MediaMover;
 use App\Support\Media\MediaReferences;
+use App\Support\Media\ColumnReference;
 use App\Support\Media\MediaRules;
 use Database\Factories\MediaFileFactory;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
@@ -15,6 +16,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -79,30 +81,25 @@ class MediaMoveTest extends TestCase
         return $files;
     }
 
-    /** @return array<string, int> the five core columns, each holding the path once */
+    /** @return array<string, int> the five catalog kinds, each holding the path once, by kind */
     private function useEverywhere(string $path): array
     {
-        $product = Rows::product(['image' => $path]);
-        $gallery = DB::table('product_images')->insertGetId(['product_id' => $product->id, 'path' => $path, 'sort_order' => 0]);
-        $variation = Rows::variant(['product_id' => $product->id, 'image' => $path]);
-        $category = Rows::category(['image' => $path]);
-        $brand = Rows::brand(['image' => $path]);
+        $product = Rows::product($path);
 
         return [
-            'products' => $product->id,
-            'product_images' => $gallery,
-            'product_variants' => $variation->id,
-            'categories' => $category->id,
-            'brands' => $brand->id,
+            'product' => $product,
+            'gallery' => Rows::gallery($product, $path),
+            'variant' => Rows::variant($product, $path),
+            'category' => Rows::category($path),
+            'brand' => Rows::brand($path),
         ];
     }
 
-    /** @param array<string, int> $ids */
-    private function assertEverywhere(string $expected, array $ids): void
+    /** @param array<string, int> $keys */
+    private function assertEverywhere(string $expected, array $keys): void
     {
-        foreach ($ids as $table => $id) {
-            $column = $table === 'product_images' ? 'path' : 'image';
-            $this->assertSame($expected, DB::table($table)->where('id', $id)->value($column), $table);
+        foreach ($keys as $kind => $key) {
+            $this->assertSame($expected, Rows::image($kind, $key), $kind);
         }
     }
 
@@ -151,7 +148,7 @@ class MediaMoveTest extends TestCase
             $paths[] = $path = sprintf('catalog/source/p%03d.png', $i);
             $this->putFile($path, Images::png(1, 1));
         }
-        $product = Rows::product(['image' => 'catalog/source/p001.png']);
+        $product = Rows::product('catalog/source/p001.png');
         $spy = new class implements MediaReferenceSource
         {
             public array $calls = [];
@@ -180,7 +177,16 @@ class MediaMoveTest extends TestCase
         };
         app(MediaReferences::class)->register($spy);
 
-        $selects = ['products' => 0, 'product_images' => 0, 'product_variants' => 0, 'categories' => 0, 'brands' => 0];
+        // Every table a registered column lives in. An app's own listeners on the move are kept
+        // out, so only the library's reads are counted.
+        Event::fake([MediaMoved::class]);
+        $selects = [];
+        foreach (app(MediaReferences::class)->sources() as $source) {
+            if ($source instanceof ColumnReference && Schema::hasTable($source->table())) {
+                $selects[$source->table()] = 0;
+            }
+        }
+        $this->assertNotEmpty($selects);
         DB::listen(function (QueryExecuted $query) use (&$selects) {
             foreach (array_keys($selects) as $table) {
                 if (preg_match('/^select .* from [`"]'.$table.'[`"]/i', $query->sql) === 1) {
@@ -199,7 +205,7 @@ class MediaMoveTest extends TestCase
         }
         $this->assertCount(1, $spy->calls);
         $this->assertSame($moves, $spy->calls[0]);
-        $this->assertSame('catalog/target/p001.png', DB::table('products')->where('id', $product->id)->value('image'));
+        $this->assertSame('catalog/target/p001.png', Rows::image('product', $product));
         $this->assertCount(MediaRules::MAX_MOVE, Storage::disk('public')->files('catalog/target'));
     }
 
@@ -309,7 +315,7 @@ class MediaMoveTest extends TestCase
         Event::assertDispatched(MediaMoved::class, fn (MediaMoved $event): bool => $event->moves === [
             'catalog/demo/a.jpg' => 'catalog/target/a.jpg',
             'catalog/demo/inner' => 'catalog/target/inner',
-        ] && $event->userId === $user->id && $event->userName === 'Maria Santos');
+        ] && $event->userId === $user->getAuthIdentifier() && $event->userName === 'Maria Santos');
     }
 
     public function test_a_taken_name_in_the_target_is_refused_ignoring_case(): void
@@ -492,7 +498,7 @@ class MediaMoveTest extends TestCase
     {
         Storage::disk('public')->makeDirectory('catalog/target');
         $this->picture('catalog/demo/a.jpg');
-        $product = Rows::product(['image' => 'catalog/demo/a.jpg'])->id;
+        $product = Rows::product('catalog/demo/a.jpg');
         $mover = new class(app(MediaReferences::class), app(MediaCache::class)) extends MediaMover
         {
             protected function place(string $source, string $target): bool
@@ -512,7 +518,7 @@ class MediaMoveTest extends TestCase
         $disk = Storage::disk('public');
         $this->assertSame('someone else', $disk->get('catalog/target/a.jpg'));
         $this->assertSame(Images::png(2, 2), $disk->get('catalog/demo/a.jpg'));
-        $this->assertSame('catalog/demo/a.jpg', DB::table('products')->where('id', $product)->value('image'));
+        $this->assertSame('catalog/demo/a.jpg', Rows::image('product', $product));
         $this->assertSame(['catalog/demo/a.jpg'], DB::table('media_files')->pluck('path')->all());
         $this->assertSame([], app(MediaMover::class)->plans());
     }

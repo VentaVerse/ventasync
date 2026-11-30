@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Media;
 
-use App\Models\Brand;
 use App\Support\Media\MediaLibrary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\Feature\Media\Fixtures\Images;
 use Tests\Feature\Media\Fixtures\InteractsWithMedia;
+use Tests\Feature\Media\Fixtures\Rows;
 use Tests\TestCase;
 
 class ProductFolderTest extends TestCase
@@ -27,9 +27,9 @@ class ProductFolderTest extends TestCase
         return app(MediaLibrary::class);
     }
 
-    private function brand(string $name): Brand
+    private function brand(string $name): mixed
     {
-        return new Brand(['name' => $name]);
+        return Rows::brandNamed($name);
     }
 
     public function test_fixed_mode_gives_the_fixed_folder(): void

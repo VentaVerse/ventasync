@@ -2,96 +2,83 @@
 
 namespace Tests\Feature\Media\Fixtures;
 
-use App\Models\Catalog\Brand;
-use App\Models\Catalog\Category;
-use App\Models\Catalog\Product;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Master Catalog rows that hold library paths, written plainly so a test controls every value.
- * Each model answers ->id with its own key, as the shared tests read it.
+ * Per app: VentaSync's version of the shared fixture, over the Master Catalog's tables. The
+ * shared tests only call these methods, so they never name a table or a column.
+ *
+ * Every method takes and gives keys as ints. A kind is one of 'product' (a product's main
+ * picture), 'gallery' (one of a product's gallery pictures), 'variant' (a Variation's picture),
+ * 'category' and 'brand'. MediaServiceProvider registers all five, under the labels 'products'
+ * (product, gallery and Variation, owned by the product), 'categories' and 'brands'.
+ *
+ *   product(?string $image = null): int                a product, with its main picture
+ *   gallery(int $product, string $path): int           a gallery picture of that product
+ *   variant(int $product, ?string $image = null): int  a Variation of that product
+ *   category(?string $image = null): int               a category
+ *   brand(?string $image = null): int                  a brand
+ *   image(string $kind, int $key): ?string             the picture path a row holds now
+ *   brandNamed(string $name): mixed                    a brand's id, which CatalogBrandNames reads the name from
  */
 final class Rows
 {
     private static int $sequence = 0;
 
-    /** @param  array<string, mixed>  $attributes */
-    public static function product(array $attributes = []): Product
+    private const TABLES = [
+        'product' => ['products', 'image', 'product_id'],
+        'gallery' => ['product_images', 'image', 'product_image_id'],
+        'variant' => ['product_variations', 'image', 'id'],
+        'category' => ['categories', 'image', 'category_id'],
+        'brand' => ['brands', 'image', 'brand_id'],
+    ];
+
+    public static function product(?string $image = null): int
     {
         $n = ++self::$sequence;
-        $id = DB::table('products')->insertGetId([
-            'sku' => 'DEMO-'.sprintf('%03d', $n), 'price' => 1, 'quantity' => 1,
-            'date_added' => now(), 'date_modified' => now(), ...$attributes,
+
+        return (int) DB::table('products')->insertGetId([
+            'sku' => 'DEMO-'.sprintf('%03d', $n), 'price' => 1, 'quantity' => 1, 'image' => $image,
+            'date_added' => now(), 'date_modified' => now(),
         ], 'product_id');
-
-        return RowsProduct::query()->findOrFail($id);
     }
 
-    /** @param  array<string, mixed>  $attributes */
-    public static function variant(array $attributes = []): Model
+    public static function gallery(int $product, string $path): int
+    {
+        return (int) DB::table('product_images')->insertGetId(['product_id' => $product, 'image' => $path, 'sort_order' => 0], 'product_image_id');
+    }
+
+    public static function variant(int $product, ?string $image = null): int
     {
         $n = ++self::$sequence;
-        $attributes['product_id'] ??= self::product()->id;
-        $id = DB::table('product_variations')->insertGetId([
-            'sku' => 'DEMO-V'.sprintf('%03d', $n), 'quantity' => 1, ...$attributes,
+
+        return (int) DB::table('product_variations')->insertGetId([
+            'product_id' => $product, 'sku' => 'DEMO-V'.sprintf('%03d', $n), 'quantity' => 1, 'image' => $image,
         ]);
-
-        return RowsVariation::query()->findOrFail($id);
     }
 
-    public static function gallery(int $productId, string $path): int
+    public static function category(?string $image = null): int
     {
-        return DB::table('product_images')->insertGetId(['product_id' => $productId, 'image' => $path, 'sort_order' => 0], 'product_image_id');
+        return (int) DB::table('categories')->insertGetId(['image' => $image, 'date_added' => now(), 'date_modified' => now()], 'category_id');
     }
 
-    /** @param  array<string, mixed>  $attributes */
-    public static function category(array $attributes = []): Category
-    {
-        $id = DB::table('categories')->insertGetId([
-            'date_added' => now(), 'date_modified' => now(), ...$attributes,
-        ], 'category_id');
-
-        return RowsCategory::query()->findOrFail($id);
-    }
-
-    /** @param  array<string, mixed>  $attributes */
-    public static function brand(array $attributes = []): Brand
+    public static function brand(?string $image = null): int
     {
         $n = ++self::$sequence;
-        $id = DB::table('brands')->insertGetId(['name' => 'Demo Brand '.$n, ...$attributes], 'brand_id');
 
-        return RowsBrand::query()->findOrFail($id);
+        return (int) DB::table('brands')->insertGetId(['name' => 'Demo Brand '.$n, 'image' => $image], 'brand_id');
     }
-}
 
-class RowsProduct extends Product
-{
-    public function getIdAttribute(): int
+    public static function image(string $kind, int $key): ?string
     {
-        return (int) $this->getKey();
+        [$table, $column, $id] = self::TABLES[$kind];
+        $value = DB::table($table)->where($id, $key)->value($column);
+
+        return $value === null ? null : (string) $value;
     }
-}
 
-class RowsVariation extends Model
-{
-    protected $table = 'product_variations';
-
-    public $timestamps = false;
-}
-
-class RowsCategory extends Category
-{
-    public function getIdAttribute(): int
+    public static function brandNamed(string $name): mixed
     {
-        return (int) $this->getKey();
-    }
-}
-
-class RowsBrand extends Brand
-{
-    public function getIdAttribute(): int
-    {
-        return (int) $this->getKey();
+        return (int) DB::table('brands')->insertGetId(['name' => $name], 'brand_id');
     }
 }

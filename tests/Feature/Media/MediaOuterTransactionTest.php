@@ -49,7 +49,7 @@ class MediaOuterTransactionTest extends TestCase
 
     private function assertRefusedInsideTransaction(Closure $write): void
     {
-        $product = Rows::product(['image' => 'catalog/demo/a.png']);
+        $product = Rows::product('catalog/demo/a.png');
 
         try {
             DB::transaction($write);
@@ -64,7 +64,7 @@ class MediaOuterTransactionTest extends TestCase
         $this->assertSame(['catalog/demo/a.png', 'catalog/demo/b.png'], $disk->files('catalog/demo'));
         $this->assertSame([], $disk->files('catalog/other'));
         $this->assertSame(['catalog/demo/a.png', 'catalog/demo/b.png'], MediaFile::query()->orderBy('path')->pluck('path')->all());
-        $this->assertSame('catalog/demo/a.png', $product->fresh()->image);
+        $this->assertSame('catalog/demo/a.png', Rows::image('product', $product));
         $this->assertSame([], app(MediaMover::class)->plans());
     }
 

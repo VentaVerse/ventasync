@@ -48,7 +48,7 @@ class MediaLibraryParityTest extends TestCase
      */
     private function signIn(array $keys = self::KEYS): void
     {
-        $this->actingAs($this->userWithKeys($keys, 'Ana Lim '.count($this->signedIn), 'Group '.implode(' ', $keys)));
+        $this->actingAs($this->mediaUser(array_map(fn (string $key): string => str_replace('media.', '', $key), $keys), 'Maria Santos '.count($this->signedIn)));
         $this->signedIn[] = $keys;
     }
 
@@ -65,7 +65,7 @@ class MediaLibraryParityTest extends TestCase
         $this->putFile('catalog/demo/inner/deep/x.png', $png);
         Storage::disk('public')->makeDirectory('catalog/demo/empty');
 
-        $this->getJson('/admin/media/browse?folder=catalog/demo')
+        $this->getJson($this->mediaUrl('browse?folder=catalog/demo'))
             ->assertOk()
             ->assertJsonPath('page', 1)
             ->assertJsonPath('lastPage', 2)
@@ -75,13 +75,13 @@ class MediaLibraryParityTest extends TestCase
                 ['path' => 'catalog/demo/inner', 'name' => 'inner', 'count' => 1],
             ]);
 
-        $this->getJson('/admin/media/browse?folder=catalog/demo&page=2')
+        $this->getJson($this->mediaUrl('browse?folder=catalog/demo&page=2'))
             ->assertOk()
             ->assertJsonPath('page', 2)
             ->assertJsonPath('lastPage', 2)
             ->assertJsonCount(1, 'files');
 
-        $this->getJson('/admin/media/browse?folder=catalog/demo/empty')
+        $this->getJson($this->mediaUrl('browse?folder=catalog/demo/empty'))
             ->assertOk()->assertJsonPath('lastPage', 1)->assertJsonPath('total', 0);
     }
 
@@ -92,7 +92,7 @@ class MediaLibraryParityTest extends TestCase
         $this->putFile('catalog/demo/summer-hat.png', Images::png(2, 2));
         Storage::disk('public')->makeDirectory('catalog/demo/Old summer');
 
-        $response = $this->getJson('/admin/media/browse?folder=catalog/demo&q=summer')->assertOk();
+        $response = $this->getJson($this->mediaUrl('browse?folder=catalog/demo&q=summer'))->assertOk();
 
         $this->assertSame(['catalog/demo/summer-hat.png'], array_column($response->json('files'), 'path'));
         $this->assertSame([
@@ -102,7 +102,7 @@ class MediaLibraryParityTest extends TestCase
         $this->assertFalse($response->json('foldersMore'));
 
         // The folders come with the first page only.
-        $this->getJson('/admin/media/browse?folder=catalog/demo&q=summer&page=2')
+        $this->getJson($this->mediaUrl('browse?folder=catalog/demo&q=summer&page=2'))
             ->assertOk()->assertJsonPath('folders', [])->assertJsonPath('foldersMore', false);
     }
 
@@ -113,14 +113,14 @@ class MediaLibraryParityTest extends TestCase
             Storage::disk('public')->makeDirectory(sprintf('catalog/demo/lot %03d', $i));
         }
 
-        $response = $this->getJson('/admin/media/browse?folder=catalog&q=lot')->assertOk();
+        $response = $this->getJson($this->mediaUrl('browse?folder=catalog&q=lot'))->assertOk();
         $this->assertCount(MediaRules::SEARCH_FOLDERS_MAX, $response->json('folders'));
         $this->assertTrue($response->json('foldersMore'));
         $this->assertSame('catalog/demo/lot 000', $response->json('folders.0.path'));
 
         // Removed by other means while the listing is still cached.
         Storage::disk('public')->deleteDirectory('catalog/demo/lot 000');
-        $this->assertSame('catalog/demo/lot 001', $this->getJson('/admin/media/browse?folder=catalog&q=lot')->json('folders.0.path'));
+        $this->assertSame('catalog/demo/lot 001', $this->getJson($this->mediaUrl('browse?folder=catalog&q=lot'))->json('folders.0.path'));
     }
 
     public function test_every_tree_level_is_in_natural_order(): void
@@ -130,7 +130,7 @@ class MediaLibraryParityTest extends TestCase
             Storage::disk('public')->makeDirectory("catalog/demo/{$name}");
         }
 
-        $demo = collect($this->getJson('/admin/media/tree')->assertOk()->json('0.children'))->firstWhere('name', 'demo');
+        $demo = collect($this->getJson($this->mediaUrl('tree'))->assertOk()->json('0.children'))->firstWhere('name', 'demo');
 
         $this->assertSame(['alpha', 'img2', 'img10', 'Zeta'], array_column($demo['children'], 'name'));
     }
@@ -142,13 +142,13 @@ class MediaLibraryParityTest extends TestCase
         // The shape an earlier release cached, without counts.
         Cache::put(MediaLibrary::TREE_KEY, ['tree' => [], 'files' => []]);
 
-        $this->getJson('/admin/media/tree')->assertOk()->assertJsonPath('0.count', 1);
+        $this->getJson($this->mediaUrl('tree'))->assertOk()->assertJsonPath('0.count', 1);
 
-        $this->post('/admin/media/upload', ['folder' => 'catalog/demo', 'files' => [Images::upload('b.png', Images::png(2, 2))]], ['Accept' => 'application/json'])
+        $this->post($this->mediaUrl('upload'), ['folder' => 'catalog/demo', 'files' => [Images::upload('b.png', Images::png(2, 2))]], ['Accept' => 'application/json'])
             ->assertOk();
-        $this->getJson('/admin/media/tree')->assertOk()->assertJsonPath('0.count', 2);
-        $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'New'])->assertOk();
-        $this->assertContains('New', array_column($this->getJson('/admin/media/tree')->json('0.children'), 'name'));
+        $this->getJson($this->mediaUrl('tree'))->assertOk()->assertJsonPath('0.count', 2);
+        $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'New'])->assertOk();
+        $this->assertContains('New', array_column($this->getJson($this->mediaUrl('tree'))->json('0.children'), 'name'));
     }
 
     public function test_a_page_past_the_end_answers_empty_with_the_page_given(): void
@@ -156,7 +156,7 @@ class MediaLibraryParityTest extends TestCase
         $this->signIn(['media.view']);
         $this->putFile('catalog/demo/a.png', Images::png(2, 2));
 
-        $this->getJson('/admin/media/browse?folder=catalog/demo&page=5')
+        $this->getJson($this->mediaUrl('browse?folder=catalog/demo&page=5'))
             ->assertOk()->assertJsonPath('files', [])->assertJsonPath('page', 5)->assertJsonPath('lastPage', 1)->assertJsonPath('total', 1);
     }
 
@@ -164,9 +164,9 @@ class MediaLibraryParityTest extends TestCase
     {
         $this->signIn(['media.view']);
         $this->putFile('catalog/demo/a.png', Images::png(6, 3));
-        Rows::product(['image' => 'catalog/demo/a.png']);
+        Rows::product('catalog/demo/a.png');
 
-        $file = $this->getJson('/admin/media/browse?folder=catalog/demo')->assertOk()->json('files.0');
+        $file = $this->getJson($this->mediaUrl('browse?folder=catalog/demo'))->assertOk()->json('files.0');
 
         $this->assertSame(['path', 'url', 'thumb', 'name', 'folder', 'width', 'height', 'size', 'usedBy', 'type', 'mime', 'durationMs', 'indexed'], array_keys($file));
         $this->assertSame(6, $file['width']);
@@ -177,14 +177,14 @@ class MediaLibraryParityTest extends TestCase
     public function test_browse_refuses_without_the_view_key_and_on_bad_input(): void
     {
         $this->signIn(['media.upload', 'media.edit', 'media.delete']);
-        $this->getJson('/admin/media/browse?folder=catalog')->assertForbidden();
-        $this->getJson('/admin/media/tree')->assertForbidden();
-        $this->getJson('/admin/media/usage?paths[]=catalog/a.png')->assertForbidden();
+        $this->getJson($this->mediaUrl('browse?folder=catalog'))->assertForbidden();
+        $this->getJson($this->mediaUrl('tree'))->assertForbidden();
+        $this->getJson($this->mediaUrl('usage?paths[]=catalog/a.png'))->assertForbidden();
 
         $this->signIn(['media.view']);
-        $this->getJson('/admin/media/browse?folder=catalog&sort=modified')->assertStatus(422)->assertJsonValidationErrors('sort');
-        $this->getJson('/admin/media/browse?folder=catalog&page=0')->assertStatus(422)->assertJsonValidationErrors('page');
-        $this->getJson('/admin/media/browse?folder=catalog&q='.str_repeat('a', MediaRules::FILE_NAME_MAX + 1))
+        $this->getJson($this->mediaUrl('browse?folder=catalog&sort=modified'))->assertStatus(422)->assertJsonValidationErrors('sort');
+        $this->getJson($this->mediaUrl('browse?folder=catalog&page=0'))->assertStatus(422)->assertJsonValidationErrors('page');
+        $this->getJson($this->mediaUrl('browse?folder=catalog&q=').str_repeat('a', MediaRules::FILE_NAME_MAX + 1))
             ->assertStatus(422)->assertJsonValidationErrors('q');
     }
 
@@ -197,7 +197,7 @@ class MediaLibraryParityTest extends TestCase
         $this->putFile('catalog/demo/inner/b.png', $png);
         $this->putFile('catalog/demo/inner/notes.txt', 'x');
 
-        $tree = $this->getJson('/admin/media/tree')->assertOk()->json();
+        $tree = $this->getJson($this->mediaUrl('tree'))->assertOk()->json();
 
         $this->assertSame('catalog', $tree[0]['path']);
         $this->assertSame(3, $tree[0]['count']);
@@ -213,11 +213,11 @@ class MediaLibraryParityTest extends TestCase
     public function test_usage_gives_each_kind_and_its_count(): void
     {
         $this->signIn(['media.view']);
-        Rows::product(['image' => 'catalog/demo/a.png']); Rows::product(['image' => 'catalog/demo/a.png']);
-        Rows::brand(['image' => 'catalog/demo/a.png']);
-        Rows::product(['image' => 'catalog/demo/b.png']);
+        Rows::product('catalog/demo/a.png'); Rows::product('catalog/demo/a.png');
+        Rows::brand('catalog/demo/a.png');
+        Rows::product('catalog/demo/b.png');
 
-        $response = $this->getJson('/admin/media/usage?paths[]=catalog/demo/a.png&paths[]=catalog/demo/b.png&paths[]=catalog/demo/c.png')
+        $response = $this->getJson($this->mediaUrl('usage?paths[]=catalog/demo/a.png&paths[]=catalog/demo/b.png&paths[]=catalog/demo/c.png'))
             ->assertOk();
 
         $this->assertSame([
@@ -227,15 +227,15 @@ class MediaLibraryParityTest extends TestCase
         $this->assertSame(['total' => 1, 'label' => 'products', 'uses' => [['label' => 'products', 'count' => 1]]], $response->json()['catalog/demo/b.png']);
         $this->assertSame(['total' => 0, 'label' => null, 'uses' => []], $response->json()['catalog/demo/c.png']);
 
-        $this->getJson('/admin/media/usage?paths=catalog/demo/a.png')->assertStatus(422)->assertJsonValidationErrors('paths');
-        $this->getJson('/admin/media/usage?paths[]=catalog/demo/a.png&paths[]=catalog/demo/a.png')->assertStatus(422);
+        $this->getJson($this->mediaUrl('usage?paths=catalog/demo/a.png'))->assertStatus(422)->assertJsonValidationErrors('paths');
+        $this->getJson($this->mediaUrl('usage?paths[]=catalog/demo/a.png&paths[]=catalog/demo/a.png'))->assertStatus(422);
     }
 
     public function test_upload_answers_with_the_stored_pictures_entries(): void
     {
         $this->signIn(['media.view', 'media.upload']);
 
-        $response = $this->post('/admin/media/upload', [
+        $response = $this->post($this->mediaUrl('upload'), [
             'folder' => 'catalog/demo',
             'files' => [Images::upload('front.png', Images::png(8, 5)), Images::upload('back.png', Images::png(3, 3))],
         ], ['Accept' => 'application/json'])->assertOk();
@@ -265,7 +265,7 @@ class MediaLibraryParityTest extends TestCase
         });
         $this->signIn(['media.view', 'media.upload']);
 
-        $this->post('/admin/media/upload', ['folder' => 'catalog/demo', 'files' => [Images::upload('clip.mp4', Videos::mp4())]], ['Accept' => 'application/json'])
+        $this->post($this->mediaUrl('upload'), ['folder' => 'catalog/demo', 'files' => [Images::upload('clip.mp4', Videos::mp4())]], ['Accept' => 'application/json'])
             ->assertStatus(422)
             ->assertJsonPath('errors', ['files.0' => ['clip.mp4 could not be stored. Try again.']]);
         $this->assertSame([], Storage::disk('public')->files('catalog/demo'));
@@ -280,7 +280,7 @@ class MediaLibraryParityTest extends TestCase
         Storage::disk('public')->put('catalog/demo/loose.png', Images::png(2, 2));
         MediaFileFactory::new()->create(['path' => 'catalog/demo/kept.mp4', 'mime' => 'video/mp4', 'width' => null, 'height' => null]);
 
-        $files = collect($this->getJson('/admin/media/browse?folder=catalog/demo')->assertOk()->json('files'))->keyBy('path');
+        $files = collect($this->getJson($this->mediaUrl('browse?folder=catalog/demo'))->assertOk()->json('files'))->keyBy('path');
 
         $this->assertSame(['video', true], [$files['catalog/demo/kept.mp4']['type'], $files['catalog/demo/kept.mp4']['indexed']]);
         $this->assertSame(['video', false], [$files['catalog/demo/loose.mp4']['type'], $files['catalog/demo/loose.mp4']['indexed']]);
@@ -290,12 +290,12 @@ class MediaLibraryParityTest extends TestCase
     public function test_upload_refuses_without_the_upload_key_and_on_bad_input(): void
     {
         $this->signIn(['media.view', 'media.edit', 'media.delete']);
-        $this->post('/admin/media/upload', ['folder' => 'catalog/demo', 'files' => [Images::upload('a.png', Images::png(2, 2))]], ['Accept' => 'application/json'])
+        $this->post($this->mediaUrl('upload'), ['folder' => 'catalog/demo', 'files' => [Images::upload('a.png', Images::png(2, 2))]], ['Accept' => 'application/json'])
             ->assertForbidden();
 
         $this->signIn(['media.view', 'media.upload']);
-        $this->postJson('/admin/media/upload', ['folder' => 'catalog/demo'])->assertStatus(422)->assertJsonValidationErrors('file');
-        $this->post('/admin/media/upload', ['files' => [Images::upload('a.png', Images::png(2, 2))]], ['Accept' => 'application/json'])
+        $this->postJson($this->mediaUrl('upload'), ['folder' => 'catalog/demo'])->assertStatus(422)->assertJsonValidationErrors('file');
+        $this->post($this->mediaUrl('upload'), ['files' => [Images::upload('a.png', Images::png(2, 2))]], ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonValidationErrors('folder');
         Storage::disk('public')->assertMissing('catalog/demo/a.png');
     }
@@ -306,18 +306,18 @@ class MediaLibraryParityTest extends TestCase
         $this->putFile('catalog/demo/a.png', Images::png(2, 2));
         MediaFileFactory::new()->create(['path' => 'catalog/demo/a.png']);
 
-        $this->postJson('/admin/media/rename', ['path' => 'catalog/demo/a.png', 'name' => 'Front'])
+        $this->postJson($this->mediaUrl('rename'), ['path' => 'catalog/demo/a.png', 'name' => 'Front'])
             ->assertOk()
             ->assertJsonPath('path', 'catalog/demo/Front.png')
             ->assertJsonPath('moved', ['catalog/demo/a.png' => 'catalog/demo/Front.png']);
 
         // Nothing changes: the same path, and nothing moved.
-        $this->postJson('/admin/media/rename', ['path' => 'catalog/demo/Front.png', 'name' => 'Front'])
+        $this->postJson($this->mediaUrl('rename'), ['path' => 'catalog/demo/Front.png', 'name' => 'Front'])
             ->assertOk()
             ->assertJsonPath('path', 'catalog/demo/Front.png')
             ->assertJsonPath('moved', []);
 
-        $this->postJson('/admin/media/rename', ['path' => 'catalog/demo', 'name' => 'Shoots'])
+        $this->postJson($this->mediaUrl('rename'), ['path' => 'catalog/demo', 'name' => 'Shoots'])
             ->assertOk()
             ->assertJsonPath('path', 'catalog/Shoots');
         Storage::disk('public')->assertExists('catalog/Shoots/Front.png');
@@ -327,11 +327,11 @@ class MediaLibraryParityTest extends TestCase
     {
         $this->putFile('catalog/demo/a.png', Images::png(2, 2));
         $this->signIn(['media.view', 'media.upload', 'media.delete']);
-        $this->postJson('/admin/media/rename', ['path' => 'catalog/demo/a.png', 'name' => 'b'])->assertForbidden();
+        $this->postJson($this->mediaUrl('rename'), ['path' => 'catalog/demo/a.png', 'name' => 'b'])->assertForbidden();
 
         $this->signIn(['media.view', 'media.edit']);
-        $this->postJson('/admin/media/rename', ['path' => 'catalog/demo/a.png'])->assertStatus(422)->assertJsonValidationErrors('name');
-        $this->postJson('/admin/media/rename', ['path' => 'catalog/products', 'name' => 'x'])
+        $this->postJson($this->mediaUrl('rename'), ['path' => 'catalog/demo/a.png'])->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->postJson($this->mediaUrl('rename'), ['path' => 'catalog/products', 'name' => 'x'])
             ->assertStatus(422)->assertJsonPath('message', 'products cannot be renamed.');
         Storage::disk('public')->assertExists('catalog/demo/a.png');
     }
@@ -342,14 +342,14 @@ class MediaLibraryParityTest extends TestCase
         $this->putFile('catalog/demo/a.png', Images::png(2, 2));
         MediaFileFactory::new()->create(['path' => 'catalog/demo/a.png']);
 
-        $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'Brand A'])->assertOk()->assertJsonPath('path', 'catalog/Brand A');
-        $this->postJson('/admin/media/move', ['paths' => ['catalog/demo'], 'to' => 'catalog/Brand A'])
+        $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'Brand A'])->assertOk()->assertJsonPath('path', 'catalog/Brand A');
+        $this->postJson($this->mediaUrl('move'), ['paths' => ['catalog/demo'], 'to' => 'catalog/Brand A'])
             ->assertOk()->assertJsonPath('moved', ['catalog/demo' => 'catalog/Brand A/demo']);
-        $this->deleteJson('/admin/media/files', ['paths' => ['catalog/Brand A/demo']])
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => ['catalog/Brand A/demo']])
             ->assertStatus(422)->assertJsonPath('message', 'demo is not empty.');
 
-        $this->deleteJson('/admin/media/files', ['paths' => ['catalog/Brand A/demo/a.png']])->assertOk();
-        $this->deleteJson('/admin/media/files', ['paths' => ['catalog/Brand A/demo']])
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => ['catalog/Brand A/demo/a.png']])->assertOk();
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => ['catalog/Brand A/demo']])
             ->assertOk()->assertJsonPath('deleted', ['catalog/Brand A/demo']);
         $this->assertFalse(Storage::disk('public')->directoryExists('catalog/Brand A/demo'));
     }
@@ -361,10 +361,10 @@ class MediaLibraryParityTest extends TestCase
         $this->putFile('catalog/demo/b.png', Images::png(2, 2));
         MediaFileFactory::new()->create(['path' => 'catalog/demo/a.png']);
         MediaFileFactory::new()->create(['path' => 'catalog/demo/b.png']);
-        Rows::product(['image' => 'catalog/demo/a.png']);
-        Rows::brand(['image' => 'catalog/demo/a.png']);
+        Rows::product('catalog/demo/a.png');
+        Rows::brand('catalog/demo/a.png');
 
-        $this->deleteJson('/admin/media/files', ['paths' => ['catalog/demo/a.png', 'catalog/demo/b.png']])
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => ['catalog/demo/a.png', 'catalog/demo/b.png']])
             ->assertStatus(422)
             ->assertJsonPath('message', 'a.png is used in 2 places')
             ->assertJsonPath('deleted', ['catalog/demo/b.png'])
@@ -375,9 +375,9 @@ class MediaLibraryParityTest extends TestCase
         Storage::disk('public')->assertExists('catalog/demo/a.png');
 
         $this->signIn(['media.view', 'media.upload', 'media.edit']);
-        $this->deleteJson('/admin/media/files', ['paths' => ['catalog/demo/a.png']])->assertForbidden();
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => ['catalog/demo/a.png']])->assertForbidden();
         $this->signIn(['media.view', 'media.delete']);
-        $this->deleteJson('/admin/media/files', ['paths' => []])->assertStatus(422)->assertJsonValidationErrors('paths');
+        $this->deleteJson($this->mediaUrl('files'), ['paths' => []])->assertStatus(422)->assertJsonValidationErrors('paths');
     }
 
     public function test_a_throttled_read_or_write_answers_429_with_a_json_message(): void
@@ -388,15 +388,15 @@ class MediaLibraryParityTest extends TestCase
         RateLimiter::increment(md5('media-reads'.'media-reads:'.$id), 60, 239);
         RateLimiter::increment(md5('media-writes'.'media-writes:'.$id), 60, 59);
 
-        $this->getJson('/admin/media/tree')->assertOk();
-        $read = $this->getJson('/admin/media/tree')->assertStatus(429);
+        $this->getJson($this->mediaUrl('tree'))->assertOk();
+        $read = $this->getJson($this->mediaUrl('tree'))->assertStatus(429);
         $this->assertIsString($read->json('message'));
         $this->assertNotSame('', $read->json('message'));
         $this->assertNotNull($read->headers->get('Retry-After'));
         $this->assertArrayNotHasKey('trace', $read->json());
 
-        $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'one'])->assertOk();
-        $write = $this->postJson('/admin/media/folders', ['parent' => 'catalog', 'name' => 'two'])->assertStatus(429);
+        $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'one'])->assertOk();
+        $write = $this->postJson($this->mediaUrl('folders'), ['parent' => 'catalog', 'name' => 'two'])->assertStatus(429);
         $this->assertIsString($write->json('message'));
         $this->assertFalse(Storage::disk('public')->directoryExists('catalog/two'));
     }

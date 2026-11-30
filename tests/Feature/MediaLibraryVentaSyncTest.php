@@ -140,11 +140,11 @@ class MediaLibraryVentaSyncTest extends TestCase
         foreach (['used.png', 'listing.png'] as $name) {
             Storage::disk('public')->put('catalog/demo/'.$name, Images::png(4, 4));
         }
-        $product = Rows::product(['image' => 'catalog/demo/used.png']);
+        $product = Rows::product('catalog/demo/used.png');
         if (Schema::hasTable('ch_shopee_listings')) {
             Schema::disableForeignKeyConstraints();
             DB::table('ch_shopee_listings')->insert([
-                'store_id' => 1, 'product_id' => $product->id, 'image_order' => json_encode(['catalog/demo/listing.png']),
+                'store_id' => 1, 'product_id' => $product, 'image_order' => json_encode(['catalog/demo/listing.png']),
             ]);
             Schema::enableForeignKeyConstraints();
         }
@@ -164,10 +164,10 @@ class MediaLibraryVentaSyncTest extends TestCase
     {
         Storage::disk('public')->put('catalog/demo/a.png', Images::png(4, 4));
         $product = Rows::product();
-        $gallery = Rows::gallery($product->id, 'catalog/demo/a.png');
-        $variation = Rows::variant(['product_id' => $product->id, 'image' => 'catalog/demo/a.png']);
-        $brand = Rows::brand(['image' => 'catalog/demo/a.png']);
-        $category = Rows::category(['image' => 'catalog/demo/a.png']);
+        $gallery = Rows::gallery($product, 'catalog/demo/a.png');
+        $variation = Rows::variant($product, 'catalog/demo/a.png');
+        $brand = Rows::brand('catalog/demo/a.png');
+        $category = Rows::category('catalog/demo/a.png');
 
         $usage = app(MediaLibrary::class)->usage(['catalog/demo/a.png']);
         $this->assertSame(3, $usage['catalog/demo/a.png']['total'] ?? null, 'the gallery and the Variation count once for their product, plus the brand and the category');
@@ -175,10 +175,10 @@ class MediaLibraryVentaSyncTest extends TestCase
         Storage::disk('public')->makeDirectory('catalog/moved');
         app(MediaLibrary::class)->move(['catalog/demo/a.png'], 'catalog/moved', $this->manager());
 
-        $this->assertSame('catalog/moved/a.png', DB::table('product_images')->where('product_image_id', $gallery)->value('image'));
-        $this->assertSame('catalog/moved/a.png', DB::table('product_variations')->where('id', $variation->id)->value('image'));
-        $this->assertSame('catalog/moved/a.png', DB::table('brands')->where('brand_id', $brand->id)->value('image'));
-        $this->assertSame('catalog/moved/a.png', DB::table('categories')->where('category_id', $category->id)->value('image'));
+        $this->assertSame('catalog/moved/a.png', Rows::image('gallery', $gallery));
+        $this->assertSame('catalog/moved/a.png', Rows::image('variant', $variation));
+        $this->assertSame('catalog/moved/a.png', Rows::image('brand', $brand));
+        $this->assertSame('catalog/moved/a.png', Rows::image('category', $category));
     }
 
     public function test_cache_names_are_the_librarys_and_its_forget_clears_imagecache_copies(): void
@@ -227,13 +227,14 @@ class MediaLibraryVentaSyncTest extends TestCase
     public function test_the_edit_form_opens_the_library_at_the_products_brand_folder(): void
     {
         $brandId = DB::table('brands')->insertGetId(['name' => 'Tide Pod'], 'brand_id');
-        $product = Rows::product(['brand_id' => $brandId]);
+        $product = Rows::product();
+        DB::table('products')->where('product_id', $product)->update(['brand_id' => $brandId]);
         DB::table('product_descriptions')->insert([
-            'product_id' => $product->id, 'language_id' => (int) config('catalog.default_language_id'), 'name' => 'Pods',
+            'product_id' => $product, 'language_id' => (int) config('catalog.default_language_id'), 'name' => 'Pods',
             'description' => '', 'meta_title' => '', 'meta_description' => '', 'meta_keyword' => '', 'tag' => '',
         ]);
 
-        $this->actingAs($this->manager())->get(route('products.edit', $product->id))
+        $this->actingAs($this->manager())->get(route('products.edit', $product))
             ->assertOk()
             ->assertSee('data-folder="catalog/tide-pod"', false)
             ->assertSee('id="media-library-config"', false)

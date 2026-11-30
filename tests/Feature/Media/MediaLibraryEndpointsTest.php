@@ -40,7 +40,7 @@ class MediaLibraryEndpointsTest extends TestCase
     {
         $this->assertFalse(Route::has('media.upload'));
 
-        $config = MediaLibraryConfig::for($this->userWithKeys(['media.view', 'media.upload', 'media.edit'], 'Rosa Cruz', 'Uploaders'));
+        $config = MediaLibraryConfig::for($this->mediaUser(['view', 'upload', 'edit'], 'Rosa Cruz'));
 
         $this->assertTrue($config['can']['upload']);
         $this->assertTrue($config['can']['edit']);

@@ -49,7 +49,7 @@ class MediaDeleteTest extends TestCase
 
     private function use(string $path): void
     {
-        Rows::variant(['product_id' => Rows::product()->id, 'image' => $path]);
+        Rows::variant(Rows::product(), $path);
     }
 
     /** @return array<string, list<string>> */
@@ -230,7 +230,7 @@ class MediaDeleteTest extends TestCase
         });
 
         $this->library()->delete(['catalog/a.jpg', 'catalog/empty'], $user);
-        $this->assertSame([[['catalog/a.jpg', 'catalog/empty'], $user->id, 'Juan Dela Cruz']], $seen);
+        $this->assertSame([[['catalog/a.jpg', 'catalog/empty'], $user->getAuthIdentifier(), 'Juan Dela Cruz']], $seen);
         $this->assertInstanceOf(ShouldDispatchAfterCommit::class, new MediaDeleted([], null, null));
 
         $this->use('catalog/b.jpg');

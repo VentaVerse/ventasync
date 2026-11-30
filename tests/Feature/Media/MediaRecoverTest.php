@@ -46,8 +46,8 @@ class MediaRecoverTest extends TestCase
         Storage::disk('public')->makeDirectory('catalog/target');
         $this->picture('catalog/demo/a.jpg');
         $this->picture('catalog/folder/b.jpg');
-        $a = Rows::product(['image' => 'catalog/demo/a.jpg'])->id;
-        $b = Rows::product(['image' => 'catalog/folder/b.jpg'])->id;
+        $a = Rows::product('catalog/demo/a.jpg');
+        $b = Rows::product('catalog/folder/b.jpg');
         $moves = app(MediaLibrary::class)->move(['catalog/demo/a.jpg', 'catalog/folder'], 'catalog/target');
         $file = $this->plan('left-after-commit', $moves);
         Event::fake([MediaMoved::class]);
@@ -60,8 +60,8 @@ class MediaRecoverTest extends TestCase
         $this->assertTrue($disk->exists('catalog/demo/a.jpg'));
         $this->assertTrue($disk->exists('catalog/folder/b.jpg'));
         $this->assertSame([], $disk->allFiles('catalog/target'));
-        $this->assertSame('catalog/demo/a.jpg', DB::table('products')->where('id', $a)->value('image'));
-        $this->assertSame('catalog/folder/b.jpg', DB::table('products')->where('id', $b)->value('image'));
+        $this->assertSame('catalog/demo/a.jpg', Rows::image('product', $a));
+        $this->assertSame('catalog/folder/b.jpg', Rows::image('product', $b));
         $this->assertSame(['catalog/demo/a.jpg', 'catalog/folder/b.jpg'], DB::table('media_files')->orderBy('path')->pluck('path')->all());
         $this->assertSame([], app(MediaMover::class)->plans());
         Event::assertDispatched(MediaMoved::class, fn (MediaMoved $event): bool => $event->moves === [
@@ -75,8 +75,8 @@ class MediaRecoverTest extends TestCase
         $this->picture('catalog/demo/a.jpg');
         $other = 'catalog/target/b.jpg';
         $this->picture($other);
-        $a = Rows::product(['image' => 'catalog/demo/a.jpg'])->id;
-        $b = Rows::product(['image' => $other])->id;
+        $a = Rows::product('catalog/demo/a.jpg');
+        $b = Rows::product($other);
         // The disk rename happened, the transaction never did.
         Storage::disk('public')->move('catalog/demo/a.jpg', 'catalog/target/a.jpg');
         $file = $this->plan('left-before-commit', ['catalog/demo/a.jpg' => 'catalog/target/a.jpg']);
@@ -87,8 +87,8 @@ class MediaRecoverTest extends TestCase
 
         $this->assertTrue(Storage::disk('public')->exists('catalog/demo/a.jpg'));
         $this->assertFalse(Storage::disk('public')->exists('catalog/target/a.jpg'));
-        $this->assertSame('catalog/demo/a.jpg', DB::table('products')->where('id', $a)->value('image'));
-        $this->assertSame($other, DB::table('products')->where('id', $b)->value('image'));
+        $this->assertSame('catalog/demo/a.jpg', Rows::image('product', $a));
+        $this->assertSame($other, Rows::image('product', $b));
         $this->assertSame(['catalog/demo/a.jpg', $other], DB::table('media_files')->orderBy('path')->pluck('path')->all());
         $this->assertSame([], app(MediaMover::class)->plans());
     }
@@ -125,7 +125,7 @@ class MediaRecoverTest extends TestCase
     public function test_a_colon_name_that_cannot_be_written_back_is_finished_instead(): void
     {
         $this->picture('catalog/a :b.jpg');
-        $product = Rows::product(['image' => 'catalog/a :b.jpg'])->id;
+        $product = Rows::product('catalog/a :b.jpg');
         Storage::disk('public')->move('catalog/a :b.jpg', 'catalog/a-b.jpg');
         $file = $this->plan('colon', ['catalog/a :b.jpg' => 'catalog/a-b.jpg']);
 
@@ -134,7 +134,7 @@ class MediaRecoverTest extends TestCase
             ->assertExitCode(0);
 
         $this->assertTrue(Storage::disk('public')->exists('catalog/a-b.jpg'));
-        $this->assertSame('catalog/a-b.jpg', DB::table('products')->where('id', $product)->value('image'));
+        $this->assertSame('catalog/a-b.jpg', Rows::image('product', $product));
         $this->assertSame(['catalog/a-b.jpg'], DB::table('media_files')->pluck('path')->all());
         $this->assertSame([], app(MediaMover::class)->plans());
     }
@@ -167,13 +167,13 @@ class MediaRecoverTest extends TestCase
         Storage::disk('public')->makeDirectory('catalog/target');
         $this->picture('catalog/demo/a.jpg');
         $this->picture('catalog/demo/b.jpg');
-        $a = Rows::product(['image' => 'catalog/demo/a.jpg'])->id;
-        $b = Rows::product(['image' => 'catalog/demo/b.jpg'])->id;
+        $a = Rows::product('catalog/demo/a.jpg');
+        $b = Rows::product('catalog/demo/b.jpg');
         $moves = app(MediaLibrary::class)->move(['catalog/demo/a.jpg', 'catalog/demo/b.jpg'], 'catalog/target');
         $file = $this->plan('conflict', $moves);
         // Entries are put back last first, so the conflict sits on the one reached second.
         $this->putFile('catalog/demo/a.jpg', 'in the way');
-        $image = fn (int $id) => DB::table('products')->where('id', $id)->value('image');
+        $image = fn (int $id) => Rows::image('product', $id);
 
         $this->artisan('media:recover')
             ->expectsOutput("{$file} could not be reversed: Both catalog/target/a.jpg and catalog/demo/a.jpg exist.")
