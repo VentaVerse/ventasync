@@ -1,0 +1,128 @@
+/* Every value the media library's styles read, as an --ml- property mapped onto the admin UI
+   kit's token of the same name, so the library follows the kit's look and its dark mode. The
+   map sits on the library's own elements, so each value is read where the kit's theme applies.
+
+   A page that does not load the kit (<x-media-library standalone />) has no kit tokens, so the
+   library's root carries values of its own for them there. A name the host page defines itself
+   is left to the host, so the library takes on that page's grounds, lines and focus. */
+
+:where(.mlib, .media-page, .media-field) {
+  --ml-surface: var(--surface);
+  --ml-sunken: var(--sunken);
+  --ml-hover: var(--hover);
+  --ml-line: var(--line);
+  --ml-line-2: var(--line-2);
+  --ml-edge: var(--edge);
+  --ml-scrim: var(--scrim);
+  --ml-ink: var(--ink);
+  --ml-ink-2: var(--ink-2);
+  --ml-ink-3: var(--ink-3);
+  --ml-tip-bg: var(--tip-bg);
+  --ml-tip-ink: var(--tip-ink);
+  --ml-brand-fill: var(--brand-fill);
+  --ml-brand-fill-hover: var(--brand-fill-hover);
+  --ml-brand-on: var(--brand-on);
+  --ml-brand-mark: var(--brand-mark);
+  --ml-brand-text: var(--brand-text);
+  --ml-brand-text-hover: var(--brand-text-hover);
+  --ml-brand-wash: var(--brand-wash);
+  --ml-warn: var(--warn);
+  --ml-warn-fill: var(--warn-fill);
+  --ml-bad: var(--bad);
+  --ml-bad-confirm-on: var(--bad-confirm-on);
+  --ml-bad-wash: var(--bad-wash);
+  --ml-focus: var(--focus);
+  --ml-focus-width: var(--focus-width);
+  --ml-focus-offset: var(--focus-offset);
+  --ml-focus-offset-inset: var(--focus-offset-inset);
+  --ml-shadow-rest: var(--shadow-rest);
+  --ml-shadow-float: var(--shadow-float);
+  --ml-z-popover: var(--z-popover);
+  --ml-font-mono: var(--font-mono);
+  --ml-text-caption: var(--text-caption);
+  --ml-text-small: var(--text-small);
+  --ml-text-body: var(--text-body);
+  --ml-text-mono: var(--text-mono);
+  --ml-text-title-m: var(--text-title-m);
+  --ml-w-text: var(--w-text);
+  --ml-w-label: var(--w-label);
+  --ml-w-title: var(--w-title);
+  --ml-label-gap: var(--label-gap);
+  --ml-label-leading: var(--label-leading);
+  --ml-space-2: var(--space-2);
+  --ml-space-3: var(--space-3);
+  --ml-space-4: var(--space-4);
+  --ml-space-6: var(--space-6);
+  --ml-radius-tick: var(--radius-tick);
+  --ml-radius-mark: var(--radius-mark);
+  --ml-radius-control: var(--radius-control);
+  --ml-radius-sheet: var(--radius-sheet);
+  --ml-radius-round: var(--radius-round);
+  --ml-control-h: var(--control-h);
+  --ml-control-h-row: var(--control-h-row);
+  --ml-hit-touch: var(--hit-touch);
+  --ml-icon: var(--icon);
+  --ml-header-h: var(--header-h);
+  --ml-content-pad-top: var(--content-pad-top);
+  --ml-content-pad-bottom: var(--content-pad-bottom);
+  --ml-ease: var(--ease);
+  --ml-motion-fast: var(--motion-fast);
+  --ml-motion-base: var(--motion-base);
+}
+
+:where(.mlib--standalone) {
+  --sunken: #F4F7FB;
+  --edge: #75839C;
+  --scrim: rgba(10, 16, 24, .5);
+  --ink: #16202E;
+  --ink-2: #46536B;
+  --ink-3: #5A6781;
+  --tip-bg: #16202E;
+  --tip-ink: #F2F5FA;
+  --brand-fill: #C0873A;
+  --brand-fill-hover: #CF9750;
+  --brand-on: #2C1C02;
+  --brand-mark: #B07A33;
+  --brand-text: #8A5F1F;
+  --brand-text-hover: #6E4B16;
+  --brand-wash: color-mix(in srgb, #C0873A 10%, var(--surface));
+  --warn-fill: #C77A0A;
+  --bad: #B4232C;
+  --bad-confirm-on: #FFFFFF;
+  --bad-wash: color-mix(in srgb, var(--bad) 10%, transparent);
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --focus-offset-inset: -2px;
+  --shadow-rest: 0 1px 2px rgba(22, 32, 46, .05), 0 4px 14px rgba(22, 32, 46, .05);
+  --shadow-float: 0 2px 6px rgba(22, 32, 46, .09), 0 12px 32px rgba(22, 32, 46, .13);
+  --z-popover: 40;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --text-caption: 12px;
+  --text-small: 12.5px;
+  --text-body: 13.5px;
+  --text-mono: 13px;
+  --text-title-m: 15px;
+  --w-text: 400;
+  --w-label: 580;
+  --w-title: 640;
+  --label-gap: 6px;
+  --label-leading: 1.45;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-tick: 4px;
+  --radius-mark: 6px;
+  --radius-control: 10px;
+  --radius-sheet: 14px;
+  --radius-round: 999px;
+  --control-h: 36px;
+  --control-h-row: 32px;
+  --hit-touch: 44px;
+  --icon: 16px;
+  --header-h: 52px;
+  --content-pad-top: 24px;
+  --content-pad-bottom: 48px;
+  --motion-fast: 130ms;
+  --motion-base: 230ms;
+}

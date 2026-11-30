@@ -1,0 +1,33 @@
+/* The image field (<x-media-picker>): what it holds, a thumbnail and the file name, with a way
+   to drop it. Its buttons and label take the host app's classes from config('media.picker'); the
+   fallbacks below give a field that has none a plain look of its own. */
+
+.media-field { display: flex; flex-direction: column; gap: var(--ml-space-2); }
+.media-field--bare { display: contents; }
+.media-field__chosen { display: flex; flex-direction: column; gap: var(--ml-space-2); margin: 0; padding: 0; list-style: none; }
+.media-field__one { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.media-field__thumb {
+  display: block; flex: none; width: 64px; height: 64px; object-fit: cover;
+  background: var(--ml-sunken); border: 1px solid var(--ml-line-2); border-radius: var(--ml-radius-mark);
+}
+.media-field__name {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--ml-ink-2); font-size: var(--ml-text-small);
+}
+.media-field__label { display: flex; align-items: center; gap: 6px; font-weight: var(--ml-w-label); }
+.media-field__required { color: var(--ml-bad); }
+.media-field__help {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0;
+  color: var(--ml-ink-3); font: inherit; font-size: 11px; line-height: 1;
+  background: none; border: 1px solid var(--ml-line-2); border-radius: var(--ml-radius-round); cursor: help;
+}
+.media-field__row { display: flex; flex-wrap: wrap; gap: var(--ml-space-2); }
+.media-field__button, .media-field__remove {
+  display: inline-flex; align-items: center; height: var(--ml-control-h-row); padding: 0 12px;
+  font: inherit; font-size: var(--ml-text-small); font-weight: var(--ml-w-label); color: var(--ml-ink);
+  background: var(--ml-surface); border: 1px solid var(--ml-edge); border-radius: var(--ml-radius-mark);
+  cursor: pointer;
+}
+.media-field__remove { border-color: transparent; background: none; color: var(--ml-ink-2); }
+.media-field__button:hover, .media-field__remove:hover { background: var(--ml-hover); }
+.media-field__button[aria-disabled="true"] { opacity: .45; }
