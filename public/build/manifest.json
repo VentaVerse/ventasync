@@ -1,4 +1,10 @@
 {
+  "node_modules/uplot/dist/uPlot.esm.js": {
+    "file": "assets/uPlot.esm-CluHQUMV.js",
+    "name": "uPlot.esm",
+    "src": "node_modules/uplot/dist/uPlot.esm.js",
+    "isDynamicEntry": true
+  },
   "resources/css/blotter.css": {
     "file": "assets/blotter-BGSzpt2U.css",
     "src": "resources/css/blotter.css",
@@ -6,6 +12,15 @@
     "name": "blotter",
     "names": [
       "blotter.css"
+    ]
+  },
+  "resources/css/ui/admin.css": {
+    "file": "assets/admin-Bvh5-NZB.css",
+    "src": "resources/css/ui/admin.css",
+    "isEntry": true,
+    "name": "admin",
+    "names": [
+      "admin.css"
     ]
   },
   "resources/fonts/Archivo-latin-ext.woff2": {
@@ -20,6 +35,18 @@
     "file": "assets/JetBrainsMono-CA-Os4ii.woff2",
     "src": "resources/fonts/JetBrainsMono.woff2"
   },
+  "resources/fonts/ui/Archivo-latin-ext.woff2": {
+    "file": "assets/Archivo-latin-ext-7khWdh9v.woff2",
+    "src": "resources/fonts/Archivo-latin-ext.woff2"
+  },
+  "resources/fonts/ui/Archivo-latin.woff2": {
+    "file": "assets/Archivo-latin-DY7AcnAa.woff2",
+    "src": "resources/fonts/Archivo-latin.woff2"
+  },
+  "resources/fonts/ui/JetBrainsMono.woff2": {
+    "file": "assets/JetBrainsMono-CA-Os4ii.woff2",
+    "src": "resources/fonts/JetBrainsMono.woff2"
+  },
   "resources/js/alpine-start.js": {
     "file": "assets/alpine-start-CMQ2mnRs.js",
     "name": "alpine-start",
@@ -31,5 +58,24 @@
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
+  },
+  "resources/js/ui/admin.js": {
+    "file": "assets/admin-DBQteyoc.js",
+    "name": "admin",
+    "src": "resources/js/ui/admin.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/ui/rich-text/editor.js",
+      "node_modules/uplot/dist/uPlot.esm.js"
+    ]
+  },
+  "resources/js/ui/rich-text/editor.js": {
+    "file": "assets/editor-BFd0kGPY.js",
+    "name": "editor",
+    "src": "resources/js/ui/rich-text/editor.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/ui/admin.js"
+    ]
   }
 }
