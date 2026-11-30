@@ -4,7 +4,7 @@
      route family the page belongs to ("users.edit" is in the family of "users.index"), or one of
      the further families an entry names. An entry with params matches only while the page's
      own route parameters carry the same values. --}}
-@props(['items' => [], 'home' => null, 'brand' => null])
+@props(['items' => [], 'home' => null, 'brand' => null, 'logo' => null])
 @php
     $route = request()->route();
     $routeName = $route?->getName();
@@ -51,10 +51,7 @@
 @endphp
 <aside class="nav" id="admin-nav" aria-label="Navigation">
     <div class="nav__brand">
-        <a class="nav__home" href="{{ $home }}">
-            <span class="nav__mark" aria-hidden="true">{{ mb_strtoupper(mb_substr($appName, 0, 1)) }}</span>
-            <span class="nav__name">{{ $appName }}</span>
-        </a>
+        <x-layouts::admin.brand :home="$home" :brand="$appName" :logo="$logo" />
     </div>
     <nav class="nav__scroll" aria-label="Admin">
         <ul class="nav__list">

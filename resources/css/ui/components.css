@@ -376,6 +376,14 @@
 .badge--bad { color: var(--bad); }
 .badge--info { color: var(--info); }
 .badge--neutral { color: var(--ink-3); }
+.badge--count {
+  min-width: 20px; height: var(--count-h); padding: 0 6px; gap: 0;
+  border-radius: var(--radius-round);
+  background: var(--warn-fill); color: var(--warn-fill-on);
+  font-family: var(--font-mono); font-size: 11px; font-weight: var(--w-title);
+  justify-content: center; font-variant-numeric: tabular-nums;
+}
+.badge--count::before { display: none; }
 
 /* menus: overflow and account */
 .menu-wrap { position: relative; display: inline-block; }

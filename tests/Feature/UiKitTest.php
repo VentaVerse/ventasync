@@ -50,6 +50,51 @@ class UiKitTest extends TestCase
         $this->assertStringContainsString('Kit &lt;b&gt;Tester&lt;/b&gt;', $html);
         $this->assertStringNotContainsString('<x-', $html);
         $this->assertStringNotContainsString('—', $html);
+        $this->assertStringContainsString('class="nav__logo"', $html);
+        $this->assertStringContainsString('class="nav__mark"', $html);
+        $this->assertStringContainsString('<span class="sr-only">12 waiting</span>', $html);
+        $this->assertStringContainsString('<span aria-hidden="true">99+</span><span class="sr-only">140 waiting</span>', $html);
+    }
+
+    public function test_the_brand_draws_the_logo_when_given_and_the_letter_mark_otherwise(): void
+    {
+        $withLogo = Blade::render('<x-layouts::admin.nav :items="[]" home="/home" :brand="$brand" :logo="$logo" />', ['brand' => 'Shop "One"', 'logo' => '/images/logo.png?v=1&x=2']);
+
+        $this->assertStringContainsString('<img class="nav__logo" src="/images/logo.png?v=1&amp;x=2" alt="Shop &quot;One&quot;">', $withLogo);
+        $this->assertStringContainsString('<span class="nav__name" aria-hidden="true">Shop &quot;One&quot;</span>', $withLogo);
+        $this->assertStringNotContainsString('nav__mark', $withLogo);
+
+        foreach (['', null] as $logo) {
+            $plain = Blade::render('<x-layouts::admin.nav :items="[]" home="/home" brand="shop" :logo="$logo" />', ['logo' => $logo]);
+            $this->assertStringContainsString('<span class="nav__mark" aria-hidden="true">S</span>', $plain);
+            $this->assertStringContainsString('<span class="nav__name">shop</span>', $plain);
+            $this->assertStringNotContainsString('<img', $plain);
+        }
+    }
+
+    public function test_a_nav_count_is_capped_labelled_and_hidden_at_zero(): void
+    {
+        view()->share('errors', new ViewErrorBag);
+        $entry = fn (string $key, array $more = []) => ['key' => $key, 'label' => ucfirst($key), 'url' => '/'.$key, 'icon' => null, 'route' => null, 'children' => [], ...$more];
+        $items = [
+            $entry('orders', ['badge' => 12]),
+            $entry('returns', ['badge' => 140, 'badgeLabel' => 'to look at']),
+            $entry('none', ['badge' => 0]),
+            $entry('blank', ['badge' => null]),
+            $entry('plain'),
+            $entry('sales', ['url' => null, 'children' => [$entry('quotes', ['badge' => 3]), $entry('drafts', ['badge' => 4]), $entry('paid')]]),
+        ];
+
+        $html = Blade::render('<x-layouts::admin.nav :items="$items" home="/" brand="Shop" />', ['items' => $items]);
+
+        $this->assertStringContainsString('<span class="badge badge--count nav__count"><span aria-hidden="true">12</span><span class="sr-only">12 waiting</span></span>', $html);
+        $this->assertStringContainsString('<span aria-hidden="true">99+</span><span class="sr-only">140 to look at</span>', $html);
+        $this->assertStringContainsString('<span class="sr-only">3 waiting</span>', $html);
+        $this->assertStringContainsString('<span class="sr-only">4 waiting</span>', $html);
+        $this->assertStringContainsString('<span class="sr-only">7 waiting</span>', $html);
+        $this->assertSame(5, substr_count($html, 'badge--count'));
+        $this->assertSame(1, preg_match('~>None</span>\s*</a>~', $html));
+        $this->assertSame(1, preg_match('~>Blank</span>\s*</a>~', $html));
     }
 
     /** @return array<string, array{0: string}> */
@@ -57,6 +102,7 @@ class UiKitTest extends TestCase
     {
         return [
             'badge' => ['<x-ui.badge>Draft</x-ui.badge>'],
+            'badge, count' => ['<x-ui.badge state="count">12</x-ui.badge>'],
             'banner' => ['<x-ui.banner>Saved.</x-ui.banner>'],
             'bulk-bar' => ['<x-ui.bulk-bar />'],
             'button' => ['<x-ui.button>Save</x-ui.button>'],

@@ -877,6 +877,9 @@ tr.is-off .ak-access, tr.is-revoked .ak-access { color: var(--ink-3); }
 .specimen__stack { display: flex; flex-direction: column; gap: 16px; }
 .specimen__row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; }
 .specimen__stack > .specimen__row { margin-top: 0; }
+.specimen__navs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.specimen__nav { background: var(--nav-bg); color: var(--nav-ink); border-radius: var(--radius-control); overflow: hidden; padding-bottom: 8px; }
+.specimen__nav .nav__list { padding-top: 8px; }
 .specimen__toasts { display: flex; flex-direction: column; gap: 8px; max-width: 380px; }
 .specimen__overlays { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; padding: 16px; background: var(--scrim); border-radius: var(--radius-control); }
 .specimen__menu { position: static; animation: none; }

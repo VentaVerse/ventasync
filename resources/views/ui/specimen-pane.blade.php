@@ -1,5 +1,6 @@
 {{-- One pane of the specimen page. $p keeps ids unique between the light and dark panes;
-     $currency is the default currency's symbol and $here the page's own address. --}}
+     $currency is the default currency's symbol, $here the page's own address, and $brand and
+     $home the layout's brand name and link. --}}
 @php
     $rows = [
         ['Canvas tote', 'TOTE-01', '24.00', 18, 'good', 'Enabled'],
@@ -7,6 +8,7 @@
         ['Wool throw', 'THRW-03', '88.00', 0, 'bad', 'Out of stock'],
         ['Cotton napkins, set of 4', 'NAPK-04', '16.50', 42, 'neutral', 'Disabled'],
     ];
+    $logo = 'data:image/svg+xml,'.rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#F2F4F3"/><path d="M7 18V8h3l3 5 3-5h3v10h-3v-5l-3 4-3-4v5z" fill="#1B2A24"/></svg>');
 @endphp
 
 <section class="sheet" aria-labelledby="btn-{{ $p }}">
@@ -160,6 +162,26 @@
         </tr>
     @endforeach
 </x-ui.table>
+
+<section class="sheet" aria-labelledby="brand-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="brand-{{ $p }}">Brand and nav counts</h3></div>
+    <div class="specimen__navs">
+        <div class="specimen__nav">
+            <div class="nav__brand"><x-layouts::admin.brand :home="$home" :brand="$brand" /></div>
+            <ul class="nav__list">
+                <li class="nav__item"><a class="nav__link" href="#brand-{{ $p }}"><x-ui.icon name="receipt" /><span class="nav__label">Orders</span><x-ui.badge state="count" class="nav__count"><span aria-hidden="true">12</span><span class="sr-only">12 waiting</span></x-ui.badge></a></li>
+                <li class="nav__item"><a class="nav__link" href="#brand-{{ $p }}"><x-ui.icon name="box" /><span class="nav__label">Products</span></a></li>
+            </ul>
+        </div>
+        <div class="specimen__nav">
+            <div class="nav__brand"><x-layouts::admin.brand :home="$home" :brand="$brand" :logo="$logo" /></div>
+            <ul class="nav__list">
+                <li class="nav__item"><a class="nav__link is-active" href="#brand-{{ $p }}"><x-ui.icon name="receipt" /><span class="nav__label">Returns</span><x-ui.badge state="count" class="nav__count"><span aria-hidden="true">99+</span><span class="sr-only">140 waiting</span></x-ui.badge></a></li>
+                <li class="nav__item"><a class="nav__link" href="#brand-{{ $p }}"><x-ui.icon name="box" /><span class="nav__label">Products</span></a></li>
+            </ul>
+        </div>
+    </div>
+</section>
 
 <section class="sheet" aria-labelledby="emp-{{ $p }}">
     <div class="sheet__head"><h3 class="sheet__title" id="emp-{{ $p }}">Empty states</h3></div>

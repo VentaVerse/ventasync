@@ -15,7 +15,7 @@
     ]
   },
   "resources/css/ui/admin.css": {
-    "file": "assets/admin-Bvh5-NZB.css",
+    "file": "assets/admin-C_xff-df.css",
     "src": "resources/css/ui/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -60,7 +60,7 @@
     "isEntry": true
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-ByEd_rwz.js",
+    "file": "assets/admin-zMdlHw8h.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,
@@ -70,7 +70,7 @@
     ]
   },
   "resources/js/ui/rich-text/editor.js": {
-    "file": "assets/editor-BLy7PStN.js",
+    "file": "assets/editor-CrQ4Z0vQ.js",
     "name": "editor",
     "src": "resources/js/ui/rich-text/editor.js",
     "isDynamicEntry": true,

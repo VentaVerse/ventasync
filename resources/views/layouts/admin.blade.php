@@ -16,7 +16,8 @@
      and framed (the page shown inside another admin page: no nav, header, band or trail).
      The app passes its own parts as props, usually from one wrapper component of its own:
      nav (the entries this user may open, each [key, label, url, icon, route, params,
-     families, children]), home (the brand link), brand (the app's name), user (the signed-in
+     families, children, badge]), home (the brand link), brand (the app's name), logo (an image
+     URL drawn in place of the brand's letter mark), user (the signed-in
      user, else the request's), accountUrl, passwordUrl and logoutUrl (each drawn only when
      given), theme (light, dark or system, the default before a choice is kept), themeKey (the
      browser storage key) and styles (the app's further Vite entries).
@@ -32,6 +33,7 @@
     'nav' => [],
     'home' => null,
     'brand' => null,
+    'logo' => null,
     'user' => null,
     'accountUrl' => null,
     'passwordUrl' => null,
@@ -56,7 +58,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <div class="shell" data-shell>
     @if ($showNav)
-        <x-layouts::admin.nav :items="$items" :home="$home" :brand="$brand" />
+        <x-layouts::admin.nav :items="$items" :home="$home" :brand="$brand" :logo="$logo" />
     @endif
     <div class="main">
         @unless ($framed)

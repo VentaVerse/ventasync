@@ -6,12 +6,24 @@
     $shell = $shell ?? [];
     $currency = (string) ($currency ?? '');
     $here = url()->current();
+    $nav = $shell['nav'] ?? [];
+    $counts = [12, 140];
+    foreach ($nav as $i => $entry) {
+        if ($counts === []) {
+            break;
+        }
+        if (($entry['children'] ?? []) !== []) {
+            $nav[$i]['children'][0]['badge'] = array_shift($counts);
+        } else {
+            $nav[$i]['badge'] = array_shift($counts);
+        }
+    }
 @endphp
 <x-layouts::admin
     title="UI kit"
     line="Every part in both themes. Nothing on this page saves."
     :trail="[['Dashboard', $shell['home'] ?? url('/')]]"
-    :nav="$shell['nav'] ?? []"
+    :nav="$nav"
     :home="$shell['home'] ?? null"
     :brand="$shell['brand'] ?? null"
     :user="$shell['user'] ?? null"
@@ -125,7 +137,7 @@
         @foreach (['light' => 'Light', 'dark' => 'Dark'] as $theme => $themeLabel)
             <section class="specimens__pane" data-theme="{{ $theme }}" aria-labelledby="pane-{{ $theme }}">
                 <h2 class="specimens__title" id="pane-{{ $theme }}">{{ $themeLabel }}</h2>
-                @include('ui.specimen-pane', ['p' => $theme, 'currency' => $currency, 'here' => $here])
+                @include('ui.specimen-pane', ['p' => $theme, 'currency' => $currency, 'here' => $here, 'brand' => (string) ($shell['brand'] ?? config('app.name')), 'home' => $shell['home'] ?? url('/')])
             </section>
         @endforeach
     </div>
