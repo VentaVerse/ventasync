@@ -148,7 +148,7 @@ class MultistoreWorkspaceTest extends TestCase
     private function visibleChrome(string $html): string
     {
         preg_match('/<div class="x-chband">(.*?)<main\b/s', $html, $band);
-        preg_match('/<main\b[^>]*class="x-content[^"]*"[^>]*>(.*?)<\/main>/s', $html, $content);
+        preg_match('/<main\b[^>]*id="content"[^>]*>(.*?)<\/main>/s', $html, $content);
 
         $this->assertNotEmpty($band[1] ?? '', 'No channel menubar rendered.');
         $this->assertNotEmpty($content[1] ?? '', 'No content region rendered.');

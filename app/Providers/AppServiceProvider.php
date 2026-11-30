@@ -6,7 +6,6 @@ use App\Models\Catalog\Order;
 use App\Models\Setting;
 use App\Observers\OrderObserver;
 use App\Support\ChannelWorkspace;
-use App\Support\FulfillmentBadge;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -39,10 +38,22 @@ class AppServiceProvider extends ServiceProvider
         $database = (string) config('database.connections.'.config('database.default').'.database');
         DB::prohibitDestructiveCommands(! str_ends_with($database, '_test'));
 
-        View::composer('partials.nav-blotter', function ($view) {
-            $view->with('navBadges', [
-                'channels.fulfillment' => FulfillmentBadge::pending(auth()->user()),
-            ]);
+        View::composer(['layouts.admin', hash('xxh128', 'layouts').'::admin'], function ($view) {
+            $given = $view->getData();
+
+            if (request()->hasSession()) {
+                foreach (['success' => 'status', 'info' => 'warning'] as $from => $to) {
+                    if (is_string(session($from)) && ! session()->has($to)) {
+                        session()->now($to, session($from));
+                    }
+                }
+            }
+
+            foreach (\App\Support\AdminShell::props(request()->user()) as $prop => $value) {
+                if (! array_key_exists($prop, $given)) {
+                    $view->with($prop, $value);
+                }
+            }
         });
 
         View::composer('channels.settings.new-listings', function ($view) {

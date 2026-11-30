@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 
 class AdminShell
 {
+    public const THEME_KEY = 'ventasync-theme';
+
     private const ICONS = [
         'monitor' => 'dashboard',
         'receipt' => 'receipt',
@@ -15,47 +17,81 @@ class AdminShell
         'package' => 'box',
         'truck' => 'cart',
         'archive' => 'layers',
+        'warehouse' => 'layers',
         'coins' => 'chart',
+        'pie-chart' => 'chart',
         'wallet' => 'wallet',
+        'shopping-bag' => 'bag',
+        'activity' => 'activity',
         'sparkles' => 'activity',
         'shield' => 'settings',
+    ];
+
+    private const BADGE_LABELS = [
+        'channels.fulfillment' => 'to pack',
     ];
 
     public static function props(?Authenticatable $user): array
     {
         return [
-            'nav' => $user === null ? [] : self::nav(Navigation::groups()),
+            'nav' => $user === null ? [] : self::nav(Navigation::groups(), self::badges($user)),
             'home' => Route::has('dashboard') ? route('dashboard') : url('/'),
             'brand' => 'VentaSync',
+            'logo' => null,
             'user' => $user,
             'accountUrl' => null,
-            'passwordUrl' => null,
+            'passwordUrl' => $user !== null && Route::has('password.update') ? route('password.update') : null,
             'logoutUrl' => Route::has('logout') ? route('logout') : null,
             'theme' => 'light',
-            'themeKey' => 'ventasync-theme',
+            'themeKey' => self::THEME_KEY,
+            'styles' => [],
         ];
     }
 
-    private static function nav(array $entries, string $prefix = 'nav'): array
+    public static function legacyStyles(): array
+    {
+        return ['resources/css/blotter.css', 'resources/js/app.js'];
+    }
+
+    public static function badges(Authenticatable $user): array
+    {
+        return ['channels.fulfillment' => FulfillmentBadge::pending($user)];
+    }
+
+    private static function nav(array $entries, array $badges, string $prefix = 'nav'): array
+    {
+        $match = Navigation::matchPath(Navigation::currentPath());
+        $current = request()->route()?->getName();
+
+        return self::entries($entries, $badges, $prefix, $match['item'] ?? null, $current);
+    }
+
+    private static function entries(array $entries, array $badges, string $prefix, ?array $match, ?string $current): array
     {
         $out = [];
 
         foreach (array_values($entries) as $i => $entry) {
             $key = $prefix.'.'.$i;
-            $children = self::nav($entry['items'] ?? $entry['children'] ?? [], $key);
+            $children = self::entries($entry['items'] ?? $entry['children'] ?? [], $badges, $key, $match, $current);
             $url = isset($entry['route']) ? Navigation::urlFor($entry) : null;
 
             if ($url === null && $children === []) {
                 continue;
             }
 
+            $active = $url !== null && $match !== null && Navigation::pathFor($entry) === Navigation::pathFor($match);
+            $badge = $badges[$entry['route'] ?? ''] ?? 0;
+
             $out[] = [
                 'key' => $key,
                 'label' => (string) ($entry['label'] ?? ''),
                 'url' => $url,
                 'icon' => self::ICONS[$entry['icon'] ?? ''] ?? null,
-                'route' => $entry['route'] ?? null,
-                'params' => $entry['params'] ?? [],
+                'active' => $active,
+                'route' => $active ? $current : null,
+                'params' => [],
+                'badge' => $badge > 0 ? $badge : null,
+                'badgeLabel' => self::BADGE_LABELS[$entry['route'] ?? ''] ?? null,
                 'children' => $children,
             ];
         }

@@ -225,6 +225,11 @@ class FoundationTest extends TestCase
             }
         }
 
+        foreach (glob(resource_path('css/ui/*.css')) ?: [] as $kit) {
+            preg_match_all('/(--[a-z0-9-]+)\s*:/i', File::get($kit), $d);
+            $declared = array_merge($declared, $d[1]);
+        }
+
         $declared = array_flip($declared);
 
         $missing = [];

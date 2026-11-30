@@ -11,6 +11,10 @@
     @include('partials.channel-menubar')
 @endsection
 
+@section('shell-banners')
+    @include('partials.channel-banners', ['bannerOnly' => ($channelCard ?? null)?->id])
+@endsection
+
 @section('main-prelude')
     @include('partials.legacy-page-contract')
 @endsection

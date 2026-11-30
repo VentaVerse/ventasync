@@ -62,6 +62,8 @@
 @import './components/desk-tools.css' layer(vocabulary);
 @import './components/selectbar.css' layer(vocabulary);
 @import './components/segment.css' layer(vocabulary);
+@import './legacy-guard.css';
+@import './legacy-frame.css';
 @import './components/nav-badge.css';
 @import './components/return-solutions.css';
 @import './components/foldout.css';

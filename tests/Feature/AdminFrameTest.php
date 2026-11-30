@@ -1,0 +1,186 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Admin\Permission;
+use App\Models\Admin\UserGroup;
+use App\Models\User;
+use App\Support\AdminShell;
+use App\Support\LegacyGuard;
+use App\Support\Navigation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Tests\TestCase;
+
+class AdminFrameTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const FRAME = '<div class="shell" data-shell>';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $manager = $this->app->make(\App\Extensions\ExtensionManager::class);
+
+        foreach (['purchasing' => 'Purchasing', 'warehousing' => 'Warehousing', 'reports' => 'Reports', 'finance' => 'Finance', 'audit' => 'Audit', 'mcp' => 'Mcp'] as $id => $name) {
+            $manager->install($id);
+            $manager->enable($id);
+            $this->app->register("Extensions\\{$name}\\{$name}Extension");
+        }
+
+        $this->app['router']->getRoutes()->refreshNameLookups();
+        $manager->syncPermissions();
+    }
+
+    private function userWith(?array $keys = null): User
+    {
+        $group = UserGroup::create(['name' => 'Frame '.uniqid()]);
+        $ids = $keys === null
+            ? Permission::pluck('id')->all()
+            : Permission::whereIn('key', $keys)->pluck('id')->all();
+        $group->permissions()->sync($ids);
+
+        return User::factory()->create(['user_group_id' => $group->id]);
+    }
+
+    private function urls(array $entries): array
+    {
+        $urls = [];
+
+        foreach ($entries as $entry) {
+            if (($entry['url'] ?? null) !== null) {
+                $urls[] = $entry['url'];
+            }
+            $urls = array_merge($urls, $this->urls($entry['children'] ?? []));
+        }
+
+        return $urls;
+    }
+
+    private function navigationUrls(): array
+    {
+        $urls = [];
+
+        foreach (Navigation::groups() as $entry) {
+            foreach ($entry['items'] ?? [$entry] as $item) {
+                foreach ($item['children'] ?? [$item] as $leaf) {
+                    if (($url = Navigation::urlFor($leaf)) !== null) {
+                        $urls[] = $url;
+                    }
+                }
+            }
+        }
+
+        return $urls;
+    }
+
+    public function test_every_page_in_the_menu_renders_inside_the_admin_frame(): void
+    {
+        $user = $this->userWith();
+        $this->actingAs($user);
+
+        $urls = array_values(array_unique($this->urls(AdminShell::props($user)['nav'])));
+
+        foreach (['dashboard', 'products.index', 'orders.index', 'settings.hub'] as $name) {
+            $this->assertContains(route($name), $urls, "{$name} is in the menu of a user who may open everything");
+        }
+
+        foreach ($urls as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString(self::FRAME, $html, "{$url} sits in the admin frame");
+            $this->assertStringContainsString('id="admin-nav"', $html, "{$url} draws the sidebar");
+            $this->assertSame(1, substr_count($html, '<main'), "{$url} has one main landmark");
+        }
+    }
+
+    public function test_the_sidebar_holds_exactly_the_menu_this_user_may_open(): void
+    {
+        foreach ([null, ['manage_catalog/product'], ['view_sales/order']] as $keys) {
+            $user = $this->userWith($keys);
+            $this->actingAs($user);
+
+            $navigation = $this->navigationUrls();
+            $sidebar = $this->urls(AdminShell::props($user)['nav']);
+            sort($navigation);
+            sort($sidebar);
+
+            $this->assertSame($navigation, $sidebar, 'the sidebar neither adds nor loses an entry');
+        }
+
+        $this->actingAs($this->userWith(['manage_catalog/product']));
+        $html = $this->get(route('products.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('href="'.route('products.index').'"', $html);
+        $this->assertStringNotContainsString('href="'.route('orders.index').'"', $html);
+    }
+
+    public function test_the_page_s_own_entry_is_active_and_its_section_open(): void
+    {
+        $this->actingAs($this->userWith());
+
+        $html = $this->get(route('products.create'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(route('products.index'), '#').'" class="nav__link is-active" aria-current="page">#', $html);
+        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+        $this->assertMatchesRegularExpression('#aria-expanded="true" aria-controls="(nav-[^"]+)" data-nav-toggle>.{0,400}?Master Catalog#s', $html);
+    }
+
+    public function test_the_fulfillment_entry_counts_the_orders_to_pack(): void
+    {
+        $user = $this->userWith();
+        Cache::put('fulfillment.to_pack.'.$user->id, ['shopee' => 3, 'lazada' => 4], 60);
+
+        $html = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span class="sr-only">7 to pack</span>', $html);
+    }
+
+    public function test_a_flashed_message_shows_once_as_the_frame_s_toast(): void
+    {
+        $this->actingAs($this->userWith());
+
+        foreach (['status' => 'good', 'success' => 'good', 'error' => 'bad', 'info' => 'warn'] as $key => $state) {
+            $this->flushSession();
+            $html = $this->withSession([$key => "Message {$key} here."])->get(route('brands.index'))->assertOk()->getContent();
+
+            $this->assertSame(1, substr_count($html, "Message {$key} here."), "a {$key} message is shown once");
+            $this->assertMatchesRegularExpression('#class="toast toast--'.$state.'"#', $html);
+        }
+    }
+
+    public function test_a_page_on_the_blotter_body_keeps_its_own_confirm(): void
+    {
+        $this->actingAs($this->userWith());
+
+        $html = $this->get(route('brands.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="x-confirm-modal"', $html);
+        $this->assertStringContainsString("document.getElementById('admin-confirm')?.remove();", $html);
+        $this->assertStringContainsString('class="bl-app bl-legacy x-content', $html);
+    }
+
+    public function test_the_legacy_guard_is_current_with_the_kit(): void
+    {
+        $this->assertSame(
+            LegacyGuard::build(),
+            file_get_contents(resource_path(LegacyGuard::PATH)),
+            'The admin kit changed. Run php artisan ui:legacy-guard, then npx vite build.'
+        );
+    }
+
+    public function test_the_sign_in_page_is_the_kit_s_auth_pattern(): void
+    {
+        User::factory()->create();
+
+        $html = $this->get(route('login'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<body class="auth">', $html);
+        $this->assertStringContainsString('<h1 class="auth__title">Sign in</h1>', $html);
+        $this->assertStringContainsString('name="_token"', $html);
+        foreach (['username', 'password', 'remember'] as $field) {
+            $this->assertStringContainsString('name="'.$field.'"', $html);
+        }
+        $this->assertStringContainsString('href="'.route('password.request').'"', $html);
+    }
+}

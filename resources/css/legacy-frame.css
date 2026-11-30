@@ -1,0 +1,136 @@
+/* The admin kit's frame around a page still on the blotter body: the body keeps its own head,
+   so the kit's page header stays empty; the band carries the trail, search and a channel's
+   store menu. */
+
+.content:has(> .bl-legacy) {
+    max-width: none;
+    padding: 0;
+}
+
+.content:has(> .bl-legacy) > .phead {
+    display: none;
+}
+
+.content:has(> .bl-legacy) > .banners {
+    width: 100%;
+    max-width: var(--bl-content-max);
+    margin: 0 auto 20px;
+    padding-inline: var(--bl-page-gutter);
+}
+
+.bl-legacy {
+    --bl-chband-h: var(--header-h);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--bl-ink);
+}
+
+.bl-legacy .sr-only {
+    left: 0;
+    top: 0;
+}
+
+.bl-legacy .fm-switch {
+    position: relative;
+}
+
+.bl-legacy.x-app--channel {
+    --bl-chband-h: calc(var(--header-h) + 43px);
+}
+
+.bl-legacy.x-app {
+    min-height: 0;
+    background: none;
+}
+
+.band:has(> .bl-band),
+.bl-band {
+    display: contents;
+}
+
+.bl-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    max-width: var(--bl-content-max);
+    margin-inline: auto;
+    padding: 14px var(--bl-page-gutter) 0;
+}
+
+.bl-tools > .x-topbar__crumb {
+    min-width: 0;
+}
+
+.bl-tools .x-search-trigger {
+    flex: 0 1 340px;
+}
+
+.bl-band .x-chband {
+    top: var(--header-h);
+    z-index: calc(var(--z-header) - 1);
+    margin-top: 14px;
+}
+
+.bl-banners {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bl-legacy .be-side {
+    top: calc(var(--bl-chband-h) + var(--bl-space-4));
+}
+
+@media (min-width: 1001px) {
+    .bl-legacy :is(.od-col--side, .fm-col--side, .cw-col--side) {
+        top: calc(var(--bl-chband-h) + var(--bl-page-gutter));
+        max-height: calc(100dvh - var(--bl-chband-h) - (var(--bl-page-gutter) * 2));
+    }
+
+    .bl-legacy .fm-col--side.fm-col--side--flow {
+        max-height: none;
+    }
+
+    .bl-legacy .fm-col--side--flow > .fm-pin {
+        top: calc(var(--bl-chband-h) + var(--bl-page-gutter));
+    }
+}
+
+.content > .bl-version {
+    width: 100%;
+    max-width: var(--bl-content-max);
+    margin: 40px auto 0;
+    padding: 0 var(--bl-page-gutter) 28px;
+    border: 0;
+    background: none;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-3);
+}
+
+.content > .bl-version .bl-version__pro {
+    margin-left: 8px;
+    color: var(--brand-text);
+}
+
+.content > .bl-version .bl-version__pro:hover {
+    color: var(--brand-text-hover);
+}
+
+@media (max-width: 639px) {
+    .bl-tools > .x-topbar__crumb {
+        display: none;
+    }
+
+    .bl-tools .x-search-trigger {
+        flex: 1 1 auto;
+        max-width: none;
+    }
+
+    .bl-tools .x-search-trigger__hint {
+        display: none;
+    }
+}

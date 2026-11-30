@@ -165,7 +165,8 @@ class LiveFixesAugust26Test extends TestCase
 
         $layout = file_get_contents(resource_path('views/layouts/blotter.blade.php'));
         $this->assertNotFalse($layout);
-        $this->assertStringContainsString("@include('partials.breadcrumb')", $layout);
+        $this->assertStringContainsString("@include('partials.shell-tools')", $layout);
+        $this->assertStringContainsString("@include('partials.breadcrumb')", (string) file_get_contents(resource_path('views/partials/shell-tools.blade.php')));
 
         $admin = $this->userWith(['manage_settings/user']);
         $html = $this->actingAs($admin)->get(route('users.index'))->assertOk()->getContent();

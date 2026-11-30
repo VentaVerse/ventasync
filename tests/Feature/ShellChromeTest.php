@@ -52,8 +52,21 @@ class ShellChromeTest extends TestCase
         $response = $this->actingAs($user)->get(self::SHELL_PAGE);
 
         $response->assertOk();
-        $response->assertSee('x-account__avatar', false);
+        $response->assertSee('<span class="avatar" aria-hidden="true">', false);
+        $response->assertSee('aria-controls="account-menu"', false);
         $response->assertSee('x-search-trigger', false);
+        $response->assertSee('action="'.route('password.update').'"', false);
+        $response->assertSee('data-theme-set="dark"', false);
+    }
+
+    public function test_the_theme_choice_is_kept_under_the_key_the_old_switch_used(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get(self::SHELL_PAGE)
+            ->assertOk()
+            ->assertSee('var key = "ventasync-theme"', false)
+            ->assertDontSee('window.ventasyncTheme', false);
     }
 
     public function test_guest_is_redirected_instead_of_seeing_shell_chrome(): void
@@ -61,5 +74,19 @@ class ShellChromeTest extends TestCase
         $response = $this->get(self::SHELL_PAGE);
 
         $response->assertRedirect(route('login'));
+    }
+
+    public function test_a_wrong_password_change_reopens_the_modal_with_its_error(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->from(self::SHELL_PAGE)
+            ->put(route('password.update'), ['_form' => 'account-password-form', 'current_password' => 'not-it', 'password' => 'new-secret-123', 'password_confirmation' => 'new-secret-123'])
+            ->assertRedirect(self::SHELL_PAGE)
+            ->assertSessionHasErrors('current_password');
+
+        $this->actingAs($user)->get(self::SHELL_PAGE)
+            ->assertOk()
+            ->assertSee('id="f-current-password-error"', false);
     }
 }
