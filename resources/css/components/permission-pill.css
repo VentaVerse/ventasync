@@ -451,6 +451,7 @@
     line-height: 1;
 }
 .permv2-pill-seg[aria-checked="true"] { color: var(--pill-text-active); }
+.permv2-pill-seg:disabled:not([aria-checked="true"]) { cursor: not-allowed; opacity: .4; }
 .permv2-pill-seg:focus-visible {
     outline: 2px solid var(--bl-brand-deep);
     outline-offset: 2px;

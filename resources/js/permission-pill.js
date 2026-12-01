@@ -19,7 +19,7 @@
     function setPillState(pill, state) {
         // Read allowed states from the DOM; hardcoding off/manage drops view cascades on read-only resources.
         const segs = pill.querySelectorAll('.permv2-pill-seg');
-        const allowed = Array.from(segs).map((s) => s.dataset.value);
+        const allowed = Array.from(segs).filter((s) => !s.disabled).map((s) => s.dataset.value);
         if (!allowed.includes(state)) return;
         pill.dataset.state = state;
 
@@ -221,9 +221,14 @@
         });
     });
 
+    function grantable(pill, tier) {
+        const seg = pill.querySelector('.permv2-pill-seg[data-value="' + tier + '"]');
+        return !!pill.querySelector('input[data-tier="' + tier + '"]') && !!seg && !seg.disabled;
+    }
+
     function cascadeTarget(pill, targetState) {
-        const supportsView = !!pill.querySelector('input[data-tier="view"]');
-        const supportsManage = !!pill.querySelector('input[data-tier="manage"]');
+        const supportsView = grantable(pill, 'view');
+        const supportsManage = grantable(pill, 'manage');
 
         if (targetState === 'manage' && !supportsManage) {
             return supportsView ? 'view' : 'off';
@@ -375,8 +380,8 @@
         const isSettingsKey = (base) => base.startsWith('settings/');
 
         const base = pill.dataset.base || '';
-        const supportsView = !!pill.querySelector('input[data-tier="view"]');
-        const supportsManage = !!pill.querySelector('input[data-tier="manage"]');
+        const supportsView = grantable(pill, 'view');
+        const supportsManage = grantable(pill, 'manage');
 
         const target = (preferred) => {
             if (preferred === 'manage') {

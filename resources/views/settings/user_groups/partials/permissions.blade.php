@@ -188,6 +188,7 @@
                         $pillId = 'permv2-pill-' . str_replace(['/', '.'], '-', $key);
                         $state = $row['state'];
                         $haystack = strtolower($group['label'] . ' ' . $row['label'] . ' ' . $key);
+                        $allow = $row['allow'] ?? ['view', 'manage'];
                     @endphp
 
                     <div class="permv2-row" data-hidden="0" data-search="{{ $haystack }}"
@@ -225,7 +226,7 @@
                                     data-value="view"
                                     aria-checked="{{ $state === 'view' ? 'true' : 'false' }}"
                                     tabindex="{{ $state === 'view' ? '0' : '-1' }}"
-                                    title="Read, but not change" @disabled(!$canManage)>
+                                    title="Read, but not change" @disabled(!$canManage || ! in_array('view', $allow, true))>
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                 <span>View</span>
                             </button>
@@ -235,7 +236,7 @@
                                         data-value="manage"
                                         aria-checked="{{ $state === 'manage' ? 'true' : 'false' }}"
                                         tabindex="{{ $state === 'manage' ? '0' : '-1' }}"
-                                        title="Full control. Includes view." @disabled(!$canManage)>
+                                        title="Full control. Includes view." @disabled(!$canManage || ! in_array('manage', $allow, true))>
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
                                     <span>Manage</span>
                                 </button>
