@@ -31,14 +31,14 @@
                 @if ($count > 0)<x-ui.badge state="count" class="nav__count"><span aria-hidden="true">{{ $count > 99 ? '99+' : $count }}</span><span class="sr-only">{{ $count }} {{ $countWord }}</span></x-ui.badge>@endif
                 <x-ui.icon name="chevron-right" class="icon nav__chev" />
             </button>
-            <ul class="nav__sub" id="{{ $subId }}"{!! $inTrail || $isActive ? '' : ' hidden' !!}>
+            <div class="nav__fold" id="{{ $subId }}"{!! $inTrail || $isActive ? '' : ' inert' !!}><ul class="nav__sub">
                 @if ($item['url'] !== null)
                     <li class="nav__item">
                         <a href="{{ $item['url'] }}" class="nav__link{{ $isActive ? ' is-active' : '' }}"{!! $isActive ? ' aria-current="page"' : '' !!}><span class="nav__label">{{ $item['label'] }}</span>@if ((int) ($item['badge'] ?? 0) > 0)<x-ui.badge state="count" class="nav__count"><span aria-hidden="true">{{ $item['badge'] > 99 ? '99+' : (int) $item['badge'] }}</span><span class="sr-only">{{ (int) $item['badge'] }} {{ $countWord }}</span></x-ui.badge>@endif</a>
                     </li>
                 @endif
                 <x-layouts::admin.nav-items :items="$children" :depth="$depth + 1" :active="$active" :trail="$trail" />
-            </ul>
+            </ul></div>
         @else
             <a href="{{ $item['url'] }}" class="nav__link{{ $isActive ? ' is-active' : '' }}"{!! $isActive ? ' aria-current="page"' : '' !!}>
                 @if ($depth === 1)

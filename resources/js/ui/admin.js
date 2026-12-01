@@ -70,14 +70,17 @@ import { mountSortables } from './sortable.js';
                 if (other.closest('ul') !== list) return;
                 other.setAttribute('aria-expanded', 'false');
                 var sub = doc.getElementById(other.getAttribute('aria-controls'));
-                if (sub) sub.hidden = true;
+                if (sub) sub.inert = true;
             });
             if (!open) {
                 btn.setAttribute('aria-expanded', 'true');
                 var sub = doc.getElementById(btn.getAttribute('aria-controls'));
-                if (sub) sub.hidden = false;
+                if (sub) sub.inert = false;
             }
         });
+    });
+    all('.nav').forEach(function (n) {
+        requestAnimationFrame(function () { requestAnimationFrame(function () { n.classList.add('is-ready'); }); });
     });
 
     /* ---------------------------------------------------------------- mobile nav drawer */

@@ -51,9 +51,14 @@ p:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { margin: revert-layer; }
 .nav__link[aria-expanded="true"] .nav__chev:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { transform: revert-layer; }
 .nav__link.is-trail:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { color: revert-layer; }
 .nav__link.is-active:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { background: revert-layer; color: revert-layer; font-weight: revert-layer; box-shadow: revert-layer; }
-.nav__sub[hidden]:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { display: revert-layer; }
+.nav__fold:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { display: revert-layer; grid-template-rows: revert-layer; }
+.nav__link[aria-expanded="true"] + .nav__fold:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { grid-template-rows: revert-layer; }
+.nav__fold > .nav__sub:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { min-height: revert-layer; overflow: revert-layer; }
+.nav__link[aria-expanded="true"] + .nav__fold > .nav__sub:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { padding: revert-layer; }
+.nav__sub .nav__link[aria-expanded="true"] + .nav__fold > .nav__sub:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { padding: revert-layer; }
+.nav.is-ready .nav__fold:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { transition: revert-layer; }
+.nav.is-ready .nav__fold > .nav__sub:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { transition: revert-layer; }
 .nav__sub .nav__link:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { padding-left: revert-layer; font-size: revert-layer; }
-.nav__sub .nav__sub:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { padding: revert-layer; }
 .nav__sub .nav__sub .nav__link:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { padding-left: revert-layer; font-size: revert-layer; }
 .nav__count:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { flex: revert-layer; }
 .nav__link[aria-expanded="true"] > .nav__count:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { display: revert-layer; }

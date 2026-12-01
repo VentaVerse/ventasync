@@ -124,10 +124,14 @@ input, textarea { caret-color: var(--ink); }
   font-weight: var(--w-label);
   box-shadow: inset 3px 0 0 var(--brand-fill);
 }
-.nav__sub { padding: 2px 0 6px; }
-.nav__sub[hidden] { display: none; }
+.nav__fold { display: grid; grid-template-rows: 0fr; }
+.nav__link[aria-expanded="true"] + .nav__fold { grid-template-rows: 1fr; }
+.nav__fold > .nav__sub { min-height: 0; overflow: hidden; }
+.nav__link[aria-expanded="true"] + .nav__fold > .nav__sub { padding: 2px 0 6px; }
+.nav__sub .nav__link[aria-expanded="true"] + .nav__fold > .nav__sub { padding: 0 0 4px; }
+.nav.is-ready .nav__fold { transition: grid-template-rows var(--motion-base) var(--ease); }
+.nav.is-ready .nav__fold > .nav__sub { transition: padding var(--motion-base) var(--ease); }
 .nav__sub .nav__link { padding-left: 44px; font-size: 13px; }
-.nav__sub .nav__sub { padding: 0 0 4px; }
 .nav__sub .nav__sub .nav__link { padding-left: 60px; font-size: var(--text-small); }
 .nav__count { flex: none; }
 .nav__link[aria-expanded="true"] > .nav__count { display: none; }
