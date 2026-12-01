@@ -822,6 +822,17 @@ tr[data-depth="4"] .tree-name:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { --tr
 tr[data-depth="5"] .tree-name:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { --tree-depth: revert-layer; }
 tr:not([data-depth="0"]):not([data-depth="1"]):not([data-depth="2"]):not([data-depth="3"]):not([data-depth="4"]):not([data-depth="5"]) .tree-name:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { --tree-depth: revert-layer; }
 tr:not([data-depth="0"]) .tree-name:where(.bl-legacy *:not(.bl-kit, .bl-kit *))::before { content: revert-layer; position: revert-layer; top: revert-layer; left: revert-layer; width: revert-layer; height: revert-layer; border-left: revert-layer; border-bottom: revert-layer; border-bottom-left-radius: revert-layer; display: revert-layer; }
+[data-tree]:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { position: revert-layer; }
+[data-tree-path][hidden]:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { display: revert-layer; }
+.table .col-handle:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { width: revert-layer; padding-inline-end: revert-layer; position: revert-layer; z-index: revert-layer; }
+.tree-handle:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { display: revert-layer; align-items: revert-layer; justify-content: revert-layer; width: revert-layer; height: revert-layer; padding: revert-layer; border: revert-layer; border-radius: revert-layer; background: revert-layer; color: revert-layer; cursor: revert-layer; touch-action: revert-layer; transition: revert-layer; }
+.tree-handle .icon:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { width: revert-layer; height: revert-layer; }
+.tree-handle:hover:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { color: revert-layer; background: revert-layer; }
+.tree-handle:focus-visible:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { color: revert-layer; background: revert-layer; }
+[data-tree].is-arranging:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { cursor: revert-layer; user-select: revert-layer; }
+[data-tree].is-arranging *:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { cursor: revert-layer; user-select: revert-layer; }
+.tree-drop:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { position: revert-layer; right: revert-layer; z-index: revert-layer; height: revert-layer; border-radius: revert-layer; background: revert-layer; pointer-events: revert-layer; }
+.tree-drop:where(.bl-legacy *:not(.bl-kit, .bl-kit *))::before { content: revert-layer; position: revert-layer; left: revert-layer; top: revert-layer; width: revert-layer; height: revert-layer; border-radius: revert-layer; background: revert-layer; }
 .table .group-row th:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { padding-top: revert-layer; padding-bottom: revert-layer; background: revert-layer; font-size: revert-layer; text-align: revert-layer; color: revert-layer; border-bottom-color: revert-layer; }
 .table .group-row td:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { background: revert-layer; border-bottom-color: revert-layer; }
 .table tbody tr:last-child > th:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { border-bottom: revert-layer; }

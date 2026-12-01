@@ -574,6 +574,21 @@ tr:not([data-depth="0"]) .tree-name::before {
   border-left: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); border-bottom-left-radius: 4px;
 }
 @media (max-width: 719px) { .tree-name { --tree-step: var(--space-4); } tr:not([data-depth="0"]) .tree-name::before { display: none; } }
+/* arranging a tree: a handle on each row drags its branch, the branch dims, a line marks where and at what level it lands */
+[data-tree] { position: relative; }
+[data-tree-path][hidden] { display: none; }
+.table .col-handle { width: 32px; padding-inline-end: 0; position: relative; z-index: var(--z-raised); }
+.tree-handle {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; padding: 0;
+  border: 0; border-radius: var(--radius-mark); background: none; color: var(--ink-3); cursor: grab; touch-action: none;
+  transition: color var(--motion-fast) var(--ease), background-color var(--motion-fast) var(--ease);
+}
+.tree-handle .icon { width: 16px; height: 16px; }
+.tree-handle:hover, .tree-handle:focus-visible { color: var(--ink); background: var(--hover); }
+[data-tree].is-arranging, [data-tree].is-arranging * { cursor: grabbing; user-select: none; }
+.tree-drop { position: absolute; right: 0; z-index: var(--z-raised); height: 2px; border-radius: 2px; background: var(--focus); pointer-events: none; }
+.tree-drop::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
+@media (pointer: coarse) { .tree-handle { width: var(--hit-touch); height: var(--hit-touch); } }
 /* the attribute list: each group is a heading row over its attributes */
 .table .group-row th { padding-top: var(--space-3); padding-bottom: var(--space-3); background: var(--sunken); font-size: var(--text-body); text-align: start; color: var(--ink); border-bottom-color: var(--line); }
 .table .group-row td { background: var(--sunken); border-bottom-color: var(--line); }

@@ -107,6 +107,33 @@ class UiKitTest extends TestCase
         $this->assertStringContainsString('.help.is-quiet::after { content: none; }', $css);
     }
 
+    public function test_a_tree_is_arranged_in_place_and_saved_whole_through_its_order_field(): void
+    {
+        $js = (string) file_get_contents(resource_path('js/ui/admin.js'));
+
+        $this->assertStringContainsString("all('[data-tree]').forEach(function (root) {", $js);
+        $this->assertStringContainsString("doc.getElementById(root.getAttribute('data-tree'))", $js);
+        $this->assertStringContainsString("all('tr[data-tree-id]', host)", $js);
+        $this->assertStringContainsString("ev.target.closest('[data-tree-handle]')", $js);
+        $this->assertStringContainsString("ev.target.closest('[data-tree-move]')", $js);
+        $this->assertStringContainsString("{ ArrowUp: 'up', ArrowDown: 'down', ArrowRight: 'in', ArrowLeft: 'out' }", $js);
+        $this->assertStringContainsString("order.push([parseInt(id, 10), d]);", $js);
+        $this->assertStringContainsString("field.value = JSON.stringify(sync());", $js);
+        $this->assertStringContainsString("field.dispatchEvent(new Event('input', { bubbles: true }));", $js);
+        $this->assertStringContainsString("tr.querySelector('[data-tree-path]')", $js);
+        $this->assertStringContainsString("tr.querySelector('[data-tree-children]')", $js);
+        $this->assertStringContainsString("doc.querySelector('[data-reorder-form][data-flat]')", $js, 'the flat list keeps its drag');
+        $this->assertStringNotContainsString('data-place', $js, 'the old drop-into-a-parent post is gone');
+
+        $css = (string) file_get_contents(resource_path('css/ui/pages.css'));
+        $this->assertStringContainsString('[data-tree] { position: relative; }', $css);
+        $this->assertStringContainsString('[data-tree-path][hidden] { display: none; }', $css);
+        $this->assertStringContainsString('.tree-handle {', $css);
+        $this->assertStringContainsString('touch-action: none;', $css);
+        $this->assertStringContainsString('.tree-drop {', $css);
+        $this->assertStringContainsString('@media (pointer: coarse) { .tree-handle { width: var(--hit-touch); height: var(--hit-touch); } }', $css);
+    }
+
     public function test_a_nav_group_folds_with_a_slide_and_a_closed_one_is_inert(): void
     {
         view()->share('errors', new ViewErrorBag);

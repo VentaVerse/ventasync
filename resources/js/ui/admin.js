@@ -607,36 +607,68 @@ import { mountSortables } from './sortable.js';
         }
     });
 
-    /* ---------------------------------------------------------------- drag to reorder (categories, and flat lists) */
+    /* ---------------------------------------------------------------- drag to reorder a flat list */
+    // A flat list (order statuses): its form carries data-reorder-form and data-flat, its rows
+    // data-sort-id, and a grip ([data-grip]) drags a row before or after another. Each drop posts
+    // the whole order as ids[].
     (function () {
-        var form = doc.querySelector('[data-reorder-form]');
+        var form = doc.querySelector('[data-reorder-form][data-flat]');
         if (!form) return;
-        // A flat list (order statuses) has one level: rows carry data-sort-id, a drop is before or
-        // after a row, and the whole order is posted. The category tree adds depth and parents.
-        var flat = form.hasAttribute('data-flat');
-        var rowSelector = flat ? 'tr[data-sort-id]' : 'tr[data-parent][data-depth]';
-        var rows = function () { return all(rowSelector); };
+        var rows = function () { return all('tr[data-sort-id]'); };
         var dragged = null;
-        var group = [];
         var target = null;
         var mode = '';
-        var action = form.getAttribute('action');
 
-        function depthOf(tr) { return flat ? 0 : (parseInt(tr.getAttribute('data-depth'), 10) || 0); }
-
-        /* A row and the deeper rows that follow it: its subtree. */
-        function subtree(tr) {
-            var list = [tr];
-            var next = tr.nextElementSibling;
-            while (!flat && next && next.hasAttribute('data-depth') && depthOf(next) > depthOf(tr)) {
-                list.push(next);
-                next = next.nextElementSibling;
+        function finish() {
+            if (dragged) {
+                dragged.removeAttribute('draggable');
+                dragged.classList.remove('is-dragging');
             }
-            return list;
+            rows().forEach(function (r) { r.classList.remove('is-drop-before', 'is-drop-after'); });
+            dragged = null;
+            target = null;
         }
 
-        /* Posts the order: the form's ids[] replaced by these. */
-        function send(ids) {
+        doc.addEventListener('pointerdown', function (ev) {
+            var grip = ev.target.closest('[data-grip]');
+            if (!grip || ev.button > 0) return;
+            var tr = grip.closest('tr[data-sort-id]');
+            if (tr) tr.setAttribute('draggable', 'true');
+        });
+        doc.addEventListener('pointerup', function () {
+            if (!dragged) rows().forEach(function (r) { r.removeAttribute('draggable'); });
+        });
+        doc.addEventListener('dragstart', function (ev) {
+            var tr = ev.target.closest && ev.target.closest('tr[data-sort-id][draggable="true"]');
+            if (!tr) return;
+            dragged = tr;
+            tr.classList.add('is-dragging');
+            ev.dataTransfer.effectAllowed = 'move';
+            ev.dataTransfer.setData('text/plain', tr.getAttribute('data-sort-id') || '');
+        });
+        doc.addEventListener('dragover', function (ev) {
+            if (!dragged) return;
+            var tr = ev.target.closest && ev.target.closest('tr[data-sort-id]');
+            rows().forEach(function (r) { r.classList.remove('is-drop-before', 'is-drop-after'); });
+            target = null;
+            if (!tr || tr === dragged) return;
+            var box = tr.getBoundingClientRect();
+            mode = ev.clientY - box.top < box.height / 2 ? 'before' : 'after';
+            target = tr;
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
+            tr.classList.add(mode === 'after' ? 'is-drop-after' : 'is-drop-before');
+        });
+        doc.addEventListener('drop', function (ev) {
+            if (!dragged || !target) return;
+            ev.preventDefault();
+            var moving = dragged.getAttribute('data-sort-id');
+            var targetId = target.getAttribute('data-sort-id');
+            var current = rows().map(function (r) { return r.getAttribute('data-sort-id'); });
+            var ids = current.filter(function (id) { return id !== moving; });
+            ids.splice(ids.indexOf(targetId) + (mode === 'after' ? 1 : 0), 0, moving);
+            finish();
+            if (ids.join(',') === current.join(',')) return;
             all('input[name="ids[]"]', form).forEach(function (i) { i.remove(); });
             ids.forEach(function (id) {
                 var input = doc.createElement('input');
@@ -646,106 +678,253 @@ import { mountSortables } from './sortable.js';
                 form.appendChild(input);
             });
             form.submit();
-        }
-
-        function clearLine() {
-            rows().forEach(function (r) {
-                r.classList.remove('is-drop-before', 'is-drop-after', 'is-drop-into');
-                r.style.removeProperty('--drop-depth');
-            });
-            target = null;
-        }
-
-        function finish() {
-            if (dragged) dragged.removeAttribute('draggable');
-            group.forEach(function (r) { r.classList.remove('is-dragging'); });
-            clearLine();
-            dragged = null;
-            group = [];
-        }
-
-        doc.addEventListener('pointerdown', function (ev) {
-            var grip = ev.target.closest('[data-grip]');
-            if (!grip || ev.button > 0) return;
-            var tr = grip.closest('tr');
-            if (tr) tr.setAttribute('draggable', 'true');
         });
-        doc.addEventListener('pointerup', function () {
-            if (!dragged) rows().forEach(function (r) { r.removeAttribute('draggable'); });
-        });
-
-        doc.addEventListener('dragstart', function (ev) {
-            var tr = ev.target.closest && ev.target.closest('tr[draggable="true"]');
-            if (!tr || !tr.matches(rowSelector)) return;
-            dragged = tr;
-            group = subtree(tr);
-            group.forEach(function (r) { r.classList.add('is-dragging'); });
-            ev.dataTransfer.effectAllowed = 'move';
-            ev.dataTransfer.setData('text/plain', tr.getAttribute(flat ? 'data-sort-id' : 'data-category') || '');
-        });
-
-        doc.addEventListener('dragover', function (ev) {
-            if (!dragged) return;
-            var tr = ev.target.closest && ev.target.closest(rowSelector);
-            clearLine();
-            // Itself and its own subtree are not offered: no line, no highlight, and the cursor says so.
-            if (!tr || group.indexOf(tr) !== -1) return;
-            var box = tr.getBoundingClientRect();
-            var at = (ev.clientY - box.top) / (box.height || 1);
-            mode = flat ? (at < 0.5 ? 'before' : 'after') : (at < 0.25 ? 'before' : (at > 0.75 ? 'after' : 'into'));
-            target = tr;
-            ev.preventDefault();
-            ev.dataTransfer.dropEffect = 'move';
-            if (mode === 'into') {
-                tr.classList.add('is-drop-into');
-                return;
-            }
-            var line = mode === 'after' ? subtree(tr).pop() : tr;
-            line.classList.add(mode === 'after' ? 'is-drop-after' : 'is-drop-before');
-            line.style.setProperty('--drop-depth', String(Math.min(depthOf(tr), 6)));
-        });
-
-        doc.addEventListener('drop', function (ev) {
-            if (!dragged || !target) return;
-            ev.preventDefault();
-            if (flat) {
-                dropFlat();
-                return;
-            }
-            var moving = dragged.getAttribute('data-category');
-            var oldParent = dragged.getAttribute('data-parent');
-            var targetId = target.getAttribute('data-category');
-            var parent = mode === 'into' ? targetId : target.getAttribute('data-parent');
-            var ids = rows()
-                .filter(function (r) { return r.getAttribute('data-parent') === parent && r !== dragged; })
-                .map(function (r) { return r.getAttribute('data-category'); });
-            if (mode === 'into') ids.push(moving);
-            else ids.splice(ids.indexOf(targetId) + (mode === 'after' ? 1 : 0), 0, moving);
-            var current = rows()
-                .filter(function (r) { return r.getAttribute('data-parent') === parent; })
-                .map(function (r) { return r.getAttribute('data-category'); });
-            finish();
-            if (parent === oldParent && ids.join(',') === current.join(',')) return;
-            // A same-parent drop only reorders; a new parent goes through the category's own place door.
-            form.setAttribute('action', parent === oldParent ? action : form.getAttribute('data-place').replace(/\/0\/place$/, '/' + moving + '/place'));
-            form.querySelector('[name="parent_id"]').value = parent === '0' ? '' : parent;
-            send(ids);
-        });
-
-        /* The new order of every row, posted whole; a drop that changes nothing posts nothing. */
-        function dropFlat() {
-            var moving = dragged.getAttribute('data-sort-id');
-            var targetId = target.getAttribute('data-sort-id');
-            var current = rows().map(function (r) { return r.getAttribute('data-sort-id'); });
-            var ids = current.filter(function (id) { return id !== moving; });
-            ids.splice(ids.indexOf(targetId) + (mode === 'after' ? 1 : 0), 0, moving);
-            finish();
-            if (ids.join(',') === current.join(',')) return;
-            send(ids);
-        }
-
         doc.addEventListener('dragend', finish);
     })();
+
+    /* ---------------------------------------------------------------- arranging a tree */
+    // A tree list ([data-tree], naming the id of its order field) has rows tr[data-tree-id]
+    // with data-depth, in tree order: a row's branch is the rows right below it that sit deeper,
+    // and a branch always moves whole. A row's handle ([data-tree-handle]) drags its branch
+    // anywhere in the tree: where it is dropped sets its place, how far left or right its level,
+    // from the top level down to one level under the row above. On the focused handle, Up and
+    // Down move it among its siblings, Right puts it under the sibling above, Left takes it one
+    // level out. [data-tree-move="up|down"] in a row (its row menu) does the same as Up and Down.
+    // Nothing is posted as it moves: every move writes the order field, every row in display
+    // order with its level as JSON ([[id, level], ...]), and tells its form, so the save pattern
+    // raises the save bar and guards the page until Save. Optional parts of a row:
+    // [data-tree-name] (its name), [data-tree-path] (the full path, filled for rows below the
+    // top level) and [data-tree-children] (its subcategory count), kept current as it moves.
+    all('[data-tree]').forEach(function (root) {
+        var field = doc.getElementById(root.getAttribute('data-tree'));
+        var host = root.querySelector('tr[data-tree-id]');
+        if (!field || !host) return;
+        host = host.parentNode;
+        var status = doc.createElement('p');
+        status.className = 'sr-only';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        root.appendChild(status);
+        var line = doc.createElement('div');
+        line.className = 'tree-drop';
+        line.hidden = true;
+        root.appendChild(line);
+        var drag = null;
+
+        function rows() { return all('tr[data-tree-id]', host); }
+        function depthOf(tr) { return parseInt(tr.getAttribute('data-depth'), 10) || 0; }
+        function nameOf(tr) {
+            var el = tr.querySelector('[data-tree-name]');
+            return el ? el.textContent.trim() : 'Item';
+        }
+        function step() {
+            var cell = root.querySelector('.tree-name');
+            var px = cell ? parseFloat(getComputedStyle(cell).getPropertyValue('--tree-step')) : NaN;
+            return px > 0 ? px : 24;
+        }
+        function say(text) {
+            status.textContent = '';
+            window.setTimeout(function () { status.textContent = text; }, 30);
+        }
+
+        function branch(tr) {
+            var list = rows();
+            var at = list.indexOf(tr);
+            var out = [tr];
+            for (var i = at + 1; i < list.length && depthOf(list[i]) > depthOf(tr); i++) out.push(list[i]);
+            return out;
+        }
+        function siblingBefore(tr) {
+            var list = rows();
+            var d = depthOf(tr);
+            for (var i = list.indexOf(tr) - 1; i >= 0; i--) {
+                var dd = depthOf(list[i]);
+                if (dd === d) return list[i];
+                if (dd < d) return null;
+            }
+            return null;
+        }
+        function siblingAfter(tr) {
+            var b = branch(tr);
+            var next = b[b.length - 1].nextElementSibling;
+            return next && next.hasAttribute('data-tree-id') && depthOf(next) === depthOf(tr) ? next : null;
+        }
+        function after(list) {
+            var next = list[list.length - 1].nextElementSibling;
+            return next && next.hasAttribute('data-tree-id') ? next : null;
+        }
+
+        function sync() {
+            var paths = [];
+            var parents = [];
+            var counts = {};
+            var order = [];
+            rows().forEach(function (tr) {
+                var d = depthOf(tr);
+                var id = tr.getAttribute('data-tree-id');
+                parents.length = d;
+                paths.length = d;
+                var parent = d > 0 ? parents[d - 1] : null;
+                if (parent !== null) counts[parent] = (counts[parent] || 0) + 1;
+                paths[d] = d > 0 ? paths[d - 1] + ' > ' + nameOf(tr) : nameOf(tr);
+                parents[d] = id;
+                order.push([parseInt(id, 10), d]);
+                var path = tr.querySelector('[data-tree-path]');
+                if (path) {
+                    path.textContent = d > 0 ? paths[d] : '';
+                    path.hidden = d === 0;
+                }
+            });
+            rows().forEach(function (tr) {
+                var children = tr.querySelector('[data-tree-children]');
+                if (children) children.textContent = String(counts[tr.getAttribute('data-tree-id')] || 0);
+                var up = tr.querySelector('[data-tree-move="up"]');
+                var down = tr.querySelector('[data-tree-move="down"]');
+                if (up) up.disabled = !siblingBefore(tr);
+                if (down) down.disabled = !siblingAfter(tr);
+            });
+            return order;
+        }
+
+        function place(list, before, depth) {
+            var shift = depth - depthOf(list[0]);
+            list.forEach(function (tr) {
+                host.insertBefore(tr, before);
+                tr.setAttribute('data-depth', String(depthOf(tr) + shift));
+            });
+            field.value = JSON.stringify(sync());
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        var moves = {
+            up: function (tr) {
+                var sib = siblingBefore(tr);
+                if (!sib) return null;
+                place(branch(tr), sib, depthOf(tr));
+                return nameOf(tr) + ' moved up.';
+            },
+            down: function (tr) {
+                var sib = siblingAfter(tr);
+                if (!sib) return null;
+                place(branch(tr), after(branch(sib)), depthOf(tr));
+                return nameOf(tr) + ' moved down.';
+            },
+            in: function (tr) {
+                var sib = siblingBefore(tr);
+                if (!sib) return null;
+                var b = branch(tr);
+                place(b, after(b), depthOf(tr) + 1);
+                return nameOf(tr) + ' is now under ' + nameOf(sib) + '.';
+            },
+            out: function (tr) {
+                var d = depthOf(tr);
+                if (d === 0) return null;
+                var list = rows();
+                var parent = null;
+                for (var i = list.indexOf(tr) - 1; i >= 0; i--) {
+                    if (depthOf(list[i]) === d - 1) { parent = list[i]; break; }
+                }
+                if (!parent) return null;
+                var b = branch(tr);
+                var rest = branch(parent).filter(function (r) { return b.indexOf(r) === -1; });
+                var last = rest[rest.length - 1];
+                var before = last.nextElementSibling;
+                while (before && b.indexOf(before) !== -1) before = before.nextElementSibling;
+                place(b, before && before.hasAttribute('data-tree-id') ? before : null, d - 1);
+                return nameOf(tr) + ' moved out a level.';
+            },
+        };
+
+        root.addEventListener('keydown', function (ev) {
+            var handle = ev.target.closest('[data-tree-handle]');
+            if (!handle) return;
+            var how = { ArrowUp: 'up', ArrowDown: 'down', ArrowRight: 'in', ArrowLeft: 'out' }[ev.key];
+            if (!how) return;
+            ev.preventDefault();
+            var tr = handle.closest('tr[data-tree-id]');
+            var said = moves[how](tr);
+            if (said) {
+                handle.focus();
+                say(said + ' Save to keep the new order.');
+            }
+        });
+
+        root.addEventListener('click', function (ev) {
+            var button = ev.target.closest('[data-tree-move]');
+            if (!button || button.disabled) return;
+            var tr = button.closest('tr[data-tree-id]');
+            var how = button.getAttribute('data-tree-move');
+            if (!tr || !moves[how]) return;
+            var said = moves[how](tr);
+            if (said) say(said + ' Save to keep the new order.');
+        });
+
+        function marker(prev, next, depth) {
+            var anchor = next || prev;
+            if (!anchor) { line.hidden = true; return; }
+            var rootBox = root.getBoundingClientRect();
+            var box = anchor.getBoundingClientRect();
+            var cell = anchor.querySelector('.tree-name');
+            var left = (cell ? cell.getBoundingClientRect().left - rootBox.left : 0)
+                + (depth - depthOf(anchor)) * step();
+            line.hidden = false;
+            line.style.top = ((next ? box.top : box.bottom) - rootBox.top - 1) + 'px';
+            line.style.left = Math.max(0, left) + 'px';
+        }
+
+        root.addEventListener('pointerdown', function (ev) {
+            var handle = ev.target.closest('[data-tree-handle]');
+            if (!handle || (ev.button !== undefined && ev.button > 0)) return;
+            ev.preventDefault();
+            if (handle.setPointerCapture) handle.setPointerCapture(ev.pointerId);
+            var tr = handle.closest('tr[data-tree-id]');
+            var b = branch(tr);
+            drag = { branch: b, x: ev.clientX, base: depthOf(tr), target: null };
+            b.forEach(function (r) { r.classList.add('is-dragging'); });
+            root.classList.add('is-arranging');
+        });
+
+        root.addEventListener('pointermove', function (ev) {
+            if (!drag) return;
+            var others = rows().filter(function (r) { return drag.branch.indexOf(r) === -1; });
+            var index = others.length;
+            for (var i = 0; i < others.length; i++) {
+                var box = others[i].getBoundingClientRect();
+                if (ev.clientY < box.top + box.height / 2) { index = i; break; }
+            }
+            var prev = others[index - 1] || null;
+            var next = others[index] || null;
+            var max = prev ? depthOf(prev) + 1 : 0;
+            var min = next ? Math.min(depthOf(next), max) : 0;
+            var wanted = drag.base + Math.round((ev.clientX - drag.x) / step());
+            var depth = Math.max(min, Math.min(max, wanted));
+            drag.target = { before: next, depth: depth };
+            marker(prev, next, depth);
+            if (ev.clientY < 70) window.scrollBy(0, -14);
+            else if (ev.clientY > window.innerHeight - 70) window.scrollBy(0, 14);
+        });
+
+        function end() {
+            if (!drag) return;
+            var d = drag;
+            drag = null;
+            d.branch.forEach(function (r) { r.classList.remove('is-dragging'); });
+            root.classList.remove('is-arranging');
+            line.hidden = true;
+            if (!d.target) return;
+            var first = d.branch[0];
+            var same = (after(d.branch) === d.target.before) && depthOf(first) === d.target.depth;
+            if (same) return;
+            place(d.branch, d.target.before, d.target.depth);
+            say(nameOf(first) + ' moved. Save to keep the new order.');
+        }
+
+        root.addEventListener('pointerup', end);
+        root.addEventListener('pointercancel', end);
+        root.addEventListener('lostpointercapture', end);
+
+        sync();
+    });
 
     /* ---------------------------------------------------------------- fields shown for one value of a select */
     // data-reveal-for names the select (by id) and data-reveal-value the value that shows the
