@@ -4,7 +4,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var orderId = page.dataset.orderId;
     var baseUrl = page.dataset.baseUrl;
-    var flashHost = document.getElementById('od-flash');
 
     function csrf() {
         var meta = document.querySelector('meta[name="csrf-token"]');
@@ -12,26 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function flash(message, kind) {
-        if (!flashHost) return;
-
-        var note = document.createElement('div');
-        note.className = 'od-note od-note--' + (kind === 'ok' ? 'ok' : 'fail');
-
-        var body = document.createElement('div');
-        body.className = 'od-note__body';
-        body.textContent = message;
-        note.appendChild(body);
-
-        var close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'od-note__close';
-        close.setAttribute('aria-label', 'Dismiss');
-        close.textContent = '×';
-        close.addEventListener('click', function () { note.remove(); });
-        note.appendChild(close);
-
-        flashHost.appendChild(note);
-        note.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: kind === 'ok' ? 'good' : 'bad', text: message } }));
     }
 
     function send(url, method, payload) {
@@ -62,11 +42,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var input = document.createElement('input');
         input.type = config.type;
+        input.setAttribute('aria-label', button.getAttribute('aria-label') || '');
         if (config.type === 'number') {
             input.step = '0.01';
             input.min = '0';
         }
-        input.className = 'x-input od-edit__input' + (config.inputClass ? ' ' + config.inputClass : '');
+        input.className = 'input input--row od-edit__input' + (config.type === 'number' ? ' mono num' : '') + (config.inputClass ? ' ' + config.inputClass : '');
         input.value = config.value;
 
         button.hidden = true;
@@ -219,10 +200,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 (function () {
-    const select = document.querySelector('.od-status [data-status-select]');
-    const form = document.querySelector('.od-status [data-status-form]');
-    const note = document.querySelector('.od-status [data-status-note]');
-    if (!select || !form || !note) return;
+    const card = document.querySelector('[data-order-status]');
+    if (!card) return;
+    const select = card.querySelector('[data-status-select]');
+    const submit = card.querySelector('[data-status-submit]');
+    const note = card.querySelector('[data-status-note]');
+    if (!select || !submit || !note) return;
 
     const currentSubtract = select.getAttribute('data-current-subtract') === '1';
     const units = parseInt(select.getAttribute('data-units') || '0', 10);
@@ -236,23 +219,18 @@ document.addEventListener('DOMContentLoaded', function () {
         if (unchanged || willSubtract === currentSubtract) {
             note.textContent = fallback;
             note.classList.remove('is-move');
-            form.removeAttribute('data-confirm');
+            submit.removeAttribute('data-confirm');
+            submit.removeAttribute('data-confirm-label');
             return;
         }
         const verb = willSubtract ? 'deducts' : 'restores';
-        const sentence = 'Moving to ' + target + ' ' + verb + ' ' + units + (units === 1 ? ' unit' : ' units') + ' of stock the moment you update.';
-        note.textContent = sentence;
+        const amount = units + (units === 1 ? ' unit' : ' units');
+        note.textContent = 'Moving to ' + target + ' ' + verb + ' ' + amount + ' of stock the moment you update.';
         note.classList.add('is-move');
-        form.setAttribute('data-confirm', 'Move this order to ' + target + '? It ' + verb + ' ' + units + (units === 1 ? ' unit' : ' units') + ' of stock.');
+        submit.setAttribute('data-confirm', 'Move this order to ' + target + '? It ' + verb + ' ' + amount + ' of stock.');
+        submit.setAttribute('data-confirm-label', 'Update status');
     }
 
     select.addEventListener('change', describe);
     describe();
-
-    const details = select.closest('details.od-status');
-    if (details) {
-        details.querySelectorAll('[data-status-close]').forEach(function (el) {
-            el.addEventListener('click', function () { details.open = false; details.querySelector('summary').focus(); });
-        });
-    }
 })();

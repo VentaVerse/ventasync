@@ -34,7 +34,7 @@
 @import './pages/channel-common.css' layer(vocabulary);
 @import './pages/licenses.css' layer(vocabulary);
 @import './pages/ai-tools.css' layer(vocabulary);
-@import './pages/order-form.css' layer(vocabulary);
+@import './pages/orders.css';
 @import './pages/payouts.css' layer(vocabulary);
 @import './pages/products.css';
 @import './pages/taxonomy.css';

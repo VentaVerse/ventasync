@@ -1,0 +1,113 @@
+/* Orders: the list, the order and the order form, on the kit's order shape with VentaSync's own parts. */
+
+/* The list pages by a fixed 50, so the pager's rows choice is not offered. */
+.pager.orders-pager .pager__size { display: none; }
+.table-orders .osort { display: inline-flex; align-items: center; gap: var(--space-1); color: inherit; text-decoration: none; border-radius: var(--radius-mark); }
+.table-orders .osort:hover { color: var(--ink); }
+.table-orders .osort .icon { width: 12px; height: 12px; }
+.table-orders th[aria-sort] .osort { color: var(--ink); }
+.table-orders .rowlink { font-weight: var(--w-label); }
+.orow__sub { display: block; margin-top: 2px; font-size: var(--text-small); color: var(--ink-3); }
+.orow__sub .mono { font-size: var(--text-caption); }
+.orow__store { color: var(--ink-2); }
+@media (max-width: 719px) {
+  .table-orders .orow__sub, .table-orders .col-check { display: none; }
+  .table-orders td.orow__who { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Figures that tell good from bad on the order and its lines. */
+.oview .is-neg { color: var(--bad); }
+.oview .is-warn { color: var(--warn); }
+.oview .is-pos { color: var(--good); }
+.otable td.num .note, .otable td.num .money-secondary { display: block; }
+.otable td .pname .oname { color: var(--ink); }
+.otable td .pname a.oname:hover { text-decoration: underline; text-underline-offset: 3px; }
+.oview__none, .oform__none, .oform__locked { padding: 0 var(--sheet-pad) var(--space-4); }
+.oform__none[hidden] { display: none; }
+
+/* A figure the manage tier edits in place: it reads as text with a dotted rule under it. */
+.od-edit {
+  display: inline; padding: 0 2px; margin: 0 -2px; border: 0; border-radius: var(--radius-mark);
+  background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer;
+  text-decoration: underline dotted var(--ink-3); text-underline-offset: 4px;
+}
+.od-edit:hover { background: var(--hover); text-decoration-color: var(--ink-2); }
+.od-edit[hidden] { display: none; }
+.od-edit__input { width: 8rem; }
+.od-edit__input--text { width: 12rem; }
+
+/* Profit: one ledger, the net figure under a rule. */
+.oledger { display: grid; margin: 0; }
+.oledger > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.oledger > div:first-child { border-top: 0; padding-top: 0; }
+.oledger dt { color: var(--ink-2); min-width: 0; }
+.oledger dd { margin: 0; text-align: right; display: inline-flex; align-items: center; gap: var(--space-2); }
+.oledger__del { display: inline-flex; }
+.oledger__total { margin-top: var(--space-1); border-top-color: var(--line-2); }
+.oledger__total dt, .oledger__total dd { color: var(--ink); font-weight: var(--w-title); }
+.oledger__rates { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: 2px; font-size: var(--text-small); font-weight: var(--w-text); color: var(--ink-3); }
+
+/* A form kept folded under its sheet until asked for: Add fee, Record a payment. */
+.odisc { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.odisc > summary {
+  display: inline-flex; align-items: center; gap: var(--space-1); list-style: none; cursor: pointer;
+  font-size: var(--text-small); font-weight: var(--w-label); color: var(--ink-2); border-radius: var(--radius-mark);
+}
+.odisc > summary::-webkit-details-marker { display: none; }
+.odisc > summary:hover { color: var(--ink); }
+.odisc > summary .icon { width: 14px; height: 14px; }
+.odisc[open] > summary { margin-bottom: var(--space-3); }
+.odisc__form { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.odisc__form > .grid2 { align-self: stretch; }
+.odisc__form--fee { display: grid; grid-template-columns: minmax(0, 1fr) 11rem auto; align-items: end; gap: var(--space-3); }
+@media (max-width: 719px) {
+  .odisc__form--fee { grid-template-columns: minmax(0, 1fr); }
+  .odisc__form--fee > .btn { justify-self: start; }
+}
+
+/* Payments: paid and owed, then one row per payment. */
+.opay__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 var(--space-4); }
+.opay { list-style: none; margin: 0; padding: 0; }
+.opay__row {
+  display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto var(--control-h-row); align-items: center; gap: var(--space-3);
+  min-height: var(--row-h); border-top: 1px solid var(--line);
+}
+.opay__row:last-child { border-bottom: 1px solid var(--line); }
+.opay__when { color: var(--ink-2); }
+.opay__what { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); min-width: 0; }
+.opay__what .note { flex-basis: 100%; font-size: var(--text-small); color: var(--ink-3); }
+.opay__amount { text-align: right; }
+.opay__add { margin-top: var(--space-3); }
+@media (max-width: 719px) {
+  .opay__row { grid-template-columns: minmax(0, 1fr) auto var(--control-h-row); padding: var(--space-2) 0; }
+  .opay__when { grid-column: 1 / -1; font-size: var(--text-small); }
+}
+
+/* The status card: the change form, then the status override under a rule. */
+.ooverride { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+[data-order-status] [data-status-note].is-move { color: var(--warn); }
+[data-order-status] .stack > .btn { align-self: flex-start; }
+
+.ocard__link { color: var(--brand-text); }
+.ocard__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ocard__v { color: var(--ink); }
+
+/* The order form: the lines' count in the sheet head, the total's default-currency figure under it. */
+[data-order-form] #of-count { font-size: var(--text-small); }
+[data-order-form] [data-preview] #of-total-base { display: block; font-weight: var(--w-text); color: var(--ink-3); }
+[data-order-form] [data-preview] #of-total-base[hidden] { display: none; }
+[data-order-form] .oline__base { display: block; }
+[data-order-form] .oline__base[hidden] { display: none; }
+[data-order-form] .oform__msg { margin-top: var(--space-2); font-size: var(--text-small); }
+[data-order-form] .oform__msg:empty { display: none; }
+[data-order-form] .lookup__item .oname { font-weight: var(--w-label); }
+[data-order-form] .lookup__item .osub { margin-top: 2px; }
+[data-order-form] #of-shipping[hidden] { display: none; }
+[data-order-form] [data-status-note][hidden] { display: none; }
+[data-order-form] [data-panel="lines"] > .note { padding: 0 var(--sheet-pad) var(--space-4); }
+.otable td.num .note { white-space: nowrap; }
+[data-order-status] .textarea { min-height: 4.5rem; }
+[data-order-form] .oaddr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--field-gap) var(--space-3); }
+[data-order-form] .oaddr[hidden] { display: none; }
+[data-order-form] .oaddr > .field:has(> [data-field="company"], > [data-field="address_1"], > [data-field="address_2"]) { grid-column: 1 / -1; }
+[data-order-form] .textarea { min-height: 5rem; }

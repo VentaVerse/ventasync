@@ -72,6 +72,6 @@ class VentaCartCustomerGroupTest extends TestCase
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
         $html = $this->actingAs($user)->get(route('orders.show', $order->order_id))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/od-fact__k">Customer group<\/span>\s*<span class="od-fact__v">Reseller</', $html);
+        $this->assertMatchesRegularExpression('/data-customer-group>Customer group <span class="ocard__v">Reseller</', $html);
     }
 }

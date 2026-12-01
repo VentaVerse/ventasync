@@ -21,7 +21,7 @@ class FoundationTest extends TestCase
     ];
 
     // Pages drawn with the shared admin kit: their layout styles speak the kit's tokens, not --bl-*.
-    private const KIT_PAGES = ['pages/products.css'];
+    private const KIT_PAGES = ['pages/products.css', 'pages/orders.css'];
 
     private const RETIRED_TOKEN_PATTERN =
         '/(?<![\w-])--(?:canvas|surface(?:-[a-z]+)?|border(?:-[a-z-]+)?|text(?:-[a-z]+)?|ink|muted'
