@@ -19,8 +19,30 @@ class SearchController extends Controller
             return response()->json(['results' => []]);
         }
 
+        $user = $request->user();
         $results = [];
 
+        if ($user->hasPermission('view_sales/order')) {
+            $this->orders($q, $results);
+        }
+
+        if ($user->hasPermission('view_catalog/product')) {
+            $this->products($q, $results);
+        }
+
+        if ($user->hasPermission('view_settings/user')) {
+            $this->users($q, $results);
+        }
+
+        if (Route::has('ext.audit.activity-log.index') && $user->hasPermission('view_audit/activity_log')) {
+            $this->activity($q, $results);
+        }
+
+        return response()->json(['results' => $results]);
+    }
+
+    private function orders(string $q, array &$results): void
+    {
         $orders = Order::query()
             ->where(function ($sub) use ($q) {
                 $sub->where('firstname', 'like', '%' . $q . '%')
@@ -43,7 +65,10 @@ class SearchController extends Controller
                 'url' => route('orders.show', $o->order_id),
             ];
         }
+    }
 
+    private function products(string $q, array &$results): void
+    {
         $langId = (int) config('catalog.default_language_id');
         $products = DB::table('products as p')
             ->join('product_descriptions as pd', function ($j) use ($langId) {
@@ -66,7 +91,10 @@ class SearchController extends Controller
                 'url' => route('products.edit', $p->product_id),
             ];
         }
+    }
 
+    private function users(string $q, array &$results): void
+    {
         $users = User::query()
             ->where(function ($sub) use ($q) {
                 $sub->where('name', 'like', '%' . $q . '%')
@@ -85,7 +113,10 @@ class SearchController extends Controller
                 'url' => route('users.edit', $u->id),
             ];
         }
+    }
 
+    private function activity(string $q, array &$results): void
+    {
         $logs = ActivityLog::query()
             ->where('subject_label', 'like', '%' . $q . '%')
             ->orderByDesc('created_at')
@@ -97,10 +128,8 @@ class SearchController extends Controller
                 'category' => 'Activity',
                 'label' => ucfirst($log->action) . ' ' . ($log->subject_type ?? ''),
                 'sub' => $log->subject_label,
-                'url' => Route::has('ext.audit.activity-log.index') ? route('ext.audit.activity-log.index', ['q' => $q]) : '#',
+                'url' => route('ext.audit.activity-log.index', ['q' => $q]),
             ];
         }
-
-        return response()->json(['results' => $results]);
     }
 }

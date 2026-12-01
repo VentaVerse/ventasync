@@ -36,7 +36,7 @@ class PaletteController extends Controller
 
         $canViewOrders = $hasAny('view_sales/order');
 
-        $canViewProducts = $hasAny('manage_catalog/product');
+        $canViewProducts = $hasAny('view_catalog/product');
 
         $orders = collect();
         if ($canViewOrders) {
