@@ -5,10 +5,10 @@ return [
     'sections' => [
         'dashboard' => ['label' => 'Dashboard', 'solo' => true],
         'sales' => ['label' => 'Sales'],
-        'customers' => ['label' => 'Customers'],
         'fulfillment' => ['label' => 'Fulfillment', 'solo' => true],
         'channels' => ['label' => 'Channels', 'note' => 'All channels lists only the channels this group can read.'],
         'catalog' => ['label' => 'Master Catalog'],
+        'customers' => ['label' => 'Customers'],
         'purchasing' => ['label' => 'Purchasing'],
         'warehousing' => ['label' => 'Warehousing'],
         'reports' => ['label' => 'Reports', 'note' => 'Reports only show figures, so Read is the most they need.'],

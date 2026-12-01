@@ -21,6 +21,7 @@ class AdminShell
         'coins' => 'chart',
         'pie-chart' => 'chart',
         'wallet' => 'wallet',
+        'users' => 'users',
         'shopping-bag' => 'bag',
         'activity' => 'activity',
         'sparkles' => 'activity',

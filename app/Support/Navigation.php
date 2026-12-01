@@ -19,13 +19,6 @@ class Navigation
                  'keywords' => ['payments', 'receivable', 'balance', 'owed', 'paid', 'settlement', 'remittance']],
             ]],
 
-            ['label' => 'Customers', 'icon' => 'users', 'items' => [
-                ['label' => 'Customers', 'route' => 'customers.index', 'permission' => 'view_customers/customer',
-                 'keywords' => ['buyer', 'client', 'contact', 'address', 'tin']],
-                ['label' => 'Customer groups', 'route' => 'customer-groups.index', 'permission' => 'view_customers/customer_group',
-                 'keywords' => ['reseller', 'wholesale', 'retail', 'pricing group']],
-            ]],
-
             ['label' => 'Fulfillment', 'icon' => 'globe', 'route' => 'channels.fulfillment',
              'keywords' => ['fulfillment', 'fulfillment', 'ship', 'pack', 'marketplace orders']],
 
@@ -42,6 +35,13 @@ class Navigation
                  'keywords' => ['image', 'picture', 'photo', 'upload', 'folder']],
                 ['label' => 'Reviews', 'route' => 'ext.opencart.reviews.index',
                  'keywords' => ['rating', 'feedback', 'comment']],
+            ]],
+
+            ['label' => 'Customers', 'icon' => 'users', 'items' => [
+                ['label' => 'Customers', 'route' => 'customers.index', 'permission' => 'view_customers/customer',
+                 'keywords' => ['buyer', 'client', 'contact', 'address', 'tin']],
+                ['label' => 'Customer groups', 'route' => 'customer-groups.index', 'permission' => 'view_customers/customer_group',
+                 'keywords' => ['reseller', 'wholesale', 'retail', 'pricing group']],
             ]],
 
             ['label' => 'Purchasing', 'icon' => 'truck', 'items' => [
