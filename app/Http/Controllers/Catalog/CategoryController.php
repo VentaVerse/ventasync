@@ -14,40 +14,207 @@ class CategoryController extends Controller
 {
     public function index(Request $request)
     {
-        $languageId = (int) config('catalog.default_language_id');
         $q = trim((string) $request->get('q', ''));
+        $all = $this->treeRows();
 
-        $pathsSub = $this->pathsSubquery( $languageId);
+        $rows = $q === ''
+            ? $all
+            : array_values(array_filter($all, fn (array $row) => mb_stripos($row['path'], $q, 0, 'UTF-8') !== false));
 
-        $categories = DB::table('categories as c')
-            ->leftJoinSub($pathsSub, 'cp', function($j) {
-                $j->on('c.category_id','=','cp.category_id');
-            })
-            ->leftJoin('category_descriptions as pcd', function($j) use ($languageId) {
-                $j->on('c.parent_id','=','pcd.category_id')->where('pcd.language_id','=',$languageId);
-            })
-            ->when($q !== '', function($query) use ($q) {
-                $query->where('cp.path_name', 'like', '%'.$q.'%');
+        return view('catalog.categories.index', ['rows' => $rows, 'q' => $q, 'filtered' => $q !== '']);
+    }
+
+    public function move(Request $request, $id)
+    {
+        $data = $request->validate(['direction' => 'required|in:up,down']);
+
+        $category = Category::where('category_id', (int) $id)->firstOrFail();
+        $siblings = $this->siblingIds((int) $category->parent_id);
+        $at = array_search((int) $category->category_id, $siblings, true);
+        $to = $data['direction'] === 'up' ? $at - 1 : $at + 1;
+
+        if ($at === false || $to < 0 || $to >= count($siblings)) {
+            return redirect()->route('categories.index');
+        }
+
+        [$siblings[$at], $siblings[$to]] = [$siblings[$to], $siblings[$at]];
+        DB::transaction(fn () => $this->renumber($siblings));
+
+        $name = $this->nameOf((int) $category->category_id);
+        ActivityLogger::log('updated', 'Category', (int) $category->category_id, $name, ['position' => [$at + 1, $to + 1]]);
+
+        return redirect()->route('categories.index')->with('status', 'Moved '.$name.' '.$data['direction'].'.');
+    }
+
+    public function reorder(Request $request)
+    {
+        $data = $request->validate([
+            'parent_id' => 'nullable|integer|min:0',
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct|min:1',
+        ]);
+
+        $parentId = (int) ($data['parent_id'] ?? 0);
+        $ids = array_map('intval', $data['ids']);
+        $current = $this->siblingIds($parentId);
+        $newcomers = array_values(array_diff($ids, $current));
+        $refused = redirect()->route('categories.index')->with('error', 'The new order was not saved. Reload the page and try again.');
+
+        if (array_diff($current, $ids) !== [] || count($newcomers) > 1) {
+            return $refused;
+        }
+
+        $moving = $newcomers[0] ?? null;
+        if ($moving !== null) {
+            if (! Category::where('category_id', $moving)->exists()) {
+                return $refused;
+            }
+            if ($parentId !== 0 && (! Category::where('category_id', $parentId)->exists() || $this->isWithin($parentId, $moving))) {
+                return $refused;
+            }
+        }
+
+        DB::transaction(function () use ($ids, $moving, $parentId) {
+            if ($moving !== null) {
+                Category::where('category_id', $moving)->update(['parent_id' => $parentId, 'date_modified' => now()]);
+                $this->rebuildCategoryPath($moving, $parentId);
+                $this->rebuildChildrenPaths($moving);
+            }
+            $this->renumber($ids);
+        });
+
+        ActivityLogger::log('updated', 'Category', $moving, $moving !== null ? $this->nameOf($moving) : count($ids).' categories reordered');
+
+        return redirect()->route('categories.index')->with('status', $moving !== null ? 'Moved '.$this->nameOf($moving).'.' : 'Saved the new order.');
+    }
+
+    private function treeRows(): array
+    {
+        $languageId = (int) config('catalog.default_language_id');
+
+        $records = DB::table('categories as c')
+            ->leftJoinSub($this->pathsSubquery($languageId), 'cp', fn ($j) => $j->on('c.category_id', '=', 'cp.category_id'))
+            ->leftJoin('category_descriptions as cd', function ($j) use ($languageId) {
+                $j->on('c.category_id', '=', 'cd.category_id')->where('cd.language_id', '=', $languageId);
             })
             ->select(
-                'c.category_id',
-                'c.parent_id',
-                DB::raw('COALESCE(cp.path_name, CONCAT("Category #", c.category_id)) as name'),
-                'pcd.name as parent_name',
-                'c.status',
-                'c.sort_order'
+                'c.category_id', 'c.parent_id', 'c.status', 'c.sort_order', 'c.image', 'cd.name', 'cp.path_name',
+                DB::raw('(select count(*) from product_categories pc where pc.category_id = c.category_id) as products_count')
             )
-            ->orderBy('c.parent_id')
-            ->orderBy('name')
-            ->paginate(50)
-            ->withQueryString();
+            ->get();
 
-        foreach ($categories as $row) {
-    if (isset($row->name)) $row->name = html_entity_decode($row->name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    if (isset($row->parent_name)) $row->parent_name = html_entity_decode($row->parent_name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-}
+        $byId = [];
+        $children = [];
+        foreach ($records as $record) {
+            $record->name = html_entity_decode((string) ($record->name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($record->name === '') {
+                $record->name = 'Category #'.$record->category_id;
+            }
+            $record->path_name = html_entity_decode((string) ($record->path_name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $byId[(int) $record->category_id] = $record;
+        }
+        foreach ($byId as $id => $record) {
+            $parent = (int) $record->parent_id;
+            $children[$parent !== $id && isset($byId[$parent]) ? $parent : 0][] = $record;
+        }
+        foreach ($children as &$group) {
+            usort($group, [$this, 'treeOrder']);
+        }
+        unset($group);
 
-return view('catalog.categories.index', ['categories' => $categories, 'q' => $q]);
+        $rows = [];
+        $seen = [];
+        $walk = function (int $parent, int $depth) use (&$walk, &$rows, &$seen, $children) {
+            foreach ($children[$parent] ?? [] as $record) {
+                $id = (int) $record->category_id;
+                if (isset($seen[$id])) {
+                    continue;
+                }
+                $seen[$id] = true;
+                $rows[] = [
+                    'category' => $record,
+                    'depth' => $depth,
+                    'path' => $record->path_name !== '' ? $record->path_name : $record->name,
+                    'products' => (int) $record->products_count,
+                    'children' => count($children[$id] ?? []),
+                ];
+                $walk($id, $depth + 1);
+            }
+        };
+        $walk(0, 0);
+
+        foreach ($byId as $id => $record) {
+            if (! isset($seen[$id])) {
+                $seen[$id] = true;
+                $rows[] = ['category' => $record, 'depth' => 0, 'path' => $record->path_name !== '' ? $record->path_name : $record->name, 'products' => (int) $record->products_count, 'children' => count($children[$id] ?? [])];
+            }
+        }
+
+        return $rows;
+    }
+
+    private function treeOrder(object $a, object $b): int
+    {
+        return [(int) $a->sort_order, mb_strtolower($a->name, 'UTF-8'), (int) $a->category_id]
+            <=> [(int) $b->sort_order, mb_strtolower($b->name, 'UTF-8'), (int) $b->category_id];
+    }
+
+    private function siblingIds(int $parentId): array
+    {
+        $languageId = (int) config('catalog.default_language_id');
+
+        $siblings = DB::table('categories as c')
+            ->leftJoin('category_descriptions as cd', function ($j) use ($languageId) {
+                $j->on('c.category_id', '=', 'cd.category_id')->where('cd.language_id', '=', $languageId);
+            })
+            ->where('c.parent_id', $parentId)
+            ->where('c.category_id', '!=', $parentId)
+            ->select('c.category_id', 'c.sort_order', 'cd.name')
+            ->get()
+            ->map(function ($row) {
+                $row->name = html_entity_decode((string) ($row->name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if ($row->name === '') {
+                    $row->name = 'Category #'.$row->category_id;
+                }
+
+                return $row;
+            })
+            ->all();
+
+        usort($siblings, [$this, 'treeOrder']);
+
+        return array_map(fn ($row) => (int) $row->category_id, $siblings);
+    }
+
+    private function renumber(array $ids): void
+    {
+        foreach (array_values($ids) as $position => $id) {
+            Category::where('category_id', (int) $id)->update(['sort_order' => $position]);
+        }
+    }
+
+    private function isWithin(int $categoryId, int $ancestorId): bool
+    {
+        $seen = [];
+        while ($categoryId !== 0 && ! isset($seen[$categoryId])) {
+            if ($categoryId === $ancestorId) {
+                return true;
+            }
+            $seen[$categoryId] = true;
+            $categoryId = (int) (Category::where('category_id', $categoryId)->value('parent_id') ?? 0);
+        }
+
+        return false;
+    }
+
+    private function nameOf(int $categoryId): string
+    {
+        $name = DB::table('category_descriptions')
+            ->where('category_id', $categoryId)
+            ->where('language_id', (int) config('catalog.default_language_id'))
+            ->value('name');
+
+        return $name !== null && $name !== '' ? html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8') : 'Category #'.$categoryId;
     }
 
     public function create()
