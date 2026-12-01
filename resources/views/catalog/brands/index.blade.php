@@ -1,112 +1,121 @@
-@extends('layouts.blotter')
-@section('title', 'Brands')
-
-@section('content')
 @php
-    $canManageBrands = auth()->user()?->hasPermission('manage_catalog/brand') ?? false;
-
-    $hasFilters = $q !== '';
+    $list = route('brands.index');
+    $mayEdit = auth()->user()?->hasPermission('manage_catalog/brand') ?? false;
+    $filtered = $q !== '';
+    $total = $brands->total();
+    $firstUse = $total === 0 && ! $filtered;
+    $bulkForm = 'brands-bulk';
+    $line = ! $filtered && $total > 0 ? ($total === 1 ? '1 brand' : number_format($total).' brands').'.' : null;
 @endphp
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Brands</h1>
-        <p class="x-page-sub">{{ number_format($brands->total()) }} {{ Str::plural('brand', $brands->total()) }}</p>
-    </div>
-    @if($canManageBrands)
-    <x-blotter.button variant="primary" :href="route('brands.create')">New brand</x-blotter.button>
+<x-blotter.page title="Brands" :header="true" :line="$line" :legacy-confirm="false" :band="false">
+    @if ($mayEdit && ! $firstUse)
+        <x-slot:actions>
+            <x-ui.button variant="primary" icon="plus" :href="route('brands.create')">New brand</x-ui.button>
+        </x-slot:actions>
     @endif
-</div>
 
-<form method="GET" action="{{ route('brands.index') }}" class="x-filters" id="brands-filter">
-    <x-blotter.input type="search" name="q" value="{{ $q }}" placeholder="Search brands" class="x-filters__search" />
-</form>
-
-<div class="cat-page" x-data="{
-        selected: [],
-        ids: {{ \Illuminate\Support\Js::from($brands->pluck('brand_id')->map(fn ($v) => (string) $v)->values()) }}
-    }">
-
-@if($canManageBrands)
-    <form id="brand-bulk-form" method="POST" action="{{ route('brands.bulk_delete') }}" x-ref="bulkForm">
-        @csrf
-    </form>
-
-    <div class="cat-bulkbar" x-show="selected.length > 0" x-cloak>
-        <span class="cat-bulkbar__count"><span class="x-num" x-text="selected.length"></span> selected</span>
-        <div class="cat-bulkbar__actions">
-            <x-blotter.button type="button" variant="danger" size="sm"
-                    data-confirm="Delete the selected brands? This cannot be undone."
-                    data-confirm-submit="brand-bulk-form">Delete</x-blotter.button>
+    @unless ($firstUse)
+        <div class="ltools">
+            <form class="ltools__search ltools__search--wide" method="GET" action="{{ $list }}" role="search" aria-label="Brands">
+                <label class="lsearch">
+                    <span class="sr-only">Search brands</span>
+                    <x-ui.icon name="search" />
+                    <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Brand name" maxlength="200">
+                </label>
+            </form>
+            @if ($filtered && $total > 0)
+                <x-ui.button variant="ghost" class="ltools__clear" :href="$list">Clear search</x-ui.button>
+            @endif
         </div>
-    </div>
-@endif
+    @endunless
 
-@if($brands->isEmpty())
-    <x-blotter.empty title="{{ $hasFilters ? 'No brands match that search' : 'No brands yet' }}"
-                description="{{ $hasFilters ? 'Try a different search term.' : 'Add your first brand to start organizing the catalog.' }}">
-        @if($canManageBrands && !$hasFilters)
-        <x-slot:action>
-            <x-blotter.button variant="primary" :href="route('brands.create')">New brand</x-blotter.button>
-        </x-slot:action>
+    @if ($total === 0)
+        <section class="sheet" aria-label="Brands">
+            @if ($filtered)
+                <x-ui.empty icon="search" title="No brands match this search" line="Try another name.">
+                    <x-ui.button :href="$list">Clear search</x-ui.button>
+                </x-ui.empty>
+            @else
+                <x-ui.empty icon="box" title="No brands yet" line="A brand groups the products made by one maker.">
+                    @if ($mayEdit)
+                        <x-ui.button variant="primary" icon="plus" :href="route('brands.create')">New brand</x-ui.button>
+                    @endif
+                </x-ui.empty>
+            @endif
+        </section>
+    @else
+        @if ($mayEdit)
+            <form id="{{ $bulkForm }}" method="POST" action="{{ route('brands.bulk_delete') }}">@csrf</form>
         @endif
-    </x-blotter.empty>
-@else
-<x-blotter.table>
-    <x-slot:head>
-        <tr>
-            @if($canManageBrands)
-            <th scope="col" class="cat-col-check">
-                <input type="checkbox" class="cat-check"
-                       :checked="ids.length > 0 && selected.length === ids.length"
-                       x-effect="$el.indeterminate = selected.length > 0 && selected.length < ids.length"
-                       @change="selected = $event.target.checked ? ids.slice() : []"
-                       aria-label="Select all brands on this page">
-            </th>
+        <x-ui.table caption="Brands" class="table-brands">
+            @if ($mayEdit)
+                <x-slot:bulk>
+                    <x-ui.bulk-bar>
+                        <x-ui.button size="row" variant="danger" type="submit" :form="$bulkForm"
+                            data-confirm="Delete the selected brands?"
+                            data-confirm-text="This cannot be undone."
+                            data-confirm-label="Delete">Delete</x-ui.button>
+                    </x-ui.bulk-bar>
+                </x-slot:bulk>
             @endif
-            <th scope="col" class="cat-col-id">ID</th>
-            <th scope="col">Name</th>
-            <th scope="col" class="cat-col-sort x-td-num">Sort</th>
-            <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
-        </tr>
-    </x-slot:head>
-
-    @foreach($brands as $m)
-        <tr>
-            @if($canManageBrands)
-            <td class="cat-col-check">
-                <input type="checkbox" class="cat-check" name="ids[]" value="{{ (string) $m->brand_id }}" form="brand-bulk-form" x-model="selected">
-            </td>
-            @endif
-            <td class="cat-col-id" data-label="ID"><span class="x-num">{{ $m->brand_id }}</span></td>
-            <td data-label="Name">
-                @if($canManageBrands)
-                    <a class="x-row-link" href="{{ route('brands.edit', $m->brand_id) }}">{{ $m->name ?? '-' }}</a>
-                @else
-                    {{ $m->name ?? '-' }}
-                @endif
-            </td>
-            <td class="cat-col-sort x-td-num" data-label="Sort"><span class="x-num">{{ (int) $m->sort_order }}</span></td>
-            <td class="x-td-actions">
-                @if($canManageBrands)
-                <x-blotter.menu label="Brand {{ $m->brand_id }} actions">
-                    <a class="x-menu__item" href="{{ route('brands.edit', $m->brand_id) }}">Edit</a>
-                    <div class="x-menu__sep"></div>
-                    <button type="button" class="x-menu__item x-menu__item--danger"
-                            data-confirm="Delete {{ $m->name }}? This cannot be undone."
-                            data-confirm-submit="mfg-del-{{ $m->brand_id }}">Delete</button>
-                    <form id="mfg-del-{{ $m->brand_id }}" method="POST" action="{{ route('brands.destroy', $m->brand_id) }}" class="x-sr">
-                        @csrf
-                        @method('DELETE')
-                    </form>
-                </x-blotter.menu>
-                @endif
-            </td>
-        </tr>
-    @endforeach
-</x-blotter.table>
-
-<x-blotter.pager :paginator="$brands" />
-@endif
-</div>
-@endsection
+            <x-slot:head>
+                <tr>
+                    @if ($mayEdit)
+                        <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every brand on this page" data-all-check /></label></th>
+                    @endif
+                    <th>Brand</th>
+                    <th class="num col-count">Products</th>
+                    <th class="col-menu"><span class="sr-only">Actions</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($brands as $brand)
+                @php
+                    $id = (int) $brand->brand_id;
+                    $name = $brand->name !== '' ? $brand->name : 'Untitled brand';
+                    $img = trim((string) ($brand->image ?? ''));
+                    $thumb = $img !== '' ? \App\Services\Media\ImageCache::url($img) : '';
+                    $edit = route('brands.edit', $id);
+                @endphp
+                <tr data-brand="{{ $id }}">
+                    @if ($mayEdit)
+                        <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select '.$name" name="ids[]" :value="$id" :form="$bulkForm" data-row-check /></label></td>
+                    @endif
+                    <td>
+                        <div class="pname">
+                            @if ($thumb !== '')
+                                <img class="thumb" src="{{ $thumb }}" alt="" loading="lazy" decoding="async" width="36" height="36" data-thumb>
+                            @else
+                                <span class="thumb thumb--none" aria-hidden="true"><x-ui.icon name="image" /></span>
+                            @endif
+                            <span class="pname__text">
+                                @if ($mayEdit)
+                                    <a class="pname__name rowlink" href="{{ $edit }}">{{ $name }}</a>
+                                @else
+                                    <span class="pname__name">{{ $name }}</span>
+                                @endif
+                            </span>
+                        </div>
+                    </td>
+                    <td class="num"><span class="mono" data-products>{{ number_format((int) $brand->products_count) }}</span></td>
+                    <td class="col-menu">
+                        @if ($mayEdit)
+                            <x-ui.row-menu :label="'Actions for '.$name" :id="'brand-menu-'.$id">
+                                <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                                <hr class="menu__sep">
+                                <form method="POST" action="{{ route('brands.destroy', $id) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.menu-item icon="trash" type="submit" danger
+                                        :data-confirm="'Delete '.$name.'?'"
+                                        data-confirm-text="This cannot be undone."
+                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                </form>
+                            </x-ui.row-menu>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+        <x-ui.pager class="fixed-pager" :paginator="$brands" :default="50" />
+    @endif
+</x-blotter.page>

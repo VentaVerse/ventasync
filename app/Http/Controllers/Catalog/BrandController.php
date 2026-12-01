@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Catalog\Brand;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BrandController extends Controller
 {
@@ -24,6 +25,11 @@ private function isWordStartMatch(string $haystack, string $term): bool
         $q = trim((string) $request->get('q', ''));
 
         $brands = Brand::query()
+            ->select('brands.*')
+            ->selectSub(
+                DB::table('products')->selectRaw('count(*)')->whereColumn('products.brand_id', 'brands.brand_id'),
+                'products_count'
+            )
             ->when($q !== '', function ($query) use ($q) {
                 $query->where('name', 'like', '%' . $q . '%');
             })

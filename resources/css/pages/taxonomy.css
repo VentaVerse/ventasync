@@ -1,0 +1,4 @@
+/* Master Catalog brands and categories. The brand list pages by a fixed 50, so the pager's rows choice is not offered. */
+.pager.fixed-pager .pager__size { display: none; }
+.table-categories .tree-name .rowlink,
+.table-categories .tree-name .who__name { font-weight: var(--w-label); }

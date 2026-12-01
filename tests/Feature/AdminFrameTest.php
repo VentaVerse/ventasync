@@ -153,20 +153,20 @@ class AdminFrameTest extends TestCase
     {
         $this->actingAs($this->userWith());
 
-        $html = $this->get(route('brands.index'))->assertOk()->getContent();
+        $html = $this->get(route('dashboard'))->assertOk()->getContent();
 
         $this->assertStringContainsString('id="x-confirm-modal"', $html);
         $this->assertMatchesRegularExpression('#<div class="bl-app bl-legacy x-content[^"]*" data-confirm-own#', $html);
         $this->assertMatchesRegularExpression('#<div class="bl-legacy bl-legacy--overlays" data-confirm-own>#', $html);
         $this->assertStringNotContainsString('class="phead', $html, 'the body draws its own head');
-        $this->assertStringContainsString('<title>Brands</title>', $html);
+        $this->assertStringContainsString('<title>Dashboard</title>', $html);
     }
 
     public function test_the_header_search_opens_the_palette_and_the_nav_foot_holds_the_version(): void
     {
         $this->actingAs($this->userWith());
 
-        $html = $this->get(route('brands.index'))->assertOk()->getContent();
+        $html = $this->get(route('dashboard'))->assertOk()->getContent();
 
         $this->assertStringContainsString('class="header__search" aria-label="Search products, orders, SKUs" data-search>', $html);
         $this->assertStringContainsString('x-on:ui:search.document="openPalette()"', $html);
