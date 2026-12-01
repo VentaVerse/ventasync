@@ -101,7 +101,7 @@
                         @endif
                     </td>
                     <td class="hide-phone">{{ $customer->email }}</td>
-                    <td class="hide-phone">{{ $groupNames[$customer->customer_group_id] ?? '' }}</td>
+                    <td class="hide-phone">{{ $customer->customer_group_id === null ? '' : ($groupNames[$customer->customer_group_id] ?? '') }}</td>
                     <td class="num"><span class="mono">{{ number_format((int) $customer->orders_count) }}</span></td>
                     <td class="hide-phone col-added"><span class="mono">{{ $customer->created_at?->format('Y-m-d') }}</span></td>
                     <td class="col-menu">

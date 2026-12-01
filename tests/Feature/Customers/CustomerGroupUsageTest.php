@@ -7,10 +7,8 @@ use App\Support\Customers\CustomerGroupUsage;
 use App\Support\Customers\Customers;
 use App\Support\Customers\Usage\ColumnUsage;
 use App\Support\Customers\Usage\JsonUsage;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Tests\Feature\Customers\Fixtures\CustomerRows;
 use Tests\TestCase;
@@ -70,24 +68,27 @@ class CustomerGroupUsageTest extends TestCase
         $this->assertSame([5 => ['ghosts' => 0, 'ghost_rules' => 0]], $usage->counts([5]));
     }
 
+    // These two tests point their sources at the shared tables instead of creating a table:
+    // creating a table commits the test's transaction on MySQL, and a JSON column there
+    // refuses the malformed list this test needs. Text columns hold the lists instead.
+
     public function test_a_json_source_counts_each_row_once_across_its_columns_and_reads_numbers_and_strings(): void
     {
-        Schema::create('usage_demo_rules', function (Blueprint $table) {
-            $table->id();
-            $table->string('kind')->default('rule');
-            $table->json('include_ids')->nullable();
-            $table->json('exclude_ids')->nullable();
-        });
-        DB::table('usage_demo_rules')->insert([
-            ['include_ids' => json_encode([3, 4]), 'exclude_ids' => json_encode(['3'])],
-            ['include_ids' => json_encode(['4']), 'exclude_ids' => null],
-            ['include_ids' => null, 'exclude_ids' => json_encode([3])],
-            ['include_ids' => 'not json', 'exclude_ids' => json_encode(['x', 3.5, '30'])],
+        $customer = CustomerRows::customer();
+        $row = fn (?string $one, ?string $two, string $kind = 'rule'): array => [
+            'customer_id' => $customer, 'company' => $kind, 'address_1' => $one, 'address_2' => $two,
+            'created_at' => now(), 'updated_at' => now(),
+        ];
+        DB::table('customer_addresses')->insert([
+            $row(json_encode([3, 4]), json_encode(['3'])),
+            $row(json_encode(['4']), null),
+            $row(null, json_encode([3])),
+            $row('not json', json_encode(['x', 3.5, '30'])),
+            $row(json_encode([3]), null, 'other'),
         ]);
-        DB::table('usage_demo_rules')->insert(['kind' => 'other', 'include_ids' => json_encode([3])]);
 
         $usage = (new CustomerGroupUsage)
-            ->register(JsonUsage::table('rules', 'rule', 'rules', 'usage_demo_rules', ['include_ids', 'exclude_ids'], ['kind' => 'rule']));
+            ->register(JsonUsage::table('rules', 'rule', 'rules', 'customer_addresses', ['address_1', 'address_2'], ['company' => 'rule']));
 
         $this->assertSame([3 => ['rules' => 2], 4 => ['rules' => 2], 30 => ['rules' => 1], 7 => ['rules' => 0]], $usage->counts([3, 4, 30, 7]));
     }
@@ -109,28 +110,29 @@ class CustomerGroupUsageTest extends TestCase
 
     public function test_a_registered_source_blocks_the_delete_and_its_kind_replaces_one_of_the_same_name(): void
     {
-        Schema::create('usage_demo_links', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedBigInteger('group_id')->nullable();
-        });
         if (app(CustomerGroups::class)->defaultId() === null) {
             CustomerRows::group('Default', true);
         }
         $resellers = CustomerRows::group('Resellers');
-        DB::table('usage_demo_links')->insert([['group_id' => $resellers], ['group_id' => $resellers]]);
+        $members = [
+            CustomerRows::customer(['customer_group_id' => $resellers]),
+            CustomerRows::customer(['customer_group_id' => $resellers]),
+        ];
 
-        $this->usage()->register(ColumnUsage::table('links', 'link', 'links', 'usage_demo_links', 'group_id'));
-        $this->usage()->register(ColumnUsage::table('links', 'demo link', 'demo links', 'usage_demo_links', 'group_id'));
+        // A second source on the members' group column: the later registration under one
+        // kind replaces the earlier, so the refusal names demo links once, beside customers.
+        $this->usage()->register(ColumnUsage::table('links', 'link', 'links', 'customers', 'customer_group_id'));
+        $this->usage()->register(ColumnUsage::table('links', 'demo link', 'demo links', 'customers', 'customer_group_id'));
 
         $group = Customers::model('customer_group')::query()->findOrFail($resellers);
         try {
             app(CustomerGroups::class)->delete($group);
             $this->fail('The delete was not refused.');
         } catch (ValidationException $e) {
-            $this->assertSame('Resellers is used by 2 demo links.', $e->errors()['group'][0]);
+            $this->assertSame('Resellers is used by 2 customers and 2 demo links.', $e->errors()['group'][0]);
         }
 
-        DB::table('usage_demo_links')->delete();
+        DB::table('customers')->whereIn('id', $members)->delete();
         app(CustomerGroups::class)->delete($group);
         $this->assertFalse(Customers::model('customer_group')::query()->whereKey($resellers)->exists());
     }

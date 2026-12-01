@@ -73,7 +73,7 @@
                     <div class="kv"><span>Last name</span><span>{{ $customer->last_name }}</span></div>
                     <div class="kv"><span>Email</span>@if (filled($customer->email))<span>{{ $customer->email }}</span>@else<span class="ink-3">None</span>@endif</div>
                     <div class="kv"><span>Telephone</span>@if (filled($customer->telephone))<span>{{ $customer->telephone }}</span>@else<span class="ink-3">None</span>@endif</div>
-                    <div class="kv"><span>Group</span>@if (isset($groupNames[$customer->customer_group_id]))<span>{{ $groupNames[$customer->customer_group_id] }}</span>@else<span class="ink-3">None</span>@endif</div>
+                    <div class="kv"><span>Group</span>@if ($customer->customer_group_id !== null && isset($groupNames[$customer->customer_group_id]))<span>{{ $groupNames[$customer->customer_group_id] }}</span>@else<span class="ink-3">None</span>@endif</div>
                     <div class="kv"><span>Enabled</span><span>{{ $customer->enabled ? 'Yes' : 'No' }}</span></div>
                     @if (config('customers.views.details_extra'))
                         @include(config('customers.views.details_extra'), ['customer' => $customer, 'readonly' => true])
