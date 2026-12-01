@@ -1,15 +1,13 @@
 (function () {
     'use strict';
 
-    const root = document.querySelector('[data-of-root]');
-    if (!root) return;
-
-    const form = document.getElementById('of-form');
+    const form = document.querySelector('form[data-of-root]');
     if (!form) return;
 
-    const defaultCode = root.dataset.defaultCode || '';
-    const defaultSymbol = root.dataset.defaultSymbol || '';
-    const searchUrl = root.dataset.searchUrl || '';
+    const locked = form.hasAttribute('data-locked');
+    const defaultCode = form.dataset.defaultCode || '';
+    const defaultSymbol = form.dataset.defaultSymbol || '';
+    const searchUrl = form.dataset.searchUrl || '';
 
     function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -22,9 +20,12 @@
         return symbol + Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    // Round to cents before multiplying again, or the display disagrees with the server's rounding.
     function roundCents(amount) {
         return Math.round((Number(amount) || 0) * 100) / 100;
+    }
+
+    function changed() {
+        form.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     const currencySelect = document.getElementById('of-currency');
@@ -50,7 +51,6 @@
         return base / cur.rate;
     }
 
-    // Use the posted, 2dp unit price for every derived figure so the screen matches what is stored.
     function unitPrice(item) {
         return Math.round(toOrder(item.basePrice) * 100) / 100;
     }
@@ -89,34 +89,37 @@
     syncRate(true);
 
     const sameBox = document.getElementById('of-same');
-    const payBlock = document.getElementById('of-payment');
+    const shipBlock = document.getElementById('of-shipping');
 
-    function syncPayment() {
-        payBlock.hidden = sameBox.checked;
+    function syncShipping() {
+        shipBlock.hidden = sameBox.checked;
     }
-    sameBox.addEventListener('change', syncPayment);
-    syncPayment();
+    sameBox.addEventListener('change', syncShipping);
+    form.addEventListener('reset', function () { window.setTimeout(syncShipping, 0); });
+    syncShipping();
 
     form.addEventListener('submit', function () {
         if (!sameBox.checked) return;
-        document.querySelectorAll('.of-ship').forEach(function (shipInput) {
-            const field = shipInput.dataset.field;
+        form.querySelectorAll('.of-pay').forEach(function (payInput) {
+            const field = payInput.dataset.field;
             if (!field) return;
-            const payInput = document.querySelector('.of-pay[data-field="' + field + '"]');
-            if (payInput) payInput.value = shipInput.value;
+            const shipInput = form.querySelector('.of-ship[data-field="' + field + '"]');
+            if (shipInput) shipInput.value = payInput.value;
         });
     });
 
-    const emptyRow = document.getElementById('of-empty');
-    const body = emptyRow.parentNode;
+    const body = form.querySelector('[data-lines-body]');
+    const template = form.querySelector('template[data-line-template]');
+    const emptyNote = document.getElementById('of-empty');
     const totalOut = document.getElementById('of-total');
     const totalBaseOut = document.getElementById('of-total-base');
+    const subOut = document.getElementById('of-subtotal');
     const totalInput = document.getElementById('of-total-input');
     const countOut = document.getElementById('of-count');
 
     let lines = [];
     try {
-        lines = JSON.parse(root.dataset.lines || '[]');
+        lines = JSON.parse(form.dataset.lines || '[]');
     } catch (e) {
         lines = [];
     }
@@ -130,23 +133,22 @@
         total = roundCents(total);
 
         totalOut.textContent = money(cur.symbol, total);
+        if (subOut) subOut.textContent = money(cur.symbol, total);
         totalInput.value = total.toFixed(2);
 
-        if (totalBaseOut) {
-            if (cur.isDefault) {
-                totalBaseOut.hidden = true;
-            } else {
-                totalBaseOut.hidden = false;
-                totalBaseOut.textContent = money(defaultSymbol, total * cur.rate);
-            }
+        if (cur.isDefault) {
+            totalBaseOut.hidden = true;
+            totalBaseOut.textContent = '';
+        } else {
+            totalBaseOut.hidden = false;
+            totalBaseOut.textContent = money(defaultSymbol, total * cur.rate);
         }
 
-        if (countOut) {
-            const units = lines.reduce(function (n, item) { return n + item.qty; }, 0);
-            countOut.textContent = lines.length === 0
-                ? 'Nothing added yet'
-                : lines.length + (lines.length === 1 ? ' line, ' : ' lines, ') + units + (units === 1 ? ' unit' : ' units');
-        }
+        const units = lines.reduce(function (n, item) { return n + item.qty; }, 0);
+        countOut.textContent = lines.length === 0
+            ? 'Nothing added yet'
+            : lines.length + (lines.length === 1 ? ' line, ' : ' lines, ') + units + (units === 1 ? ' unit' : ' units');
+        emptyNote.hidden = lines.length > 0;
     }
 
     function hidden(idx, name, value) {
@@ -157,214 +159,153 @@
         return input;
     }
 
-    function render() {
+    function labelOf(item) {
+        return item.variation_value ? item.name + ' - ' + item.variation_value : item.name;
+    }
+
+    function fillHidden(cell, item, idx) {
+        const price = unitPrice(item);
+        const cost = Math.round(toOrder(item.baseCost) * 100) / 100;
+        cell.textContent = '';
+        [
+            ['product_id', item.product_id],
+            ['name', labelOf(item)],
+            ['sku', item.sku],
+            ['cost', cost.toFixed(2)],
+            ['price', price.toFixed(2)],
+            ['quantity', item.qty],
+        ].forEach(function (pair) {
+            cell.appendChild(hidden(idx, pair[0], pair[1]));
+        });
+        if (item.variation_value_id) {
+            cell.appendChild(hidden(idx, 'variation_value_id', item.variation_value_id));
+            cell.appendChild(hidden(idx, 'variation_type_name', item.variation_type_name || ''));
+            cell.appendChild(hidden(idx, 'variation_value', item.variation_value || ''));
+        }
+    }
+
+    function lineTotals(row, item) {
         const cur = selected();
+        const lineAmount = roundCents(unitPrice(item) * item.qty);
+        row.querySelector('.oline__total').textContent = money(cur.symbol, lineAmount);
+        const base = row.querySelector('.oline__base');
+        base.hidden = cur.isDefault;
+        base.textContent = cur.isDefault ? '' : money(defaultSymbol, lineAmount * cur.rate);
+    }
 
-        body.textContent = '';
+    // A channel order's rows are drawn by the server and only their posted figures follow the currency.
+    function renderLocked() {
+        const cur = selected();
+        body.querySelectorAll('tr[data-line]').forEach(function (row) {
+            const idx = parseInt(row.dataset.line, 10);
+            const item = lines[idx];
+            if (!item) return;
+            fillHidden(row.querySelector('[data-line-hidden]'), item, idx);
+            const priceText = row.querySelector('[data-line-price-text]');
+            if (priceText) priceText.textContent = money(cur.symbol, unitPrice(item));
+            lineTotals(row, item);
+        });
+        recalc();
+    }
 
-        if (lines.length === 0) {
-            body.appendChild(emptyRow);
-            recalc();
+    function render() {
+        if (locked) {
+            renderLocked();
             return;
         }
+        const cur = selected();
+        body.textContent = '';
 
         lines.forEach(function (item, idx) {
+            const row = template.content.firstElementChild.cloneNode(true);
+            const label = labelOf(item);
             const price = unitPrice(item);
-            const cost = Math.round(toOrder(item.baseCost) * 100) / 100;
-            const label = item.variation_value ? item.name + ' - ' + item.variation_value : item.name;
 
-            const tr = document.createElement('tr');
+            row.dataset.line = idx;
+            fillHidden(row.querySelector('[data-line-hidden]'), item, idx);
+            row.querySelector('[data-line-name]').textContent = label;
+            const variation = row.querySelector('[data-line-variation]');
+            variation.hidden = !item.variation_value;
+            variation.textContent = item.variation_value ? item.variation_type_name + ': ' + item.variation_value : '';
+            row.querySelector('[data-line-sku]').textContent = item.sku || 'No SKU';
 
-            const tdName = el('td', 'of-line__name');
-            tdName.dataset.label = 'Product';
-            tdName.appendChild(el('span', 'of-line__title', label));
-            tdName.appendChild(el('span', 'of-line__id', '#' + item.product_id));
+            const qty = row.querySelector('.oline__qty');
+            qty.value = item.qty;
+            qty.dataset.idx = idx;
+            qty.setAttribute('aria-label', 'Quantity of ' + label);
 
-            [
-                ['product_id', item.product_id],
-                ['name', label],
-                ['sku', item.sku],
-                ['cost', cost.toFixed(2)],
-                ['price', price.toFixed(2)],
-                ['quantity', item.qty],
-            ].forEach(function (pair) {
-                tdName.appendChild(hidden(idx, pair[0], pair[1]));
-            });
-
-            if (item.variation_value_id) {
-                tdName.appendChild(hidden(idx, 'variation_value_id', item.variation_value_id));
-                tdName.appendChild(hidden(idx, 'variation_type_name', item.variation_type_name || ''));
-                tdName.appendChild(hidden(idx, 'variation_value', item.variation_value || ''));
-            }
-            const meta = el('span', 'of-line__meta');
-            if (item.variation_value) {
-                meta.appendChild(el('span', 'of-line__var', item.variation_type_name + ': ' + item.variation_value));
-            }
-            meta.appendChild(el('span', 'of-line__sku x-num', item.sku || 'No SKU'));
-            tdName.appendChild(meta);
-            tr.appendChild(tdName);
-
-            const tdPrice = el('td', 'of-col-price');
-            tdPrice.dataset.label = 'Unit price';
-            const priceInput = document.createElement('input');
-            priceInput.type = 'number';
-            priceInput.className = 'x-input fm-input--num of-line__price';
-            priceInput.dataset.idx = idx;
+            row.querySelector('[data-line-symbol]').textContent = cur.symbol;
+            const priceInput = row.querySelector('.oline__price');
             priceInput.value = price.toFixed(2);
-            priceInput.step = '0.01';
-            priceInput.min = '0';
-            priceInput.setAttribute('aria-label', 'Unit price for ' + label + ' in ' + cur.code);
-            tdPrice.appendChild(priceInput);
-            tr.appendChild(tdPrice);
+            priceInput.dataset.idx = idx;
+            priceInput.setAttribute('aria-label', 'Price of ' + label + ' in ' + cur.code);
 
-            const tdQty = el('td', 'of-col-qty');
-            tdQty.dataset.label = 'Qty';
-            const qtyInput = document.createElement('input');
-            qtyInput.type = 'number';
-            qtyInput.className = 'x-input fm-input--num of-line__qty';
-            qtyInput.dataset.idx = idx;
-            qtyInput.value = item.qty;
-            qtyInput.min = '1';
-            qtyInput.setAttribute('aria-label', 'Quantity of ' + label);
-            tdQty.appendChild(qtyInput);
-            tr.appendChild(tdQty);
+            row.querySelector('[data-line-current]').textContent = item.currentBase !== undefined && item.currentBase !== null
+                ? money(cur.symbol, roundCents(toOrder(item.currentBase)))
+                : '-';
 
-            const tdTotal = el('td', 'of-col-total x-td-num');
-            tdTotal.dataset.label = 'Line total';
-            const lineAmount = roundCents(price * item.qty);
-            const lineTotal = el('span', 'of-line__total x-num', money(cur.symbol, lineAmount));
-            tdTotal.appendChild(lineTotal);
-            if (!cur.isDefault) {
-                tdTotal.appendChild(el('span', 'of-line__base x-num',
-                    money(defaultSymbol, lineAmount * cur.rate)));
-            }
-            tr.appendChild(tdTotal);
-
-            const tdX = el('td', 'x-td-actions');
-            const remove = document.createElement('button');
-            remove.type = 'button';
-            remove.className = 'of-line__x';
+            const remove = row.querySelector('.oline__x');
             remove.dataset.idx = idx;
             remove.setAttribute('aria-label', 'Remove ' + label);
-            remove.appendChild(icon('M18 6 6 18M6 6l12 12'));
-            tdX.appendChild(remove);
-            tr.appendChild(tdX);
 
-            body.appendChild(tr);
+            lineTotals(row, item);
+            body.appendChild(row);
         });
 
         recalc();
     }
 
-    function icon(d) {
-        const ns = 'http://www.w3.org/2000/svg';
-        const svg = document.createElementNS(ns, 'svg');
-        svg.setAttribute('width', '14');
-        svg.setAttribute('height', '14');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '1.75');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('aria-hidden', 'true');
-        const path = document.createElementNS(ns, 'path');
-        path.setAttribute('d', d);
-        svg.appendChild(path);
-        return svg;
-    }
-
     body.addEventListener('input', function (ev) {
         const target = ev.target;
         const cur = selected();
+        const row = target.closest('tr');
+        if (!row) return;
 
-        if (target.classList.contains('of-line__price')) {
+        if (target.classList.contains('oline__price')) {
             const idx = parseInt(target.dataset.idx, 10);
             const typed = parseFloat(target.value) || 0;
             lines[idx].basePrice = typed * cur.rate;
-
-            const row = target.closest('tr');
             const priceField = row.querySelector('input[name="products[' + idx + '][price]"]');
             if (priceField) priceField.value = typed.toFixed(2);
-            const lineAmount = roundCents(typed * lines[idx].qty);
-            row.querySelector('.of-line__total').textContent = money(cur.symbol, lineAmount);
-            const base = row.querySelector('.of-line__base');
-            if (base) base.textContent = money(defaultSymbol, lineAmount * cur.rate);
+            lineTotals(row, lines[idx]);
             recalc();
         }
 
-        if (target.classList.contains('of-line__qty')) {
+        if (target.classList.contains('oline__qty')) {
             const idx = parseInt(target.dataset.idx, 10);
             lines[idx].qty = parseInt(target.value, 10) || 1;
-            const price = unitPrice(lines[idx]);
-
-            const row = target.closest('tr');
             const qtyField = row.querySelector('input[name="products[' + idx + '][quantity]"]');
             if (qtyField) qtyField.value = lines[idx].qty;
-            const lineAmount = roundCents(price * lines[idx].qty);
-            row.querySelector('.of-line__total').textContent = money(cur.symbol, lineAmount);
-            const base = row.querySelector('.of-line__base');
-            if (base) base.textContent = money(defaultSymbol, lineAmount * cur.rate);
+            lineTotals(row, lines[idx]);
             recalc();
         }
     });
 
     body.addEventListener('click', function (ev) {
-        const remove = ev.target.closest('.of-line__x');
+        const remove = ev.target.closest('.oline__x');
         if (!remove) return;
-        lines.splice(parseInt(remove.dataset.idx, 10), 1);
+        const idx = parseInt(remove.dataset.idx, 10);
+        lines.splice(idx, 1);
         render();
+        changed();
+        const next = body.querySelectorAll('.oline__x')[Math.min(idx, lines.length - 1)];
+        (next || searchInput || form).focus();
     });
 
-    const picker = document.getElementById('of-picker');
-    const openBtn = document.getElementById('of-add');
     const searchInput = document.getElementById('of-search');
     const results = document.getElementById('of-results');
-    const detail = document.getElementById('of-detail');
-    const detailName = document.getElementById('of-detail-name');
-    const detailSku = document.getElementById('of-detail-sku');
-    const detailPrice = document.getElementById('of-detail-price');
-    const variationsWrap = document.getElementById('of-variations');
-    const variationsList = document.getElementById('of-variations-list');
-    const qtyInput = document.getElementById('of-pick-qty');
-    const addBtn = document.getElementById('of-pick-add');
     const message = document.getElementById('of-pick-msg');
-    const addedOut = document.getElementById('of-pick-added');
 
-    let picked = null;
+    render();
+
+    if (locked || !searchInput) return;
+
     let timer = null;
-    let addedCount = 0;
+    let found = [];
 
     function say(text) {
         message.textContent = text || '';
     }
-
-    function openPicker() {
-        picker.classList.add('active');
-        searchInput.value = '';
-        results.textContent = '';
-        results.hidden = true;
-        detail.hidden = true;
-        picked = null;
-        addedCount = 0;
-        addedOut.hidden = true;
-        say('');
-        window.setTimeout(function () { searchInput.focus(); }, 60);
-    }
-
-    function closePicker() {
-        picker.classList.remove('active');
-        picked = null;
-        if (timer) window.clearTimeout(timer);
-        openBtn.focus();
-    }
-
-    openBtn.addEventListener('click', openPicker);
-    picker.addEventListener('click', function (ev) {
-        if (ev.target === picker || ev.target.closest('[data-of-close]')) closePicker();
-    });
-    document.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape' && picker.classList.contains('active')) closePicker();
-    });
 
     function variationPrice(product, variation) {
         const abs = parseFloat(variation.absolute_price) || 0;
@@ -382,56 +323,85 @@
         return variation.cost_prefix === '-' ? base - modifier : base + modifier;
     }
 
-    function showDetail(product) {
-        const cur = selected();
-        picked = product;
+    function close() {
+        results.hidden = true;
+        results.textContent = '';
+        searchInput.setAttribute('aria-expanded', 'false');
+        found = [];
+    }
 
-        detailName.textContent = product.name;
-        detailSku.textContent = product.sku || '';
-        detailPrice.textContent = 'Catalog price ' + money(cur.symbol, toOrder(parseFloat(product.price)));
-
-        variationsList.textContent = '';
-        qtyInput.value = 1;
-
-        if (product.variations && product.variations.length > 0) {
-            variationsWrap.hidden = false;
-            product.variations.forEach(function (variation, i) {
-                const label = el('label', 'of-opt');
-                const radio = document.createElement('input');
-                radio.type = 'radio';
-                radio.name = 'of_variation_pick';
-                radio.className = 'of-opt__radio';
-                radio.value = i;
-                if (i === 0) radio.checked = true;
-
-                const text = el('span', 'of-opt__text');
-                text.appendChild(el('span', 'of-opt__name', variation.variation_type_name + ': ' + variation.value_name));
-                text.appendChild(el('span', 'of-opt__meta',
-                    money(cur.symbol, toOrder(variationPrice(product, variation)))
-                    + (variation.variation_sku ? '  ' + variation.variation_sku : '')
-                    + '  ' + variation.variation_qty + ' in stock'));
-
-                label.appendChild(radio);
-                label.appendChild(text);
-                variationsList.appendChild(label);
-            });
-        } else {
-            variationsWrap.hidden = true;
+    function itemFor(product, variation) {
+        const item = {
+            product_id: parseInt(product.product_id, 10),
+            name: product.name || '',
+            sku: product.sku || '',
+            basePrice: parseFloat(product.price) || 0,
+            baseCost: parseFloat(product.cost) || 0,
+            currentBase: parseFloat(product.price) || 0,
+            qty: 1,
+            variation_value_id: null,
+            variation_type_name: '',
+            variation_value: '',
+        };
+        if (variation) {
+            item.basePrice = variationPrice(product, variation);
+            item.currentBase = item.basePrice;
+            item.baseCost = variationCost(product, variation);
+            item.sku = variation.variation_sku || item.sku;
+            item.variation_value_id = variation.product_variation_value_id || variation.product_variation_id || null;
+            item.variation_type_name = variation.variation_type_name;
+            item.variation_value = variation.value_name;
         }
+        return item;
+    }
 
-        detail.hidden = false;
+    function add(item) {
+        const existing = lines.findIndex(function (line) {
+            return line.product_id === item.product_id
+                && line.sku === item.sku
+                && line.variation_value === item.variation_value;
+        });
+        if (existing >= 0) {
+            lines[existing].qty += 1;
+        } else {
+            lines.push(item);
+        }
+        render();
+        changed();
+        close();
+        searchInput.value = '';
+        say(labelOf(item) + (existing >= 0 ? ' is on the order once more.' : ' is added.'));
+        searchInput.focus();
+    }
+
+    function option(item, stock) {
+        const cur = selected();
+        const li = el('li');
+        li.setAttribute('role', 'presentation');
+        const button = el('button', 'lookup__item');
+        button.type = 'button';
+        button.setAttribute('role', 'option');
+        button.dataset.pick = String(found.length);
+        button.appendChild(el('span', 'oname', item.name));
+        const sub = el('span', 'osub');
+        if (item.variation_value) sub.appendChild(el('span', 'note', item.variation_type_name + ': ' + item.variation_value));
+        sub.appendChild(el('span', 'note mono', item.sku || 'No SKU'));
+        sub.appendChild(el('span', 'note mono', money(cur.symbol, roundCents(toOrder(item.basePrice)))));
+        sub.appendChild(el('span', 'note mono', stock + ' in stock'));
+        button.appendChild(sub);
+        li.appendChild(button);
+        found.push(item);
+        return li;
     }
 
     function runSearch() {
         const term = searchInput.value.trim();
         if (term.length < 2) {
-            results.hidden = true;
-            results.textContent = '';
+            close();
+            say('');
             return;
         }
 
-        detail.hidden = true;
-        picked = null;
         say('Searching');
 
         fetch(searchUrl + '?q=' + encodeURIComponent(term), {
@@ -439,134 +409,85 @@
         })
             .then(function (response) { return response.json(); })
             .then(function (data) {
+                if (searchInput.value.trim() !== term) return;
                 const items = data.items || [];
-                const cur = selected();
-
                 results.textContent = '';
+                found = [];
                 say('');
 
                 if (items.length === 0) {
-                    results.appendChild(el('p', 'of-res__none', 'Nothing matches that.'));
-                    results.hidden = false;
-                    return;
+                    const none = el('li', 'lookup__none', 'Nothing matches that.');
+                    none.setAttribute('role', 'presentation');
+                    results.appendChild(none);
                 }
 
                 items.forEach(function (product) {
-                    const row = document.createElement('button');
-                    row.type = 'button';
-                    row.className = 'of-res';
-
-                    const main = el('span', 'of-res__main');
-                    main.appendChild(el('span', 'of-res__name', product.name));
-                    main.appendChild(el('span', 'of-res__sku', product.sku || 'No SKU'));
-                    row.appendChild(main);
-
-                    row.appendChild(el('span', 'of-res__price x-num',
-                        money(cur.symbol, toOrder(parseFloat(product.price)))));
-                    row.appendChild(el('span', 'of-res__stock x-num', product.quantity + ' in stock'));
-
                     if (product.variations && product.variations.length > 0) {
-                        row.appendChild(el('span', 'of-res__opts',
-                            product.variations.length + (product.variations.length === 1 ? ' variation' : ' variations')));
+                        product.variations.forEach(function (variation) {
+                            results.appendChild(option(itemFor(product, variation), variation.variation_qty));
+                        });
                     } else {
-                        row.appendChild(el('span', 'of-res__opts', ''));
+                        results.appendChild(option(itemFor(product, null), product.quantity));
                     }
-
-                    row.addEventListener('click', function () { showDetail(product); });
-                    results.appendChild(row);
                 });
 
                 results.hidden = false;
+                searchInput.setAttribute('aria-expanded', 'true');
             })
             .catch(function () {
                 say('The product search did not answer. Try again.');
             });
     }
 
+    results.addEventListener('click', function (ev) {
+        const pick = ev.target.closest('[data-pick]');
+        if (!pick) return;
+        const item = found[parseInt(pick.dataset.pick, 10)];
+        if (item) add(item);
+    });
+
+    results.addEventListener('keydown', function (ev) {
+        const items = Array.prototype.slice.call(results.querySelectorAll('[data-pick]'));
+        const at = items.indexOf(document.activeElement);
+        if (ev.key === 'ArrowDown' && at >= 0) { ev.preventDefault(); (items[at + 1] || items[at]).focus(); }
+        if (ev.key === 'ArrowUp' && at >= 0) { ev.preventDefault(); (at === 0 ? searchInput : items[at - 1]).focus(); }
+        if (ev.key === 'Escape') { ev.preventDefault(); close(); searchInput.focus(); }
+    });
+
     searchInput.addEventListener('input', function () {
         if (timer) window.clearTimeout(timer);
         timer = window.setTimeout(runSearch, 300);
     });
     searchInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowDown') {
+            const first = results.querySelector('[data-pick]');
+            if (first && !results.hidden) { ev.preventDefault(); first.focus(); }
+            return;
+        }
+        if (ev.key === 'Escape') { close(); return; }
         if (ev.key !== 'Enter') return;
         ev.preventDefault();
         if (timer) window.clearTimeout(timer);
         runSearch();
     });
 
-    addBtn.addEventListener('click', function () {
-        if (!picked) {
-            say('Pick a product from the results first.');
-            return;
-        }
-
-        let qty = parseInt(qtyInput.value, 10) || 1;
-        if (qty < 1) qty = 1;
-
-        const product = picked;
-        const item = {
-            product_id: parseInt(product.product_id, 10),
-            name: product.name || '',
-            sku: product.sku || '',
-            basePrice: parseFloat(product.price) || 0,
-            baseCost: parseFloat(product.cost) || 0,
-            qty: qty,
-            variation_value_id: null,
-            variation_type_name: '',
-            variation_value: '',
-        };
-
-        if (product.variations && product.variations.length > 0) {
-            const checked = variationsList.querySelector('input[name="of_variation_pick"]:checked');
-            if (!checked) {
-                say('Pick a variation.');
-                return;
-            }
-            const variation = product.variations[parseInt(checked.value, 10)];
-            item.basePrice = variationPrice(product, variation);
-            item.baseCost = variationCost(product, variation);
-            item.sku = variation.variation_sku || item.sku;
-            item.variation_value_id = variation.product_variation_value_id || variation.product_variation_id || null;
-            item.variation_type_name = variation.variation_type_name;
-            item.variation_value = variation.value_name;
-        }
-
-        const existing = lines.findIndex(function (line) {
-            return line.product_id === item.product_id
-                && line.sku === item.sku
-                && line.variation_value === item.variation_value;
-        });
-
-        if (existing >= 0) {
-            lines[existing].qty += item.qty;
-        } else {
-            lines.push(item);
-        }
-
-        render();
-
-        addedCount += 1;
-        addedOut.hidden = false;
-        addedOut.textContent = addedCount === 1 ? '1 line added' : addedCount + ' lines added';
-        detail.hidden = true;
-        picked = null;
-        qtyInput.value = 1;
-        searchInput.focus();
+    document.addEventListener('click', function (ev) {
+        if (!results.hidden && !ev.target.closest('[data-line-lookup]')) close();
     });
-
-    render();
 })();
 
 
 document.addEventListener('DOMContentLoaded', function () {
-    const select = document.querySelector('.of-page [data-status-select]');
-    const note = document.querySelector('.of-page [data-status-note]');
+    const form = document.querySelector('form[data-of-root]');
+    if (!form) return;
+    const select = form.querySelector('[data-status-select]');
+    const note = form.querySelector('[data-status-note]');
     if (!select || !note) return;
     const currentSubtract = select.getAttribute('data-current-subtract') === '1';
 
     function unitsOnPage() {
         let n = 0;
-        document.querySelectorAll('.of-line__qty').forEach(function (i) { n += parseInt(i.value, 10) || 0; });
+        form.querySelectorAll('input[name$="[quantity]"]').forEach(function (i) { n += parseInt(i.value, 10) || 0; });
         return n;
     }
 
@@ -585,10 +506,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     select.addEventListener('change', describe);
-    document.addEventListener('input', function (e) { if (e.target && e.target.classList.contains('of-line__qty')) describe(); });
+    form.addEventListener('input', describe);
+    form.addEventListener('change', describe);
     describe();
-
-    const addBtn = document.getElementById('of-add');
-    const hasLines = document.querySelector('.of-line__qty');
-    if (addBtn && !hasLines && !document.querySelector('.fm-note--fail')) addBtn.focus();
 });
