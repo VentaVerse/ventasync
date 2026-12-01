@@ -1,4 +1,4 @@
-{{-- Customer, Billing, Shipping and Payment method, each a side card shown when it has something. --}}
+{{-- Customer, Shipping, Billing and Payment method, each a side card shown when it has something. --}}
 @php
     $addressLines = function (string $prefix) use ($order): array {
         $get = fn (string $k) => trim((string) ($order->{$prefix.'_'.$k} ?? ''));
@@ -25,12 +25,6 @@
     @if ($order->telephone)<p class="note mono">{{ $order->telephone }}</p>@endif
     @if ($tin !== '')<p class="note">TIN <span class="mono">{{ $tin }}</span></p>@endif
 </section>
-@if (count($billing))
-    <section class="sheet card" aria-labelledby="order-billing-title" data-panel="billing">
-        <div class="sheet__head"><h2 class="sheet__title" id="order-billing-title">Billing</h2></div>
-        @foreach ($billing as $line)<p class="note">{{ $line }}</p>@endforeach
-    </section>
-@endif
 @if (count($shipping) || $order->shipping_method || $order->tracking_number)
     <section class="sheet card" aria-labelledby="order-shipping-title" data-panel="shipping">
         <div class="sheet__head"><h2 class="sheet__title" id="order-shipping-title">Shipping</h2></div>
@@ -45,6 +39,12 @@
                 @endif
             </div>
         @endif
+    </section>
+@endif
+@if (count($billing))
+    <section class="sheet card" aria-labelledby="order-billing-title" data-panel="billing">
+        <div class="sheet__head"><h2 class="sheet__title" id="order-billing-title">Billing</h2></div>
+        @foreach ($billing as $line)<p class="note">{{ $line }}</p>@endforeach
     </section>
 @endif
 @if ($order->payment_method)

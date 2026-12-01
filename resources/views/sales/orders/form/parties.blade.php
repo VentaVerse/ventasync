@@ -1,6 +1,7 @@
-{{-- Customer, Billing, Shipping and Payment method. Same as billing hides the shipping address
-     and copies the billing one into it on save. An order whose billing address is blank, or the
-     same as its shipping one, opens with that box on and the shipping address in both. --}}
+{{-- Customer, Shipping, Billing and Payment method. The shipping address is the one typed; Same
+     as shipping hides the billing address and copies the shipping one into it on save. An order
+     whose billing address is blank, or the same as its shipping one, opens with that box on and
+     the shipping address in both. --}}
 @php
     $o = $order;
     $fields = [
@@ -35,27 +36,29 @@
     </div>
 </section>
 
-<section class="sheet card" aria-labelledby="order-form-billing-title" data-panel="billing">
-    <div class="sheet__head"><h2 class="sheet__title" id="order-form-billing-title">Billing</h2></div>
-    <div class="oaddr">
-        @foreach ($fields as [$field, $label, $max])
-            <x-ui.input :name="'payment_'.$field" :id="'of-pay-'.$field" :label="$label" :value="$billingValue($field)" :maxlength="$max"
-                class="of-pay" :data-field="$field" autocomplete="off" />
-        @endforeach
-    </div>
-</section>
-
 <section class="sheet card" aria-labelledby="order-form-shipping-title" data-panel="shipping">
     <div class="sheet__head"><h2 class="sheet__title" id="order-form-shipping-title">Shipping</h2></div>
     <div class="stack">
-        <x-ui.checkbox label="Same as billing" id="of-same" :checked="$same" />
-        <div class="oaddr" id="of-shipping" @if ($same) hidden @endif>
+        <div class="oaddr">
             @foreach ($fields as [$field, $label, $max])
                 <x-ui.input :name="'shipping_'.$field" :id="'of-ship-'.$field" :label="$label" :value="$value('shipping_'.$field)" :maxlength="$max"
                     class="of-ship" :data-field="$field" autocomplete="off" />
             @endforeach
         </div>
         <x-ui.input name="shipping_method" id="of-ship-method" label="Shipping method" :value="$value('shipping_method')" autocomplete="off" />
+    </div>
+</section>
+
+<section class="sheet card" aria-labelledby="order-form-billing-title" data-panel="billing">
+    <div class="sheet__head"><h2 class="sheet__title" id="order-form-billing-title">Billing</h2></div>
+    <div class="stack">
+        <x-ui.checkbox label="Same as shipping" id="of-same" :checked="$same" />
+        <div class="oaddr" id="of-billing" @if ($same) hidden @endif>
+            @foreach ($fields as [$field, $label, $max])
+                <x-ui.input :name="'payment_'.$field" :id="'of-pay-'.$field" :label="$label" :value="$billingValue($field)" :maxlength="$max"
+                    class="of-pay" :data-field="$field" autocomplete="off" />
+            @endforeach
+        </div>
     </div>
 </section>
 

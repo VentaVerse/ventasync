@@ -89,22 +89,22 @@
     syncRate(true);
 
     const sameBox = document.getElementById('of-same');
-    const shipBlock = document.getElementById('of-shipping');
+    const billBlock = document.getElementById('of-billing');
 
-    function syncShipping() {
-        shipBlock.hidden = sameBox.checked;
+    function syncBilling() {
+        billBlock.hidden = sameBox.checked;
     }
-    sameBox.addEventListener('change', syncShipping);
-    form.addEventListener('reset', function () { window.setTimeout(syncShipping, 0); });
-    syncShipping();
+    sameBox.addEventListener('change', syncBilling);
+    form.addEventListener('reset', function () { window.setTimeout(syncBilling, 0); });
+    syncBilling();
 
     form.addEventListener('submit', function () {
         if (!sameBox.checked) return;
-        form.querySelectorAll('.of-pay').forEach(function (payInput) {
-            const field = payInput.dataset.field;
+        form.querySelectorAll('.of-ship').forEach(function (shipInput) {
+            const field = shipInput.dataset.field;
             if (!field) return;
-            const shipInput = form.querySelector('.of-ship[data-field="' + field + '"]');
-            if (shipInput) shipInput.value = payInput.value;
+            const payInput = form.querySelector('.of-pay[data-field="' + field + '"]');
+            if (payInput) payInput.value = shipInput.value;
         });
     });
 

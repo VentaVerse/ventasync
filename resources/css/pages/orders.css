@@ -102,7 +102,7 @@
 [data-order-form] .oform__msg:empty { display: none; }
 [data-order-form] .lookup__item .oname { font-weight: var(--w-label); }
 [data-order-form] .lookup__item .osub { margin-top: 2px; }
-[data-order-form] #of-shipping[hidden] { display: none; }
+[data-order-form] #of-billing[hidden] { display: none; }
 [data-order-form] [data-status-note][hidden] { display: none; }
 [data-order-form] [data-panel="lines"] > .note { padding: 0 var(--sheet-pad) var(--space-4); }
 .otable td.num .note { white-space: nowrap; }

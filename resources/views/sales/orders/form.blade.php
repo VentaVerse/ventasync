@@ -1,6 +1,6 @@
 {{-- The one order form, for a new order ($order null, from create.blade.php) and for an edit (from
-     edit.blade.php). Main: Lines with the product lookup, then Totals. Side: Customer, Billing,
-     Shipping (Same as billing), Payment method, Status, then VentaSync's Currency card. A channel
+     edit.blade.php). Main: Lines with the product lookup, then Totals. Side: Customer, Shipping,
+     Billing (Same as shipping), Payment method, Status, then VentaSync's Currency card. A channel
      order's lines are read only; they still post as they are. The page script keeps the line
      inputs and the total; the rows drawn here are what it draws, so the page opens clean. --}}
 @php

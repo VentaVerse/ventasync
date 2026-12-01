@@ -1,6 +1,6 @@
 {{-- One order, the business record, in the kit's order shape. Main: Lines with the sale totals
      under them, then Profit with the normalized fees, History, and VentaSync's Payments. Side:
-     Status, Customer, Billing, Shipping, Payment method, then VentaSync's Store card and the
+     Status, Customer, Shipping, Billing, Payment method, then VentaSync's Store card and the
      customer's note. The store's own itemised breakdown lives on the channel's order page, which
      the store order number opens. --}}
 @php
