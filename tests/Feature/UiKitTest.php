@@ -98,6 +98,15 @@ class UiKitTest extends TestCase
         $this->assertSame(1, preg_match('~>Blank</span>\s*</a>~', $html));
     }
 
+    public function test_a_hidden_help_tip_takes_no_room_so_a_help_at_the_edge_never_widens_the_page(): void
+    {
+        $css = (string) file_get_contents(resource_path('css/ui/components.css'));
+
+        $this->assertMatchesRegularExpression('~\.help::after \{\s*content: none;~', $css);
+        $this->assertStringContainsString('.help:hover::after, .help:focus-visible::after { content: attr(data-tip);', $css);
+        $this->assertStringContainsString('.help.is-quiet::after { content: none; }', $css);
+    }
+
     public function test_a_nav_group_folds_with_a_slide_and_a_closed_one_is_inert(): void
     {
         view()->share('errors', new ViewErrorBag);
