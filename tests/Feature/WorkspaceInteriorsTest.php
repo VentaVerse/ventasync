@@ -39,6 +39,8 @@ class WorkspaceInteriorsTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const CHANNEL_BODY = '/<div class="bl-app bl-legacy x-content x-app x-app--channel[^"]*"[^>]*>/';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -159,16 +161,7 @@ class WorkspaceInteriorsTest extends TestCase
         foreach ($this->interiorUrls() as $label => $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
 
-            $this->assertStringNotContainsString(
-                'class="x-content x-legacy"',
-                $html,
-                "{$label} is still inside the .x-legacy content boundary."
-            );
-            $this->assertStringContainsString(
-                'class="x-content min-w-0 flex-1',
-                $html,
-                "{$label} did not render the shared content region."
-            );
+            $this->assertBoundaryDropped($html, $label);
         }
     }
 
@@ -774,16 +767,7 @@ class WorkspaceInteriorsTest extends TestCase
         foreach ($this->lazadaInteriorUrls() as $label => $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
 
-            $this->assertStringNotContainsString(
-                'class="x-content x-legacy"',
-                $html,
-                "Lazada {$label} is still inside the .x-legacy content boundary."
-            );
-            $this->assertStringContainsString(
-                'class="x-content min-w-0 flex-1',
-                $html,
-                "Lazada {$label} did not render the shared content region."
-            );
+            $this->assertBoundaryDropped($html, "Lazada {$label}");
         }
     }
 
@@ -1372,15 +1356,11 @@ class WorkspaceInteriorsTest extends TestCase
 
     private function pageContent(string $html, string $label): string
     {
-        preg_match('/<main\b[^>]*class="x-content[^"]*"[^>]*>(.*?)<\/main>/s', $html, $main);
-        $inside = $main[1] ?? '';
-        $this->assertNotEmpty($inside, "No content region rendered for {$label}.");
+        $inside = $this->contentRegion($html, $label);
 
-        $marker = '<div id="js-flash-container"></div>';
-        $at = strpos($inside, $marker);
-        $this->assertNotFalse($at, "The shared page contract did not render on {$label}.");
+        preg_match(self::CHANNEL_BODY, $inside, $body, PREG_OFFSET_CAPTURE);
 
-        return substr($inside, $at + strlen($marker));
+        return substr($inside, $body[0][1] + strlen($body[0][0]));
     }
 
     private function assertBoundaryDropped(string $html, string $label): void
@@ -1390,11 +1370,22 @@ class WorkspaceInteriorsTest extends TestCase
             $html,
             "{$label} is still inside the .x-legacy content boundary."
         );
-        $this->assertStringContainsString(
-            'class="x-content min-w-0 flex-1',
-            $html,
-            "{$label} did not render the shared content region."
+        $this->contentRegion($html, $label);
+    }
+
+    private function contentRegion(string $html, string $label): string
+    {
+        $this->assertSame(1, preg_match_all('/<main\b/', $html), "{$label} did not render exactly one content region.");
+        preg_match('/<main\b[^>]*\bid="content"[^>]*>(.*?)<\/main>/s', $html, $main);
+        $inside = $main[1] ?? '';
+        $this->assertNotEmpty($inside, "No content region rendered for {$label}.");
+        $this->assertMatchesRegularExpression(
+            self::CHANNEL_BODY,
+            $inside,
+            "{$label} did not render its interior in the channel page body inside the content region."
         );
+
+        return $inside;
     }
 
     public function test_every_tiktok_interior_renders_for_both_tiers(): void
