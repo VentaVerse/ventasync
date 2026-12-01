@@ -3,21 +3,25 @@
     $bulkForm = 'categories-bulk';
     $mayEdit = auth()->user()?->hasPermission('manage_catalog/category') ?? false;
     $firstUse = $rows === [] && ! $filtered;
-    $reorder = $mayEdit && ! $filtered && $rows !== [];
+    $reorder = $mayEdit && ! $filtered && count($rows) > 1;
+    $orderForm = 'category-order';
     $total = count($rows);
     $line = ! $filtered && $total > 0 ? ($total === 1 ? '1 category' : number_format($total).' categories').'.' : null;
-    $ends = [];
-    foreach ($rows as $row) {
-        $parent = $row['depth'] === 0 ? 0 : (int) $row['category']->parent_id;
-        $ends[$parent]['first'] ??= (int) $row['category']->category_id;
-        $ends[$parent]['last'] = (int) $row['category']->category_id;
-    }
+    $order = array_map(fn (array $row) => [(int) $row['category']->category_id, (int) $row['depth']], $rows);
 @endphp
 <x-blotter.page title="Categories" :header="true" :line="$line" :legacy-confirm="false" :band="false">
     @if ($mayEdit && ! $firstUse)
         <x-slot:actions>
+            @if ($reorder)
+                <x-ui.button type="submit" :form="$orderForm" class="order-save">Save order</x-ui.button>
+            @endif
             <x-ui.button variant="primary" icon="plus" :href="route('categories.create')">New category</x-ui.button>
         </x-slot:actions>
+    @endif
+    @if ($reorder)
+        <x-slot:savebar>
+            <x-ui.savebar :form="$orderForm" save-label="Save order" />
+        </x-slot:savebar>
     @endif
 
     @unless ($firstUse)
@@ -53,7 +57,7 @@
         @if ($mayEdit)
             <form id="{{ $bulkForm }}" method="POST" action="{{ route('categories.bulk') }}">@csrf</form>
         @endif
-        <x-ui.table caption="Categories" class="table-categories">
+        <x-ui.table caption="Categories" class="table-categories" :data-tree="$reorder ? $orderForm.'-field' : null">
             @if ($mayEdit)
                 <x-slot:bulk>
                     <x-ui.bulk-bar>
@@ -68,7 +72,7 @@
                         <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every category in the list" data-all-check /></label></th>
                     @endif
                     @if ($reorder)
-                        <th class="col-grip"><span class="sr-only">Drag to reorder</span></th>
+                        <th class="col-handle"><span class="sr-only">Move</span></th>
                     @endif
                     <th>Category</th>
                     <th class="num col-count">Products</th>
@@ -81,44 +85,40 @@
                 @php
                     $category = $row['category'];
                     $id = (int) $category->category_id;
-                    $parent = $row['depth'] === 0 ? 0 : (int) $category->parent_id;
                     $edit = route('categories.edit', $id);
                     $enabled = (int) $category->status === 1;
                 @endphp
-                <tr data-category="{{ $id }}" data-depth="{{ $row['depth'] }}" data-parent="{{ $parent }}">
+                <tr data-category="{{ $id }}" data-depth="{{ $row['depth'] }}" @if ($reorder) data-tree-id="{{ $id }}" @endif>
                     @if ($mayEdit)
                         <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select '.$category->name" name="ids[]" :value="$id" :form="$bulkForm" data-row-check /></label></td>
                     @endif
                     @if ($reorder)
-                        <td class="col-grip"><span class="grip" data-grip aria-hidden="true"><x-ui.icon name="grip" /></span></td>
+                        <td class="col-handle">
+                            <button type="button" class="tree-handle" data-tree-handle
+                                aria-label="Move {{ $category->name }}: drag, or use the arrow keys"
+                                title="Drag to move. Left and right change the level."><x-ui.icon name="grip" /></button>
+                        </td>
                     @endif
                     <td class="who">
                         <span class="tree-name">
                             @if ($mayEdit)
-                                <a class="rowlink" href="{{ $edit }}">{{ $category->name }}</a>
+                                <a class="rowlink" href="{{ $edit }}" data-tree-name>{{ $category->name }}</a>
                             @else
-                                <span class="who__name">{{ $category->name }}</span>
+                                <span class="who__name" data-tree-name>{{ $category->name }}</span>
                             @endif
-                            @if ($row['depth'] > 0)
-                                <span class="who__desc" data-path>{{ $row['path'] }}</span>
-                            @endif
+                            <span class="who__desc" data-path data-tree-path @if ($row['depth'] === 0) hidden @endif>{{ $row['depth'] > 0 ? $row['path'] : '' }}</span>
                         </span>
                     </td>
                     <td class="num"><span class="mono" data-products>{{ number_format($row['products']) }}</span></td>
-                    <td class="num hide-phone"><span class="mono" data-children>{{ number_format($row['children']) }}</span></td>
+                    <td class="num hide-phone"><span class="mono" data-children data-tree-children>{{ number_format($row['children']) }}</span></td>
                     <td class="col-status"><x-ui.badge :state="$enabled ? 'good' : 'neutral'">{{ $enabled ? 'Enabled' : 'Disabled' }}</x-ui.badge></td>
                     <td class="col-menu">
                         @if ($mayEdit)
                             <x-ui.row-menu :label="'Actions for '.$category->name" :id="'category-menu-'.$id">
                                 <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
                                 @if ($reorder)
-                                    @foreach (['up' => ['Move up', 'arrow-up', 'first'], 'down' => ['Move down', 'arrow-down', 'last']] as $direction => [$text, $icon, $end])
-                                        <form method="POST" action="{{ route('categories.move', $id) }}">
-                                            @csrf
-                                            <input type="hidden" name="direction" value="{{ $direction }}">
-                                            <x-ui.menu-item :icon="$icon" type="submit" :disabled="($ends[$parent][$end] ?? null) === $id">{{ $text }}</x-ui.menu-item>
-                                        </form>
-                                    @endforeach
+                                    <x-ui.menu-item icon="arrow-up" data-tree-move="up">Move up</x-ui.menu-item>
+                                    <x-ui.menu-item icon="arrow-down" data-tree-move="down">Move down</x-ui.menu-item>
                                 @endif
                                 <hr class="menu__sep">
                                 <form method="POST" action="{{ route('categories.destroy', $id) }}">
@@ -136,9 +136,9 @@
             @endforeach
         </x-ui.table>
         @if ($reorder)
-            <form method="POST" action="{{ route('categories.reorder') }}" data-reorder-form data-place="{{ route('categories.reorder') }}" hidden>
+            <form id="{{ $orderForm }}" method="POST" action="{{ route('categories.arrange') }}" data-save-mode="supplied" hidden>
                 @csrf
-                <input type="hidden" name="parent_id" value="">
+                <input type="hidden" name="order" id="{{ $orderForm }}-field" value="{{ json_encode($order) }}">
             </form>
         @endif
     @endif

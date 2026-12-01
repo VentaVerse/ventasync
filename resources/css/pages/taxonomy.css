@@ -2,3 +2,4 @@
 .pager.fixed-pager .pager__size { display: none; }
 .table-categories .tree-name .rowlink,
 .table-categories .tree-name .who__name { font-weight: var(--w-label); }
+body:not(.is-dirty) .order-save { display: none; }

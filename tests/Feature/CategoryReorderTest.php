@@ -67,75 +67,19 @@ class CategoryReorderTest extends TestCase
             ->orderBy('sort_order')->orderBy('category_id')->pluck('category_id')->map(fn ($v) => (int) $v)->all();
     }
 
-    public function test_move_up_swaps_a_category_with_the_sibling_before_it(): void
+    private function arrange(array $order, ?User $user = null)
     {
-        $a = $this->category('Alpha', 0, 1);
-        $b = $this->category('Bravo', 0, 2);
-        $c = $this->category('Charlie', 0, 3);
-        $child = $this->category('Child', $a, 5);
-
-        $this->actingAs($this->manager())
-            ->post(route('categories.move', $c), ['direction' => 'up'])
-            ->assertRedirect(route('categories.index'))
-            ->assertSessionHas('status', 'Moved Charlie up.');
-
-        $this->assertSame([$a, $c, $b], $this->order(0));
-        $this->assertSame(5, (int) DB::table('categories')->where('category_id', $child)->value('sort_order'));
+        return $this->actingAs($user ?? $this->manager())
+            ->post(route('categories.arrange'), ['order' => json_encode($order)]);
     }
 
-    public function test_move_down_on_the_last_sibling_changes_nothing(): void
+    private function paths(int $id): array
     {
-        $a = $this->category('Alpha', 0, 1);
-        $b = $this->category('Bravo', 0, 2);
-
-        $this->actingAs($this->manager())
-            ->post(route('categories.move', $b), ['direction' => 'down'])
-            ->assertRedirect(route('categories.index'));
-
-        $this->assertSame(2, (int) DB::table('categories')->where('category_id', $b)->value('sort_order'));
-        $this->assertSame(1, (int) DB::table('categories')->where('category_id', $a)->value('sort_order'));
+        return DB::table('category_paths')->where('category_id', $id)->orderBy('level')
+            ->pluck('path_id')->map(fn ($v) => (int) $v)->all();
     }
 
-    public function test_a_view_tier_user_cannot_move_or_reorder(): void
-    {
-        $a = $this->category('Alpha', 0, 1);
-        $b = $this->category('Bravo', 0, 2);
-        $viewer = $this->viewer();
-
-        $this->actingAs($viewer)->post(route('categories.move', $b), ['direction' => 'up']);
-        $this->actingAs($viewer)->post(route('categories.reorder'), ['parent_id' => '', 'ids' => [$b, $a]]);
-
-        $this->assertSame([$a, $b], $this->order(0));
-    }
-
-    public function test_an_unknown_direction_is_refused(): void
-    {
-        $a = $this->category('Alpha', 0, 1);
-        $b = $this->category('Bravo', 0, 2);
-
-        $this->actingAs($this->manager())
-            ->post(route('categories.move', $b), ['direction' => 'sideways'])
-            ->assertSessionHasErrors('direction');
-
-        $this->assertSame([$a, $b], $this->order(0));
-    }
-
-    public function test_a_drop_saves_the_siblings_in_the_order_given(): void
-    {
-        $parent = $this->category('Parent');
-        $a = $this->category('Alpha', $parent, 10);
-        $b = $this->category('Bravo', $parent, 20);
-        $c = $this->category('Charlie', $parent, 30);
-
-        $this->actingAs($this->manager())
-            ->post(route('categories.reorder'), ['parent_id' => (string) $parent, 'ids' => [$c, $a, $b]])
-            ->assertRedirect(route('categories.index'))
-            ->assertSessionHas('status', 'Saved the new order.');
-
-        $this->assertSame([$c, $a, $b], $this->order($parent));
-    }
-
-    public function test_a_drop_under_another_parent_moves_the_category_and_its_paths(): void
+    public function test_the_whole_tree_is_saved_with_parents_sort_orders_and_paths_rebuilt(): void
     {
         $left = $this->category('Left', 0, 1);
         $right = $this->category('Right', 0, 2);
@@ -143,44 +87,87 @@ class CategoryReorderTest extends TestCase
         $moving = $this->category('Moving', $left, 0);
         $grandchild = $this->category('Grandchild', $moving, 0);
 
-        $this->actingAs($this->manager())
-            ->post(route('categories.reorder'), ['parent_id' => (string) $right, 'ids' => [$moving, $kept]])
+        $this->arrange([[$right, 0], [$moving, 1], [$grandchild, 2], [$kept, 1], [$left, 0]])
             ->assertRedirect(route('categories.index'))
-            ->assertSessionHas('status', 'Moved Moving.');
+            ->assertSessionHas('status', 'Category order saved.');
 
-        $this->assertSame($right, (int) DB::table('categories')->where('category_id', $moving)->value('parent_id'));
+        $this->assertSame([$right, $left], $this->order(0));
         $this->assertSame([$moving, $kept], $this->order($right));
-        $this->assertSame([$right, $moving, $grandchild], DB::table('category_paths')
-            ->where('category_id', $grandchild)->orderBy('level')->pluck('path_id')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame($moving, (int) DB::table('categories')->where('category_id', $grandchild)->value('parent_id'));
+        $this->assertSame([$right, $moving], $this->paths($moving));
+        $this->assertSame([$right, $moving, $grandchild], $this->paths($grandchild));
+        $this->assertSame([$left], $this->paths($left));
     }
 
-    public function test_a_drop_into_its_own_subtree_is_refused(): void
+    public function test_a_branch_taken_out_to_the_top_level_loses_its_parent(): void
     {
-        $top = $this->category('Top', 0, 1);
+        $top = $this->category('Top', 0, 0);
         $child = $this->category('Child', $top, 0);
 
-        $this->actingAs($this->manager())
-            ->post(route('categories.reorder'), ['parent_id' => (string) $child, 'ids' => [$top]])
-            ->assertRedirect(route('categories.index'))
-            ->assertSessionHas('error');
+        $this->arrange([[$top, 0], [$child, 0]])->assertSessionHas('status');
 
-        $this->assertSame(0, (int) DB::table('categories')->where('category_id', $top)->value('parent_id'));
+        $this->assertSame(0, (int) DB::table('categories')->where('category_id', $child)->value('parent_id'));
+        $this->assertSame([$top, $child], $this->order(0));
+        $this->assertSame([$child], $this->paths($child));
     }
 
-    public function test_an_order_missing_a_sibling_is_refused(): void
+    public function test_a_list_missing_a_category_is_refused(): void
     {
         $a = $this->category('Alpha', 0, 1);
         $b = $this->category('Bravo', 0, 2);
         $c = $this->category('Charlie', 0, 3);
 
-        $this->actingAs($this->manager())
-            ->post(route('categories.reorder'), ['parent_id' => '', 'ids' => [$c, $a]])
-            ->assertSessionHas('error');
+        $this->arrange([[$c, 0], [$a, 0]])->assertSessionHas('error', 'The categories changed since this page was opened. Reload it and arrange again.');
 
         $this->assertSame([$a, $b, $c], $this->order(0));
     }
 
-    public function test_the_list_is_the_tree_in_order_and_a_search_turns_reordering_off(): void
+    public function test_a_list_naming_a_category_twice_or_an_unknown_one_is_refused(): void
+    {
+        $a = $this->category('Alpha', 0, 1);
+        $b = $this->category('Bravo', 0, 2);
+
+        $this->arrange([[$b, 0], [$b, 1]])->assertSessionHas('error');
+        $this->arrange([[$b, 0], [$a, 0], [999999, 0]])->assertSessionHas('error');
+
+        $this->assertSame([$a, $b], $this->order(0));
+    }
+
+    public function test_a_skipped_level_is_refused(): void
+    {
+        $a = $this->category('Alpha', 0, 1);
+        $b = $this->category('Bravo', 0, 2);
+
+        $this->arrange([[$a, 0], [$b, 2]])->assertSessionHas('error', 'That arrangement skips a level. Reload the page and arrange again.');
+        $this->arrange([[$a, 1], [$b, 0]])->assertSessionHas('error');
+
+        $this->assertSame(0, (int) DB::table('categories')->where('category_id', $b)->value('parent_id'));
+    }
+
+    public function test_an_unreadable_order_is_refused(): void
+    {
+        $a = $this->category('Alpha', 0, 1);
+
+        foreach (['not json', '[]', '{"a":1}', '[[1]]', '[["1",0]]', '[[1,-1]]'] as $bad) {
+            $this->actingAs($this->manager())->post(route('categories.arrange'), ['order' => $bad])
+                ->assertSessionHas('error');
+        }
+        $this->actingAs($this->manager())->post(route('categories.arrange'), [])->assertSessionHasErrors('order');
+
+        $this->assertSame(1, (int) DB::table('categories')->where('category_id', $a)->value('sort_order'));
+    }
+
+    public function test_a_view_tier_user_cannot_arrange(): void
+    {
+        $a = $this->category('Alpha', 0, 1);
+        $b = $this->category('Bravo', 0, 2);
+
+        $this->arrange([[$b, 0], [$a, 0]], $this->viewer());
+
+        $this->assertSame([$a, $b], $this->order(0));
+    }
+
+    public function test_the_list_is_the_tree_in_order_and_a_search_turns_arranging_off(): void
     {
         $guitars = $this->category('Guitars', 0, 2);
         $amps = $this->category('Amps', 0, 1);
@@ -192,15 +179,21 @@ class CategoryReorderTest extends TestCase
         $this->assertSame([(string) $amps, (string) $guitars, (string) $strings], $m[1]);
         $this->assertSame(['0', '0', '1'], $m[2]);
         $this->assertStringContainsString('Guitars &gt; Strings', $html);
-        $this->assertStringContainsString('data-reorder-form', $html);
-        $this->assertStringContainsString(route('categories.move', $amps), $html);
+        $this->assertStringContainsString('data-tree="category-order-field"', $html);
+        $this->assertStringContainsString('data-tree-id="'.$strings.'"', $html);
+        $this->assertStringContainsString('data-tree-handle', $html);
+        $this->assertStringContainsString('data-tree-move="up"', $html);
+        $this->assertStringContainsString('action="'.route('categories.arrange').'" data-save-mode="supplied"', $html);
+        $this->assertStringContainsString('value="'.e(json_encode([[$amps, 0], [$guitars, 0], [$strings, 1]])).'"', $html);
+        $this->assertStringContainsString('data-savebar-for="category-order"', $html);
 
         $filtered = $this->actingAs($this->manager())->get(route('categories.index', ['q' => 'string']))->assertOk()->getContent();
 
         preg_match_all('/data-category="(\d+)"/', $filtered, $f);
         $this->assertSame([(string) $strings], $f[1]);
-        $this->assertStringNotContainsString('data-reorder-form', $filtered);
-        $this->assertStringNotContainsString('data-grip', $filtered);
+        $this->assertStringNotContainsString('data-tree=', $filtered);
+        $this->assertStringNotContainsString('data-tree-handle', $filtered);
+        $this->assertStringNotContainsString(route('categories.arrange'), $filtered);
         $this->assertStringContainsString('action="'.route('categories.bulk').'"', $filtered);
         $this->assertMatchesRegularExpression('/<input(?=[^>]*name="ids\[\]")(?=[^>]*value="'.$strings.'")(?=[^>]*form="categories-bulk")[^>]*>/', $filtered);
         $this->assertStringContainsString('name="action" value="enable"', $filtered);

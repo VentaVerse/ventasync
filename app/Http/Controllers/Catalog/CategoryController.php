@@ -24,68 +24,84 @@ class CategoryController extends Controller
         return view('catalog.categories.index', ['rows' => $rows, 'q' => $q, 'filtered' => $q !== '']);
     }
 
-    public function move(Request $request, $id)
+    public function arrange(Request $request)
     {
-        $data = $request->validate(['direction' => 'required|in:up,down']);
+        $request->validate(['order' => 'required|string|max:200000']);
+        $rows = json_decode((string) $request->input('order'), true);
+        $refuse = fn (string $message) => redirect()->route('categories.index')->with('error', $message);
+        $unreadable = 'The new order could not be read. Reload the page and arrange again.';
 
-        $category = Category::where('category_id', (int) $id)->firstOrFail();
-        $siblings = $this->siblingIds((int) $category->parent_id);
-        $at = array_search((int) $category->category_id, $siblings, true);
-        $to = $data['direction'] === 'up' ? $at - 1 : $at + 1;
+        if (! is_array($rows) || $rows === [] || ! array_is_list($rows)) {
+            return $refuse($unreadable);
+        }
 
-        if ($at === false || $to < 0 || $to >= count($siblings)) {
+        $ids = [];
+        $depths = [];
+        foreach ($rows as $row) {
+            if (! is_array($row) || count($row) !== 2 || ! is_int($row[0] ?? null) || ! is_int($row[1] ?? null) || $row[1] < 0) {
+                return $refuse($unreadable);
+            }
+            $ids[] = $row[0];
+            $depths[] = $row[1];
+        }
+
+        $known = Category::pluck('category_id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+        $sent = $ids;
+        sort($sent);
+        if ($sent !== $known) {
+            return $refuse('The categories changed since this page was opened. Reload it and arrange again.');
+        }
+
+        $planned = [];
+        $stack = [];
+        $count = [];
+        foreach ($ids as $i => $id) {
+            $depth = $depths[$i];
+            if ($depth > count($stack)) {
+                return $refuse('That arrangement skips a level. Reload the page and arrange again.');
+            }
+            $stack = array_slice($stack, 0, $depth);
+            $parent = $depth === 0 ? 0 : $stack[$depth - 1];
+            $count[$parent] = ($count[$parent] ?? -1) + 1;
+            $planned[$id] = ['parent_id' => $parent, 'sort_order' => $count[$parent], 'path' => [...$stack, $id]];
+            $stack[] = $id;
+        }
+
+        $current = Category::get(['category_id', 'parent_id', 'sort_order'])->keyBy('category_id');
+        $paths = DB::table('category_paths')->orderBy('level')->get(['category_id', 'path_id'])
+            ->groupBy('category_id')->map(fn ($group) => $group->pluck('path_id')->map(fn ($v) => (int) $v)->all());
+
+        $moved = 0;
+        DB::transaction(function () use ($planned, $current, $paths, &$moved) {
+            foreach ($planned as $id => $plan) {
+                $now = $current[$id];
+                if ((int) $now->parent_id !== $plan['parent_id'] || (int) $now->sort_order !== $plan['sort_order']) {
+                    $values = ['sort_order' => $plan['sort_order']];
+                    if ((int) $now->parent_id !== $plan['parent_id']) {
+                        $values['parent_id'] = $plan['parent_id'];
+                        $values['date_modified'] = now();
+                    }
+                    Category::where('category_id', $id)->update($values);
+                    $moved++;
+                }
+                if (($paths[$id] ?? []) !== $plan['path']) {
+                    DB::table('category_paths')->where('category_id', $id)->delete();
+                    DB::table('category_paths')->insert(array_map(
+                        fn ($pathId, $level) => ['category_id' => $id, 'path_id' => $pathId, 'level' => $level],
+                        $plan['path'],
+                        array_keys($plan['path'])
+                    ));
+                }
+            }
+        });
+
+        if ($moved === 0) {
             return redirect()->route('categories.index');
         }
 
-        [$siblings[$at], $siblings[$to]] = [$siblings[$to], $siblings[$at]];
-        DB::transaction(fn () => $this->renumber($siblings));
+        ActivityLogger::log('updated', 'Category', null, $moved === 1 ? '1 category rearranged' : $moved.' categories rearranged');
 
-        $name = $this->nameOf((int) $category->category_id);
-        ActivityLogger::log('updated', 'Category', (int) $category->category_id, $name, ['position' => [$at + 1, $to + 1]]);
-
-        return redirect()->route('categories.index')->with('status', 'Moved '.$name.' '.$data['direction'].'.');
-    }
-
-    public function reorder(Request $request)
-    {
-        $data = $request->validate([
-            'parent_id' => 'nullable|integer|min:0',
-            'ids' => 'required|array|min:1',
-            'ids.*' => 'required|integer|distinct|min:1',
-        ]);
-
-        $parentId = (int) ($data['parent_id'] ?? 0);
-        $ids = array_map('intval', $data['ids']);
-        $current = $this->siblingIds($parentId);
-        $newcomers = array_values(array_diff($ids, $current));
-        $refused = redirect()->route('categories.index')->with('error', 'The new order was not saved. Reload the page and try again.');
-
-        if (array_diff($current, $ids) !== [] || count($newcomers) > 1) {
-            return $refused;
-        }
-
-        $moving = $newcomers[0] ?? null;
-        if ($moving !== null) {
-            if (! Category::where('category_id', $moving)->exists()) {
-                return $refused;
-            }
-            if ($parentId !== 0 && (! Category::where('category_id', $parentId)->exists() || $this->isWithin($parentId, $moving))) {
-                return $refused;
-            }
-        }
-
-        DB::transaction(function () use ($ids, $moving, $parentId) {
-            if ($moving !== null) {
-                Category::where('category_id', $moving)->update(['parent_id' => $parentId, 'date_modified' => now()]);
-                $this->rebuildCategoryPath($moving, $parentId);
-                $this->rebuildChildrenPaths($moving);
-            }
-            $this->renumber($ids);
-        });
-
-        ActivityLogger::log('updated', 'Category', $moving, $moving !== null ? $this->nameOf($moving) : count($ids).' categories reordered');
-
-        return redirect()->route('categories.index')->with('status', $moving !== null ? 'Moved '.$this->nameOf($moving).'.' : 'Saved the new order.');
+        return redirect()->route('categories.index')->with('status', 'Category order saved.');
     }
 
     private function treeRows(): array
@@ -157,64 +173,6 @@ class CategoryController extends Controller
     {
         return [(int) $a->sort_order, mb_strtolower($a->name, 'UTF-8'), (int) $a->category_id]
             <=> [(int) $b->sort_order, mb_strtolower($b->name, 'UTF-8'), (int) $b->category_id];
-    }
-
-    private function siblingIds(int $parentId): array
-    {
-        $languageId = (int) config('catalog.default_language_id');
-
-        $siblings = DB::table('categories as c')
-            ->leftJoin('category_descriptions as cd', function ($j) use ($languageId) {
-                $j->on('c.category_id', '=', 'cd.category_id')->where('cd.language_id', '=', $languageId);
-            })
-            ->where('c.parent_id', $parentId)
-            ->where('c.category_id', '!=', $parentId)
-            ->select('c.category_id', 'c.sort_order', 'cd.name')
-            ->get()
-            ->map(function ($row) {
-                $row->name = html_entity_decode((string) ($row->name ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                if ($row->name === '') {
-                    $row->name = 'Category #'.$row->category_id;
-                }
-
-                return $row;
-            })
-            ->all();
-
-        usort($siblings, [$this, 'treeOrder']);
-
-        return array_map(fn ($row) => (int) $row->category_id, $siblings);
-    }
-
-    private function renumber(array $ids): void
-    {
-        foreach (array_values($ids) as $position => $id) {
-            Category::where('category_id', (int) $id)->update(['sort_order' => $position]);
-        }
-    }
-
-    private function isWithin(int $categoryId, int $ancestorId): bool
-    {
-        $seen = [];
-        while ($categoryId !== 0 && ! isset($seen[$categoryId])) {
-            if ($categoryId === $ancestorId) {
-                return true;
-            }
-            $seen[$categoryId] = true;
-            $categoryId = (int) (Category::where('category_id', $categoryId)->value('parent_id') ?? 0);
-        }
-
-        return false;
-    }
-
-    private function nameOf(int $categoryId): string
-    {
-        $name = DB::table('category_descriptions')
-            ->where('category_id', $categoryId)
-            ->where('language_id', (int) config('catalog.default_language_id'))
-            ->value('name');
-
-        return $name !== null && $name !== '' ? html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8') : 'Category #'.$categoryId;
     }
 
     public function create()

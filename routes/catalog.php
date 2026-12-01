@@ -70,8 +70,7 @@ Route::prefix('catalog')->group(function () {
         ->defaults('permission_tier', 'manage');
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
         Route::post('/categories/bulk', [CategoryController::class, 'bulkAction'])->name('categories.bulk');
-        Route::post('/categories/reorder', [CategoryController::class, 'reorder'])->name('categories.reorder');
-        Route::post('/categories/{id}/move', [CategoryController::class, 'move'])->whereNumber('id')->name('categories.move');
+        Route::post('/categories/arrange', [CategoryController::class, 'arrange'])->name('categories.arrange');
         Route::get('/categories/{id}/edit', [CategoryController::class, 'edit'])->name('categories.edit')
         ->defaults('permission_tier', 'manage');
         Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
