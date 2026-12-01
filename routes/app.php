@@ -33,8 +33,10 @@ Route::middleware(['auth:sanctum', 'app.person', 'app.once'])->group(function ()
     Route::get('/channels/{channel}/stores', [ChannelConfigController::class, 'stores'])->where('channel', '[a-z]+');
     Route::get('/marketplace-config', [MarketplaceConfigController::class, 'index']);
 
-    Route::get('/dashboard', [ApiDashboardController::class, 'index']);
-    Route::get('/dashboard/chart-data', [ApiDashboardController::class, 'chartData']);
+    Route::middleware('perm:view_sales/order')->group(function () {
+        Route::get('/dashboard', [ApiDashboardController::class, 'index']);
+        Route::get('/dashboard/chart-data', [ApiDashboardController::class, 'chartData']);
+    });
 
     Route::middleware('perm:manage_sales/order')->group(function () {
         Route::get('/orders/pending-count', [ApiOrderController::class, 'pendingCount']);
