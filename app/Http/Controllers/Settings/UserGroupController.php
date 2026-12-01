@@ -9,67 +9,97 @@ use App\Models\Admin\Permission;
 use App\Services\ActivityLogger;
 use App\Services\GrantLimit;
 use App\Services\PermissionCatalog;
-use App\Services\PermissionHierarchy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class UserGroupController extends Controller
 {
-    private function getGroupedPermissions(array $selected = []): array
+    private function sections(?UserGroup $group = null, ?array $old = null): array
     {
         $catalog = app(PermissionCatalog::class);
-        $rows = Permission::whereIn('key', $catalog->keys())->get()->keyBy('key');
-        $held = array_flip($selected);
+        $held = $group ? array_flip($group->permissions()->pluck('key')->all()) : [];
         $grantable = app(GrantLimit::class)->grantableTiers(auth()->user());
+        $locked = $group !== null && $this->isAdministrator($group);
+        $sections = [];
 
-        $groups = [];
+        foreach ($catalog->sections() as $section) {
+            $rows = [];
 
-        foreach ($catalog->grouped() as $group) {
-            $out = [];
+            foreach ($section['rows'] as $row) {
+                $level = isset($held['manage_' . $row['key']]) ? 'rw' : (isset($held['view_' . $row['key']]) ? 'read' : 'none');
 
-            foreach ($group['rows'] as $row) {
-                $view = $rows->get('view_' . $row['key']);
-                $manage = $rows->get('manage_' . $row['key']);
-
-                if (! $view && ! $manage) {
-                    continue;
+                if ($locked) {
+                    $level = in_array('manage', $row['tiers'], true) ? 'rw' : 'read';
+                } elseif (is_array($old) && isset($old[$row['key']]) && in_array($old[$row['key']], ['none', 'read', 'rw'], true)) {
+                    $level = $old[$row['key']];
                 }
 
-                $state = 'off';
-
-                if ($manage && isset($held[$manage->id])) {
-                    $state = 'manage';
-                } elseif ($view && isset($held[$view->id])) {
-                    $state = 'view';
-                }
-
-                $out[] = [
-                    'key' => $row['key'],
-                    'label' => $row['label'],
-                    'routes' => $row['routes'],
-                    'writes' => $row['writes'],
-                    'view' => $view,
-                    'manage' => $manage,
-                    'segments' => $manage ? 3 : 2,
-                    'state' => $state,
-                    'warning' => $row['warning'],
-                    'allow' => $grantable($row['key']),
+                $rows[] = $row + [
+                    'level' => $level,
+                    'writable' => in_array('manage', $row['tiers'], true),
+                    'allow' => $locked ? [] : $grantable($row['key']),
                 ];
             }
 
-            if ($out !== []) {
-                $groups[] = [
-                    'area' => $group['area'],
-                    'label' => $group['label'],
-                    'machine' => $group['machine'],
-                    'note' => $group['note'],
-                    'rows' => $out,
-                ];
+            $sections[] = array_merge($section, ['rows' => $rows]);
+        }
+
+        return $sections;
+    }
+
+    private function isAdministrator(UserGroup $group): bool
+    {
+        return strtolower((string) $group->getOriginal('name', $group->name)) === 'administrator';
+    }
+
+    private function keysFor(Request $request, ?UserGroup $group): array
+    {
+        $catalog = app(PermissionCatalog::class);
+
+        if ($group !== null && $this->isAdministrator($group)) {
+            return $catalog->keys();
+        }
+
+        $levels = (array) $request->input('perm', []);
+        $keys = [];
+
+        foreach ($catalog->available() as $page => $entry) {
+            $level = $levels[$page] ?? 'none';
+
+            if ($level === 'rw' && ! in_array('manage', $entry['tiers'], true)) {
+                $level = 'read';
+            }
+
+            if ($level === 'rw') {
+                $keys[] = 'manage_' . $page;
+            } elseif ($level === 'read') {
+                $keys[] = 'view_' . $page;
             }
         }
 
-        return $groups;
+        if ($group !== null) {
+            $hidden = array_diff_key($catalog->all(), $catalog->available());
+
+            foreach ($group->permissions()->pluck('key') as $key) {
+                $page = (string) preg_replace('/^(view|manage)_/', '', $key);
+
+                if (isset($hidden[$page])) {
+                    $keys[] = $key;
+                }
+            }
+        }
+
+        return array_values(array_unique($keys));
+    }
+
+    private function validated(Request $request, ?UserGroup $group): void
+    {
+        $request->validate([
+            'name' => 'required|string|max:255|unique:user_groups,name' . ($group ? ',' . $group->id : ''),
+            'perm' => 'array',
+            'perm.*' => 'string|in:none,read,rw',
+        ]);
     }
 
     public function index(Request $request)
@@ -86,25 +116,23 @@ class UserGroupController extends Controller
 
     public function create()
     {
-        $permissionGroups = $this->getGroupedPermissions();
-        $selected = [];
+        $sections = $this->sections(null, old('perm'));
 
-        return view('settings.user_groups.create', compact('permissionGroups', 'selected'));
+        return view('settings.user_groups.edit', ['group' => null, 'sections' => $sections, 'members' => 0]);
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255|unique:user_groups,name',
-            'permissions' => 'array',
-            'permissions.*' => 'integer',
-        ]);
+        $this->validated($request, null);
 
-        $permissionIds = $this->grantable($request, $request->permissions ?? []);
+        $permissionIds = $this->grantable($request, $this->keysFor($request, null));
 
-        $group = UserGroup::create(['name' => $request->name]);
+        $group = DB::transaction(function () use ($request, $permissionIds) {
+            $group = UserGroup::create(['name' => $request->name]);
+            $group->permissions()->sync($permissionIds);
 
-        $group->permissions()->sync($permissionIds);
+            return $group;
+        });
 
         ActivityLogger::log('created', 'User Group', $group->id, $group->name);
 
@@ -118,10 +146,10 @@ class UserGroupController extends Controller
         if ($refused = $this->refuseStronger($group)) {
             return $refused;
         }
-        $selected = $group->permissions()->pluck('permissions.id')->all();
-        $permissionGroups = $this->getGroupedPermissions($selected);
+        $sections = $this->sections($group, old('perm'));
+        $members = User::where('user_group_id', $group->id)->count();
 
-        return view('settings.user_groups.edit', compact('group', 'permissionGroups', 'selected'));
+        return view('settings.user_groups.edit', compact('group', 'sections', 'members'));
     }
 
     public function duplicate(Request $request, $id)
@@ -165,40 +193,22 @@ class UserGroupController extends Controller
             return $refused;
         }
 
-        $request->validate([
-            'name' => 'required|string|max:255|unique:user_groups,name,'.$group->id,
-            'permissions' => 'array',
-            'permissions.*' => 'integer',
-        ]);
+        $this->validated($request, $group);
 
         $original = $group->getAttributes();
 
-        $originalName = strtolower((string) ($original['name'] ?? ''));
-
-        $permissionIds = $request->permissions ?? [];
-
-        // The Administrator group must keep the keys that reach this page, or everyone is locked out.
-        if ($originalName === 'administrator') {
-            $coreKeys = ['manage_settings/user_group', 'manage_settings/user', 'manage_settings/setting'];
-            $coreIds = Permission::whereIn('key', $coreKeys)->pluck('id')->all();
-            $permissionIds = array_values(array_unique(array_merge($permissionIds, $coreIds)));
-        }
-
         $before = $group->permissions()->pluck('key', 'permissions.id');
 
-        $running = app(\App\Extensions\ExtensionManager::class)->getEnabledIds();
-        $disabled = \App\Models\Extension::pluck('id')->diff($running)->values()->all();
-        $unseen = $before->filter(function ($key) use ($disabled) {
-            $area = preg_match('/^(?:view|manage)_([a-z0-9_]+)\//', (string) $key, $m) ? $m[1] : '';
+        $permissionIds = $this->grantable($request, $this->keysFor($request, $group));
 
-            return $area !== '' && in_array($area, $disabled, true);
-        })->keys()->all();
-        $permissionIds = $this->grantable($request, array_merge(array_map('intval', $permissionIds), $unseen));
+        if (! $this->isAdministrator($group)) {
+            $group->name = $request->name;
+        }
 
-        $group->name = $request->name;
-        $group->save();
-
-        $group->permissions()->sync($permissionIds);
+        DB::transaction(function () use ($group, $permissionIds) {
+            $group->save();
+            $group->permissions()->sync($permissionIds);
+        });
 
         $after = $group->fresh()->permissions()->pluck('key', 'permissions.id');
 
@@ -277,16 +287,21 @@ class UserGroupController extends Controller
             ->with('error', $group->name . ' holds rights your own group does not, so you cannot change, copy or delete it.');
     }
 
-    private function grantable(Request $request, array $permissionIds): array
+    private function grantable(Request $request, array $keys): array
     {
-        $ids = Permission::whereIn('id', array_map('intval', $permissionIds))->pluck('id')->all();
         $limit = app(GrantLimit::class);
-        $beyond = $limit->beyondIds($request->user(), $ids);
+        $beyond = $limit->beyond($request->user(), $keys);
 
         if ($beyond !== []) {
             throw ValidationException::withMessages([
-                'permissions' => 'You can only grant what your own group holds. Not allowed: ' . $limit->describe($beyond) . '.',
+                'perm' => 'You can only grant what your own group holds. Not allowed: ' . $limit->describe($beyond) . '.',
             ]);
+        }
+
+        $ids = [];
+
+        foreach ($keys as $key) {
+            $ids[] = Permission::firstOrCreate(['key' => $key])->id;
         }
 
         return $ids;

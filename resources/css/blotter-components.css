@@ -3703,7 +3703,6 @@
     }
 
     .st-token__title { font-size: 13px; font-weight: 650; }
-    .st-perm { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .st-set-form { display: flex; flex-direction: column; gap: 16px; }
 
     .text-muted { color: var(--bl-ink-3); }

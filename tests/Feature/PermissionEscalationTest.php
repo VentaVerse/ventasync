@@ -62,10 +62,10 @@ class PermissionEscalationTest extends TestCase
             ->from(route('user_groups.create'))
             ->post(route('user_groups.store'), [
                 'name' => 'Sneaky',
-                'permissions' => $this->ids(['manage_sales/order', 'view_catalog/product']),
+                'perm' => ['sales/order' => 'rw', 'catalog/product' => 'read'],
             ])
             ->assertRedirect(route('user_groups.create'))
-            ->assertSessionHasErrors(['permissions' => 'You can only grant what your own group holds. Not allowed: Sales Orders (manage_sales/order).']);
+            ->assertSessionHasErrors(['perm' => 'You can only grant what your own group holds. Not allowed: Sales Orders (manage_sales/order).']);
 
         $this->assertNull(UserGroup::where('name', 'Sneaky')->first());
     }
@@ -75,9 +75,9 @@ class PermissionEscalationTest extends TestCase
         $this->actingAs($this->editor)
             ->post(route('user_groups.store'), [
                 'name' => 'Sneaky',
-                'permissions' => $this->ids(['manage_catalog/product']),
+                'perm' => ['catalog/product' => 'rw'],
             ])
-            ->assertSessionHasErrors('permissions');
+            ->assertSessionHasErrors('perm');
 
         $this->assertNull(UserGroup::where('name', 'Sneaky')->first());
     }
@@ -89,9 +89,9 @@ class PermissionEscalationTest extends TestCase
         $this->actingAs($this->editor)
             ->put(route('user_groups.update', $this->editorGroup->id), [
                 'name' => 'Office renamed',
-                'permissions' => $this->ids([...self::EDITOR_KEYS, 'manage_settings/setting']),
+                'perm' => ['settings/user_group' => 'rw', 'settings/user' => 'rw', 'catalog/product' => 'read', 'settings/general' => 'rw'],
             ])
-            ->assertSessionHasErrors('permissions');
+            ->assertSessionHasErrors('perm');
 
         $this->assertSame($before, $this->keysOf($this->editorGroup));
         $this->assertSame('Office', $this->editorGroup->fresh()->name);
@@ -108,7 +108,7 @@ class PermissionEscalationTest extends TestCase
         $this->actingAs($this->editor)
             ->put(route('user_groups.update', $stronger->id), [
                 'name' => 'Managers',
-                'permissions' => $this->ids(['view_catalog/product']),
+                'perm' => ['catalog/product' => 'read'],
             ])
             ->assertRedirect(route('user_groups.index'))->assertSessionHas('error');
         $this->assertSame($before, $this->keysOf($stronger));
@@ -172,7 +172,7 @@ class PermissionEscalationTest extends TestCase
         $this->actingAs($this->editor)
             ->post(route('user_groups.store'), [
                 'name' => 'Catalog readers',
-                'permissions' => $this->ids(['view_catalog/product', 'view_settings/user']),
+                'perm' => ['catalog/product' => 'read', 'settings/user' => 'read'],
             ])
             ->assertSessionHasNoErrors();
 
@@ -191,7 +191,7 @@ class PermissionEscalationTest extends TestCase
         $this->actingAs($this->editor)
             ->put(route('user_groups.update', $this->editorGroup->id), [
                 'name' => 'Office',
-                'permissions' => $this->ids(['manage_settings/user_group', 'manage_settings/user']),
+                'perm' => ['settings/user_group' => 'rw', 'settings/user' => 'rw'],
             ])
             ->assertSessionHasNoErrors();
         $this->assertSame(['manage_settings/user', 'manage_settings/user_group'], $this->keysOf($this->editorGroup));
@@ -201,24 +201,22 @@ class PermissionEscalationTest extends TestCase
     {
         $html = $this->actingAs($this->editor)->get(route('user_groups.create'))->assertOk()->getContent();
 
-        $segments = function (string $base) use ($html): array {
-            $id = 'permv2-pill-' . str_replace(['/', '.'], '-', $base);
-            $this->assertMatchesRegularExpression('/id="' . preg_quote($id, '/') . '"/', $html);
-            $block = substr($html, strpos($html, 'id="' . $id . '"'));
-            $block = substr($block, 0, strpos($block, 'name="permissions[]"'));
-            preg_match_all('/<button[^>]*data-value="(off|view|manage)"[^>]*>/', $block, $m, PREG_SET_ORDER);
+        $segments = function (string $page) use ($html): array {
+            preg_match_all('/<input[^>]*name="perm\[' . preg_quote($page, '/') . '\]"[^>]*>/', $html, $m);
+            $this->assertNotEmpty($m[0], $page . ' has no control on the page');
 
             $out = [];
-            foreach ($m as [$tag, $value]) {
-                $out[$value] = ! str_contains($tag, 'disabled');
+            foreach ($m[0] as $tag) {
+                preg_match('/value="(none|read|rw)"/', $tag, $v);
+                $out[$v[1]] = ! str_contains($tag, 'disabled');
             }
 
             return $out;
         };
 
-        $this->assertSame(['off' => true, 'view' => false, 'manage' => false], $segments('sales/order'));
-        $this->assertSame(['off' => true, 'view' => true, 'manage' => false], $segments('catalog/product'));
-        $this->assertSame(['off' => true, 'view' => true, 'manage' => true], $segments('settings/user'));
+        $this->assertSame(['none' => true, 'read' => false, 'rw' => false], $segments('sales/order'));
+        $this->assertSame(['none' => true, 'read' => true, 'rw' => false], $segments('catalog/product'));
+        $this->assertSame(['none' => true, 'read' => true, 'rw' => true], $segments('settings/user'));
     }
 
     public function test_an_administrator_is_unaffected(): void
@@ -229,7 +227,7 @@ class PermissionEscalationTest extends TestCase
         $this->actingAs($admin)
             ->post(route('user_groups.store'), [
                 'name' => 'Everything',
-                'permissions' => $this->ids(['manage_sales/order', 'manage_settings/setting', 'manage_catalog/product']),
+                'perm' => ['sales/order' => 'rw', 'settings/general' => 'rw', 'catalog/product' => 'rw'],
             ])
             ->assertSessionHasNoErrors();
         $this->assertNotNull(UserGroup::where('name', 'Everything')->first());
@@ -245,7 +243,7 @@ class PermissionEscalationTest extends TestCase
         $this->assertSame($stronger->id, (int) $this->editor->fresh()->user_group_id);
 
         $html = $this->actingAs($admin)->get(route('user_groups.create'))->getContent();
-        $this->assertDoesNotMatchRegularExpression('/data-value="(view|manage)"[^>]*disabled/', $html);
+        $this->assertDoesNotMatchRegularExpression('/value="(read|rw)"[^>]*disabled/', $html);
     }
 
     public function test_the_administrator_group_keeps_its_safeguards(): void
@@ -255,17 +253,32 @@ class PermissionEscalationTest extends TestCase
 
         $this->actingAs($admin)
             ->put(route('user_groups.update', $group->id), [
-                'name' => 'Administrator',
-                'permissions' => $this->ids(['view_catalog/product']),
+                'name' => 'Renamed',
+                'perm' => ['catalog/product' => 'read'],
             ])
             ->assertSessionHasNoErrors();
 
+        $this->assertSame('Administrator', $group->fresh()->name);
         $this->assertEqualsCanonicalizing(
-            ['manage_settings/setting', 'manage_settings/user', 'manage_settings/user_group', 'view_catalog/product'],
+            app(\App\Services\PermissionCatalog::class)->keys(),
             $this->keysOf($group)
         );
 
+        $html = $this->actingAs($admin)->get(route('user_groups.edit', $group->id))->assertOk()->getContent();
+        $this->assertStringContainsString('Administrator holds every page at its highest level', $html);
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*name="perm\[[^\]]+\]"(?![^>]*disabled)[^>]*>/', $html);
+
         $this->actingAs($admin)->delete(route('user_groups.destroy', $group->id))->assertSessionHas('error');
         $this->assertNotNull($group->fresh());
+    }
+
+    public function test_grant_limit_reads_page_keys(): void
+    {
+        $limit = app(\App\Services\GrantLimit::class);
+
+        $this->assertSame([], $limit->beyond($this->editor, ['view_catalog/product', 'manage_settings/user', 'view_settings/user']));
+        $this->assertSame(['manage_catalog/product', 'view_channel/lazada'], $limit->beyond($this->editor, ['manage_catalog/product', 'view_channel/lazada']));
+        $this->assertFalse($limit->groupWithin($this->editor, $this->groupWith('Lazada', ['view_channel/lazada'])));
+        $this->assertTrue($limit->groupWithin($this->administrator(), $this->editorGroup));
     }
 }
