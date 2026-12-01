@@ -6,6 +6,7 @@
  */
 import './media-fields.js';
 import './rich-text.js';
+import './settings.js';
 import { mountCharts } from './chart.js';
 import { mountSortables } from './sortable.js';
 

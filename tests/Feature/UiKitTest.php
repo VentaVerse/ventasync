@@ -262,6 +262,8 @@ class UiKitTest extends TestCase
             'save-actions' => ['<x-ui.save-actions form="f" />'],
             'savebar' => ['<x-ui.savebar form="f" />'],
             'select' => ['<x-ui.select name="s" />'],
+            'settings-sheet' => ['<x-ui.settings-sheet title="Mail server">Rows</x-ui.settings-sheet>'],
+            'settings-shell' => ['<x-ui.settings-shell>Pane</x-ui.settings-shell>'],
             'sortable' => ['<x-ui.sortable label="Items"><x-ui.sortable-item id="1" name="One">One</x-ui.sortable-item></x-ui.sortable>'],
             'stat-tile' => ['<x-ui.stat-tile label="Sales" />'],
             'switch' => ['<x-ui.switch name="on" label="On" />'],
@@ -290,6 +292,35 @@ class UiKitTest extends TestCase
 
         $this->assertStringContainsString('Page 1 of 3', $html);
         $this->assertStringContainsString('name="per_page"', $html);
+    }
+
+    public function test_the_settings_shell_draws_the_groups_the_current_row_and_rows_kept_elsewhere(): void
+    {
+        view()->share('errors', new ViewErrorBag);
+        $groups = [
+            ['label' => 'Store', 'items' => [
+                ['key' => 'general', 'label' => 'General', 'line' => 'Store details.', 'icon' => 'home', 'keywords' => ['name', 'address'], 'url' => '/settings/general', 'current' => true],
+                ['key' => 'mail', 'label' => 'Email', 'line' => 'The mail server.', 'icon' => 'inbox', 'keywords' => 'smtp', 'url' => '/settings/mail'],
+            ]],
+            ['label' => 'Set elsewhere', 'items' => [
+                ['key' => 'payments', 'label' => 'Payments', 'line' => 'Methods.', 'icon' => 'wallet', 'keywords' => [], 'url' => '/extensions/payments', 'elsewhere' => 'In Extensions'],
+            ]],
+        ];
+
+        $html = Blade::render('<x-ui.settings-shell :groups="$groups" list-url="/settings" heading="General" line="Store details.">Pane</x-ui.settings-shell>', ['groups' => $groups]);
+
+        $this->assertStringContainsString('set-shell--pane', $html);
+        $this->assertStringContainsString('<a class="set-shell__back" href="/settings">', $html);
+        $this->assertStringContainsString('<h1 class="phead__title">General</h1>', $html);
+        $this->assertMatchesRegularExpression('~href="/settings/general"\s+class="set-row is-active"\s+aria-current="page"~', $html);
+        $this->assertStringContainsString('data-keywords="name address"', $html);
+        $this->assertStringContainsString('data-keywords="smtp"', $html);
+        $this->assertMatchesRegularExpression('~href="/extensions/payments"\s+class="set-row set-row--out"~', $html);
+        $this->assertStringContainsString('In Extensions', $html);
+        $this->assertStringContainsString('role="listbox"', $html);
+
+        $landing = Blade::render('<x-ui.settings-shell :groups="$groups" list-url="/settings" landing>Pane</x-ui.settings-shell>', ['groups' => $groups]);
+        $this->assertStringContainsString('set-shell--landing', $landing);
     }
 
     public function test_every_kit_part_has_a_test(): void
