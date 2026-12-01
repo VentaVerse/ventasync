@@ -28,14 +28,16 @@ return new class extends Migration
                 ->all();
         }
 
-        if ($legacyIds !== []) {
+        if ($legacyIds !== [] && config('permission_pages.snapshot', ! app()->runningUnitTests())) {
             Storage::disk('local')->put(
                 'permissions/legacy-grants-' . now()->format('Ymd-His') . '.json',
                 json_encode(['groups' => $groups->map(fn ($g) => ['id' => $g->id, 'name' => $g->name, 'keys' => $held[$g->id]])->all()], JSON_PRETTY_PRINT)
             );
         }
 
-        DB::transaction(function () use ($pageKeys, $legacyIds, $groups, $held) {
+        $partials = 0;
+
+        DB::transaction(function () use ($pageKeys, $legacyIds, $groups, $held, &$partials) {
             $ids = [];
 
             foreach ($pageKeys as $key) {
@@ -51,7 +53,10 @@ return new class extends Migration
                 } elseif ($legacyIds !== []) {
                     $wanted = [];
 
-                    foreach (LegacyPagePlan::plan($held[$group->id])['levels'] as $page => $level) {
+                    $plan = LegacyPagePlan::plan($held[$group->id]);
+                    $partials += count($plan['partial']);
+
+                    foreach ($plan['levels'] as $page => $level) {
                         $wanted[] = ($level === 'rw' ? 'manage_' : 'view_') . $page;
                     }
                 } else {
@@ -102,6 +107,10 @@ return new class extends Migration
                 }
             }
         });
+
+        if ($partials > 0 && app()->runningInConsole() && ! app()->runningUnitTests()) {
+            fwrite(STDOUT, "  {$partials} page(s) left at Read where a group held manage on only some screens; run php artisan permissions:page-report for the list." . PHP_EOL);
+        }
     }
 
     public function down(): void

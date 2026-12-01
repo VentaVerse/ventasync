@@ -27,6 +27,8 @@ class PermissionsPageReport extends Command
             $this->line('After the migration: the levels below are what each group holds, compared with ' . $this->snapshotName() . '.');
         }
 
+        $partials = [];
+
         foreach ($groups as $group) {
             $keys = DB::table('user_group_permissions as ugp')
                 ->join('permissions as p', 'p.id', '=', 'ugp.permission_id')
@@ -74,12 +76,10 @@ class PermissionsPageReport extends Command
                 $this->error('  LOSES Read on: ' . implode(', ', $lost));
             }
 
-            foreach ($plan['partial'] as $page => $short) {
-                $this->warn('  Gains Read/Write on ' . $page . ', only partly held before: ' . implode(', ', $short));
-            }
-
-            foreach ($plan['downgraded'] as $page => $bases) {
-                $this->warn('  Read only on ' . $page . ' (its main page was Read), though it changed: ' . implode(', ', $bases));
+            foreach ($plan['partial'] as $page => $part) {
+                $partials[] = [$group->name, $page, implode(', ', $part['held']), implode(', ', $part['missing'])];
+                $this->warn('  PARTIAL ' . $page . ': Read only, it held manage on ' . implode(', ', $part['held'])
+                    . ' but not on ' . implode(', ', $part['missing']));
             }
 
             if ($plan['ignored'] !== []) {
@@ -89,6 +89,13 @@ class PermissionsPageReport extends Command
             if ($plan['unknown'] !== []) {
                 $this->warn('  Not carried (no page): ' . implode(', ', $plan['unknown']));
             }
+        }
+
+        $this->newLine();
+        $this->line('Partial Read/Write: ' . count($partials) . ' page(s) left at Read because the group held manage on only some of the screens behind them. Re-grant Read/Write by hand where it is meant.');
+
+        if ($partials !== []) {
+            $this->table(['Group', 'Page', 'Manage held on', 'Manage not held on'], $partials);
         }
 
         return self::SUCCESS;

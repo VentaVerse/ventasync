@@ -7,6 +7,8 @@ namespace App\Support\Permissions;
  * Frozen: the migration that turns them into pages reads it, so it never changes.
  * LEGACY: old base key => [the pages it maps to, whether it had a manage tier].
  * MAIN: page => the old key behind the page's menu route.
+ * A page is Read/Write only when every writable old key behind it was held at manage;
+ * any other grant behind it gives Read, and a part-held write is listed for the owner.
  */
 class LegacyPagePlan
 {
@@ -234,13 +236,25 @@ class LegacyPagePlan
         return [];
     }
 
+    public static function behind(string $page): array
+    {
+        $keys = [];
+
+        foreach (self::LEGACY as $base => [$pages, $hasManage]) {
+            if (in_array($page, $pages, true)) {
+                $keys[$base] = $hasManage;
+            }
+        }
+
+        return $keys;
+    }
+
     public static function plan(array $heldKeys): array
     {
         $held = [];
+        $direct = [];
         $ignored = [];
         $unknown = [];
-
-        $direct = [];
 
         foreach ($heldKeys as $key) {
             if (! preg_match('/^(view|manage)_(.+)$/', $key, $m)) {
@@ -278,41 +292,26 @@ class LegacyPagePlan
 
         $levels = [];
         $partial = [];
-        $downgraded = [];
 
         foreach ($byPage as $page => $bases) {
-            $main = self::MAIN[$page] ?? null;
-            $highest = in_array('rw', $bases, true) ? 'rw' : 'read';
-            $level = ! str_starts_with($page, 'channel/') && $main !== null && isset($bases[$main]) ? $bases[$main] : $highest;
+            $writable = array_keys(array_filter(self::behind($page)));
 
-            if (in_array($page, self::VIEW_ONLY, true)) {
-                $level = 'read';
+            foreach (array_keys($bases) as $base) {
+                if (! isset(self::LEGACY[$base]) && ! in_array($base, $writable, true)) {
+                    $writable[] = $base;
+                }
             }
 
-            $levels[$page] = $level;
+            $managed = array_keys(array_filter($bases, fn ($l) => $l === 'rw'));
+            $missing = array_values(array_diff($writable, $managed));
+            sort($managed);
+            sort($missing);
+            $full = ! in_array($page, self::VIEW_ONLY, true) && $writable !== [] && $missing === [];
 
-            if ($level === 'read' && $highest === 'rw') {
-                $downgraded[$page] = array_keys(array_filter($bases, fn ($l) => $l === 'rw'));
-            }
+            $levels[$page] = $full ? 'rw' : 'read';
 
-            if ($level === 'rw') {
-                $short = [];
-
-                foreach (self::LEGACY as $base => [$pages, $hasManage]) {
-                    if (! in_array($page, $pages, true)) {
-                        continue;
-                    }
-
-                    $want = $hasManage ? 'rw' : 'read';
-
-                    if (($bases[$base] ?? null) !== $want && ! ($want === 'read' && ($bases[$base] ?? null) === 'rw')) {
-                        $short[] = $base . ' (' . ($bases[$base] ?? 'none') . ')';
-                    }
-                }
-
-                if ($short !== []) {
-                    $partial[$page] = $short;
-                }
+            if (! $full && $managed !== []) {
+                $partial[$page] = ['held' => $managed, 'missing' => $missing];
             }
         }
 
@@ -324,21 +323,20 @@ class LegacyPagePlan
 
         $levels['dashboard'] = 'read';
 
-        $packs = false;
-        foreach ($held as $base => $level) {
-            $area = strstr($base, '/', true);
-            if ($level === 'rw' && str_ends_with($base, '/order') && in_array($area, self::CHANNELS, true)) {
+        $packs = ($direct['fulfillment'] ?? null) === 'rw';
+        foreach ($levels as $page => $level) {
+            if ($level === 'rw' && str_starts_with($page, 'channel/')) {
                 $packs = true;
             }
         }
-        $levels['fulfillment'] = $packs || ($direct['fulfillment'] ?? null) === 'rw' ? 'rw' : 'read';
+        $levels['fulfillment'] = $packs ? 'rw' : 'read';
 
         ksort($levels);
+        ksort($partial);
 
         return [
             'levels' => $levels,
             'partial' => $partial,
-            'downgraded' => $downgraded,
             'ignored' => $ignored,
             'unknown' => $unknown,
         ];
