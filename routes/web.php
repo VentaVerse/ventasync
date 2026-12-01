@@ -6,7 +6,10 @@ use App\Http\Controllers\DashboardController;
 Route::get('/', [\App\Http\Controllers\HomeController::class, 'index'])->name('root');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard')
+        ->defaults('permission_denial', 'landing');
+
+    Route::get('/nothing-to-open', [\App\Http\Controllers\HomeController::class, 'none'])->name('landing.none');
 
     Route::get('/ui-kit-v2', fn () => view('ui-kit-v2'))->name('ui_kit_v2');
 

@@ -15,7 +15,8 @@ use App\Http\Controllers\Settings\InvoiceController;
 
 Route::prefix('settings')->group(function () {
     Route::group([], function () {
-        Route::get('/', [SettingsHubController::class, 'index'])->name('settings.hub');
+        Route::get('/', [SettingsHubController::class, 'index'])->name('settings.hub')
+            ->defaults('permission_key', 'settings/general|settings/branding|settings/email|settings/currency|settings/tax|settings/order_status|settings/fulfillment|settings/invoice|settings/user|settings/user_group|settings/api_client|settings/scheduled_task|settings/error_log|settings/extension');
 
         Route::get('/general', [SettingController::class, 'edit'])->name('settings.general')->defaults('tab', 'general');
         Route::get('/website', [SettingController::class, 'edit'])->name('settings.website')->defaults('tab', 'website');
@@ -28,7 +29,8 @@ Route::prefix('settings')->group(function () {
     });
 
     Route::group([], function () {
-        Route::post('/', [SettingController::class, 'update'])->name('settings.update');
+        Route::post('/', [SettingController::class, 'update'])->name('settings.update')
+            ->defaults('permission_key', 'settings/general|settings/branding|settings/email');
         Route::post('/mail/test', [SettingController::class, 'sendTestMail'])->name('settings.mail.test');
 
         Route::get('/currencies/create', [CurrencyController::class, 'create'])->name('currencies.create')

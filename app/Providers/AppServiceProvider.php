@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
         \Laravel\Passport\Passport::$deviceCodeGrantEnabled = false;
         \Laravel\Passport\Passport::ignoreRoutes();
         $this->app->singleton(\App\Channels\ChannelRegistry::class);
+        $this->app->singleton(\App\Services\PermissionCatalog::class);
         $this->app->singleton(\App\Services\Payouts\PayoutRegistry::class);
         $this->app->singleton(\App\Services\Orders\CustomerShipping::class);
     }

@@ -151,6 +151,10 @@ class Navigation
     {
         $items = [
             ['label' => 'All channels', 'route' => 'channels.index',
+             'permission' => implode('|', array_map(
+                 fn (string $id) => 'view_channel/'.$id,
+                 app(\App\Services\PermissionCatalog::class)->channelIds()
+             )),
              'keywords' => ['integrations', 'status', 'connection', 'sync', 'marketplace', 'board']],
         ];
 
@@ -384,23 +388,15 @@ class Navigation
         }
 
         $route = Route::getRoutes()->getByName($routeName);
-        $action = (string) $route->getActionName();
-
-        if (! str_contains($action, '@')) {
-            return true;
-        }
-
-        [$class] = explode('@', $action);
         $catalog = app(\App\Services\PermissionCatalog::class);
-        $key = $catalog->keyForRoute($route, $class);
+        $class = $catalog->classOf($route);
+        $key = $class === null ? null : $catalog->keyForRoute($route, $class);
 
         if ($key === null) {
             return true;
         }
 
-        $tier = $route->defaults['permission_tier'] ?? 'view';
-
-        return $user->hasPermission($tier . '_' . $key);
+        return $catalog->allows($user, $key, $route->defaults['permission_tier'] ?? 'view');
     }
 
     private static function itemPermissionAllows(array $item): bool

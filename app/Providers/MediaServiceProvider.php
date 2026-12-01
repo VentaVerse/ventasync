@@ -21,7 +21,7 @@ use Illuminate\Support\ServiceProvider;
  */
 class MediaServiceProvider extends ServiceProvider
 {
-    public const PERMISSION = 'catalog/product_image';
+    public const PERMISSION = 'catalog/media';
 
     public const ABILITIES = [
         'media.view' => 'view',

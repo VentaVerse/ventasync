@@ -2,17 +2,21 @@
 
 namespace App\Services;
 
+use App\Extensions\ExtensionManager;
+use App\Models\User;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
 class PermissionCatalog
 {
+    public const ADMINISTRATOR_ONLY = 'administrator';
+
     private const NEVER_GATED = [
         'App\Http\Controllers\Auth\\',
         'Laravel\Sanctum\\',
         'Laravel\Passport\\',
         'Laravel\Mcp\\',
-        'App\Http\Controllers\DashboardController',
         'App\Http\Controllers\HomeController',
         'App\Http\Controllers\SearchController',
         'App\Http\Controllers\PaletteController',
@@ -21,25 +25,11 @@ class PermissionCatalog
         'App\\Http\\Controllers\\Channels\\CredentialRevealController',
         'App\\Http\\Controllers\\Channels\\WebhookController',
         'App\\Http\\Controllers\\AutomationsController',
-        'App\\Http\\Controllers\\Fulfillment\\',
     ];
-
-    private const MACHINE_AREAS = ['api', 'api_v1'];
-
-    // The shared media library's controllers answer to the permission row its old screen had.
-    private const KEYED_PREFIXES = [
-        'App\\Support\\Media\\' => \App\Providers\MediaServiceProvider::PERMISSION,
-    ];
-
-    private const WARNED_KEYS = [
-        'settings/user_group',
-        'settings/user',
-        'settings/api_client',
-        'settings/extension',
-    ];
-
 
     private ?array $entries = null;
+
+    private ?array $legacy = null;
 
     public function all(): array
     {
@@ -47,61 +37,139 @@ class PermissionCatalog
             return $this->entries;
         }
 
+        $sections = config('permission_pages.sections', []);
+        $manager = app(ExtensionManager::class);
         $out = [];
 
-        foreach (Route::getRoutes() as $route) {
-            $action = $route->getActionName();
+        foreach (config('permission_pages.pages', []) as $key => $page) {
+            $extension = $page['extension'] ?? null;
 
-            if (! str_contains($action, '@')) {
+            if ($extension !== null && $manager->getManifest($extension) === null) {
                 continue;
             }
 
-            [$class] = explode('@', $action);
-
-            if ($this->neverGated($class)) {
-                continue;
-            }
-
-            $key = $route->defaults['permission_key'] ?? $this->keyFor($class);
-            $isWrite = (bool) array_diff($route->methods(), ['GET', 'HEAD']);
-
-            $entry = $out[$key] ?? [
-                'key' => $key,
-                'controller' => $class,
-                'area' => Str::before($key, '/'),
-                'name' => Str::after($key, '/'),
-                'routes' => 0,
-                'writes' => 0,
-            ];
-
-            $entry['routes']++;
-            $entry['writes'] += $isWrite ? 1 : 0;
-            $out[$key] = $entry;
+            $out[$key] = $this->entry($key, $page, $sections);
         }
 
-        foreach ($out as $key => $entry) {
-            $out[$key]['tiers'] = $entry['writes'] > 0 ? ['view', 'manage'] : ['view'];
+        foreach ($this->channelIds() as $id) {
+            $manifest = $manager->getManifest($id);
+            $out['channel/' . $id] = $this->entry('channel/' . $id, [
+                'section' => config('permission_pages.channels.section', 'channels'),
+                'label' => (string) ($manifest['name'] ?? Str::headline($id)),
+                'note' => config('permission_pages.channels.note'),
+                'route' => 'ext.' . $id . '.dashboard',
+                'extension' => $id,
+            ], $sections);
         }
-
-        ksort($out);
 
         return $this->entries = $out;
     }
 
+    private function entry(string $key, array $page, array $sections): array
+    {
+        $route = $page['route'] ?? null;
+
+        return [
+            'key' => $key,
+            'label' => (string) $page['label'],
+            'section' => (string) $page['section'],
+            'section_label' => (string) ($sections[$page['section']]['label'] ?? Str::headline($page['section'])),
+            'group' => $page['group'] ?? null,
+            'note' => $page['note'] ?? null,
+            'route' => $route,
+            'extension' => $page['extension'] ?? null,
+            'tiers' => $page['tiers'] ?? ['view', 'manage'],
+            'area' => Str::before($key, '/'),
+            'name' => Str::after($key, '/'),
+        ];
+    }
+
+    public function channelIds(): array
+    {
+        $manager = app(ExtensionManager::class);
+        $ids = array_values(array_filter(
+            config('permission_pages.channels.order', []),
+            fn ($id) => $manager->getManifest($id) !== null
+        ));
+
+        $owners = array_filter(array_column(config('permission_pages.pages', []), 'extension'));
+
+        try {
+            foreach (array_keys(app(\App\Channels\ChannelRegistry::class)->all()) as $id) {
+                $id = (string) $id;
+                if (! str_contains($id, ':') && ! in_array($id, $ids, true) && ! in_array($id, $owners, true)) {
+                    $ids[] = $id;
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        return $ids;
+    }
+
+    public function isChannel(string $id): bool
+    {
+        return isset($this->all()['channel/' . $id]);
+    }
+
+    public function available(): array
+    {
+        return array_filter($this->all(), fn ($entry) => $this->isAvailable($entry['key']));
+    }
+
+    public function isAvailable(string $page): bool
+    {
+        $route = $this->all()[$page]['route'] ?? null;
+
+        return $route !== null && Route::has($route);
+    }
+
+    public function sections(bool $availableOnly = true): array
+    {
+        $config = config('permission_pages.sections', []);
+        $out = [];
+
+        foreach ($config as $id => $section) {
+            $out[$id] = [
+                'id' => $id,
+                'label' => (string) $section['label'],
+                'note' => $section['note'] ?? null,
+                'solo' => (bool) ($section['solo'] ?? false),
+                'rows' => [],
+            ];
+        }
+
+        foreach ($availableOnly ? $this->available() : $this->all() as $entry) {
+            $entry['warning'] = $this->warningFor($entry['key']);
+            $out[$entry['section']]['rows'][] = $entry;
+        }
+
+        return array_values(array_filter($out, fn ($s) => $s['rows'] !== []));
+    }
+
+    public function grouped(): array
+    {
+        return array_map(fn ($s) => [
+            'area' => $s['id'],
+            'label' => $s['label'],
+            'machine' => false,
+            'note' => $s['note'],
+            'rows' => $s['rows'],
+        ], $this->sections());
+    }
 
     public function areaLabel(string $area): string
     {
-        $manifest = app(\App\Extensions\ExtensionManager::class)->getManifest($area);
+        $sections = config('permission_pages.sections', []);
 
-        if ($manifest && ! empty($manifest['name'])) {
-            return (string) $manifest['name'];
+        if (isset($sections[$area])) {
+            return (string) $sections[$area]['label'];
         }
 
-        $key = 'permissions.areas.' . $area;
-        $translated = __($key);
-
-        if ($translated !== $key) {
-            return (string) $translated;
+        foreach ($this->all() as $entry) {
+            if ($entry['area'] === $area) {
+                return $entry['section_label'];
+            }
         }
 
         return Str::headline($area);
@@ -109,72 +177,19 @@ class PermissionCatalog
 
     public function rowLabel(string $key): string
     {
-        $lang = 'permissions.rows.' . $key;
-        $translated = __($lang);
+        $page = $this->pageFor($key);
 
-        if ($translated !== $lang) {
-            return (string) $translated;
-        }
-
-        return Str::headline(Str::after($key, '/'));
-    }
-
-    public function isMachineArea(string $area): bool
-    {
-        return in_array($area, self::MACHINE_AREAS, true);
+        return $page !== null ? $this->all()[$page]['label'] : Str::headline(Str::after($key, '/'));
     }
 
     public function warningFor(string $key): string
     {
-        $warned = in_array($key, self::WARNED_KEYS, true)
-            || Str::endsWith($key, '/api_explorer');
-
-        if (! $warned) {
-            return '';
-        }
-
-        $lang = 'permissions.warnings.' . $key;
-        $translated = __($lang);
-
-        if ($translated !== $lang) {
-            return (string) $translated;
-        }
-
-        return Str::endsWith($key, '/api_explorer')
-            ? 'sends requests to the marketplace as your shop'
-            : 'can widen what others may do';
+        return in_array($key, config('permission_pages.warned', []), true) ? 'can widen what others may do' : '';
     }
 
-    public function grouped(): array
+    public function isMachineArea(string $area): bool
     {
-        $areas = [];
-
-        foreach ($this->all() as $entry) {
-            $areas[$entry['area']][] = $entry + [
-                'label' => $this->rowLabel($entry['key']),
-                'warning' => $this->warningFor($entry['key']),
-            ];
-        }
-
-        $out = [];
-
-        foreach ($areas as $area => $rows) {
-            usort($rows, fn ($a, $b) => strcmp($a['label'], $b['label']));
-
-            $note = __('permissions.notes.' . $area);
-
-            $out[] = [
-                'area' => $area,
-                'label' => $this->areaLabel($area),
-                'machine' => $this->isMachineArea($area),
-                'note' => $note === 'permissions.notes.' . $area ? null : (string) $note,
-                'rows' => $rows,
-            ];
-        }
-
-        usort($out, fn ($a, $b) => [$a['machine'], $a['label']] <=> [$b['machine'], $b['label']]);
-
-        return $out;
+        return false;
     }
 
     public function keys(): array
@@ -187,21 +202,115 @@ class PermissionCatalog
             }
         }
 
+        sort($keys);
+
         return $keys;
     }
 
-    public function keyForRoute(\Illuminate\Routing\Route $route, string $class): ?string
+    public function topKey(string $page): ?string
+    {
+        $entry = $this->all()[$page] ?? null;
+
+        if ($entry === null) {
+            return null;
+        }
+
+        return (in_array('manage', $entry['tiers'], true) ? 'manage_' : 'view_') . $page;
+    }
+
+    public function pageFor(string $base): ?string
+    {
+        $base = (string) preg_replace('/^(view|manage)_/', '', $base);
+        $all = $this->all();
+
+        if (isset($all[$base])) {
+            return $base;
+        }
+
+        $legacy = config('permission_pages.legacy', []);
+
+        if (isset($legacy[$base])) {
+            return isset($all[$legacy[$base]]) ? $legacy[$base] : null;
+        }
+
+        if (str_contains($base, '/')) {
+            $area = Str::before($base, '/');
+
+            if (isset($all['channel/' . $area])) {
+                return 'channel/' . $area;
+            }
+        }
+
+        return $this->legacyMap()[$base] ?? null;
+    }
+
+    public function legacyMap(): array
+    {
+        if ($this->legacy !== null) {
+            return $this->legacy;
+        }
+
+        $this->legacy = [];
+        $map = [];
+
+        foreach (Route::getRoutes() as $route) {
+            $class = $this->classOf($route);
+
+            if ($class === null || $this->neverGated($class)) {
+                continue;
+            }
+
+            $page = $this->resolve($route, $class);
+
+            if ($page !== null && $page !== self::ADMINISTRATOR_ONLY && ! str_contains($page, '|')) {
+                $map[$this->legacyKeyFor($class)] ??= $page;
+            }
+        }
+
+        return $this->legacy = $map;
+    }
+
+    public function keyForRoute(RoutingRoute $route, string $class): ?string
+    {
+        return $this->resolve($route, $class);
+    }
+
+    public function keyForController(string $class): ?string
     {
         if ($this->neverGated($class)) {
             return null;
         }
 
-        return $route->defaults['permission_key'] ?? $this->keyFor($class);
+        return $this->pageForController($class) ?? self::ADMINISTRATOR_ONLY;
     }
 
-    public function keyForController(string $class): ?string
+    public function routeKey(string $routeName): ?string
     {
-        return $this->neverGated($class) ? null : $this->keyFor($class);
+        $route = Route::getRoutes()->getByName($routeName);
+        $class = $route ? $this->classOf($route) : null;
+
+        return $class === null ? null : $this->resolve($route, $class);
+    }
+
+    public function tierFor(RoutingRoute $route, string $method): string
+    {
+        return $route->defaults['permission_tier']
+            ?? (in_array(strtoupper($method), ['GET', 'HEAD'], true) ? 'view' : 'manage');
+    }
+
+    public function allows(?User $user, string $keys, string $tier): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        foreach (explode('|', $keys) as $key) {
+            if ($key !== '' && $user->hasPermission($tier . '_' . $key)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function neverGated(string $class): bool
@@ -212,16 +321,95 @@ class PermissionCatalog
             }
         }
 
-
         return false;
     }
 
-    private function keyFor(string $class): string
+    public function classOf(RoutingRoute $route): ?string
     {
-        foreach (self::KEYED_PREFIXES as $prefix => $key) {
-            if (str_starts_with($class, $prefix)) {
-                return $key;
+        $action = $route->getActionName();
+
+        if (str_contains($action, '@')) {
+            return explode('@', $action)[0];
+        }
+
+        return $action !== 'Closure' && class_exists($action) ? $action : null;
+    }
+
+    private function resolve(RoutingRoute $route, string $class): ?string
+    {
+        $override = $route->defaults['permission_key'] ?? null;
+
+        if (is_string($override) && $override !== '') {
+            $pages = [];
+
+            foreach (explode('|', $override) as $key) {
+                $page = $this->pageFor(trim($key));
+
+                if ($page === null) {
+                    return self::ADMINISTRATOR_ONLY;
+                }
+
+                $pages[] = $page;
             }
+
+            return implode('|', array_unique($pages));
+        }
+
+        $name = (string) $route->getName();
+
+        if ($name !== '') {
+            foreach (config('permission_pages.pages', []) as $key => $page) {
+                foreach ($page['routes'] ?? [] as $pattern) {
+                    if (Str::is($pattern, $name) && isset($this->all()[$key])) {
+                        return $key;
+                    }
+                }
+            }
+        }
+
+        if ($this->neverGated($class)) {
+            return null;
+        }
+
+        return $this->pageForController($class) ?? self::ADMINISTRATOR_ONLY;
+    }
+
+    private function pageForController(string $class): ?string
+    {
+        $all = $this->all();
+        $best = null;
+        $bestLength = -1;
+
+        foreach (config('permission_pages.pages', []) as $key => $page) {
+            foreach ($page['controllers'] ?? [] as $prefix) {
+                $match = str_ends_with($prefix, '\\') ? str_starts_with($class, $prefix) : $class === $prefix;
+
+                if ($match && strlen($prefix) > $bestLength && isset($all[$key])) {
+                    $best = $key;
+                    $bestLength = strlen($prefix);
+                }
+            }
+        }
+
+        if ($best !== null) {
+            return $best;
+        }
+
+        if (preg_match('#^Extensions\\\\([A-Za-z0-9_]+)\\\\Controllers\\\\#', $class, $m)) {
+            $id = strtolower($m[1]);
+
+            if (isset($all['channel/' . $id])) {
+                return 'channel/' . $id;
+            }
+        }
+
+        return null;
+    }
+
+    public function legacyKeyFor(string $class): string
+    {
+        if (str_starts_with($class, 'App\\Support\\Media\\')) {
+            return 'catalog/product_image';
         }
 
         if (preg_match('#^Extensions\\\\([A-Za-z0-9_]+)\\\\Controllers\\\\(.+)$#', $class, $m)) {
@@ -236,7 +424,6 @@ class PermissionCatalog
         $path = preg_replace('#^App\\\\Http\\\\Controllers\\\\#', '', $class);
         $parts = explode('\\', $path);
         $leaf = preg_replace('/Controller$/', '', array_pop($parts));
-
         $area = $parts === [] ? 'general' : Str::snake(implode('', $parts));
 
         return $area . '/' . (Str::snake($leaf) ?: 'overview');

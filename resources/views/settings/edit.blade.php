@@ -31,7 +31,8 @@
     $activeTab = array_key_exists($activeTab, $tabs) ? $activeTab : 'general';
     $tab = $tabs[$activeTab];
 
-    $canManage = auth()->user()?->hasPermission('manage_settings/setting') ?? false;
+    $tabPage = ['general' => 'settings/general', 'website' => 'settings/branding', 'mail' => 'settings/email', 'maintenance' => 'settings/scheduled_task'][$activeTab];
+    $canManage = auth()->user()?->hasPermission('manage_' . $tabPage) ?? false;
     $ro = ! $canManage;
 @endphp
 
@@ -51,7 +52,7 @@
             <div class="fm-note fm-note--warn">
                 <div class="fm-note__body">
                     Read only. You can browse these settings but not change them. Saving needs the
-                    <code class="st-key">manage_website_settings</code> permission.
+                    Read/Write permission on this page.
                 </div>
             </div>
         @endif

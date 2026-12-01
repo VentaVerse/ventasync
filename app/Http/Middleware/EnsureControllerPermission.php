@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\PermissionCatalog;
+use App\Support\Landing;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,13 +22,11 @@ class EnsureControllerPermission extends EnsurePermission
             return $next($request);
         }
 
-        $action = $route->getActionName();
+        $class = $this->catalog->classOf($route);
 
-        if (! str_contains($action, '@')) {
+        if ($class === null) {
             return $next($request);
         }
-
-        [$class] = explode('@', $action);
 
         $key = $this->catalog->keyForRoute($route, $class);
 
@@ -41,15 +40,22 @@ class EnsureControllerPermission extends EnsurePermission
             return $next($request);
         }
 
-        $tier = $route->defaults['permission_tier']
-            ?? (in_array($request->getMethod(), ['GET', 'HEAD'], true) ? 'view' : 'manage');
-
-        if ($user->hasPermission($tier . '_' . $key)) {
+        if ($this->catalog->allows($user, $key, $this->catalog->tierFor($route, $request->getMethod()))) {
             return $next($request);
         }
 
-        if (($route->defaults['permission_denial'] ?? null) === '404') {
+        $denial = $route->defaults['permission_denial'] ?? null;
+
+        if ($denial === '404') {
             abort(404);
+        }
+
+        if ($denial === 'landing' && ! $request->expectsJson()) {
+            $landing = Landing::urlOrNone($user);
+
+            if ($landing !== $request->url()) {
+                return redirect()->to($landing);
+            }
         }
 
         return $this->deny($request);

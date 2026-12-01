@@ -422,7 +422,13 @@ class ChannelRegistry
 
         $baseId = str_contains($id, ':') ? strstr($id, ':', true) : $id;
 
-        return app(ExtensionManager::class)->isEnabled($baseId);
+        if (! app(ExtensionManager::class)->isEnabled($baseId)) {
+            return false;
+        }
+
+        return $user === null
+            || ! app(\App\Services\PermissionCatalog::class)->isChannel($baseId)
+            || $user->hasPermission('view_channel/' . $baseId);
     }
 
     public function listingStateSources(): array

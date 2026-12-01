@@ -22,9 +22,11 @@ Route::prefix('channels')->group(function () {
 
     Route::post('/fulfillment/print/{channel}/pick', [OrderPrintController::class, 'pick'])
         ->where('channel', '[a-z]+')
+        ->defaults('permission_tier', 'view')
         ->name('fulfillment.print.pick');
     Route::post('/fulfillment/print/{channel}/packing', [OrderPrintController::class, 'packing'])
         ->where('channel', '[a-z]+')
+        ->defaults('permission_tier', 'view')
         ->name('fulfillment.print.packing');
 
     Route::get('/module/{module}', [ChannelController::class, 'module'])

@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $canManage = auth()->user()?->hasPermission('manage_invoices/tax') ?? false;
+    $canManage = auth()->user()?->hasPermission('manage_settings/tax') ?? false;
 @endphp
 
 <div class="x-list-head">

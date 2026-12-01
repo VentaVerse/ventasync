@@ -83,16 +83,25 @@ class ControllerPermissionTest extends TestCase
             'the migration derives these from the routes; a gap means it did not run or the routes moved');
     }
 
-    public function test_an_area_with_no_write_route_offers_no_manage_tier(): void
+    public function test_a_read_only_page_has_no_route_that_needs_a_write(): void
     {
         $catalog = $this->app->make(PermissionCatalog::class);
-        $readOnly = array_filter($catalog->all(), fn ($e) => $e['writes'] === 0);
+        $readOnly = array_keys(array_filter($catalog->all(), fn ($e) => $e['tiers'] === ['view']));
 
-        $this->assertNotEmpty($readOnly, 'this test is only meaningful while a read-only area exists');
+        $this->assertContains('dashboard', $readOnly);
 
-        foreach ($readOnly as $entry) {
-            $this->assertSame(['view'], $entry['tiers'],
-                $entry['key'] . ' has no write route and must not advertise a manage tier');
+        foreach (Route::getRoutes() as $route) {
+            $class = $catalog->classOf($route);
+            $key = $class === null ? null : $catalog->keyForRoute($route, $class);
+
+            if ($key === null || ! in_array($key, $readOnly, true)) {
+                continue;
+            }
+
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $this->assertSame('view', $catalog->tierFor($route, $method),
+                    $route->uri() . ' sits on the read-only page ' . $key . ' but needs Read/Write');
+            }
         }
     }
 
@@ -158,11 +167,10 @@ class ControllerPermissionTest extends TestCase
 
     public function test_the_retired_scheme_has_left_the_database(): void
     {
-        $this->assertSame(
-            0,
-            \Illuminate\Support\Facades\DB::table('permissions')->where('key', 'not like', '%/%')->count(),
-            'A slash-less permission row survived the Phase D prune - or something recreated one.'
-        );
+        $pages = $this->app->make(PermissionCatalog::class)->keys();
+
+        $this->assertSame([], array_values(array_diff(Permission::pluck('key')->all(), $pages)),
+            'a permission row that is not a page tier survived, or something recreated one');
     }
 
     public function test_a_view_grant_reaches_the_read_and_is_refused_the_write(): void
@@ -189,21 +197,20 @@ class ControllerPermissionTest extends TestCase
         foreach ([
             \App\Http\Controllers\Channels\ChannelController::class,
             \App\Http\Controllers\AutomationsController::class,
-            \App\Http\Controllers\Fulfillment\OrderPrintController::class,
         ] as $class) {
             $this->assertTrue($catalog->neverGated($class),
                 $class . ' decides per item and must not also be gated at the door');
         }
     }
 
-    public function test_each_channel_dashboard_derives_its_own_key(): void
+    public function test_each_channel_has_its_own_row(): void
     {
         $catalog = $this->app->make(PermissionCatalog::class);
 
         $this->assertArrayHasKey(
-            'lazada/dashboard',
+            'channel/lazada',
             $catalog->all(),
-            "lazada's dashboard has fallen back off the permission editor"
+            'Lazada has fallen off the permission editor'
         );
     }
 
@@ -234,8 +241,7 @@ class ControllerPermissionTest extends TestCase
             'Laravel\\Sanctum\\' => 'vendor token endpoints with their own auth',
             'Laravel\\Passport\\' => 'vendor OAuth endpoints with their own auth',
             'Laravel\\Mcp\\' => 'vendor MCP endpoints, scoped by the token',
-            'App\\Http\\Controllers\\DashboardController' => 'the landing page every signed-in user reaches',
-            'App\\Http\\Controllers\\HomeController' => 'redirects to the dashboard',
+            'App\\Http\\Controllers\\HomeController' => 'redirects to the dashboard, or says the group can open nothing',
             'App\\Http\\Controllers\\SearchController' => 'returns each kind only to holders of its screen view key',
             'App\\Http\\Controllers\\PaletteController' => 'returns each kind only to holders of its screen view key',
             'App\\Http\\Controllers\\Channels\\ChannelController' => 'decides per channel and store',
@@ -243,7 +249,6 @@ class ControllerPermissionTest extends TestCase
             'App\\Http\\Controllers\\Channels\\CredentialRevealController' => 'checks the channel settings key itself',
             'App\\Http\\Controllers\\Channels\\WebhookController' => 'called by the marketplaces, no user, signature checked',
             'App\\Http\\Controllers\\AutomationsController' => 'decides per channel and store',
-            'App\\Http\\Controllers\\Fulfillment\\' => 'decides per channel order',
         ];
 
         $exempt = (new \ReflectionClassConstant(PermissionCatalog::class, 'NEVER_GATED'))->getValue();

@@ -302,7 +302,7 @@ class ExtensionManager
         $claimed = array_flip($this->claimedPermissionKeys());
 
         $areaPrefixes = array_map(
-            fn ($id) => [\Illuminate\Support\Str::snake($id) . '/'],
+            fn ($id) => [\Illuminate\Support\Str::snake($id) . '/', 'channel/' . $id],
             array_keys($this->getManifests())
         );
         $areaPrefixes = array_merge(...($areaPrefixes ?: [[]]));
@@ -395,9 +395,22 @@ class ExtensionManager
             return;
         }
 
+        $owned = ['channel/' . $id];
+        foreach (config('permission_pages.pages', []) as $page => $meta) {
+            if (($meta['extension'] ?? null) === $id) {
+                $owned[] = $page;
+            }
+        }
+        $ownedKeys = [];
+        foreach ($owned as $page) {
+            $ownedKeys[] = 'view_' . $page;
+            $ownedKeys[] = 'manage_' . $page;
+        }
+
         $permIds = DB::table('permissions')
             ->where('key', 'like', 'view\_' . $id . '/%')
             ->orWhere('key', 'like', 'manage\_' . $id . '/%')
+            ->orWhereIn('key', $ownedKeys)
             ->pluck('id')
             ->all();
 

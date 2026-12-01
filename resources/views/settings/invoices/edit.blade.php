@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $canManage = auth()->user()?->hasPermission('manage_invoices/settings') ?? false;
+    $canManage = auth()->user()?->hasPermission('manage_settings/invoice') ?? false;
 @endphp
 
 <form method="POST" action="{{ route('settings.invoices.update') }}" class="fm-page" data-guard-unsaved>

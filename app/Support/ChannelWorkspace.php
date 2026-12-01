@@ -554,23 +554,15 @@ class ChannelWorkspace
             return false;
         }
 
-        $action = (string) $route->getActionName();
-
-        if (! str_contains($action, '@')) {
-            return true;
-        }
-
-        [$class] = explode('@', $action);
         $catalog = app(\App\Services\PermissionCatalog::class);
-        $key = $catalog->keyForRoute($route, $class);
+        $class = $catalog->classOf($route);
+        $key = $class === null ? null : $catalog->keyForRoute($route, $class);
 
         if ($key === null) {
             return true;
         }
 
-        $tier = $route->defaults['permission_tier'] ?? 'view';
-
-        return $user->hasPermission($tier . '_' . $key);
+        return $catalog->allows($user, $key, $route->defaults['permission_tier'] ?? 'view');
     }
 
     private function holdsAny(User $user, string $permission): bool

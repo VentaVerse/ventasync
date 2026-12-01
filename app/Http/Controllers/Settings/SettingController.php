@@ -36,6 +36,8 @@ class SettingController extends Controller
         $setting = Setting::singleton();
         $original = $setting->getAttributes();
 
+        $this->keepWhatTheUserCannotChange($request, $setting);
+
         $data = $request->validate([
             'company_name'                => ['required', 'string', 'max:255'],
             'company_email'               => ['nullable', 'email', 'max:255'],
@@ -125,6 +127,29 @@ class SettingController extends Controller
             'favicon' => 'Favicon removed.',
             default => 'Settings updated.',
         });
+    }
+
+    private function keepWhatTheUserCannotChange(Request $request, Setting $setting): void
+    {
+        $user = $request->user();
+        $fallback = ['timezone' => 'Asia/Manila', 'activity_log_retention_days' => 90, 'mail_mailer' => 'smtp'];
+
+        foreach (config('permission_pages.settings_fields', []) as $page => $fields) {
+            if ($user->hasPermission('manage_' . $page)) {
+                continue;
+            }
+
+            foreach ($fields as $field) {
+                $request->files->remove($field);
+                $request->request->remove($field);
+
+                if (in_array($field, ['logo', 'favicon', 'remove', 'clear_mail_password', 'mail_password'], true)) {
+                    continue;
+                }
+
+                $request->request->set($field, $setting->getAttribute($field) ?? ($fallback[$field] ?? null));
+            }
+        }
     }
 
     public function sendTestMail(Request $request)

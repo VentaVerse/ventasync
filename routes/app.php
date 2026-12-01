@@ -66,7 +66,7 @@ Route::middleware(['auth:sanctum', 'app.person', 'app.once'])->group(function ()
         });
     }
 
-    Route::middleware('perm:manage_ventacart/order')->group(function () {
+    Route::middleware('perm:manage_channel/ventacart')->group(function () {
         foreach (['channels/ventacart/stores', ...AppDoor::channelNames('ventacart')] as $prefix) {
             Route::get('/' . $prefix . '/{store}/orders', [VentaCartOrderApiController::class, 'index'])->whereNumber('store');
             Route::get('/' . $prefix . '/{store}/orders/{id}', [VentaCartOrderApiController::class, 'show'])->whereNumber(['store', 'id']);

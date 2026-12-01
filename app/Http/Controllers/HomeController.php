@@ -16,4 +16,15 @@ class HomeController extends Controller
 
         return redirect()->route('dashboard');
     }
+
+    public function none(Request $request)
+    {
+        $landing = \App\Support\Landing::url($request->user());
+
+        if ($landing !== null) {
+            return redirect()->to($landing);
+        }
+
+        return response()->view('errors.nothing-to-open', [], 403);
+    }
 }

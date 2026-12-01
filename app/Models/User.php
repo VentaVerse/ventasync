@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Models\Admin\UserGroup;
-use App\Services\PermissionHierarchy;
+use App\Services\PermissionCatalog;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -50,6 +50,11 @@ class User extends Authenticatable
         return $this->belongsTo(UserGroup::class, 'user_group_id');
     }
 
+    public function isAdministrator(): bool
+    {
+        return strtolower((string) $this->userGroup?->name) === 'administrator';
+    }
+
     public function hasPermission(string $key, ?string $tier = null): bool
     {
         $group = $this->userGroup;
@@ -57,30 +62,19 @@ class User extends Authenticatable
             return false;
         }
 
-        $hierarchy = app(PermissionHierarchy::class);
-
-        $effectiveTier = null;
-        if ($tier === 'view' || $tier === 'manage') {
-            $effectiveTier = $tier;
-        } else {
-            if (str_starts_with($key, 'view_')) {
-                $effectiveTier = 'view';
-            } elseif (str_starts_with($key, 'manage_')) {
-                $effectiveTier = 'manage';
-            }
+        if ($tier !== 'view' && $tier !== 'manage') {
+            $tier = str_starts_with($key, 'manage_') ? 'manage' : 'view';
         }
 
-        $keysToCheck = [$key];
+        $page = app(PermissionCatalog::class)->pageFor($key);
 
-        $base = $hierarchy->baseOf($key);
-        if ($effectiveTier === 'view' && $base !== null) {
-            $keysToCheck[] = 'view_' . $base;
-            $keysToCheck[] = 'manage_' . $base;
-        } elseif ($effectiveTier === 'manage' && $base !== null) {
-            $keysToCheck = ['manage_' . $base];
+        if ($page === null) {
+            return $this->isAdministrator();
         }
 
-        return $group->permissions()->whereIn('key', array_unique($keysToCheck))->exists();
+        $keys = $tier === 'manage' ? ['manage_' . $page] : ['view_' . $page, 'manage_' . $page];
+
+        return $group->permissions()->whereIn('key', $keys)->exists();
     }
 
     public function getEffectivePermissions(): array
@@ -107,13 +101,11 @@ class User extends Authenticatable
                 default => null,
             };
 
-            if (str_ends_with($base, '/order')) {
-                $channel = substr($base, 0, -strlen('/order'));
-
-                if (! in_array($channel, ['sales', 'api', 'api_v1'], true)) {
-                    $aliases[] = $tier . '_' . $channel . '_orders';
-                    $aliases[] = 'view_marketplace_api';
-                }
+            if (str_starts_with($base, 'channel/')) {
+                $channel = substr($base, strlen('channel/'));
+                $aliases[] = $tier . '_' . $channel . '/order';
+                $aliases[] = $tier . '_' . $channel . '_orders';
+                $aliases[] = 'view_marketplace_api';
             }
         }
 
