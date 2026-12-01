@@ -42,7 +42,7 @@ class TikTokAddToStoreTest extends TestCase
         $group = UserGroup::create(['name' => 'TT add manager ' . uniqid()]);
         $group->permissions()->attach(
             Permission::whereIn('key', [
-                'view_tiktok/dashboard', 'view_tiktok/product', 'manage_tiktok/product',
+                'view_channel/tiktok', 'view_channel/tiktok', 'manage_channel/tiktok',
             ])->pluck('id')->all()
         );
 
@@ -103,7 +103,7 @@ class TikTokAddToStoreTest extends TestCase
     public function test_the_panel_is_not_rendered_for_a_read_only_operator(): void
     {
         $group = UserGroup::create(['name' => 'TT viewer ' . uniqid()]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_tiktok/dashboard', 'view_tiktok/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
         $viewer = User::factory()->create(['user_group_id' => $group->id]);
 
         $html = $this->actingAs($viewer)->get($this->base())->assertOk()->getContent();

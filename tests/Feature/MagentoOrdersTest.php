@@ -47,7 +47,7 @@ class MagentoOrdersTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'Magento orders group ' . (++$this->groupSeq)]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_magento/order', 'manage_magento/order', 'view_magento/settings', 'view_sales/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/magento', 'manage_channel/magento', 'view_channel/magento', 'view_sales/order'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

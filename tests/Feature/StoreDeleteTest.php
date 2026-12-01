@@ -38,7 +38,7 @@ class StoreDeleteTest extends TestCase
     private function user(string $tier, string $channel = 'shopee'): User
     {
         $g = UserGroup::create(['name' => $tier . ' ' . $channel . ' ' . uniqid()]);
-        $g->permissions()->attach(Permission::where('key', 'like', $tier . '_' . $channel . '/%')->pluck('id'));
+        $g->permissions()->attach(Permission::where('key', $tier . '_channel/' . $channel)->pluck('id'));
 
         return User::factory()->create(['user_group_id' => $g->id]);
     }

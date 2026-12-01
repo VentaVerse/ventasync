@@ -227,7 +227,7 @@ class ProductDeleteReachesChannelsTest extends TestCase
         LazadaListing::query()->create(['product_id' => 999002, 'lazada_item_id' => 'LZ-GONE', 'live_status' => 'active']);
 
         $group = UserGroup::create(['name' => 'Orphan queue viewer']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_shopee/product', 'view_lazada/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/shopee', 'view_channel/lazada'])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['store' => ShopeeStore::query()->value('id')]))->assertOk()

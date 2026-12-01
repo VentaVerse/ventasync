@@ -42,12 +42,12 @@ class WatermarkTemplateTest extends TestCase
 
     private function reader(): User
     {
-        return $this->user(['view_shopee/watermark_template']);
+        return $this->user(['view_channel/shopee']);
     }
 
     private function manager(): User
     {
-        return $this->user(['view_shopee/watermark_template', 'manage_shopee/watermark_template']);
+        return $this->user(['view_channel/shopee', 'manage_channel/shopee']);
     }
 
     private function url(string $action, array $params = []): string

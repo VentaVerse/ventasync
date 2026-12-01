@@ -54,7 +54,7 @@ class MagentoOrderStatusTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_magento/order', 'manage_magento/order', 'view_magento/settings', 'view_sales/order']);
+        return $this->userWith(['view_channel/magento', 'manage_channel/magento', 'view_channel/magento', 'view_sales/order']);
     }
 
     private function seedProduct(string $name, string $sku): int
@@ -480,7 +480,7 @@ class MagentoOrderStatusTest extends TestCase
 
         $this->actingAs($manager)->get(route('ext.magento.orders.index', ['store' => $store->id, 'status' => 'complete']))->assertOk()
             ->assertSee('000000402')->assertDontSee('000000403');
-        $this->actingAs($this->userWith(['view_magento/order']))->get(route('ext.magento.orders.index', ['store' => $store->id]))->assertOk()->assertDontSee('Change status');
+        $this->actingAs($this->userWith(['view_channel/magento']))->get(route('ext.magento.orders.index', ['store' => $store->id]))->assertOk()->assertDontSee('Change status');
 
         $mirror = $this->mirror(401);
         $this->actingAs($manager)->from(route('ext.magento.orders.index', ['store' => $store->id]))

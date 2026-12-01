@@ -39,7 +39,7 @@ class TikTokListingStatusMenuTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'TikTok menu desk']);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_tiktok/product', 'view_tiktok/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

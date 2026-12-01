@@ -41,7 +41,7 @@ class LazadaAttributeAutoFillTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Lazada autofill managers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['manage_lazada/product', 'view_lazada/product'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_channel/lazada', 'view_channel/lazada'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);

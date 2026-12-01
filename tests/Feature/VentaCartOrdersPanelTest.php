@@ -35,7 +35,7 @@ class VentaCartOrdersPanelTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'VentaCart Panel Viewers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_ventacart/settings', 'view_ventacart/order'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_channel/ventacart', 'view_channel/ventacart'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);

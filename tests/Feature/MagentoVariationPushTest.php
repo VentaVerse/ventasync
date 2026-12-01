@@ -75,7 +75,7 @@ class MagentoVariationPushTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_magento/listing', 'manage_magento/listing', 'view_magento/settings']);
+        return $this->userWith(['view_channel/magento', 'manage_channel/magento', 'view_channel/magento']);
     }
 
     private function dropdown(string $code, int $id, string $label): array

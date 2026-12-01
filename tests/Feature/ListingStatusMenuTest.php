@@ -38,7 +38,7 @@ class ListingStatusMenuTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'Menu desk']);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_lazada/product', 'view_lazada/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/lazada', 'view_channel/lazada'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

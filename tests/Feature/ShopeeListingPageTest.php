@@ -131,7 +131,7 @@ class ShopeeListingPageTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['manage_shopee/product', 'view_shopee/product']);
+        return $this->userWith(['manage_channel/shopee', 'view_channel/shopee']);
     }
 
     private function seedProduct(float $price = 300.0): int
@@ -949,7 +949,7 @@ class ShopeeListingPageTest extends TestCase
         $this->fakeUploads([2]);
         app(\Extensions\Shopee\Services\Shopee\ShopeeListingStates::class)->recordOutcome($productId, 'An earlier refusal.');
 
-        $this->actingAs($this->userWith(['manage_shopee/product', 'view_shopee/product']))
+        $this->actingAs($this->userWith(['manage_channel/shopee', 'view_channel/shopee']))
             ->post(route('ext.shopee.products.bulk_push'), ['product_ids' => [$productId]])
             ->assertSessionMissing('error')
             ->assertSessionHas('warning', fn ($m) => str_contains((string) $m, '1 description picture could not be uploaded and was left out.'));
@@ -1049,7 +1049,7 @@ class ShopeeListingPageTest extends TestCase
         \Extensions\Shopee\Models\ShopeeBrand::query()->create(['category_id' => 106755, 'brand_id' => 5511, 'name' => 'G7th']);
         \Extensions\Shopee\Models\ShopeeBrand::query()->create(['category_id' => 106755, 'brand_id' => 5512, 'name' => 'Dunlop']);
 
-        $r = $this->actingAs($this->userWith(['view_shopee/product']))
+        $r = $this->actingAs($this->userWith(['view_channel/shopee']))
             ->get(route('ext.shopee.brands.search', ['category_id' => 106755, 'q' => 'G7', 'limit' => 25]));
 
         $r->assertOk();
@@ -1062,7 +1062,7 @@ class ShopeeListingPageTest extends TestCase
     public function test_the_category_picker_endpoints_answer_to_the_products_key(): void
     {
         \Extensions\Shopee\Models\ShopeeCategory::query()->create(['category_id' => 100777, 'parent_id' => null, 'name' => 'Guitar Strings', 'level' => 0, 'leaf' => 1]);
-        $reader = $this->userWith(['view_shopee/product']);
+        $reader = $this->userWith(['view_channel/shopee']);
 
         $this->actingAs($reader)
             ->get(route('ext.shopee.categories.search', ['q' => 'guitar']))
@@ -1074,7 +1074,7 @@ class ShopeeListingPageTest extends TestCase
             ->assertOk()
             ->assertJson(['ok' => true, 'category' => ['category_id' => 100777, 'name' => 'Guitar Strings', 'leaf' => true]]);
 
-        $this->assertNotSame(200, $this->actingAs($this->userWith(['view_shopee/order']))
+        $this->assertNotSame(200, $this->actingAs($this->userWith(['view_channel/lazada']))
             ->get(route('ext.shopee.categories.search', ['q' => 'guitar']))->getStatusCode());
     }
 
@@ -1087,7 +1087,7 @@ class ShopeeListingPageTest extends TestCase
         $this->getResponses['/api/v2/product/get_item_base_info'] = $this->baseInfoAnswer();
 
         $this->actingAs($this->userWith([
-            'manage_shopee/product', 'view_shopee/product',
+            'manage_channel/shopee', 'view_channel/shopee',
         ]))->post(route('ext.shopee.products.check'), ['product_ids' => [$productId]]);
 
         $listing = ShopeeListing::query()->where('product_id', $productId)->first();
@@ -1175,7 +1175,7 @@ class ShopeeListingPageTest extends TestCase
         $productId = $this->seedProduct();
         $this->putEveryProductOnTheStores();
 
-        $r = $this->actingAs($this->userWith(['view_shopee/product']))
+        $r = $this->actingAs($this->userWith(['view_channel/shopee']))
             ->get(route('ext.shopee.listings.edit', $productId));
 
         $r->assertOk();
@@ -1232,7 +1232,7 @@ class ShopeeListingPageTest extends TestCase
             'access_token' => 't2', 'refresh_token' => 'r2', 'mode' => 'production',
         ]);
         ShopeeListing::query()->create(['store_id' => $other->id, 'product_id' => $plain, 'item_name' => 'Qable elsewhere']);
-        $user = $this->userWith(['manage_shopee/product', 'view_shopee/product']);
+        $user = $this->userWith(['manage_channel/shopee', 'view_channel/shopee']);
 
         foreach ([route('ext.shopee.products.index', ['sync_status' => 'all']), route('ext.shopee.products.index', ['sync_status' => 'all', 'group' => 4])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()

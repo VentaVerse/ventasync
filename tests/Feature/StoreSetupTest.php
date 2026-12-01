@@ -40,7 +40,7 @@ class StoreSetupTest extends TestCase
     private function manager(string $channel): User
     {
         $group = UserGroup::create(['name' => ucfirst($channel) . ' setup manager ' . uniqid()]);
-        $group->permissions()->attach(Permission::where('key', 'like', '%_' . $channel . '/%')->pluck('id')->all());
+        $group->permissions()->attach(Permission::where('key', 'like', '%_channel/' . $channel)->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

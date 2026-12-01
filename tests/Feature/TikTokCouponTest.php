@@ -78,7 +78,7 @@ class TikTokCouponTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['manage_tiktok/coupon', 'view_tiktok/coupon']);
+        return $this->userWith(['manage_channel/tiktok', 'view_channel/tiktok']);
     }
 
     private function listAnswer(array $coupons): array
@@ -240,7 +240,7 @@ class TikTokCouponTest extends TestCase
     {
         $this->callResponses['/promotion/202406/coupons/search'] = $this->listAnswer([$this->sampleCoupon()]);
 
-        $viewer = $this->userWith(['view_tiktok/coupon']);
+        $viewer = $this->userWith(['view_channel/tiktok']);
         $r = $this->actingAs($viewer)->get(route('ext.tiktok.coupons.index'));
 
         $r->assertOk();

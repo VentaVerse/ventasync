@@ -15,7 +15,7 @@ class PasswordChangeSignsOutEverywhereTest extends TestCase
 
     private function person(): User
     {
-        return User::factory()->create(['username' => 'mara', 'password' => Hash::make('old-secret-1')]);
+        return $this->dashboardReader(['username' => 'mara', 'password' => Hash::make('old-secret-1')]);
     }
 
     private function oauthToken(User $user): string
@@ -41,7 +41,7 @@ class PasswordChangeSignsOutEverywhereTest extends TestCase
         $user = $this->person();
         $user->createToken('ventasync-mobile');
         $oauth = $this->oauthToken($user);
-        $bystander = User::factory()->create();
+        $bystander = $this->dashboardReader();
         $bystander->createToken('ventasync-mobile');
 
         $user->update(['password' => Hash::make('new-secret-2')]);
@@ -89,5 +89,14 @@ class PasswordChangeSignsOutEverywhereTest extends TestCase
         $this->get(route('dashboard'))->assertOk();
         $this->assertAuthenticatedAs($user->fresh());
         $this->assertSame(0, $user->tokens()->count(), 'my phone still has to sign in again');
+    }
+
+    private function dashboardReader(array $attributes = []): User
+    {
+        $this->artisan('permissions:sync-catalog');
+        $group = \App\Models\Admin\UserGroup::firstOrCreate(['name' => 'Dashboard readers']);
+        $group->permissions()->syncWithoutDetaching(\App\Models\Admin\Permission::where('key', 'view_dashboard')->pluck('id')->all());
+
+        return User::factory()->create($attributes + ['user_group_id' => $group->id]);
     }
 }

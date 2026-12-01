@@ -78,7 +78,7 @@ class LazadaOrderActionsTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'Lazada orders ' . uniqid()]);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_lazada/order', 'view_lazada/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/lazada', 'view_channel/lazada'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

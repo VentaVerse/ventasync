@@ -40,7 +40,7 @@ class ShopeeAddToStoreTest extends TestCase
         $group = UserGroup::create(['name' => 'SP add manager ' . uniqid()]);
         $group->permissions()->attach(
             Permission::whereIn('key', [
-                'view_shopee/dashboard', 'view_shopee/product', 'manage_shopee/product',
+                'view_channel/shopee', 'view_channel/shopee', 'manage_channel/shopee',
             ])->pluck('id')->all()
         );
 
@@ -103,7 +103,7 @@ class ShopeeAddToStoreTest extends TestCase
     public function test_the_panel_is_not_rendered_for_a_read_only_operator(): void
     {
         $group = UserGroup::create(['name' => 'SP viewer ' . uniqid()]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_shopee/dashboard', 'view_shopee/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
         $viewer = User::factory()->create(['user_group_id' => $group->id]);
 
         $html = $this->actingAs($viewer)->get($this->base())->assertOk()->getContent();

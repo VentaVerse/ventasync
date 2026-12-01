@@ -32,7 +32,7 @@ class ListingListsRefreshTest extends TestCase
         ShopeeStore::query()->create(['mode' => 'live', 'partner_id' => '1', 'partner_key' => 'k', 'shop_id' => '2', 'access_token' => 't', 'refresh_token' => 'r']);
     }
 
-    private function user(array $keys = ['view_shopee/product', 'manage_shopee/product']): User
+    private function user(array $keys = ['view_channel/shopee', 'manage_channel/shopee']): User
     {
         $group = UserGroup::create(['name' => 'Lists ' . uniqid()]);
         $group->permissions()->attach(Permission::whereIn('key', $keys)->pluck('id')->all());
@@ -113,7 +113,7 @@ class ListingListsRefreshTest extends TestCase
                 return ['ok' => true, 'count' => 0, 'message' => ''];
             }
         });
-        $this->actingAs($this->user(['view_shopee/product']))->postJson(route('ext.shopee.listings.refresh_list', ['list' => 'couriers']))
+        $this->actingAs($this->user(['view_channel/shopee']))->postJson(route('ext.shopee.listings.refresh_list', ['list' => 'couriers']))
             ->assertStatus(403);
         $this->assertFalse($called, 'a reader never reaches Shopee');
     }
@@ -129,8 +129,8 @@ class ListingListsRefreshTest extends TestCase
         $store = \Extensions\Lazada\Models\LazadaStore::create(['mode' => 'live', 'region' => 'ph', 'store_name' => 'Main store']);
 
         $manageUrl = route('ext.lazada.products.refresh_list', ['store' => $store->id, 'list' => 'brands']);
-        $this->actingAs($this->user(['view_lazada/product', 'manage_lazada/product']))
+        $this->actingAs($this->user(['view_channel/lazada', 'manage_channel/lazada']))
             ->postJson(str_replace('/lists/brands', '/lists/couriers', $manageUrl))->assertNotFound();
-        $this->actingAs($this->user(['view_lazada/product']))->postJson($manageUrl)->assertStatus(403);
+        $this->actingAs($this->user(['view_channel/lazada']))->postJson($manageUrl)->assertStatus(403);
     }
 }

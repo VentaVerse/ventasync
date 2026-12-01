@@ -104,7 +104,7 @@ class ShopeeVariationPushTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Variation pushers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['manage_shopee/product', 'view_shopee/product'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_channel/shopee', 'view_channel/shopee'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);

@@ -75,12 +75,12 @@ class VentaCartFulfillmentTest extends TestCase
 
     private function packer(): User
     {
-        return $this->userWith(['view_ventacart/order', 'manage_ventacart/order']);
+        return $this->userWith(['view_channel/ventacart', 'manage_channel/ventacart']);
     }
 
     private function viewer(): User
     {
-        return $this->userWith(['view_ventacart/order']);
+        return $this->userWith(['view_channel/ventacart']);
     }
 
     private function store(): VentaCartStore

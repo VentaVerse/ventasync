@@ -46,7 +46,7 @@ class CategoryPickerTest extends TestCase
     private function reader(): User
     {
         $group = UserGroup::create(['name' => 'CT ' . bin2hex(random_bytes(3))]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_shopee/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/shopee'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

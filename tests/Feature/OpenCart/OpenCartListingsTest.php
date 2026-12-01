@@ -77,7 +77,7 @@ class OpenCartListingsTest extends TestCase
     private function user(bool $manage = true): User
     {
         $group = UserGroup::create(['name' => 'OpenCart desk ' . uniqid()]);
-        $keys = $manage ? ['view_opencart/listing', 'manage_opencart/listing', 'view_opencart/settings', 'view_opencart/category', 'manage_opencart/category'] : ['view_opencart/listing'];
+        $keys = $manage ? ['view_channel/opencart', 'manage_channel/opencart', 'view_channel/opencart', 'view_channel/opencart', 'manage_channel/opencart'] : ['view_channel/opencart'];
         $group->permissions()->attach(Permission::whereIn('key', $keys)->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -643,7 +643,7 @@ class OpenCartListingsTest extends TestCase
         $this->assertSame([], $this->sent, 'a refused entity never calls the store');
 
         $group = UserGroup::create(['name' => 'OpenCart settings ' . uniqid()]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_opencart/settings', 'manage_opencart/settings'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/opencart', 'manage_channel/opencart'])->pluck('id')->all());
         $admin = User::factory()->create(['user_group_id' => $group->id]);
         $this->actingAs($admin)->postJson(route('ext.opencart.sync'), ['store_id' => $this->store->id, 'entity' => 'products'])
             ->assertJson(['error' => 'Invalid sync entity.']);

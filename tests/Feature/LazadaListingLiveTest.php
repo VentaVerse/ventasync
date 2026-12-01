@@ -81,7 +81,7 @@ class LazadaListingLiveTest extends TestCase
         $group = UserGroup::create(['name' => 'Lazada live group ' . (++$this->groupSeq)]);
         $group->permissions()->attach(
             Permission::whereIn('key', [
-                'manage_lazada/product', 'view_lazada/product',
+                'manage_channel/lazada', 'view_channel/lazada',
             ])->pluck('id')->all()
         );
 

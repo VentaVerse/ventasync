@@ -76,7 +76,7 @@ class LazadaStockPushHealTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'LZ push group ' . uniqid()]);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_lazada/product', 'manage_lazada/product'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_channel/lazada', 'manage_channel/lazada'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -136,7 +136,7 @@ class LazadaStockPushHealTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'LZ group page ' . uniqid()]);
         $group->permissions()->attach(Permission::whereIn('key', [
-            'view_lazada/product', 'manage_lazada/product',
+            'view_channel/lazada', 'manage_channel/lazada',
         ])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);

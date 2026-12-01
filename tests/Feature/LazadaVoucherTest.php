@@ -90,7 +90,7 @@ class LazadaVoucherTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['manage_lazada/voucher', 'view_lazada/voucher']);
+        return $this->userWith(['manage_channel/lazada', 'view_channel/lazada']);
     }
 
     private function listAnswer(array $vouchers): array
@@ -270,7 +270,7 @@ class LazadaVoucherTest extends TestCase
     {
         $this->callResponses['GET /promotion/vouchers/get'] = $this->listAnswer([$this->sampleVoucher()]);
 
-        $viewer = $this->userWith(['view_lazada/voucher']);
+        $viewer = $this->userWith(['view_channel/lazada']);
         $r = $this->actingAs($viewer)->get(route('ext.lazada.vouchers.index'));
 
         $r->assertOk();

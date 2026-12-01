@@ -100,7 +100,7 @@ class TikTokStockPushTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'TikTok stock pushers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['manage_tiktok/listing', 'view_tiktok/listing', 'manage_tiktok/product', 'view_tiktok/product'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok', 'manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);

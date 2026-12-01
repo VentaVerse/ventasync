@@ -108,22 +108,11 @@ class MultistoreWorkspaceTest extends TestCase
 
         $keys = array_values(array_filter(
             app(\App\Services\PermissionCatalog::class)->keys(),
-            fn ($k) => str_starts_with($k, 'view_'.$channel.'/')
+            fn ($k) => $k === 'view_channel/'.$channel
         ));
 
         $group->permissions()->attach(
-            Permission::whereIn('key', $keys)->pluck('id')->all()
-        );
-
-        return User::factory()->create(['user_group_id' => $group->id]);
-    }
-
-    private function ordersOnlyOperator(string $channel): User
-    {
-        $group = UserGroup::create(['name' => 'Multistore '.$channel.' Order Desk']);
-
-        $group->permissions()->attach(
-            Permission::whereIn('key', ['view_'.$channel.'/order'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_fulfillment', ...$keys])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -134,7 +123,7 @@ class MultistoreWorkspaceTest extends TestCase
         $group = UserGroup::create(['name' => 'Multistore '.$channel.' Outsiders']);
 
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_dashboard'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_fulfillment', 'view_dashboard'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -368,13 +357,13 @@ class MultistoreWorkspaceTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Multistore OpenCart Reviewers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_opencart/dashboard', 'view_opencart/settings', 'view_opencart/order', 'view_opencart/review'])
+            Permission::whereIn('key', ['manage_fulfillment', 'view_channel/opencart', 'view_channel/opencart', 'view_channel/opencart', 'view_catalog/review'])
                 ->pluck('id')
                 ->all()
         );
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
-        $this->assertTrue($user->hasPermission('view_opencart/review'));
+        $this->assertTrue($user->hasPermission('view_catalog/review'));
 
         [$first] = $this->storeIds('opencart');
 
@@ -407,7 +396,7 @@ class MultistoreWorkspaceTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Multistore Broad Operators']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_ventacart/dashboard', 'view_opencart/dashboard', 'view_ventacart/settings', 'view_ventacart/order', 'view_opencart/settings', 'view_opencart/order', 'view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product', 'view_shopee/dashboard'])
+            Permission::whereIn('key', ['manage_fulfillment', 'view_channel/ventacart', 'view_channel/opencart', 'view_channel/ventacart', 'view_channel/ventacart', 'view_channel/opencart', 'view_channel/opencart', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee'])
                 ->pluck('id')
                 ->all()
         );
@@ -483,41 +472,15 @@ class MultistoreWorkspaceTest extends TestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('channelProvider')]
-    public function test_an_orders_only_operator_is_refused_the_store_workspace(string $channel): void
+    public function test_a_group_without_the_channel_row_is_refused_the_store_workspace(string $channel): void
     {
         [$first] = $this->storeIds($channel);
-        $user = $this->ordersOnlyOperator($channel);
+        $user = $this->outsider($channel);
 
-        $this->assertTrue($user->hasPermission('view_'.$channel.'/order'));
-        $this->assertFalse($user->hasPermission('view_'.$channel.'/dashboard'));
+        $this->assertFalse($user->hasPermission('view_channel/' . $channel));
 
         $this->actingAs($user)->get('/channels/'.$channel.'/'.$first)->assertNotFound();
-    }
-
-    #[\PHPUnit\Framework\Attributes\DataProvider('channelProvider')]
-    public function test_an_orders_only_operator_reaches_orders_with_a_narrow_sidebar(string $channel): void
-    {
-        [$first] = $this->storeIds($channel);
-
-        $response = $this->actingAs($this->ordersOnlyOperator($channel))
-            ->get('/channels/'.$channel.'/'.$first.'/orders');
-
-        $response->assertOk();
-        $response->assertSee('x-chnav', false);
-
-        $chrome = $this->visibleChrome($response->getContent());
-
-        $this->assertStringContainsString('>Orders</a>', $chrome);
-        $this->assertStringContainsString(route('ext.'.$channel.'.orders.index', ['store' => $first]), $chrome);
-
-        $this->assertStringNotContainsString('data-chnav-group="Catalog"', $chrome);
-        $this->assertStringNotContainsString('data-chnav-group="Settings"', $chrome);
-        $this->assertStringNotContainsString(route('ext.'.$channel.'.listings.index', ['store' => $first]), $chrome);
-        $this->assertStringNotContainsString(route('ext.'.$channel.'.settings.show', ['store' => $first]), $chrome);
-        $this->assertStringNotContainsString(
-            $this->overviewHref($channel.':'.$first),
-            $chrome
-        );
+        $this->assertNotSame(200, $this->actingAs($user)->get('/channels/'.$channel.'/'.$first.'/orders')->getStatusCode());
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('channelProvider')]
@@ -632,7 +595,7 @@ class MultistoreWorkspaceTest extends TestCase
         $group = UserGroup::create(['name' => 'Multistore '.$channel.' Order Managers']);
 
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_'.$channel.'/settings', 'manage_'.$channel.'/order', 'manage_api/order', 'manage_sales/order'])
+            Permission::whereIn('key', ['manage_fulfillment', 'view_channel/' . $channel, 'manage_channel/' . $channel, 'manage_api/order', 'manage_sales/order'])
                 ->pluck('id')
                 ->all()
         );
@@ -776,8 +739,8 @@ class MultistoreWorkspaceTest extends TestCase
         $manager = $this->ordersManager('ventacart');
         $viewer = $this->operator('ventacart');
 
-        $this->assertTrue($manager->hasPermission('manage_ventacart/order'));
-        $this->assertFalse($viewer->hasPermission('manage_ventacart/order'));
+        $this->assertTrue($manager->hasPermission('manage_channel/ventacart'));
+        $this->assertFalse($viewer->hasPermission('manage_channel/ventacart'));
 
         $managerView = $this->actingAs($manager)->get('/channels/ventacart/'.$first.'/orders');
         $managerView->assertOk();

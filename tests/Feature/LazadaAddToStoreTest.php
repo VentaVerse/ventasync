@@ -38,7 +38,7 @@ class LazadaAddToStoreTest extends TestCase
         $group = UserGroup::create(['name' => 'LZ add manager ' . uniqid()]);
         $group->permissions()->attach(
             Permission::whereIn('key', [
-                'view_lazada/dashboard', 'view_lazada/product', 'manage_lazada/product',
+                'view_channel/lazada', 'view_channel/lazada', 'manage_channel/lazada',
             ])->pluck('id')->all()
         );
 
@@ -92,7 +92,7 @@ class LazadaAddToStoreTest extends TestCase
     public function test_the_panel_is_not_rendered_for_a_read_only_operator(): void
     {
         $group = UserGroup::create(['name' => 'LZ viewer ' . uniqid()]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_lazada/dashboard', 'view_lazada/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/lazada', 'view_channel/lazada'])->pluck('id')->all());
         $viewer = User::factory()->create(['user_group_id' => $group->id]);
 
         $html = $this->actingAs($viewer)->get($this->base())->assertOk()->getContent();

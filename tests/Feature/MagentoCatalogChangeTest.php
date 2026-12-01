@@ -41,7 +41,7 @@ class MagentoCatalogChangeTest extends TestCase
 
     private function user(bool $catalog = false): User
     {
-        $keys = ['view_magento/listing', 'manage_magento/listing'];
+        $keys = ['view_channel/magento', 'manage_channel/magento'];
         if ($catalog) {
             $keys[] = 'manage_catalog/product';
         }

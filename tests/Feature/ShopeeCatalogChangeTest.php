@@ -49,7 +49,7 @@ class ShopeeCatalogChangeTest extends TestCase
 
     private function user(bool $catalog): User
     {
-        $keys = ['manage_shopee/product', 'view_shopee/product'];
+        $keys = ['manage_channel/shopee', 'view_channel/shopee'];
         if ($catalog) {
             $keys[] = 'manage_catalog/product';
         }

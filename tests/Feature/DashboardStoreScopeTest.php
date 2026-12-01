@@ -30,7 +30,7 @@ class DashboardStoreScopeTest extends TestCase
     private function viewer(): User
     {
         $group = UserGroup::create(['name' => 'Shopee viewer ' . uniqid()]);
-        $group->permissions()->attach(Permission::where('key', 'like', 'view_shopee/%')->pluck('id'));
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/shopee', 'view_dashboard'])->pluck('id'));
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

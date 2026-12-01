@@ -65,7 +65,7 @@ class InvoicesTest extends TestCase
 
     public function test_settings_shows_taxes_under_store_and_invoices_under_sales(): void
     {
-        $this->actingAs($this->user(['view_settings/settings_hub', 'view_settings/tax', 'view_settings/invoice']));
+        $this->actingAs($this->user(['view_settings/general', 'view_settings/tax', 'view_settings/invoice']));
 
         $this->get(route('settings.hub'))->assertOk()
             ->assertSee(route('taxes.index'))

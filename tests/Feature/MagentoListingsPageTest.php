@@ -49,7 +49,7 @@ class MagentoListingsPageTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_magento/listing', 'manage_magento/listing', 'view_magento/settings']);
+        return $this->userWith(['view_channel/magento', 'manage_channel/magento', 'view_channel/magento']);
     }
 
     private function seedProduct(string $name, string $sku, int $qty = 10, float $price = 100): int
@@ -238,7 +238,7 @@ class MagentoListingsPageTest extends TestCase
         $this->assertContains('Products', $menu);
         $this->assertNotContains('Product Groups', $menu);
         $this->assertNotContains('Listing Templates', $menu);
-        $this->actingAs($this->userWith(['view_magento/order']))
+        $this->actingAs($this->userWith(['view_channel/shopee']))
             ->get(route('ext.magento.listings.index', ['store' => $store->id]))
             ->assertForbidden();
     }

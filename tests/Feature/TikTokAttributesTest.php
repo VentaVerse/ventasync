@@ -103,7 +103,7 @@ class TikTokAttributesTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'TikTok attribute answerers ' . (++$this->groupSeq)]);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_tiktok/listing', 'view_tiktok/listing', 'manage_tiktok/product', 'view_tiktok/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok', 'manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

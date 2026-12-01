@@ -16,14 +16,14 @@ class LookupsLeaveGroupControllersTest extends TestCase
     use RegistersAllExtensions;
 
     private const MOVED = [
-        'ext.shopee.categories.search' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'shopee/product'],
-        'ext.shopee.categories.lookup' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'shopee/product'],
-        'ext.shopee.brands.search' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'shopee/product'],
-        'ext.shopee.attributes.fetch' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'shopee/product'],
-        'ext.tiktok.categories.index' => ['Extensions\TikTok\Controllers\TikTokCategoryController', 'tiktok/category'],
-        'ext.tiktok.categories.sync' => ['Extensions\TikTok\Controllers\TikTokCategoryController', 'tiktok/category'],
-        'ext.tiktok.attributes.fetch' => ['Extensions\TikTok\Controllers\TikTokCategoryController', 'tiktok/product'],
-        'ext.lazada.attributes.fetch' => ['Extensions\Lazada\Controllers\LazadaCategoryController', 'lazada/product'],
+        'ext.shopee.categories.search' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'channel/shopee'],
+        'ext.shopee.categories.lookup' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'channel/shopee'],
+        'ext.shopee.brands.search' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'channel/shopee'],
+        'ext.shopee.attributes.fetch' => ['Extensions\Shopee\Controllers\ShopeeCategoryLookupController', 'channel/shopee'],
+        'ext.tiktok.categories.index' => ['Extensions\TikTok\Controllers\TikTokCategoryController', 'channel/tiktok'],
+        'ext.tiktok.categories.sync' => ['Extensions\TikTok\Controllers\TikTokCategoryController', 'channel/tiktok'],
+        'ext.tiktok.attributes.fetch' => ['Extensions\TikTok\Controllers\TikTokCategoryController', 'channel/tiktok'],
+        'ext.lazada.attributes.fetch' => ['Extensions\Lazada\Controllers\LazadaCategoryController', 'channel/lazada'],
     ];
 
     private const RETIRED = [

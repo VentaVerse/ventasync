@@ -118,7 +118,7 @@ class TikTokDescriptionImagesTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'TikTok description pictures']);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_tiktok/product', 'view_tiktok/product', 'manage_tiktok/listing', 'view_tiktok/listing'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok', 'manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

@@ -55,7 +55,7 @@ class MagentoConnectionTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'Magento Managers']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_magento/settings', 'manage_magento/settings', 'view_magento/dashboard'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/magento', 'manage_channel/magento', 'view_channel/magento'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

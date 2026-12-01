@@ -62,7 +62,7 @@ class ShopeeCoreChangedTest extends TestCase
         $group = UserGroup::create(['name' => 'Core watchers ' . uniqid('', true)]);
         $group->permissions()->attach(
             Permission::whereIn('key', [
-                'manage_shopee/product', 'view_shopee/product',
+                'manage_channel/shopee', 'view_channel/shopee',
             ])->pluck('id')->all()
         );
 

@@ -43,7 +43,7 @@ class OpenCartItemImportTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'OpenCart import managers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_opencart/import', 'manage_opencart/import'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_channel/opencart', 'manage_channel/opencart'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);

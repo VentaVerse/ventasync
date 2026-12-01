@@ -104,7 +104,7 @@ class TikTokMultistoreTest extends TestCase
     {
         $this->artisan('permissions:sync-catalog');
         $g = \App\Models\Admin\UserGroup::create(['name' => 'TT walker']);
-        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_tiktok/product'])->pluck('id')->all());
+        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/tiktok'])->pluck('id')->all());
         $u = \App\Models\User::factory()->create(['user_group_id' => $g->id]);
         $store = TikTokStore::create(['mode' => 'live', 'store_name' => 'Main store']);
 
@@ -116,7 +116,7 @@ class TikTokMultistoreTest extends TestCase
     {
         $this->artisan('permissions:sync-catalog');
         $g = \App\Models\Admin\UserGroup::create(['name' => 'TT legacy']);
-        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_tiktok/product'])->pluck('id')->all());
+        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/tiktok'])->pluck('id')->all());
         $u = \App\Models\User::factory()->create(['user_group_id' => $g->id]);
         $store = TikTokStore::create(['mode' => 'live', 'store_name' => 'Main store']);
 
@@ -140,7 +140,7 @@ class TikTokMultistoreTest extends TestCase
     {
         $this->artisan('permissions:sync-catalog');
         $g = \App\Models\Admin\UserGroup::create(['name' => 'TT creator']);
-        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['manage_tiktok/settings', 'view_tiktok/settings'])->pluck('id')->all());
+        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
         $u = \App\Models\User::factory()->create(['user_group_id' => $g->id]);
         TikTokStore::create(['mode' => 'live', 'store_name' => 'Main store']);
 
@@ -196,7 +196,7 @@ class TikTokMultistoreTest extends TestCase
     {
         $this->artisan('permissions:sync-catalog');
         $g = \App\Models\Admin\UserGroup::create(['name' => 'TT settings']);
-        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_tiktok/settings', 'manage_tiktok/settings'])->pluck('id')->all());
+        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/tiktok', 'manage_channel/tiktok'])->pluck('id')->all());
         $u = \App\Models\User::factory()->create(['user_group_id' => $g->id]);
 
         $one = TikTokStore::create(['mode' => 'live', 'store_name' => 'Main store']);

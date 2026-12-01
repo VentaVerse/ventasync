@@ -57,12 +57,12 @@ class VentaCartListingPageTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
+        return $this->userWith(['view_channel/ventacart', 'manage_channel/ventacart']);
     }
 
     private function viewer(): User
     {
-        return $this->userWith(['view_ventacart/listing']);
+        return $this->userWith(['view_channel/ventacart']);
     }
 
     private function store(bool $enabled = true): VentaCartStore
@@ -279,7 +279,7 @@ class VentaCartListingPageTest extends TestCase
     public function test_the_bulk_stock_push_sends_only_what_the_store_sells_and_names_what_it_lacks(): void
     {
         [$store, $pid, $group] = $this->productWithVariations();
-        $pusher = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
+        $pusher = $this->userWith(['view_channel/ventacart', 'manage_channel/ventacart']);
 
         $this->actingAs($pusher)
             ->post(route('ext.ventacart.listings.bulk_push_stock', [$store->id]), ['product_ids' => [$pid]])
@@ -646,7 +646,7 @@ class VentaCartListingPageTest extends TestCase
         $store = $this->store();
         $pid = $this->product();
         \Extensions\VentaCart\Models\VentaCartCategory::create(['store_id' => $store->id, 'ventacart_category_id' => 77, 'name' => 'Pedals', 'parent_id' => 0]);
-        $editor = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
+        $editor = $this->userWith(['view_channel/ventacart', 'manage_channel/ventacart']);
         $this->putEveryProductOnTheStores();
 
         $this->actingAs($editor)->put(route('ext.ventacart.listings.update', [$store->id, $pid]), ['ventacart_category_id' => 0])->assertSessionHasNoErrors();
@@ -679,7 +679,7 @@ class VentaCartListingPageTest extends TestCase
             self::BASE . '/api/v1/products' => Http::response(['id' => 9101, 'sku' => 'GP-200', 'images' => [], 'images_failed' => []], 201),
         ]);
 
-        $pusher = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
+        $pusher = $this->userWith(['view_channel/ventacart', 'manage_channel/ventacart']);
         $this->actingAs($pusher)
             ->post(route('ext.ventacart.listings.bulk_push', [$store->id]), ['product_ids' => [$pid]])
             ->assertRedirect();
@@ -703,7 +703,7 @@ class VentaCartListingPageTest extends TestCase
             self::BASE . '/api/v1/products' => Http::response(['id' => 9101, 'sku' => 'GP-200', 'images' => [], 'images_failed' => []], 201),
         ]);
 
-        $pusher = $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
+        $pusher = $this->userWith(['view_channel/ventacart', 'manage_channel/ventacart']);
         $this->actingAs($pusher)
             ->post(route('ext.ventacart.listings.bulk_push', [$store->id]), ['product_ids' => [$pid]])
             ->assertRedirect();
@@ -844,7 +844,7 @@ class VentaCartListingPageTest extends TestCase
         $actions = $this->app->make(VentaCartExtension::class, ['app' => $this->app])->productActions($pid);
         $this->assertCount(1, $actions);
         $this->assertSame('Listing on Gear Depot', $actions[0]['label']);
-        $this->assertSame('view_ventacart/listing', $actions[0]['permission']);
+        $this->assertSame('channel/ventacart', app(\App\Services\PermissionCatalog::class)->pageFor($actions[0]['permission']));
     }
 
     public function test_a_disabled_store_is_not_asked_and_still_shows_the_record(): void
@@ -904,7 +904,7 @@ class VentaCartListingPageTest extends TestCase
         VentaCartListing::query()->create(['store_id' => $store->id, 'product_id' => $pid, 'markup_percent' => 10]);
         Http::fake([self::BASE . '/api/v1/products/GP-200' => Http::response(['data' => ['sku' => 'GP-200']])]);
 
-        $this->actingAs($this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']))
+        $this->actingAs($this->userWith(['view_channel/ventacart', 'manage_channel/ventacart']))
             ->post(route('ext.ventacart.listings.push_price', [$store->id, $pid]))
             ->assertRedirect();
 
@@ -1191,7 +1191,7 @@ class VentaCartListingPageTest extends TestCase
 
     private function pusher(): User
     {
-        return $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
+        return $this->userWith(['view_channel/ventacart', 'manage_channel/ventacart']);
     }
 
     public function test_an_update_from_the_listing_page_gives_the_variations_the_catalogs_names(): void

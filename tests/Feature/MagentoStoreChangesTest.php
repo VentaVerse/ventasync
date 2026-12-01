@@ -41,7 +41,7 @@ class MagentoStoreChangesTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'Magento changes group ' . (++$this->groupSeq)]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_magento/listing', 'manage_magento/listing', 'view_magento/settings'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/magento', 'manage_channel/magento', 'view_channel/magento'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

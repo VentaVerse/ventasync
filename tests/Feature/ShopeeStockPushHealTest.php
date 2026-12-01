@@ -72,7 +72,7 @@ class ShopeeStockPushHealTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Shopee push group ' . (++$this->seq)]);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_shopee/product', 'manage_shopee/product'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -338,7 +338,7 @@ class ShopeeStockPushHealTest extends TestCase
     private function automationsManager(): User
     {
         $group = UserGroup::create(['name' => 'Shopee automations ' . (++$this->seq)]);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_shopee/settings', 'view_shopee/settings'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }
@@ -392,7 +392,10 @@ class ShopeeStockPushHealTest extends TestCase
         ]);
         $this->actingAs($user)->postJson(route('automations.run', $whole->id))->assertOk()->assertJsonPath('done', true)->assertJsonPath('ok', true);
 
-        $this->actingAs($this->manager())->postJson(route('automations.run_step', ['run' => $third['id']]))->assertForbidden();
+        $readerGroup = UserGroup::create(['name' => 'Shopee readers ' . (++$this->seq)]);
+        $readerGroup->permissions()->attach(Permission::whereIn('key', ['view_channel/shopee'])->pluck('id')->all());
+        $reader = User::factory()->create(['user_group_id' => $readerGroup->id]);
+        $this->actingAs($reader)->postJson(route('automations.run_step', ['run' => $third['id']]))->assertForbidden();
     }
 
     public function test_every_push_command_is_steppable_and_the_tab_carries_the_strip(): void

@@ -39,7 +39,7 @@ class VersioningTest extends TestCase
 
     public function test_every_signed_in_person_sees_the_version_as_plain_text(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($this->dashboardReader());
 
         $this->get(route('dashboard'))->assertOk()
             ->assertSee('<p class="bl-version">' . AppVersion::label(), false)
@@ -71,13 +71,13 @@ class VersioningTest extends TestCase
             file_put_contents($file, "Pro\n");
             AppVersion::forget();
             $this->assertSame('VentaSync Pro ' . AppVersion::current(), AppVersion::label());
-            $this->actingAs(User::factory()->create());
+            $this->actingAs($this->dashboardReader());
             $this->get(route('dashboard'))->assertOk()->assertDontSee('Get Pro');
 
             unlink($file);
             AppVersion::forget();
             $this->assertSame('VentaSync ' . AppVersion::current(), AppVersion::label());
-            $this->actingAs(User::factory()->create());
+            $this->actingAs($this->dashboardReader());
             $this->get(route('dashboard'))->assertOk()
                 ->assertSee('href="' . config('licensing.pricing_url') . '"', false)
                 ->assertSee('Get Pro');
@@ -89,5 +89,14 @@ class VersioningTest extends TestCase
             $original === null ? @unlink($file) : file_put_contents($file, $original);
             AppVersion::forget();
         }
+    }
+
+    private function dashboardReader(array $attributes = []): User
+    {
+        $this->artisan('permissions:sync-catalog');
+        $group = \App\Models\Admin\UserGroup::firstOrCreate(['name' => 'Dashboard readers']);
+        $group->permissions()->syncWithoutDetaching(\App\Models\Admin\Permission::where('key', 'view_dashboard')->pluck('id')->all());
+
+        return User::factory()->create($attributes + ['user_group_id' => $group->id]);
     }
 }

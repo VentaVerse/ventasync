@@ -109,7 +109,7 @@ class TikTokListingsTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['manage_tiktok/product', 'view_tiktok/product', 'manage_tiktok/listing', 'view_tiktok/listing']);
+        return $this->userWith(['manage_channel/tiktok', 'view_channel/tiktok', 'manage_channel/tiktok', 'view_channel/tiktok']);
     }
 
     private function seedProduct(string $suffix = 'A', float $price = 300): int
@@ -514,7 +514,7 @@ class TikTokListingsTest extends TestCase
         $productId = $this->seedProduct('V');
         TikTokListing::create(['product_id' => $productId, 'tiktok_product_id' => 'tt-live']);
 
-        $r = $this->actingAs($this->userWith(['view_tiktok/product']))->get(route('ext.tiktok.products.index'));
+        $r = $this->actingAs($this->userWith(['view_channel/tiktok']))->get(route('ext.tiktok.products.index'));
 
         $r->assertOk();
         $r->assertSee('TikTok listing product V');
@@ -531,7 +531,7 @@ class TikTokListingsTest extends TestCase
             'access_token' => 't2', 'refresh_token' => 'r2', 'shop_cipher' => 'c2', 'expires_at' => now()->addDays(3),
         ]);
         TikTokListing::create(['store_id' => $other->id, 'product_id' => $plain, 'title' => 'Qable elsewhere']);
-        $user = $this->userWith(['manage_tiktok/product', 'view_tiktok/product']);
+        $user = $this->userWith(['manage_channel/tiktok', 'view_channel/tiktok']);
 
         foreach ([route('ext.tiktok.products.index', ['sync_status' => 'all']), route('ext.tiktok.products.index', ['sync_status' => 'all', 'group' => 4])] as $url) {
             $this->actingAs($user)->get($url)->assertOk()

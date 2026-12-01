@@ -140,7 +140,7 @@ class ShopeeListingStateTest extends TestCase
         $this->assertStringContainsString('failed: The number of product images must be between 1 and 9', $s->reasons[0]);
 
         $group = \App\Models\Admin\UserGroup::create(['name' => 'Shopee push readers']);
-        $group->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_shopee/product', 'manage_shopee/product'])->pluck('id')->all());
+        $group->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all());
         $user = \App\Models\User::factory()->create(['user_group_id' => $group->id]);
         $html = $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'all']))->assertOk()->getContent();
         $this->assertStringContainsString('<tr class="cc-err-row">', $html);
@@ -188,7 +188,7 @@ class ShopeeListingStateTest extends TestCase
         $this->assertStringNotContainsString('EXL110-0942', $line);
 
         $group = \App\Models\Admin\UserGroup::create(['name' => 'Shopee missing readers']);
-        $group->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_shopee/product', 'manage_shopee/product'])->pluck('id')->all());
+        $group->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all());
         $user = \App\Models\User::factory()->create(['user_group_id' => $group->id]);
         $html = $this->actingAs($user)->get(route('ext.shopee.products.index'))->assertOk()->getContent();
         $this->assertStringContainsString('Not on Shopee:', $html);
@@ -381,7 +381,7 @@ class ShopeeListingStateTest extends TestCase
 
         $group = \App\Models\Admin\UserGroup::create(['name' => 'Shopee trouble readers']);
         $group->permissions()->attach(\App\Models\Admin\Permission::whereIn('key',
-            ['view_shopee/product', 'manage_shopee/product'])->pluck('id')->all());
+            ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all());
         $user = \App\Models\User::factory()->create(['user_group_id' => $group->id]);
 
         $page = $this->actingAs($user)
@@ -404,7 +404,7 @@ class ShopeeListingStateTest extends TestCase
 
         $group = \App\Models\Admin\UserGroup::create(['name' => 'Shopee viewers']);
         $group->permissions()->attach(
-            \App\Models\Admin\Permission::whereIn('key', ['view_shopee/product', 'manage_shopee/product'])->pluck('id')->all()
+            \App\Models\Admin\Permission::whereIn('key', ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all()
         );
         $user = \App\Models\User::factory()->create(['user_group_id' => $group->id]);
 
@@ -425,7 +425,7 @@ class ShopeeListingStateTest extends TestCase
 
         $group = \App\Models\Admin\UserGroup::create(['name' => 'Shopee togglers']);
         $group->permissions()->attach(
-            \App\Models\Admin\Permission::whereIn('key', ['view_shopee/product', 'manage_shopee/product'])->pluck('id')->all()
+            \App\Models\Admin\Permission::whereIn('key', ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all()
         );
         $user = \App\Models\User::factory()->create(['user_group_id' => $group->id]);
 
@@ -450,7 +450,7 @@ class ShopeeListingStateTest extends TestCase
         $ug = \App\Models\Admin\UserGroup::create(['name' => 'Shopee group togglers']);
         $ug->permissions()->attach(
             \App\Models\Admin\Permission::whereIn('key', [
-                'manage_shopee/product',
+                'manage_channel/shopee',
             ])->pluck('id')->all()
         );
         $user = \App\Models\User::factory()->create(['user_group_id' => $ug->id]);
@@ -484,7 +484,7 @@ class ShopeeListingStateTest extends TestCase
     private function operator(): \App\Models\User
     {
         $group = \App\Models\Admin\UserGroup::create(['name' => 'Shopee outcome operators']);
-        $group->permissions()->attach(\App\Models\Admin\Permission::where('key', 'like', '%_shopee/%')->pluck('id')->all());
+        $group->permissions()->attach(\App\Models\Admin\Permission::where('key', 'like', '%channel/shopee')->pluck('id')->all());
 
         return \App\Models\User::factory()->create(['user_group_id' => $group->id]);
     }

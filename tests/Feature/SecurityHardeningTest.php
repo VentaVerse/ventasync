@@ -71,7 +71,7 @@ class SecurityHardeningTest extends TestCase
     public function test_import_url_rejects_loopback_address_without_making_a_request(): void
     {
         $fetcher = $this->libraryImport([]);
-        $user = $this->userWithPermission('manage_catalog/product_image');
+        $user = $this->userWithPermission('manage_catalog/media');
 
         $this->actingAs($user)->postJson(route('media.import'), [
             'url' => 'http://127.0.0.1/image.jpg',
@@ -85,7 +85,7 @@ class SecurityHardeningTest extends TestCase
     public function test_import_url_rejects_private_range_address_without_making_a_request(): void
     {
         $fetcher = $this->libraryImport([['192.168.1.50']]);
-        $user = $this->userWithPermission('manage_catalog/product_image');
+        $user = $this->userWithPermission('manage_catalog/media');
 
         $this->actingAs($user)->postJson(route('media.import'), [
             'url' => 'http://images.example.com/image.jpg',
@@ -104,7 +104,7 @@ class SecurityHardeningTest extends TestCase
     public function test_import_url_still_succeeds_for_a_legitimate_public_url(): void
     {
         $fetcher = $this->libraryImport([['8.8.8.8']], $this->tinyJpegBytes());
-        $user = $this->userWithPermission('manage_catalog/product_image');
+        $user = $this->userWithPermission('manage_catalog/media');
 
         $this->actingAs($user)->postJson(route('media.import'), [
             'url' => 'http://images.example.com/image.jpg',
@@ -118,7 +118,7 @@ class SecurityHardeningTest extends TestCase
     public function test_import_url_is_refused_to_a_view_tier(): void
     {
         $fetcher = $this->libraryImport([['8.8.8.8']], $this->tinyJpegBytes());
-        $user = $this->userWithPermission('view_catalog/product_image');
+        $user = $this->userWithPermission('view_catalog/media');
 
         $this->actingAs($user)->postJson(route('media.import'), [
             'url' => 'http://images.example.com/image.jpg',

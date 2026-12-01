@@ -45,8 +45,8 @@ class TikTokListingStateTest extends TestCase
         $group = UserGroup::create(['name' => 'TikTok state group ' . (++$this->groupSeq)]);
         $group->permissions()->attach(
             Permission::whereIn('key', [
-                'view_tiktok/product', 'manage_tiktok/product',
-                'view_tiktok/listing', 'manage_tiktok/listing',
+                'view_channel/tiktok', 'manage_channel/tiktok',
+                'view_channel/tiktok', 'manage_channel/tiktok',
             ])->pluck('id')->all()
         );
 

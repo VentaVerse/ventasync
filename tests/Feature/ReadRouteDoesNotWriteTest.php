@@ -86,7 +86,7 @@ class ReadRouteDoesNotWriteTest extends TestCase
         $this->seedAdoptableRow();
         $before = $this->rows();
 
-        $this->actingAs($this->tierUser('Shopee Viewer', ['view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product', 'view_shopee/dashboard']))
+        $this->actingAs($this->tierUser('Shopee Viewer', ['view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee']))
             ->get(route('ext.shopee.products.index', ['group' => 4]))
             ->assertOk();
 
@@ -98,7 +98,7 @@ class ReadRouteDoesNotWriteTest extends TestCase
         $this->seedAdoptableRow();
         $before = $this->rows();
 
-        $r = $this->actingAs($this->tierUser('Shopee Manager', ['view_shopee/dashboard', 'view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product', 'manage_shopee/settings', 'manage_shopee/category', 'manage_shopee/category_attribute', 'manage_shopee/logistics', 'manage_shopee/product', 'manage_shopee/dashboard']))
+        $r = $this->actingAs($this->tierUser('Shopee Manager', ['view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'manage_channel/shopee', 'manage_channel/shopee', 'manage_channel/shopee', 'manage_channel/shopee', 'manage_channel/shopee', 'manage_channel/shopee']))
             ->get(route('ext.shopee.products.index', ['group' => 4]));
 
         $r->assertOk();

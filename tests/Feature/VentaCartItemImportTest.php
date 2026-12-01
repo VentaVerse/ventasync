@@ -43,7 +43,7 @@ class VentaCartItemImportTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'VentaCart import managers']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_ventacart/listing', 'manage_ventacart/listing'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_channel/ventacart', 'manage_channel/ventacart'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);

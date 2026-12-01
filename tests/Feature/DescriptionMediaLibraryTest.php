@@ -47,14 +47,14 @@ class DescriptionMediaLibraryTest extends TestCase
 
     private function catalogEditor(): User
     {
-        return $this->user(['view_catalog/product', 'manage_catalog/product', 'view_catalog/product_image']);
+        return $this->user(['view_catalog/product', 'manage_catalog/product', 'view_catalog/media']);
     }
 
     private function ventaCartManager(bool $library = true): User
     {
         return $this->user(array_merge(
-            ['view_ventacart/listing', 'manage_ventacart/listing',                 'view_ventacart/description_template', 'manage_ventacart/description_template'],
-            $library ? ['view_catalog/product_image'] : []
+            ['view_channel/ventacart', 'manage_channel/ventacart',                 'view_channel/ventacart', 'manage_channel/ventacart'],
+            $library ? ['view_catalog/media'] : []
         ));
     }
 

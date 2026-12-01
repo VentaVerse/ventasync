@@ -38,7 +38,7 @@ class CatalogChangeTest extends TestCase
 
     private function user(bool $catalog): User
     {
-        $keys = ['manage_lazada/product', 'view_lazada/product'];
+        $keys = ['manage_channel/lazada', 'view_channel/lazada'];
         if ($catalog) {
             $keys[] = 'manage_catalog/product';
         }

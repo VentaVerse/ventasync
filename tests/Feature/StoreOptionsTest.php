@@ -36,7 +36,7 @@ class StoreOptionsTest extends TestCase
         LazadaStore::create(['mode' => 'live', 'store_name' => 'Laz PH', 'region' => 'PH']);
 
         $group = UserGroup::create(['name' => 'Shopee viewer']);
-        $group->permissions()->attach(Permission::where('key', 'view_shopee/order')->pluck('id'));
+        $group->permissions()->attach(Permission::where('key', 'view_channel/shopee')->pluck('id'));
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
         $options = app(ChannelRegistry::class)->visibleStoreOptions($user);
@@ -48,7 +48,7 @@ class StoreOptionsTest extends TestCase
         );
 
         $both = UserGroup::create(['name' => 'Both viewer']);
-        $both->permissions()->attach(Permission::whereIn('key', ['view_shopee/order', 'view_lazada/order'])->pluck('id'));
+        $both->permissions()->attach(Permission::whereIn('key', ['view_channel/shopee', 'view_channel/lazada'])->pluck('id'));
         $keys = array_column(app(ChannelRegistry::class)->visibleStoreOptions(User::factory()->create(['user_group_id' => $both->id])), 'key');
         $this->assertContains('lazada:' . LazadaStore::query()->value('id'), $keys);
     }

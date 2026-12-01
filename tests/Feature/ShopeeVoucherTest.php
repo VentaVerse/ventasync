@@ -89,7 +89,7 @@ class ShopeeVoucherTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['manage_shopee/voucher', 'view_shopee/voucher']);
+        return $this->userWith(['manage_channel/shopee', 'view_channel/shopee']);
     }
 
     private function listAnswer(array $vouchers): array
@@ -284,7 +284,7 @@ class ShopeeVoucherTest extends TestCase
     {
         $this->callResponses['GET /api/v2/voucher/get_voucher_list'] = $this->listAnswer([$this->sampleVoucher()]);
 
-        $viewer = $this->userWith(['view_shopee/voucher']);
+        $viewer = $this->userWith(['view_channel/shopee']);
         $r = $this->actingAs($viewer)->get(route('ext.shopee.vouchers.index'));
 
         $r->assertOk();

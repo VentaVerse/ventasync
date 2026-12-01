@@ -104,7 +104,7 @@ class FulfillmentPolishTest extends TestCase
         }
 
         $group = UserGroup::create(['name' => 'Polish operators 3']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_shopee/dashboard', 'view_shopee/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
@@ -128,7 +128,7 @@ class FulfillmentPolishTest extends TestCase
             DB::table('ch_shopee_order_products')->insert(['shopee_order_id' => $order->id, 'sku' => 'FEW-' . $k, 'name' => 'Few ' . $k, 'quantity' => 1, 'price' => 10, 'created_at' => now(), 'updated_at' => now()]);
         }
         $group = UserGroup::create(['name' => 'Polish operators 4']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_shopee/dashboard', 'view_shopee/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
@@ -144,7 +144,7 @@ class FulfillmentPolishTest extends TestCase
                 'order_created_at' => now()->subHours($qty), 'raw' => ['ship_by_date' => now()->addDays($daysLeft)->timestamp]]);
         }
         $group = UserGroup::create(['name' => 'Polish operators 5']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_shopee/dashboard', 'view_shopee/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
         $html = $this->actingAs($user)->get('/channels/fulfillment?channel=shopee:' . \Extensions\Shopee\Models\ShopeeStore::query()->value('id') . '&tab=PENDING')->assertOk()->getContent();
@@ -162,7 +162,7 @@ class FulfillmentPolishTest extends TestCase
         }
 
         $group = UserGroup::create(['name' => 'Polish operators']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_shopee/dashboard', 'view_shopee/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
@@ -179,7 +179,7 @@ class FulfillmentPolishTest extends TestCase
             ShopeeOrder::create(['region' => 'ph', 'order_sn' => 'BADGE0' . $i, 'status' => $status, 'raw' => ['order_status' => $status]]);
         }
         $group = UserGroup::create(['name' => 'Badge readers']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_shopee/dashboard', 'view_shopee/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
         \App\Support\FulfillmentBadge::forget($user);
@@ -190,7 +190,7 @@ class FulfillmentPolishTest extends TestCase
     {
         ShopeeOrder::create(['region' => 'ph', 'order_sn' => 'STAGE-HANDOVER', 'status' => 'PROCESSED', 'raw' => ['order_status' => 'PROCESSED']]);
         $group = UserGroup::create(['name' => 'Polish operators 2']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_shopee/dashboard', 'view_shopee/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $group->id]);
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();

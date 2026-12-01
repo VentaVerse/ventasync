@@ -59,7 +59,7 @@ class TikTokReturnsTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'TikTok returns ' . (++$this->groupSeq)]);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_tiktok/order', 'view_tiktok/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }
@@ -147,7 +147,7 @@ class TikTokReturnsTest extends TestCase
     public function test_the_settings_page_saves_the_return_status_map(): void
     {
         $group = UserGroup::create(['name' => 'TikTok settings ' . (++$this->groupSeq)]);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_tiktok/settings', 'view_tiktok/settings'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
         $admin = User::factory()->create(['user_group_id' => $group->id]);
 
         $this->actingAs($admin)->post(route('ext.tiktok.return_status_map'), ['map' => ['RETURN_OR_REFUND_REQUEST_COMPLETE' => 11, 'REJECTED' => '']])

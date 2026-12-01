@@ -117,7 +117,7 @@ class LiveFixesAugust26Test extends TestCase
             'cadence_value' => 15, 'cadence_unit' => 'minute', 'enabled' => true,
         ]);
 
-        $manager = $this->userWith(['manage_shopee/settings']);
+        $manager = $this->userWith(['manage_channel/shopee']);
         $this->actingAs($manager)
             ->post(route('automations.update', $job->id), ['cadence_value' => 2, 'cadence_unit' => 'hour', 'enabled' => '1'])
             ->assertSessionMissing('error');
@@ -127,7 +127,7 @@ class LiveFixesAugust26Test extends TestCase
             ->post(route('automations.batch_update'), ['jobs' => [$job->id => ['cadence_value' => 3, 'cadence_unit' => 'hour']]])
             ->assertSessionMissing('error');
 
-        $viewer = $this->userWith(['view_shopee/settings']);
+        $viewer = $this->userWith(['view_channel/shopee']);
         $this->actingAs($viewer)
             ->post(route('automations.update', $job->id), ['cadence_value' => 9, 'cadence_unit' => 'hour'])
             ->assertSessionHas('error');
@@ -193,7 +193,7 @@ class LiveFixesAugust26Test extends TestCase
         ]);
         $this->assertNull($job->last_run_at);
 
-        $manager = $this->userWith(['manage_shopee/settings']);
+        $manager = $this->userWith(['manage_channel/shopee']);
         $this->actingAs($manager)->from('/channels/shopee/1?tab=automations')
             ->post(route('automations.run', $job->id))
             ->assertRedirect('/channels/shopee/1?tab=automations')
@@ -210,6 +210,6 @@ class LiveFixesAugust26Test extends TestCase
         $this->actingAs($manager)->post(route('automations.run', $broken->id))->assertRedirect()->assertSessionHas('error');
         $this->assertFalse($broken->fresh()->last_run_ok);
 
-        $this->actingAs($this->userWith(['view_shopee/settings']))->post(route('automations.run', $job->id))->assertRedirect()->assertSessionHas('error');
+        $this->actingAs($this->userWith(['view_channel/shopee']))->post(route('automations.run', $job->id))->assertRedirect()->assertSessionHas('error');
     }
 }

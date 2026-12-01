@@ -78,7 +78,7 @@ class ApiLogModeTest extends TestCase
         $group = \App\Models\Admin\UserGroup::create(['name' => 'Log readers']);
         $this->artisan('permissions:sync-catalog');
         $group->permissions()->attach(
-            \App\Models\Admin\Permission::whereIn('key', ['view_shopee/settings', 'manage_shopee/settings'])->pluck('id')->all()
+            \App\Models\Admin\Permission::whereIn('key', ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all()
         );
         $user = \App\Models\User::factory()->create(['user_group_id' => $group->id]);
 

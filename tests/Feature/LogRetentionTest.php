@@ -32,7 +32,7 @@ class LogRetentionTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'Settings managers']);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_settings/setting', 'manage_settings/settings_hub'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_settings/general', 'manage_settings/branding', 'manage_settings/email', 'manage_settings/scheduled_task'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }
@@ -135,7 +135,7 @@ class LogRetentionTest extends TestCase
         ]);
 
         $group = UserGroup::create(['name' => 'VentaCart managers']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_ventacart/settings', 'manage_ventacart/settings'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/ventacart', 'manage_channel/ventacart'])->pluck('id')->all());
         $manager = User::factory()->create(['user_group_id' => $group->id]);
 
         $page = $this->actingAs($manager)->get(route('ext.ventacart.settings.show', [$store->id, 'tab' => 'sync']))->assertOk();

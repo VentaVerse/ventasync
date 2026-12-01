@@ -60,7 +60,7 @@ class ListingVariationsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Listing variations ' . (++$this->seq)]);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_shopee/product', 'manage_shopee/product'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);

@@ -77,7 +77,7 @@ class ShopeeWebhookTest extends TestCase
     {
         $this->artisan('permissions:sync-catalog');
         $group = \App\Models\Admin\UserGroup::create(['name' => 'shopee settings']);
-        $group->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_shopee/settings', 'manage_shopee/settings'])->pluck('id')->all());
+        $group->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all());
         $user = \App\Models\User::factory()->create(['user_group_id' => $group->id]);
         $store = ShopeeStore::create(['mode' => 'live', 'store_name' => 'Main store']);
 

@@ -93,7 +93,7 @@ class OpenCartSafeWritesTest extends TestCase
     public function test_a_review_goes_to_opencart_as_plain_text(): void
     {
         $group = UserGroup::create(['name' => 'Review desk']);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_opencart/review', 'manage_opencart/review'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_catalog/review', 'manage_catalog/review'])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $group->id]);
         $pid = (int) DB::table('products')->insertGetId([
             'sku' => 'RV-1', 'quantity' => 1, 'price' => 10, 'status' => 1, 'image' => '',

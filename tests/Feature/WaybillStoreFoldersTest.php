@@ -52,7 +52,7 @@ class WaybillStoreFoldersTest extends TestCase
     private function user(string $channel): User
     {
         $group = UserGroup::create(['name' => 'waybills ' . $channel]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_' . $channel . '/order', 'manage_' . $channel . '/order'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/' . $channel, 'manage_channel/' . $channel])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

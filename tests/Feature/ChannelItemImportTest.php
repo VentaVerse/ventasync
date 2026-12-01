@@ -120,7 +120,7 @@ class ChannelItemImportTest extends TestCase
     public function test_a_lazada_item_lands_whole_with_its_channel_details_riding_the_listing(): void
     {
 
-        $r = $this->actingAs($this->manager(['manage_lazada/product', 'view_lazada/product']))
+        $r = $this->actingAs($this->manager(['manage_channel/lazada', 'view_channel/lazada']))
             ->post(route('ext.lazada.products.import_one', ['store' => $this->lazadaStore->id]), ['ref' => '5551234']);
 
         $r->assertSessionHas('status');
@@ -149,7 +149,7 @@ class ChannelItemImportTest extends TestCase
     public function test_a_tiktok_product_lands_whole_and_the_listing_row_is_the_link(): void
     {
 
-        $r = $this->actingAs($this->manager(['manage_tiktok/product', 'view_tiktok/product']))
+        $r = $this->actingAs($this->manager(['manage_channel/tiktok', 'view_channel/tiktok']))
             ->post(route('ext.tiktok.products.import_one'), ['ref' => 'tt-imp-1']);
 
         $r->assertSessionHas('status');
@@ -177,11 +177,11 @@ class ChannelItemImportTest extends TestCase
 
     public function test_the_tiktok_fetch_renders_the_live_diff_and_saves_none_of_it(): void
     {
-        $html = $this->actingAs($this->manager(['manage_tiktok/product', 'view_tiktok/product']))
+        $html = $this->actingAs($this->manager(['manage_channel/tiktok', 'view_channel/tiktok']))
             ->get(route('ext.tiktok.products.import'))->assertOk()->getContent();
         $this->assertStringContainsString('Nothing fetched yet', $html);
 
-        $html = $this->actingAs($this->manager(['manage_tiktok/product', 'view_tiktok/product']))
+        $html = $this->actingAs($this->manager(['manage_channel/tiktok', 'view_channel/tiktok']))
             ->get(route('ext.tiktok.products.import', ['fetch' => 1]))->assertOk()->getContent();
         $this->assertStringContainsString('Imported Strap', $html);
         $this->assertStringContainsString('name="refs[]" value="tt-imp-1"', $html);

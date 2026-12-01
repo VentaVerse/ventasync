@@ -36,7 +36,7 @@ class OrderPrintListsTest extends TestCase
     private function userWith(array $keys): User
     {
         $group = UserGroup::create(['name' => 'Print '.implode('-', $keys)]);
-        $group->permissions()->attach(Permission::whereIn('key', $keys)->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', ...$keys])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }
@@ -70,7 +70,7 @@ class OrderPrintListsTest extends TestCase
     {
         $ids = $this->seedOrders();
 
-        $response = $this->actingAs($this->userWith(['view_shopee/order']))
+        $response = $this->actingAs($this->userWith(['view_channel/shopee']))
             ->post(route('fulfillment.print.pick', ['channel' => 'shopee']), ['ids' => $ids]);
 
         $response->assertOk();
@@ -92,7 +92,7 @@ class OrderPrintListsTest extends TestCase
     {
         $ids = $this->seedOrders();
 
-        $response = $this->actingAs($this->userWith(['view_shopee/order']))
+        $response = $this->actingAs($this->userWith(['view_channel/shopee']))
             ->post(route('fulfillment.print.packing', ['channel' => 'shopee']), ['ids' => $ids]);
 
         $response->assertOk();
@@ -114,11 +114,11 @@ class OrderPrintListsTest extends TestCase
     {
         $ids = $this->seedOrders();
 
-        $this->actingAs($this->userWith(['view_shopee/order']))
+        $this->actingAs($this->userWith(['view_channel/shopee']))
             ->post(route('fulfillment.print.pick', ['channel' => 'shopee']), ['ids' => $ids])
             ->assertOk();
 
-        $this->actingAs($this->userWith(['view_lazada/order']))
+        $this->actingAs($this->userWith(['view_channel/lazada']))
             ->post(route('fulfillment.print.pick', ['channel' => 'shopee']), ['ids' => $ids])
             ->assertForbidden();
 
@@ -134,14 +134,14 @@ class OrderPrintListsTest extends TestCase
 
     public function test_an_unknown_channel_is_not_a_channel(): void
     {
-        $this->actingAs($this->userWith(['view_shopee/order']))
+        $this->actingAs($this->userWith(['view_channel/shopee']))
             ->post(route('fulfillment.print.pick', ['channel' => 'nosuchchannel']), ['ids' => [1]])
             ->assertNotFound();
     }
 
     public function test_a_selection_that_no_longer_exists_says_so_rather_than_printing_nothing(): void
     {
-        $response = $this->actingAs($this->userWith(['view_shopee/order']))
+        $response = $this->actingAs($this->userWith(['view_channel/shopee']))
             ->post(route('fulfillment.print.pick', ['channel' => 'shopee']), ['ids' => [999111, 999112]]);
 
         $response->assertSessionHasErrors('ids');

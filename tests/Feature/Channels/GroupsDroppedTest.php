@@ -107,9 +107,9 @@ class GroupsDroppedTest extends TestCase
         foreach ($retired as $key) {
             $holder->permissions()->attach(Permission::firstOrCreate(['key' => $key])->id);
         }
-        $kept = Permission::firstOrCreate(['key' => 'manage_shopee/listing']);
+        $kept = Permission::firstOrCreate(['key' => 'manage_channel/shopee']);
         $holder->permissions()->attach($kept->id);
-        $lookalike = Permission::firstOrCreate(['key' => 'view_shopee/product_group_report']);
+        $lookalike = Permission::firstOrCreate(['key' => 'view_channel/shopee']);
         $holder->permissions()->attach($lookalike->id);
 
         foreach (self::CHANNELS as $ch) {

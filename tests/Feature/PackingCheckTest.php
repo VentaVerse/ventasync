@@ -47,10 +47,10 @@ class PackingCheckTest extends TestCase
         Cache::flush();
     }
 
-    private function packer(array $keys = ['manage_lazada/order', 'manage_shopee/order', 'manage_tiktok/order', 'manage_ventacart/order']): User
+    private function packer(array $keys = ['manage_channel/lazada', 'manage_channel/shopee', 'manage_channel/tiktok', 'manage_channel/ventacart']): User
     {
         $group = UserGroup::create(['name' => 'Packers ' . uniqid()]);
-        $group->permissions()->attach(Permission::whereIn('key', $keys)->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', ...$keys])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }
@@ -240,16 +240,16 @@ class PackingCheckTest extends TestCase
     {
         $order = $this->lazadaOrder();
 
-        $this->actingAs($this->packer(['manage_shopee/order']))
+        $this->actingAs($this->packer(['manage_channel/shopee']))
             ->getJson(route('fulfillment.packing_check.show', ['channel' => 'lazada', 'order' => $order->id]))->assertForbidden();
-        $this->actingAs($this->packer(['manage_shopee/order']))
+        $this->actingAs($this->packer(['manage_channel/shopee']))
             ->postJson(route('fulfillment.packing_check.verify', ['channel' => 'lazada', 'order' => $order->id]), ['counts' => ['l0' => '2', 'l1' => '4']])->assertForbidden();
     }
 
     public function test_the_switch_lives_on_settings_fulfillment(): void
     {
         Setting::singleton()->update(['packing_check' => false]);
-        $admin = $this->packer(['manage_settings/fulfillment', 'view_settings/settings_hub']);
+        $admin = $this->packer(['manage_settings/fulfillment', 'view_settings/general']);
 
         $this->actingAs($admin)->get(route('settings.hub'))->assertOk()->assertSee(route('settings.fulfillment'), false);
         $this->actingAs($admin)->get(route('settings.fulfillment'))->assertOk()->assertSee('Count every item before booking');

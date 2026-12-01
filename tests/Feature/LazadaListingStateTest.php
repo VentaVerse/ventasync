@@ -72,7 +72,7 @@ class LazadaListingStateTest extends TestCase
         $group = UserGroup::create(['name' => 'Lazada state group ' . (++$this->groupSeq)]);
         $group->permissions()->attach(
             Permission::whereIn('key', [
-                'manage_lazada/product', 'view_lazada/product',
+                'manage_channel/lazada', 'view_channel/lazada',
             ])->pluck('id')->all()
         );
 
@@ -301,7 +301,7 @@ class LazadaListingStateTest extends TestCase
         $ug = \App\Models\Admin\UserGroup::create(['name' => 'Lazada group togglers']);
         $ug->permissions()->attach(
             \App\Models\Admin\Permission::whereIn('key', [
-                'manage_lazada/product',
+                'manage_channel/lazada',
             ])->pluck('id')->all()
         );
         $user = \App\Models\User::factory()->create(['user_group_id' => $ug->id]);
@@ -423,7 +423,7 @@ class LazadaListingStateTest extends TestCase
         LazadaListing::create(['store_id' => $other->id, 'product_id' => $plain, 'item_name' => 'Qable elsewhere']);
         $ug = UserGroup::create(['name' => 'Lazada titles']);
         $ug->permissions()->attach(Permission::whereIn('key', [
-            'view_lazada/product', 'manage_lazada/product',
+            'view_channel/lazada', 'manage_channel/lazada',
         ])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $ug->id]);
 

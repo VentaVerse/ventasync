@@ -70,7 +70,7 @@ class WorkspaceInteriorsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Interiors Viewer']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_shopee/settings', 'view_shopee/category', 'view_shopee/category_attribute', 'view_shopee/logistics', 'view_shopee/product', 'view_shopee/dashboard'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -80,7 +80,7 @@ class WorkspaceInteriorsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Interiors Manager']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['manage_shopee/settings', 'manage_shopee/category', 'manage_shopee/category_attribute', 'manage_shopee/logistics', 'manage_shopee/product', 'manage_shopee/dashboard'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_channel/shopee', 'manage_channel/shopee', 'manage_channel/shopee', 'manage_channel/shopee', 'manage_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -697,7 +697,7 @@ class WorkspaceInteriorsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Lazada Interiors Viewer']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['view_lazada/settings', 'view_lazada/product', 'view_lazada/brand', 'view_lazada/category', 'view_lazada/category_attribute', 'view_lazada/dashboard'])->pluck('id')->all()
+            Permission::whereIn('key', ['view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -707,7 +707,7 @@ class WorkspaceInteriorsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'Lazada Interiors Manager']);
         $group->permissions()->attach(
-            Permission::whereIn('key', ['manage_lazada/settings', 'manage_lazada/product', 'manage_lazada/brand', 'manage_lazada/category', 'manage_lazada/category_attribute', 'manage_lazada/dashboard'])->pluck('id')->all()
+            Permission::whereIn('key', ['manage_channel/lazada', 'manage_channel/lazada', 'manage_channel/lazada', 'manage_channel/lazada', 'manage_channel/lazada', 'manage_channel/lazada'])->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);
@@ -1234,12 +1234,12 @@ class WorkspaceInteriorsTest extends TestCase
         return User::factory()->create(['user_group_id' => $group->id]);
     }
 
-    private function tiktokViewer(): User { return $this->tierUser('TikTok Viewer', ['view_tiktok/settings', 'view_tiktok/category', 'view_tiktok/dashboard']); }
-    private function tiktokManager(): User { return $this->tierUser('TikTok Manager', ['manage_tiktok/settings', 'manage_tiktok/category', 'manage_tiktok/dashboard']); }
-    private function ventaCartViewer(): User { return $this->tierUser('VentaCart Viewer', ['view_ventacart/settings', 'view_ventacart/listing', 'view_ventacart/dashboard']); }
-    private function ventaCartManager(): User { return $this->tierUser('VentaCart Manager', ['manage_ventacart/settings', 'manage_ventacart/listing', 'manage_ventacart/review', 'manage_ventacart/dashboard']); }
-    private function opencartViewer(): User { return $this->tierUser('OpenCart Viewer', ['view_opencart/settings', 'view_opencart/dashboard', 'view_opencart/listing']); }
-    private function opencartManager(): User { return $this->tierUser('OpenCart Manager', ['manage_opencart/settings', 'manage_opencart/dashboard', 'manage_opencart/listing']); }
+    private function tiktokViewer(): User { return $this->tierUser('TikTok Viewer', ['view_channel/tiktok', 'view_channel/tiktok', 'view_channel/tiktok']); }
+    private function tiktokManager(): User { return $this->tierUser('TikTok Manager', ['manage_channel/tiktok', 'manage_channel/tiktok', 'manage_channel/tiktok']); }
+    private function ventaCartViewer(): User { return $this->tierUser('VentaCart Viewer', ['view_channel/ventacart', 'view_channel/ventacart', 'view_channel/ventacart']); }
+    private function ventaCartManager(): User { return $this->tierUser('VentaCart Manager', ['manage_channel/ventacart', 'manage_channel/ventacart', 'manage_channel/ventacart', 'manage_channel/ventacart']); }
+    private function opencartViewer(): User { return $this->tierUser('OpenCart Viewer', ['view_channel/opencart', 'view_channel/opencart', 'view_channel/opencart']); }
+    private function opencartManager(): User { return $this->tierUser('OpenCart Manager', ['manage_channel/opencart', 'manage_channel/opencart', 'manage_channel/opencart']); }
 
     private function seedTiktokSetting(array $overrides = []): TikTokStore
     {

@@ -41,7 +41,7 @@ class NewStoreStartsInSandboxTest extends TestCase
 
     public function test_a_store_added_on_any_channel_starts_in_the_sandbox(): void
     {
-        $user = $this->userWith(['manage_shopee/settings', 'manage_lazada/settings', 'manage_tiktok/settings']);
+        $user = $this->userWith(['manage_channel/shopee', 'manage_channel/lazada', 'manage_channel/tiktok']);
 
         foreach ([
             'shopee' => [ShopeeStore::class, 'ext.shopee.stores.store'],

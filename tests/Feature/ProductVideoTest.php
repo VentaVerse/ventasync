@@ -20,7 +20,7 @@ class ProductVideoTest extends TestCase
     private function manager(string $desk = 'Catalog desk'): User
     {
         $group = UserGroup::create(['name' => $desk]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_catalog/product', 'manage_catalog/product', 'manage_catalog/product_video', 'view_catalog/product_video'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_catalog/product', 'manage_catalog/product', 'manage_catalog/product', 'view_catalog/product'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

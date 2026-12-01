@@ -49,7 +49,7 @@ class TikTokThumbTest extends TestCase
     private function manager(): User
     {
         $group = UserGroup::create(['name' => 'TikTok thumb ' . uniqid()]);
-        $group->permissions()->attach(Permission::whereIn('key', ['view_tiktok/product'])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_channel/tiktok'])->pluck('id')->all());
 
         return User::factory()->create(['user_group_id' => $group->id]);
     }

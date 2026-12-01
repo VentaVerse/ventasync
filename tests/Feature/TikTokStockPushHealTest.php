@@ -74,8 +74,8 @@ class TikTokStockPushHealTest extends TestCase
         $group = UserGroup::create(['name' => 'TT push group ' . uniqid()]);
         $group->permissions()->attach(
             Permission::whereIn('key', [
-                'view_tiktok/product', 'manage_tiktok/product',
-                'view_tiktok/listing', 'manage_tiktok/listing',
+                'view_channel/tiktok', 'manage_channel/tiktok',
+                'view_channel/tiktok', 'manage_channel/tiktok',
             ])->pluck('id')->all()
         );
 

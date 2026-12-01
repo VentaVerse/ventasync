@@ -37,7 +37,7 @@ class SettingsTabReturnTest extends TestCase
     {
         $group = UserGroup::create(['name' => ucfirst($channel) . ' settings manager ' . uniqid()]);
         $group->permissions()->attach(
-            Permission::where('key', 'like', '%_' . $channel . '/%')->pluck('id')->all()
+            Permission::where('key', 'like', '%channel/' . $channel)->pluck('id')->all()
         );
 
         return User::factory()->create(['user_group_id' => $group->id]);

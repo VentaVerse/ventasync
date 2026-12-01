@@ -85,7 +85,7 @@ class HandoverCourierStripTest extends TestCase
         $this->lazadaHandoverOrder('JT-2', 'Pickup: J&T Express PH, Delivery: J&T Express PH', '2026-08-02 09:00:00');
         $this->lazadaHandoverOrder('FL-1', 'Pickup: Flash Express PH, Delivery: Flash Express PH', '2026-08-03 09:00:00');
 
-        $html = $this->actingAs($this->userWith(['view_lazada/order']))
+        $html = $this->actingAs($this->userWith(['view_channel/lazada']))
             ->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=TO_SHIP&pending_sub=to_handover')
             ->assertOk()
             ->getContent();
@@ -106,7 +106,7 @@ class HandoverCourierStripTest extends TestCase
         $this->lazadaHandoverOrder('JT-1', 'Pickup: J&T Express PH, Delivery: J&T Express PH', '2026-08-01 09:00:00');
         $this->lazadaHandoverOrder('FL-1', 'Pickup: Flash Express PH, Delivery: Flash Express PH', '2026-08-03 09:00:00');
 
-        $html = $this->actingAs($this->userWith(['view_lazada/order']))
+        $html = $this->actingAs($this->userWith(['view_channel/lazada']))
             ->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=TO_SHIP&pending_sub=to_handover&courier='.urlencode('flash express'))
             ->assertOk()
             ->getContent();
@@ -122,7 +122,7 @@ class HandoverCourierStripTest extends TestCase
     {
         $this->lazadaHandoverOrder('JT-1', 'Pickup: J&T Express PH, Delivery: J&T Express PH', '2026-08-01 09:00:00');
 
-        $html = $this->actingAs($this->userWith(['view_lazada/order']))
+        $html = $this->actingAs($this->userWith(['view_channel/lazada']))
             ->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=TO_SHIP&pending_sub=to_handover&courier=spx+express')
             ->assertOk()
             ->getContent();
@@ -145,7 +145,7 @@ class HandoverCourierStripTest extends TestCase
             'quantity' => 1, 'raw' => ['shipment_provider' => 'Flash Express PH'],
         ]);
 
-        $html = $this->actingAs($this->userWith(['view_lazada/order']))
+        $html = $this->actingAs($this->userWith(['view_channel/lazada']))
             ->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=TO_SHIP&pending_sub=to_pack')
             ->assertOk()
             ->getContent();
@@ -154,7 +154,7 @@ class HandoverCourierStripTest extends TestCase
         $this->assertStringContainsString('>Flash Express<', $html);
         $this->assertStringNotContainsString('>J&amp;T Express<', $html);
 
-        $html = $this->actingAs($this->userWith(['view_lazada/order']))
+        $html = $this->actingAs($this->userWith(['view_channel/lazada']))
             ->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=TO_SHIP&pending_sub=to_pack&courier=' . urlencode('j&t express'))
             ->assertOk()
             ->getContent();
@@ -172,7 +172,7 @@ class HandoverCourierStripTest extends TestCase
             'raw' => ['order_number' => 'PK-1', 'price' => '100.00', 'currency' => 'PHP'],
         ]);
 
-        $html = $this->actingAs($this->userWith(['view_lazada/order', 'manage_lazada/order']))
+        $html = $this->actingAs($this->userWith(['view_channel/lazada', 'manage_channel/lazada']))
             ->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=TO_SHIP&pending_sub=to_pack')
             ->assertOk()
             ->getContent();
@@ -195,7 +195,7 @@ class HandoverCourierStripTest extends TestCase
             'raw' => ['id' => 'TT-1'],
         ]);
 
-        $html = $this->actingAs($this->userWith(['view_tiktok/order', 'manage_tiktok/order']))
+        $html = $this->actingAs($this->userWith(['view_channel/tiktok', 'manage_channel/tiktok']))
             ->get('/channels/tiktok/'.$tiktokStore->id.'/orders?tab=TO_SHIP&pending_sub=to_pack')
             ->assertOk()
             ->getContent();

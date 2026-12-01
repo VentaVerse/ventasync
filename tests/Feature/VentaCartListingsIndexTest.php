@@ -48,7 +48,7 @@ class VentaCartListingsIndexTest extends TestCase
 
     private function manager(): User
     {
-        return $this->userWith(['view_ventacart/listing', 'manage_ventacart/listing']);
+        return $this->userWith(['view_channel/ventacart', 'manage_channel/ventacart']);
     }
 
     private function store(): VentaCartStore

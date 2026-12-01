@@ -118,7 +118,7 @@ class ChannelCheckToolsTest extends TestCase
         ]]]];
         $this->lazadaAnswers['GET /product/item/get'] = ['ok' => true, 'status' => 200, 'body' => ['code' => '207', 'message' => 'E207: SKU not exist']];
 
-        $r = $this->actingAs($this->manager(['manage_lazada/product', 'view_lazada/product']))
+        $r = $this->actingAs($this->manager(['manage_channel/lazada', 'view_channel/lazada']))
             ->post(route('ext.lazada.products.check', ['store' => $this->lazadaStore->id]), ['product_ids' => [$newListing->product_id, $lostListing->product_id]]);
 
         $r->assertSessionHas('error');
@@ -134,7 +134,7 @@ class ChannelCheckToolsTest extends TestCase
         $listing = LazadaListing::create(['product_id' => $kept, 'primary_category_id' => 10001, 'lazada_item_id' => '9990002']);
         $this->lazadaAnswers['GET /product/item/get'] = ['ok' => true, 'status' => 200, 'body' => ['code' => '0', 'data' => ['item_id' => 9990002, 'status' => 'active', 'skus' => []]]];
 
-        $r = $this->actingAs($this->manager(['manage_lazada/product', 'view_lazada/product']))
+        $r = $this->actingAs($this->manager(['manage_channel/lazada', 'view_channel/lazada']))
             ->post(route('ext.lazada.products.check', ['store' => $this->lazadaStore->id]), ['product_ids' => [$listing->product_id]]);
 
         $r->assertSessionHas('status');
@@ -146,7 +146,7 @@ class ChannelCheckToolsTest extends TestCase
     public function test_the_lazada_workbench_offers_the_check_in_head_and_bulk_bar(): void
     {
         $this->seedProduct('WB-BTN');
-        $html = $this->actingAs($this->manager(['manage_lazada/product', 'view_lazada/product']))
+        $html = $this->actingAs($this->manager(['manage_channel/lazada', 'view_channel/lazada']))
             ->get(route('ext.lazada.products.index', ['store' => $this->lazadaStore->id]))->assertOk()->getContent();
         $this->assertStringContainsString('Link IDs', $html);
         $this->assertStringContainsString('Refresh from Lazada', $html);
@@ -162,7 +162,7 @@ class ChannelCheckToolsTest extends TestCase
             ['id' => 'tt-held', 'status' => 'ACTIVATE', 'title' => 'Held on TikTok', 'skus' => [['seller_sku' => 'WBT-NEW']]],
         ]]]];
 
-        $r = $this->actingAs($this->manager(['manage_tiktok/product', 'view_tiktok/product']))
+        $r = $this->actingAs($this->manager(['manage_channel/tiktok', 'view_channel/tiktok']))
             ->post(route('ext.tiktok.products.check'), ['product_ids' => [$unlisted, $lost]]);
 
         $r->assertSessionHas('error');
@@ -175,7 +175,7 @@ class ChannelCheckToolsTest extends TestCase
     public function test_the_tiktok_workbench_offers_the_check_in_head_and_bulk_bar(): void
     {
         $this->seedProduct('WBT-BTN');
-        $html = $this->actingAs($this->manager(['manage_tiktok/product', 'view_tiktok/product']))
+        $html = $this->actingAs($this->manager(['manage_channel/tiktok', 'view_channel/tiktok']))
             ->get(route('ext.tiktok.products.index'))->assertOk()->getContent();
         $this->assertStringContainsString('Link IDs', $html);
         $this->assertStringContainsString('Refresh from TikTok Shop', $html);

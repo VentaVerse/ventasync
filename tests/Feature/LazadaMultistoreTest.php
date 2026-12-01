@@ -115,7 +115,7 @@ class LazadaMultistoreTest extends TestCase
     {
         $this->artisan('permissions:sync-catalog');
         $g = \App\Models\Admin\UserGroup::create(['name' => 'LZ walker']);
-        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_lazada/product'])->pluck('id')->all());
+        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/lazada'])->pluck('id')->all());
         $u = \App\Models\User::factory()->create(['user_group_id' => $g->id]);
         $store = LazadaStore::create(['mode' => 'live', 'store_name' => 'Gearshipper']);
 
@@ -127,7 +127,7 @@ class LazadaMultistoreTest extends TestCase
     {
         $this->artisan('permissions:sync-catalog');
         $g = \App\Models\Admin\UserGroup::create(['name' => 'LZ legacy']);
-        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_lazada/product'])->pluck('id')->all());
+        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/lazada'])->pluck('id')->all());
         $u = \App\Models\User::factory()->create(['user_group_id' => $g->id]);
         $store = LazadaStore::create(['mode' => 'live', 'store_name' => 'Gearshipper']);
 
@@ -151,7 +151,7 @@ class LazadaMultistoreTest extends TestCase
     {
         $this->artisan('permissions:sync-catalog');
         $g = \App\Models\Admin\UserGroup::create(['name' => 'LZ creator']);
-        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['manage_lazada/settings', 'view_lazada/settings'])->pluck('id')->all());
+        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['manage_channel/lazada', 'view_channel/lazada'])->pluck('id')->all());
         $u = \App\Models\User::factory()->create(['user_group_id' => $g->id]);
         LazadaStore::create(['mode' => 'live', 'store_name' => 'Gearshipper']);
 
@@ -222,7 +222,7 @@ class LazadaMultistoreTest extends TestCase
     {
         $this->artisan('permissions:sync-catalog');
         $g = \App\Models\Admin\UserGroup::create(['name' => 'lazada settings walker']);
-        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_lazada/settings', 'manage_lazada/settings'])->pluck('id')->all());
+        $g->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/lazada', 'manage_channel/lazada'])->pluck('id')->all());
         $u = \App\Models\User::factory()->create(['user_group_id' => $g->id]);
 
         $one = LazadaStore::create(['mode' => 'live', 'store_name' => 'Main store']);
