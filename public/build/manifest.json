@@ -27,6 +27,15 @@
       "media-library.css"
     ]
   },
+  "resources/css/pages/customers.css": {
+    "file": "assets/customers-B6leB8Mq.css",
+    "src": "resources/css/pages/customers.css",
+    "isEntry": true,
+    "name": "customers",
+    "names": [
+      "customers.css"
+    ]
+  },
   "resources/css/ui/admin.css": {
     "file": "assets/admin-CugIg_YQ.css",
     "src": "resources/css/ui/admin.css",
