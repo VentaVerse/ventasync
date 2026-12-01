@@ -23,7 +23,10 @@ function svgIcon(shapes) {
 
 function showFlash(tone, shapes, message) {
     var container = document.getElementById('js-flash-container');
-    if (!container) return;
+    if (!container) {
+        document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: tone === 'danger' ? 'bad' : 'good', text: message } }));
+        return;
+    }
 
     var existing = container.querySelector('.alert');
     if (existing) existing.remove();
