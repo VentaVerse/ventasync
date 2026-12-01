@@ -1,4 +1,5 @@
-@extends('layouts.blotter')
+@extends('layouts.settings')
+@section('settings-item', 'extensions')
 @section('title', 'Extensions')
 @section('breadcrumb', 'Extensions')
 
@@ -23,7 +24,6 @@
 
     <div class="x-list-head">
         <div>
-            @include('partials.back-to-settings')
             <h1 class="x-page-title">Extensions</h1>
             <p class="x-page-sub">
                 {{ number_format($rows->count()) }} {{ Str::plural('extension', $rows->count()) }} on this server,

@@ -1,4 +1,5 @@
-@extends('layouts.blotter')
+@extends('layouts.settings')
+@section('settings-item', 'api_clients')
 @section('title', 'API applications')
 @section('breadcrumb', 'API applications')
 
@@ -11,7 +12,6 @@
 
 <div class="x-list-head">
     <div>
-        @include('partials.back-to-settings')
         <h1 class="x-page-title">API applications</h1>
         <p class="x-page-sub">
             Other software that talks to VentaSync. Each one gets a token that only opens the

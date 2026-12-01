@@ -3,7 +3,7 @@ import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
 
-const ADMIN_CSS = /\/resources\/css\/((ui|media-library)\/|pages\/customers\.css$)/;
+const ADMIN_CSS = /\/resources\/css\/((ui|media-library)\/|pages\/(customers|settings)\.css$)/;
 
 const tailwindOutsideAdmin = () => tailwindcss().map((plugin) => {
     if (!plugin.transform) {
@@ -31,6 +31,7 @@ const candidateInputs = [
     'resources/css/media-library/media-library.css',
     'resources/js/media-library/index.js',
     'resources/css/pages/customers.css',
+    'resources/css/pages/settings.css',
 ];
 
 export default defineConfig({

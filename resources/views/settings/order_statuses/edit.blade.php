@@ -1,4 +1,5 @@
-@extends('layouts.blotter')
+@extends('layouts.settings')
+@section('settings-item', 'order_statuses')
 @section('title', 'Edit ' . $orderStatus->name)
 @section('breadcrumb', $orderStatus->name)
 

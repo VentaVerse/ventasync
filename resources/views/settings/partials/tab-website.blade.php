@@ -1,139 +1,75 @@
 @php
-    $mailOverrides = ! empty($setting->mail_from_address);
-    $activityCap = ($cap = \App\Plans\Plan::limit('activity_days')) === null ? 3650 : max(1, $cap);
-    $retention = min((int) old('activity_log_retention_days', $setting->activity_log_retention_days ?? 90), $activityCap);
-
-    // Pass the hint via :hint so it is escaped once; hint="{{ }}" double-encodes.
-    $fromHint = $mailOverrides
-        ? 'The Mail page sets a From address (' . $setting->mail_from_address . '), which takes precedence over this one.'
-        : 'Mail this system sends comes from here, unless the Mail page sets a From address.';
+    $marks = [
+        [
+            'key' => 'logo', 'title' => 'Logo', 'line' => 'Shown in the sidebar and on the sign-in screen.',
+            'path' => $setting->logo_path, 'accept' => 'image/png,image/jpeg,image/webp,image/svg+xml',
+            'maxKb' => 2048, 'kinds' => 'PNG, JPG, WebP or SVG', 'help' => 'PNG, JPG, WebP or SVG, up to 2 MB.',
+            'remove' => 'Remove logo', 'confirm' => 'Remove the uploaded logo?', 'confirmText' => 'The sidebar and the sign-in screen go back to the VentaSync logo.',
+        ],
+        [
+            'key' => 'favicon', 'title' => 'Browser icon', 'line' => 'The small icon on the browser tab.',
+            'path' => $setting->favicon_path, 'accept' => 'image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,.ico',
+            'maxKb' => 512, 'kinds' => 'PNG, SVG or ICO', 'help' => 'A square PNG, SVG or ICO, up to 512 KB.',
+            'remove' => 'Remove browser icon', 'confirm' => 'Remove the uploaded browser icon?', 'confirmText' => 'The browser tab goes back to the VentaSync icon.',
+        ],
+    ];
 @endphp
-
-<div class="fm-body st-body--one">
-    <div class="fm-col fm-col--main">
-
-        <section class="fm-section">
-            <div class="fm-section__head">
-                <h2 class="fm-section__title">Sender and time</h2>
+@foreach ($marks as $mark)
+    <x-ui.settings-sheet :title="$mark['title']" :line="$mark['line']" :id="'sheet-'.$mark['key']">
+        <div class="set-sheet__row">
+            <span class="set-mark__now">
+                <span class="set-mark__pic">
+                    <span class="st-brandnow" @unless ($mark['path']) hidden @endunless>
+                        <img id="st-{{ $mark['key'] }}-img" alt="{{ $mark['title'] }}" src="{{ $mark['path'] ? asset('storage/'.$mark['path']) : '' }}">
+                        <span class="st-brand__cap sr-only">{{ $mark['path'] ? 'Saved' : 'Not saved yet' }}</span>
+                    </span>
+                    @unless ($mark['path'])<span class="set-mark__none">None</span>@endunless
+                </span>
+                <span class="set-mark__what">{{ $mark['path'] ? 'Saved '.strtolower($mark['title']) : 'The VentaSync '.($mark['key'] === 'logo' ? 'logo' : 'icon').' is shown.' }}</span>
+            </span>
+            @if ($mark['path'] && ! $ro)
+                <x-ui.button size="row" variant="ghost" type="submit" name="remove" :value="$mark['key']"
+                    :data-confirm="$mark['confirm']" :data-confirm-text="$mark['confirmText']" data-confirm-label="Remove">{{ $mark['remove'] }}</x-ui.button>
+            @endif
+        </div>
+        @unless ($ro)
+            <div class="set-sheet__pad">
+                <span class="set-file">
+                    <label class="btn btn--secondary btn--row" for="st-{{ $mark['key'] }}"><x-ui.icon name="upload" />Choose file</label>
+                    <span class="set-file__name" data-file-name-for="st-{{ $mark['key'] }}">No file chosen</span>
+                    <button type="button" class="btn btn--ghost btn--row" data-file-reset="st-{{ $mark['key'] }}" hidden>Undo</button>
+                    <input type="file" id="st-{{ $mark['key'] }}" name="{{ $mark['key'] }}" accept="{{ $mark['accept'] }}" class="st-file__input sr-only"
+                        data-image-preview="st-{{ $mark['key'] }}-img" data-max-kb="{{ $mark['maxKb'] }}" data-kinds="{{ $mark['kinds'] }}"
+                        aria-describedby="st-{{ $mark['key'] }}-error">
+                </span>
+                <p class="field__error" id="st-{{ $mark['key'] }}-error" role="status" hidden></p>
+                @error($mark['key'])<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
+                <p class="note">{{ $mark['help'] }}</p>
             </div>
+        @endunless
+    </x-ui.settings-sheet>
+@endforeach
 
-            <div class="fm-fields fm-fields--2">
-                <x-blotter.field label="Sender address" for="st-from-email" name="from_email" :required="true" wide
-                            :hint="$fromHint">
-                    <x-blotter.input type="email" id="st-from-email" name="from_email" maxlength="255" :readonly="$ro"
-                                value="{{ old('from_email', $setting->from_email) }}" />
-                </x-blotter.field>
+<x-ui.settings-sheet title="Logo sizes" line="How tall the logo is drawn. Its width follows the column.">
+    @foreach ([
+        \App\Services\Media\LogoImage::NAV => 'In the sidebar',
+        \App\Services\Media\LogoImage::LOGIN => 'On the sign-in screen',
+    ] as $place => $label)
+        <x-ui.input name="logo_{{ $place }}_h" id="st-logo-{{ $place }}-h" type="number" :label="$label" num mono suffix="px"
+            :value="\App\Services\Media\LogoImage::height($place)"
+            :min="\App\Services\Media\LogoImage::LIMITS['h'][0]" :max="\App\Services\Media\LogoImage::LIMITS['h'][1]" :readonly="$ro" />
+    @endforeach
+</x-ui.settings-sheet>
 
-                <x-blotter.field label="Timezone" for="st-timezone" name="timezone" :required="true" wide
-                            hint="Every date and time in this application is shown in this zone.">
-                    <x-blotter.select id="st-timezone" name="timezone" :disabled="$ro">
-                        @foreach(timezone_identifiers_list() as $tz)
-                            <option value="{{ $tz }}" @selected(old('timezone', $setting->timezone ?? 'Asia/Manila') === $tz)>{{ $tz }}</option>
-                        @endforeach
-                    </x-blotter.select>
-                </x-blotter.field>
-            </div>
-        </section>
-
-        <section class="fm-section">
-            <div class="fm-section__head">
-                <h2 class="fm-section__title">Activity history</h2>
-            </div>
-            <div class="fm-fields fm-fields--2">
-                <x-blotter.field label="Keep activity for (days)" for="st-retention" name="activity_log_retention_days" :required="true">
-                    <x-blotter.input type="number" id="st-retention" name="activity_log_retention_days"
-                                min="{{ min(7, $activityCap) }}" max="{{ $activityCap }}" class="fm-input--num st-days" :readonly="$ro"
-                                value="{{ $retention }}" />
-                </x-blotter.field>
-            </div>
-        </section>
-
-        <section class="fm-section">
-            <div class="fm-section__head">
-                <h2 class="fm-section__title">Picture sizes</h2>
-            </div>
-
-            <div class="fm-fields fm-fields--3">
-                @foreach([
-                    \App\Services\Media\ImageCache::THUMB => 'Thumbnail (px)',
-                    \App\Services\Media\ImageCache::PREVIEW => 'Preview (px)',
-                    \App\Services\Media\ImageCache::PUSH => 'Product (px)',
-                ] as $kind => $label)
-                    @php [$min, $max] = \App\Services\Media\ImageCache::LIMITS[$kind]; @endphp
-                    <x-blotter.field :label="$label" for="st-image-{{ $kind }}" name="image_{{ $kind }}_size">
-                        <x-blotter.input type="number" id="st-image-{{ $kind }}" name="image_{{ $kind }}_size"
-                                    min="{{ $min }}" max="{{ $max }}" class="fm-input--num" :readonly="$ro"
-                                    value="{{ old('image_' . $kind . '_size', $setting->{'image_' . $kind . '_size'} ?? \App\Services\Media\ImageCache::DEFAULTS[$kind]) }}" />
-                    </x-blotter.field>
-                @endforeach
-
-                @foreach([
-                    \App\Services\Media\LogoImage::NAV => 'Sidebar logo height (px)',
-                    \App\Services\Media\LogoImage::LOGIN => 'Sign-in logo height (px)',
-                ] as $place => $label)
-                    <x-blotter.field :label="$label" for="st-logo-{{ $place }}-h" name="logo_{{ $place }}_h">
-                        <x-blotter.input type="number" id="st-logo-{{ $place }}-h" name="logo_{{ $place }}_h"
-                                    min="{{ \App\Services\Media\LogoImage::LIMITS['h'][0] }}"
-                                    max="{{ \App\Services\Media\LogoImage::LIMITS['h'][1] }}"
-                                    class="fm-input--num" :readonly="$ro"
-                                    value="{{ old('logo_' . $place . '_h', \App\Services\Media\LogoImage::height($place)) }}" />
-                    </x-blotter.field>
-                @endforeach
-            </div>
-        </section>
-
-        <section class="fm-section">
-            <div class="fm-section__head">
-                <h2 class="fm-section__title">Branding</h2>
-            </div>
-            <div class="fm-fields fm-fields--2">
-                <x-blotter.field label="Logo" for="st-logo" name="logo" wide>
-                    <div class="st-file">
-                        <label class="st-file__btn" for="st-logo">Choose file</label>
-                        <span class="st-file__name" data-file-name-for="st-logo">No file chosen</span>
-                        <button type="button" class="st-file__reset" data-file-reset="st-logo" hidden>Undo</button>
-                        <input type="file" id="st-logo" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="st-file__input"
-                               data-image-preview="st-logo-img" data-max-kb="2048" data-kinds="PNG, JPG, WebP or SVG"
-                               aria-describedby="st-logo-error" @disabled($ro)>
-                    </div>
-                    <div class="fm-hint">Shown in the sidebar and on the login screen. Up to 2 MB.</div>
-                    <p class="st-file__error" id="st-logo-error" role="status" hidden></p>
-                    <div class="st-brandnow" @unless($setting->logo_path) hidden @endunless>
-                        <img class="st-brand__logo" id="st-logo-img" alt="Logo"
-                             src="{{ $setting->logo_path ? asset('storage/'.$setting->logo_path) : '' }}">
-                        <span class="st-brand__cap">{{ $setting->logo_path ? 'Uploaded logo' : 'Not saved yet' }}</span>
-                    </div>
-                    @if($setting->logo_path && ! $ro)
-                        <button type="submit" name="remove" value="logo" class="st-brand__remove"
-                                data-confirm="Remove the uploaded logo? The sidebar and the sign-in screen go back to the VentaSync logo."
-                                data-confirm-verb="Remove">Remove logo</button>
-                    @endif
-                </x-blotter.field>
-
-                <x-blotter.field label="Favicon" for="st-favicon" name="favicon" wide>
-                    <div class="st-file">
-                        <label class="st-file__btn" for="st-favicon">Choose file</label>
-                        <span class="st-file__name" data-file-name-for="st-favicon">No file chosen</span>
-                        <button type="button" class="st-file__reset" data-file-reset="st-favicon" hidden>Undo</button>
-                        <input type="file" id="st-favicon" name="favicon" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,.ico"
-                               class="st-file__input" data-image-preview="st-favicon-img" data-max-kb="512" data-kinds="PNG, SVG or ICO"
-                               aria-describedby="st-favicon-error" @disabled($ro)>
-                    </div>
-                    <div class="fm-hint">Shown in the browser tab. PNG, SVG or ICO, square, up to 512 KB.</div>
-                    <p class="st-file__error" id="st-favicon-error" role="status" hidden></p>
-                    <div class="st-brandnow st-brandnow--icon" @unless($setting->favicon_path) hidden @endunless>
-                        <img class="st-brand__fav" id="st-favicon-img" alt="Favicon"
-                             src="{{ $setting->favicon_path ? asset('storage/'.$setting->favicon_path) : '' }}">
-                        <span class="st-brand__cap">{{ $setting->favicon_path ? 'Uploaded favicon' : 'Not saved yet' }}</span>
-                    </div>
-                    @if($setting->favicon_path && ! $ro)
-                        <button type="submit" name="remove" value="favicon" class="st-brand__remove"
-                                data-confirm="Remove the uploaded favicon? The browser tab goes back to the VentaSync icon."
-                                data-confirm-verb="Remove">Remove favicon</button>
-                    @endif
-                </x-blotter.field>
-            </div>
-        </section>
-
-    </div>
-</div>
+<x-ui.settings-sheet title="Picture sizes" line="The square copies pages and pushes use. Originals are never changed.">
+    @foreach ([
+        \App\Services\Media\ImageCache::THUMB => 'Thumbnail',
+        \App\Services\Media\ImageCache::PREVIEW => 'Preview',
+        \App\Services\Media\ImageCache::PUSH => 'Product',
+    ] as $kind => $label)
+        @php [$min, $max] = \App\Services\Media\ImageCache::LIMITS[$kind]; @endphp
+        <x-ui.input name="image_{{ $kind }}_size" id="st-image-{{ $kind }}" type="number" :label="$label" num mono suffix="px"
+            :value="$setting->{'image_' . $kind . '_size'} ?? \App\Services\Media\ImageCache::DEFAULTS[$kind]"
+            :min="$min" :max="$max" :readonly="$ro" />
+    @endforeach
+</x-ui.settings-sheet>

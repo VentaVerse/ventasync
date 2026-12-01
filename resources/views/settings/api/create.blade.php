@@ -1,4 +1,5 @@
-@extends('layouts.blotter')
+@extends('layouts.settings')
+@section('settings-item', 'api_clients')
 @section('title', 'New API application')
 @section('breadcrumb', 'New')
 

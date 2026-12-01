@@ -1,4 +1,5 @@
-@extends('layouts.blotter')
+@extends('layouts.settings')
+@section('settings-item', 'users')
 @section('title', 'Users')
 @section('breadcrumb', 'Users')
 
@@ -14,7 +15,6 @@
 
 <div class="x-list-head">
     <div>
-        @include('partials.back-to-settings')
         <h1 class="x-page-title">Users</h1>
         <p class="x-page-sub">
             @if($maxUsers !== null)

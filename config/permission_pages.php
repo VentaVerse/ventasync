@@ -129,11 +129,12 @@ return [
     ],
 
     'settings_fields' => [
-        'settings/general' => ['company_name', 'company_email', 'telephone', 'address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country'],
-        'settings/branding' => ['from_email', 'timezone', 'activity_log_retention_days', 'logo', 'favicon', 'remove',
+        'settings/general' => ['company_name', 'company_email', 'telephone', 'address_line1', 'address_line2', 'city', 'state', 'postal_code', 'country',
+            'timezone', 'activity_log_retention_days'],
+        'settings/branding' => ['logo', 'favicon', 'remove',
             'image_thumb_size', 'image_preview_size', 'image_push_size', 'logo_nav_h', 'logo_login_h'],
         'settings/email' => ['mail_mailer', 'mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_encryption',
-            'mail_from_address', 'mail_from_name', 'clear_mail_password'],
+            'from_email', 'mail_from_address', 'mail_from_name', 'clear_mail_password'],
     ],
 
     'warned' => ['settings/user_group', 'settings/user', 'settings/api_client', 'settings/extension'],

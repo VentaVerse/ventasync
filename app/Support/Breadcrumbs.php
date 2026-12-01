@@ -94,23 +94,7 @@ class Breadcrumbs
             return [];
         }
 
-        $best = null;
-
-        foreach (\App\Http\Controllers\Settings\SettingsHubController::destinations() as $cards) {
-            foreach ($cards as $card) {
-                $cardPath = Navigation::pathFor(['route' => $card['route']]);
-
-                if ($cardPath === null || $cardPath === $path || ! str_starts_with($path, rtrim($cardPath, '/').'/')) {
-                    continue;
-                }
-
-                if ($best === null || strlen($cardPath) > strlen($best['path'])) {
-                    $best = ['path' => $cardPath, 'label' => $card['label'], 'url' => Navigation::urlFor(['route' => $card['route']])];
-                }
-            }
-        }
-
-        return $best === null ? [] : [['label' => $best['label'], 'url' => $best['url']]];
+        return SettingsNav::trail($path);
     }
 
     protected static function firstSegment(string $path): ?string

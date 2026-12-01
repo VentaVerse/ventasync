@@ -275,12 +275,14 @@ class PagePermissionTest extends TestCase
             'timezone' => 'Asia/Tokyo',
             'activity_log_retention_days' => 90,
             'mail_mailer' => 'sendmail',
+            'image_thumb_size' => 240,
         ])->assertSessionHasNoErrors();
 
         $setting = $setting->fresh();
         $this->assertSame('Before Co', $setting->company_name, 'General is Read only for this user');
+        $this->assertSame('Asia/Manila', $setting->timezone, 'the time zone is on General, Read only for this user');
         $this->assertSame('smtp', $setting->mail_mailer, 'Email is not held at all');
-        $this->assertSame('Asia/Tokyo', $setting->timezone, 'Branding is Read/Write');
+        $this->assertSame(240, (int) $setting->image_thumb_size, 'Branding is Read/Write');
 
         $this->actingAs($this->userWith(['view_settings/branding']))
             ->post(route('settings.update'), ['company_name' => 'X'])
@@ -299,11 +301,11 @@ class PagePermissionTest extends TestCase
             'activity_log_retention_days' => 90, 'mail_mailer' => 'smtp', 'mail_host' => 'old.example.test',
             'mail_password' => 'kept-secret', 'logo_path' => 'company/logo.png', 'favicon_path' => 'company/favicon.png',
         ]);
-        $before = $setting->fresh()->only(['company_name', 'timezone', 'from_email', 'activity_log_retention_days', 'logo_path', 'favicon_path']);
+        $before = $setting->fresh()->only(['company_name', 'timezone', 'activity_log_retention_days', 'logo_path', 'favicon_path']);
 
         $emailOnly = $this->userWith(['manage_settings/email', 'view_settings/general', 'view_settings/branding']);
         $outside = [
-            'company_name' => 'Hijacked Co', 'timezone' => 'Asia/Tokyo', 'from_email' => 'thief@example.test',
+            'company_name' => 'Hijacked Co', 'timezone' => 'Asia/Tokyo',
             'activity_log_retention_days' => 7, 'remove' => 'logo', 'image_thumb_size' => 999999,
         ];
         $query = http_build_query($outside + ['mail_host' => 'query.example.test']);

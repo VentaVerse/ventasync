@@ -170,8 +170,7 @@ class LiveFixesAugust26Test extends TestCase
 
         $admin = $this->userWith(['manage_settings/user']);
         $html = $this->actingAs($admin)->get(route('users.index'))->assertOk()->getContent();
-        $this->assertStringContainsString('x-crumb__link', $html);
-        $this->assertStringContainsString(route('settings.hub'), $html);
+        $this->assertStringContainsString('class="set-shell__back" href="'.route('settings.hub').'"', $html, 'a settings page links back to the list from the shell');
     }
 
     private function userWith(array $keys): User

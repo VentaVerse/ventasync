@@ -39,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
         $database = (string) config('database.connections.'.config('database.default').'.database');
         DB::prohibitDestructiveCommands(! str_ends_with($database, '_test'));
 
+        View::share('uiIcons', \App\Support\AdminIcons::MARKUP);
+
         View::composer(['layouts.admin', hash('xxh128', 'layouts').'::admin'], function ($view) {
             $given = $view->getData();
 

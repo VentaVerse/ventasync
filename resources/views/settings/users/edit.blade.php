@@ -1,4 +1,5 @@
-@extends('layouts.blotter')
+@extends('layouts.settings')
+@section('settings-item', 'users')
 @section('title', 'Edit ' . $user->name)
 @section('breadcrumb', $user->name)
 

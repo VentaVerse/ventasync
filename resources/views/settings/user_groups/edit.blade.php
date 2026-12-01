@@ -23,7 +23,7 @@
         'rw' => 'Read/Write',
     ];
 @endphp
-<x-blotter.page :title="$title" :header="true" :line="$line" :trail="[['User groups', $list]]" :legacy-confirm="false" :band="false">
+<x-settings.shell active="user_groups" :heading="$title" :line="$line" :trail="[['User groups', $list]]" wide>
     <x-slot:actions>
         @unless ($creating || $locked)
             <x-ui.row-menu :label="'More actions for '.$title" id="group-more">
@@ -178,4 +178,4 @@
             </div>
         </div>
     </form>
-</x-blotter.page>
+</x-settings.shell>

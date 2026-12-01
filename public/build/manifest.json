@@ -36,6 +36,15 @@
       "customers.css"
     ]
   },
+  "resources/css/pages/settings.css": {
+    "file": "assets/settings-BGcTJZNF.css",
+    "src": "resources/css/pages/settings.css",
+    "isEntry": true,
+    "name": "settings",
+    "names": [
+      "settings.css"
+    ]
+  },
   "resources/css/ui/admin.css": {
     "file": "assets/admin-DO3YON1D.css",
     "src": "resources/css/ui/admin.css",

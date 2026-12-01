@@ -1,4 +1,5 @@
-@extends('layouts.blotter')
+@extends('layouts.settings')
+@section('settings-item', 'taxes')
 @section('title', $rate ? 'Edit ' . $rate->name : 'New tax rate')
 @section('breadcrumb', $rate ? 'Edit' : 'New')
 

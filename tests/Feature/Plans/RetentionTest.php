@@ -55,7 +55,7 @@ class RetentionTest extends TestCase
         $admin = $this->admin();
         $this->onServer([], ['activity_days' => 30]);
 
-        $this->actingAs($admin)->get(route('settings.website'))->assertSee('max="30"', false);
+        $this->actingAs($admin)->get(route('settings.general'))->assertSee('max="30"', false);
     }
 
     public function test_waybills_past_the_plan_days_are_deleted_and_newer_kept(): void

@@ -1,9 +1,9 @@
 @php
     // Update validates all tabs together; carry stored values of required fields the tab does not show.
     $owned = [
-        'general' => ['company_name'],
-        'website' => ['from_email', 'timezone', 'activity_log_retention_days'],
-        'mail'    => ['mail_mailer'],
+        'general' => ['company_name', 'timezone', 'activity_log_retention_days'],
+        'website' => [],
+        'mail'    => ['mail_mailer', 'from_email'],
     ];
 
     $required = [

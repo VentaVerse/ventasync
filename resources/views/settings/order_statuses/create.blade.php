@@ -1,4 +1,5 @@
-@extends('layouts.blotter')
+@extends('layouts.settings')
+@section('settings-item', 'order_statuses')
 @section('title', 'New order status')
 @section('breadcrumb', 'New')
 

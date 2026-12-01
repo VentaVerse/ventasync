@@ -1,4 +1,5 @@
-@extends('layouts.blotter')
+@extends('layouts.settings')
+@section('settings-item', 'currencies')
 @section('title', 'New currency')
 @section('breadcrumb', 'New')
 
