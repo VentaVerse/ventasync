@@ -213,6 +213,10 @@ class ControllerPermissionTest extends TestCase
             'app/Http/Controllers/Channels/ChannelController.php',
             'app/Http/Controllers/AutomationsController.php',
             'app/Http/Controllers/Fulfillment/OrderPrintController.php',
+            'app/Http/Controllers/Fulfillment/PackingCheckController.php',
+            'app/Http/Controllers/Channels/CredentialRevealController.php',
+            'app/Http/Controllers/SearchController.php',
+            'app/Http/Controllers/PaletteController.php',
         ] as $file) {
             $source = file_get_contents(base_path($file));
 
@@ -223,6 +227,31 @@ class ControllerPermissionTest extends TestCase
             );
         }
     }
+    public function test_every_exemption_from_the_door_is_listed_with_its_reason(): void
+    {
+        $reasons = [
+            'App\\Http\\Controllers\\Auth\\' => 'sign in and password pages, used before anyone holds a group',
+            'Laravel\\Sanctum\\' => 'vendor token endpoints with their own auth',
+            'Laravel\\Passport\\' => 'vendor OAuth endpoints with their own auth',
+            'Laravel\\Mcp\\' => 'vendor MCP endpoints, scoped by the token',
+            'App\\Http\\Controllers\\DashboardController' => 'the landing page every signed-in user reaches',
+            'App\\Http\\Controllers\\HomeController' => 'redirects to the dashboard',
+            'App\\Http\\Controllers\\SearchController' => 'returns each kind only to holders of its screen view key',
+            'App\\Http\\Controllers\\PaletteController' => 'returns each kind only to holders of its screen view key',
+            'App\\Http\\Controllers\\Channels\\ChannelController' => 'decides per channel and store',
+            'App\\Http\\Controllers\\Channels\\ChannelDashboardController' => 'shows only the channel card the user may see, else 404',
+            'App\\Http\\Controllers\\Channels\\CredentialRevealController' => 'checks the channel settings key itself',
+            'App\\Http\\Controllers\\Channels\\WebhookController' => 'called by the marketplaces, no user, signature checked',
+            'App\\Http\\Controllers\\AutomationsController' => 'decides per channel and store',
+            'App\\Http\\Controllers\\Fulfillment\\' => 'decides per channel order',
+        ];
+
+        $exempt = (new \ReflectionClassConstant(PermissionCatalog::class, 'NEVER_GATED'))->getValue();
+
+        $this->assertEqualsCanonicalizing(array_keys($reasons), $exempt,
+            'an exemption from the door gate was added or removed; list it here with the reason it is safe');
+    }
+
     public function test_a_denied_page_load_renders_the_not_allowed_page(): void
     {
         $user = $this->userWith(['view_catalog/product']);
