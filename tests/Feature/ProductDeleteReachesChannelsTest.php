@@ -198,8 +198,8 @@ class ProductDeleteReachesChannelsTest extends TestCase
 
         $note = 'It stays on Shopee (Main store), Lazada (PH store) and TikTok Shop (TT store); only VentaSync&#039;s record of it is removed.';
         $index = $this->actingAs($this->manager())->get(route('products.index'))->assertOk();
-        $index->assertSee('Delete Sits everywhere? This cannot be undone. ' . $note, false);
-        $index->assertSee('Delete Sits nowhere? This cannot be undone."', false);
+        $index->assertSee('data-confirm="Delete Sits everywhere?" data-confirm-text="This cannot be undone. ' . $note . '"', false);
+        $index->assertSee('data-confirm="Delete Sits nowhere?" data-confirm-text="This cannot be undone."', false);
 
         $this->actingAs($this->manager())->get(route('products.edit', $pid))->assertOk()
             ->assertSee('Delete Sits everywhere? This cannot be undone. ' . $note, false);

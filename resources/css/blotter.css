@@ -36,6 +36,7 @@
 @import './pages/ai-tools.css' layer(vocabulary);
 @import './pages/order-form.css' layer(vocabulary);
 @import './pages/payouts.css' layer(vocabulary);
+@import './pages/products.css';
 @import './components/invoice-request.css' layer(vocabulary);
 @import './components/inline-input.css' layer(vocabulary);
 @import './components/currency-dual.css' layer(vocabulary);
@@ -522,58 +523,6 @@
         height: 14px;
         accent-color: var(--bl-ink);
         cursor: pointer;
-    }
-
-    .bl-sort {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        color: inherit;
-        text-decoration: none;
-    }
-
-    .bl-sort:hover {
-        color: var(--bl-ink);
-    }
-
-    .bl-thumb {
-        position: relative;
-        display: grid;
-        place-items: center;
-        width: 34px;
-        height: 34px;
-        flex: none;
-        overflow: hidden;
-        border: 1px solid var(--bl-rule);
-        background: var(--bl-paper);
-        font-size: 9px;
-        color: var(--bl-ink-3);
-    }
-
-    .bl-thumb--sm {
-        width: 26px;
-        height: 26px;
-        font-size: 8px;
-    }
-
-    .bl-thumb img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    .bl-thumb {
-        font-size: 0;
-        background-image: url('/images/brand/no-image.svg');
-        background-repeat: no-repeat;
-        background-position: center;
-        background-size: 60%;
-    }
-
-    .bl-thumb:has(> img) {
-        background-image: none;
     }
 
     .bl-mono {
@@ -1818,15 +1767,6 @@
 }
 
 @layer components {
-    .bl-varrow > td {
-        border-top: 0;
-        padding-top: 3px;
-        padding-bottom: 3px;
-        background: color-mix(in srgb, var(--bl-chrome) 55%, transparent);
-    }
-
-    .bl-varrow:last-of-type > td { padding-bottom: 9px; }
-
     .bl-table > tbody > tr.is-picked,
     .bl-table tbody tr.is-picked > td,
     .bl-table tbody tr.is-picked:hover > td {
@@ -1844,10 +1784,4 @@
         background: color-mix(in srgb, var(--bl-brand) 7%, var(--bl-sheet));
     }
 
-    .bl-varrow__body { padding-left: 22px; }
-
-    .bl-varrow__body > span:last-child > span:first-child {
-        font-size: 13px;
-        color: var(--bl-ink-2);
-    }
 }

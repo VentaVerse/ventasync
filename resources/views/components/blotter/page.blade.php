@@ -1,14 +1,18 @@
 {{-- A kit page that draws its own content with the kit's classes, inside VentaSync's frame:
      the nav, the header search, the breadcrumb band and the version line, as layouts.blotter
-     gives a legacy page. config('media.layout') names it for the Media library page. --}}
-@props(['title' => config('app.name', 'VentaSync'), 'header' => false])
+     gives a legacy page. config('media.layout') names it for the Media library page.
+     header draws the kit's page header with title, line and the actions slot; banners go under it.
+     legacyConfirm false leaves every data-confirm on the page to the kit's own confirm. --}}
+@props(['title' => config('app.name', 'VentaSync'), 'header' => false, 'line' => null, 'legacyConfirm' => true])
 @push('admin-scripts')
     <div class="bl-legacy bl-legacy--overlays" data-confirm-own>
-        @include('partials.confirm-modal')
+        @if ($legacyConfirm)
+            @include('partials.confirm-modal')
+        @endif
         <x-blotter.palette />
     </div>
 @endpush
-<x-layouts::admin :title="$title" :header="$header" :styles="\App\Support\AdminShell::legacyStyles()">
+<x-layouts::admin :title="$title" :header="$header" :line="$line" :styles="\App\Support\AdminShell::legacyStyles()">
     <x-slot:head>
         <meta name="csrf-token" content="{{ csrf_token() }}">
         @include('partials.extension-assets')
@@ -18,6 +22,12 @@
             @include('partials.shell-tools')
         </div>
     </x-slot:band>
+    @isset($actions)
+        <x-slot:actions>{{ $actions }}</x-slot:actions>
+    @endisset
+    @isset($banners)
+        <x-slot:banners>{{ $banners }}</x-slot:banners>
+    @endisset
     {{ $slot }}
     <x-slot:foot>
         <p class="bl-version">{{ \App\Support\AppVersion::label() }}@unless(\App\Support\AppVersion::isPro()) <a class="bl-version__pro" href="{{ config('licensing.pricing_url') }}" target="_blank" rel="noopener">Get Pro</a>@endunless</p>

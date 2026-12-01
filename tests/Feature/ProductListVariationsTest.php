@@ -23,8 +23,8 @@ class ProductListVariationsTest extends TestCase
     {
         $view = $this->listView();
 
-        $this->assertStringContainsString('@foreach($p->variation_rows ?? [] as $or)', $view);
-        $this->assertStringContainsString('<tr class="bl-varrow">', $view);
+        $this->assertStringContainsString('@foreach ($p->variation_rows ?? [] as $or)', $view);
+        $this->assertStringContainsString('<tr class="is-child"', $view);
 
         $this->assertStringContainsString('$or->variation_pairs', $view);
         $this->assertStringContainsString('$or->sku', $view);
@@ -54,10 +54,10 @@ class ProductListVariationsTest extends TestCase
 
     public function test_variation_stock_is_toned_like_its_parent(): void
     {
-        $this->assertStringContainsString(
-            "\$orTone = \$orQty < 0 ? 'text-bad' : (\$orQty === 0 ? 'text-attn' : '');",
-            $this->listView()
-        );
+        $view = $this->listView();
+
+        $this->assertStringContainsString("'is-out' => \$qty <= 0", $view);
+        $this->assertStringContainsString("'is-out' => \$orOn && \$orQty <= 0", $view);
     }
 
     public function test_per_product_sales_history_names_the_channel(): void
@@ -110,6 +110,6 @@ class ProductListVariationsTest extends TestCase
         $this->actingAs(User::factory()->create(['user_group_id' => $group->id]))
             ->get('/catalog/products')
             ->assertOk()
-            ->assertSeeInOrder(['co-var__name">Color/Finish', 'co-var__value">Red', 'valeton-gp-200r'], false);
+            ->assertSeeInOrder(['Color/Finish: Red', 'valeton-gp-200r', 'For sale'], false);
     }
 }

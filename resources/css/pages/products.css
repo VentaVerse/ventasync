@@ -1,0 +1,2 @@
+/* Master Catalog products list. The list pages by a fixed 50, so the pager's rows choice is not offered. */
+.pager.products-pager .pager__size { display: none; }

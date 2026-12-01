@@ -1,5 +1,5 @@
 const LINE = 'cc-err-row';
-const VARIATIONS = ['cc-var-row', 'bl-varrow'];
+const VARIATIONS = ['cc-var-row', 'is-child'];
 
 const isVariation = (el) => VARIATIONS.some((c) => el.classList.contains(c));
 const boxIn = (tr) => tr.querySelector('[data-row-check]');
