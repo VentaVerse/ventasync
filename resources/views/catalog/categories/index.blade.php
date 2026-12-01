@@ -116,10 +116,6 @@
                         @if ($mayEdit)
                             <x-ui.row-menu :label="'Actions for '.$category->name" :id="'category-menu-'.$id">
                                 <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
-                                @if ($reorder)
-                                    <x-ui.menu-item icon="arrow-up" data-tree-move="up">Move up</x-ui.menu-item>
-                                    <x-ui.menu-item icon="arrow-down" data-tree-move="down">Move down</x-ui.menu-item>
-                                @endif
                                 <hr class="menu__sep">
                                 <form method="POST" action="{{ route('categories.destroy', $id) }}">
                                     @csrf

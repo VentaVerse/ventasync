@@ -182,7 +182,7 @@ class CategoryReorderTest extends TestCase
         $this->assertStringContainsString('data-tree="category-order-field"', $html);
         $this->assertStringContainsString('data-tree-id="'.$strings.'"', $html);
         $this->assertStringContainsString('data-tree-handle', $html);
-        $this->assertStringContainsString('data-tree-move="up"', $html);
+        $this->assertStringNotContainsString('data-tree-move="up"', $html);
         $this->assertStringContainsString('action="'.route('categories.arrange').'" data-save-mode="supplied"', $html);
         $this->assertStringContainsString('value="'.e(json_encode([[$amps, 0], [$guitars, 0], [$strings, 1]])).'"', $html);
         $this->assertStringContainsString('data-savebar-for="category-order"', $html);
