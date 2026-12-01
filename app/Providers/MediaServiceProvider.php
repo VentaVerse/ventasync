@@ -16,8 +16,8 @@ use Illuminate\Support\ServiceProvider;
  * VentaSync's side of the shared media library (App\Support\Media): copy sizes from Settings,
  * brand folders named from the Master Catalog's brands, the Master Catalog columns that hold
  * library paths, and the library's abilities granted by the Media library permission row.
- * Channel listing pictures, watermark templates and descriptions are not registered, so a
- * picture only they use may be deleted.
+ * Each channel registers its own listing pictures, which follow a move but never count as use;
+ * watermark templates and descriptions are not registered. A picture only they hold may be deleted.
  */
 class MediaServiceProvider extends ServiceProvider
 {

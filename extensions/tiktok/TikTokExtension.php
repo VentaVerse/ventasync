@@ -47,6 +47,13 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
 
     protected string $id = 'tiktok';
 
+    public function register(): void
+    {
+        parent::register();
+
+        \App\Channels\Listings\ListingPictureReferences::register($this->app, 'ch_tiktok_listings', ['image_order', 'image_off'], 'TikTok listings');
+    }
+
     public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields
     {
         return new \Extensions\TikTok\Services\TikTok\TikTokListingFields($storeId);

@@ -36,6 +36,13 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
 {
     protected string $id = 'magento';
 
+    public function register(): void
+    {
+        parent::register();
+
+        \App\Channels\Listings\ListingPictureReferences::register($this->app, 'ch_magento_listings', ['image_order', 'image_off'], 'Magento listings');
+    }
+
     public const ACCENT = '#f26322';
 
     public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields

@@ -33,6 +33,13 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
 {
     protected string $id = 'opencart';
 
+    public function register(): void
+    {
+        parent::register();
+
+        \App\Channels\Listings\ListingPictureReferences::register($this->app, 'ch_opencart_listings', ['image_order', 'image_off'], 'OpenCart listings');
+    }
+
     public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields
     {
         return new \Extensions\OpenCart\Services\OpenCart\OpenCartListingFields($storeId);

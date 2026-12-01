@@ -51,6 +51,13 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
 
     protected string $id = 'shopee';
 
+    public function register(): void
+    {
+        parent::register();
+
+        \App\Channels\Listings\ListingPictureReferences::register($this->app, 'ch_shopee_listings', ['image_order', 'image_off'], 'Shopee listings');
+    }
+
     private const ORDER_PUSH_TYPES = ['order_status', 'order_tracking', 'return_update'];
 
     public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields

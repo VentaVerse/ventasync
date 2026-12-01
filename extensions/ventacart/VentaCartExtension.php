@@ -34,6 +34,13 @@ class VentaCartExtension extends ExtensionProvider implements \App\Channels\Cont
 {
     protected string $id = 'ventacart';
 
+    public function register(): void
+    {
+        parent::register();
+
+        \App\Channels\Listings\ListingPictureReferences::register($this->app, 'ch_ventacart_listings', ['image_order', 'image_off'], 'VentaCart listings');
+    }
+
     public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields
     {
         return new \Extensions\VentaCart\Services\VentaCart\VentaCartListingFields($storeId);

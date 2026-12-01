@@ -52,6 +52,13 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
 
     protected string $id = 'lazada';
 
+    public function register(): void
+    {
+        parent::register();
+
+        \App\Channels\Listings\ListingPictureReferences::register($this->app, 'ch_lazada_listings', ['image_order', 'image_off'], 'Lazada listings');
+    }
+
     public static function listingFields(int $storeId): \App\Channels\Listings\Bulk\ListingFields
     {
         return new \Extensions\Lazada\Services\Lazada\LazadaListingFields($storeId);
