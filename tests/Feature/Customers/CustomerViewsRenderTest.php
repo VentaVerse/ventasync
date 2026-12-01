@@ -25,7 +25,7 @@ class CustomerViewsRenderTest extends TestCase
     {
         parent::setUp();
 
-        config(['customers.views' => ['address_fields' => null, 'details_extra' => null, 'record_panels' => null, 'record_actions' => null]]);
+        config(['customers.views' => ['address_fields' => null, 'details_extra' => null, 'record_actions' => null]]);
         $this->app->bind(CustomerAppFields::class, NoAppFields::class);
         $this->app->instance(CustomerOrders::class, new NoCustomerOrders);
     }

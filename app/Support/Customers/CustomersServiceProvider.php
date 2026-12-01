@@ -4,6 +4,7 @@ namespace App\Support\Customers;
 
 use App\Support\Customers\Contracts\CustomerAppFields;
 use App\Support\Customers\Contracts\CustomerOrders;
+use App\Support\Customers\Contracts\CustomerRecordTabs;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -16,9 +17,10 @@ class CustomersServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // An app binds its own fields and orders before this runs, or after with bind().
+        // An app binds its own fields, orders and tabs before this runs, or after with bind().
         $this->app->bindIf(CustomerAppFields::class, NoAppFields::class);
         $this->app->bindIf(CustomerOrders::class, NoCustomerOrders::class);
+        $this->app->bindIf(CustomerRecordTabs::class, NoRecordTabs::class);
         // One registry for the whole app: the app registers its sources on it.
         $this->app->singleton(CustomerGroupUsage::class);
     }

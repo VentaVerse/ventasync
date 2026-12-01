@@ -3,6 +3,7 @@
 namespace App\Support\Customers\Http;
 
 use App\Support\Customers\Contracts\CustomerOrders;
+use App\Support\Customers\Contracts\CustomerRecordTabs;
 use App\Support\Customers\CustomerGroups;
 use App\Support\Customers\Customers;
 use App\Support\NameSearch;
@@ -72,8 +73,8 @@ class CustomerPagesController extends Controller
     }
 
     /**
-     * Both pages: read only without customers.edit. The orders panel shows only to a reader the
-     * app's CustomerOrders lets see orders.
+     * Both pages: read only without customers.edit. The Orders tab shows only to a reader the
+     * app's CustomerOrders lets see orders; an app without orders has none.
      */
     protected function record(Request $request, ?Model $customer, ?int $defaultGroup): View
     {
@@ -83,13 +84,16 @@ class CustomerPagesController extends Controller
             ? $orders->forCustomer($customer, self::ORDERS_SHOWN)
             : null;
 
+        $mayEdit = Gate::forUser($by)->allows('customers.edit');
+
         return view('customers::customers.edit', [
             'customer' => $customer,
             'addresses' => $customer?->addresses()->orderByDesc('is_default')->orderBy('id')->get() ?? collect(),
             'orders' => $latest,
             'defaultGroup' => $defaultGroup,
             'groupNames' => $this->groupNames(),
-            'mayEdit' => Gate::forUser($by)->allows('customers.edit'),
+            'mayEdit' => $mayEdit,
+            'appTabs' => $customer === null ? [] : app(CustomerRecordTabs::class)->tabs($customer, $mayEdit),
         ]);
     }
 

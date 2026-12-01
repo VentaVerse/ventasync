@@ -41,7 +41,7 @@ class CustomerAddressDoorTest extends TestCase
         $this->post(Customers::url('customers.addresses.store', $customer), [
             '_form' => 'address-form', 'first_name' => 'Maria', 'last_name' => 'Santos', 'address_1' => '1 Demo Street',
             'city' => $city, 'is_default' => $default ? '1' : '0',
-        ])->assertRedirect(Customers::url('customers.edit', $customer))->assertSessionHasNoErrors();
+        ])->assertRedirect(Customers::url('customers.edit', [$customer, 'tab' => 'addresses']))->assertSessionHasNoErrors();
 
         return (int) DB::table(Customers::table('customer_address'))->where('customer_id', $customer)->max('id');
     }
@@ -74,7 +74,7 @@ class CustomerAddressDoorTest extends TestCase
         $this->get(Customers::url('customers.addresses.edit', [$customer, $id]))->assertOk()->assertSee('Manila');
 
         $this->patch(Customers::url('customers.addresses.update', [$customer, $id]), ['city' => 'Pasig'])
-            ->assertRedirect(Customers::url('customers.edit', $customer))
+            ->assertRedirect(Customers::url('customers.edit', [$customer, 'tab' => 'addresses']))
             ->assertSessionHas('status');
 
         $row = DB::table(Customers::table('customer_address'))->where('id', $id)->first();
@@ -90,11 +90,11 @@ class CustomerAddressDoorTest extends TestCase
         $second = $this->add($customer, 'Quezon City');
         $third = $this->add($customer, 'Makati');
 
-        $this->post(Customers::url('customers.addresses.default', [$customer, $third]))->assertRedirect(Customers::url('customers.edit', $customer));
+        $this->post(Customers::url('customers.addresses.default', [$customer, $third]))->assertRedirect(Customers::url('customers.edit', [$customer, 'tab' => 'addresses']));
         $this->assertSame([false, false, true], array_column($this->addresses($customer), 'is_default'));
 
         // Deleting the default makes the lowest remaining id the default.
-        $this->delete(Customers::url('customers.addresses.destroy', [$customer, $third]))->assertRedirect(Customers::url('customers.edit', $customer));
+        $this->delete(Customers::url('customers.addresses.destroy', [$customer, $third]))->assertRedirect(Customers::url('customers.edit', [$customer, 'tab' => 'addresses']));
         $this->assertSame([
             ['id' => $first, 'city' => 'Manila', 'is_default' => true],
             ['id' => $second, 'city' => 'Quezon City', 'is_default' => false],

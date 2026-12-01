@@ -1,11 +1,12 @@
 {{-- One address of a customer, for adding ($address null) or changing. The fields are the app's
      own partial (views.address_fields) when it has one, else the shared address fields; Default
-     follows them. Discard and Save sit at the form's end; saving returns to the customer page. --}}
+     follows them. Discard and Save sit at the form's end; saving returns to the customer page's
+     Addresses tab. --}}
 @use('App\Support\Customers\Customers')
 @php
     $creating = $address === null;
     $formId = 'address-form';
-    $back = Customers::url('customers.edit', $customer->getKey());
+    $back = Customers::url('customers.edit', [$customer->getKey(), 'tab' => 'addresses']);
     $name = trim($customer->first_name.' '.$customer->last_name);
     $title = $creating ? 'New address' : 'Edit address';
     $fields = config('customers.views.address_fields') ?: 'customers::customers.address-fields';

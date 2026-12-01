@@ -43,7 +43,7 @@ class CustomersParityTest extends TestCase
 
     /** Names that belong to one app's own pages and partials, matched without case. */
     private const APP_PAGE_NAMES = [
-        'customers::app', 'admin.customers.app', 'customers/app', 'details-extra', 'record-panels', 'record-actions',
+        'customers::app', 'admin.customers.app', 'customers/app', 'details-extra', 'record-actions',
         'store_id', 'store-credit', 'store_money', 'impersonat', 'sign in as', 'newsletter', 'password', 'country_id',
         'x-admin.', 'v-admin', 'admin.page',
     ];
@@ -155,7 +155,7 @@ class CustomersParityTest extends TestCase
 
         // The app's partials are views of its own, outside the shared folders.
         foreach ((array) config('customers.views') as $key => $view) {
-            $this->assertContains($key, ['address_fields', 'details_extra', 'record_panels', 'record_actions']);
+            $this->assertContains($key, ['address_fields', 'details_extra', 'record_actions']);
         }
     }
 
@@ -166,7 +166,7 @@ class CustomersParityTest extends TestCase
         $this->assertSame(['models', 'routes', 'guard', 'layout', 'views', 'per_page'], array_keys($config));
         $this->assertSame(['customer', 'customer_address', 'customer_group', 'order'], array_keys($config['models']));
         $this->assertSame(['enabled', 'prefix', 'middleware', 'name'], array_keys($config['routes']));
-        $this->assertSame(['address_fields', 'details_extra', 'record_panels', 'record_actions'], array_keys($config['views']));
+        $this->assertSame(['address_fields', 'details_extra', 'record_actions'], array_keys($config['views']));
         $this->assertSame(['customers', 'groups'], array_keys($config['per_page']));
     }
 

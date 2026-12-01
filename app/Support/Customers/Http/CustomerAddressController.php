@@ -80,7 +80,7 @@ class CustomerAddressController extends Controller
 
     protected function back(Customer $customer): RedirectResponse
     {
-        return redirect()->to(Customers::url('customers.edit', $customer->getKey()));
+        return redirect()->to(Customers::url('customers.edit', [$customer->getKey(), 'tab' => 'addresses']));
     }
 
     /**

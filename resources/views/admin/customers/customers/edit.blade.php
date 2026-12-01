@@ -1,9 +1,11 @@
 {{-- The customer page, for adding a customer ($customer null) or for one customer. One page form
      posting to the customer doors; Save sits in the header and in the save bar, and Delete in the
-     header's overflow menu behind the kit's confirm. Under the details come the addresses, the
-     latest orders (for a reader the app lets see orders) and the app's own panels. The app's own
-     header actions (views.record_actions) come first in the header. Without customers.edit the
-     customer is shown read only, with no save, address or delete control. --}}
+     header's overflow menu behind the kit's confirm. A saved customer's page is in tabs: Details,
+     Addresses (with a count), Orders (for a reader the app lets see orders) and then the app's own
+     tabs (CustomerRecordTabs). The open tab is in the address (?tab=), and a form that came back
+     with errors opens Details. The app's own header actions (views.record_actions) come first in
+     the header. Without customers.edit the customer is shown read only, with no save, address or
+     delete control. --}}
 @use('App\Support\Customers\Customers')
 @php
     $creating = $customer === null;
@@ -14,9 +16,23 @@
     $refusal = $errors->first('customer') ?: null;
     $failed = $refusal === null && $errors->any();
     $recordActions = $creating ? null : config('customers.views.record_actions');
-    $recordPanels = $creating ? null : config('customers.views.record_panels');
     $stamp = $creating ? null : new \Illuminate\Support\HtmlString('<span>ID <span class="mono">'.e((string) $customer->getKey()).'</span></span>'
         .($customer->created_at ? '<span>Added <span class="mono">'.e($customer->created_at->format('Y-m-d')).'</span></span>' : ''));
+
+    // The tabs of a saved customer. The app's own keys never replace the shared three.
+    $tabs = [];
+    if (! $creating) {
+        $tabs['details'] = ['label' => 'Details'];
+        $tabs['addresses'] = ['label' => 'Addresses', 'count' => $addresses->count()];
+        if ($orders !== null) {
+            $tabs['orders'] = ['label' => 'Orders', 'count' => $orders->total()];
+        }
+        foreach ($appTabs ?? [] as $key => $tab) {
+            $tabs[$key] ??= $tab;
+        }
+    }
+    $asked = (string) request('tab', '');
+    $open = $failed || ! array_key_exists($asked, $tabs) ? 'details' : $asked;
 @endphp
 <x-dynamic-component :component="config('customers.layout')" :title="$name" :stamp="$stamp" :header="true"
     :trail="[['Customers', $list]]" :styles="['resources/css/pages/customers.css']">
@@ -57,39 +73,35 @@
         </x-slot:banners>
     @endif
 
-    <div class="cstack">
-        @if ($mayEdit)
-            {{-- autocomplete off: a browser would otherwise fill the admin's own saved sign-in
-                 details into a customer's fields. --}}
-            <x-ui.form :id="$formId" mode="page" autocomplete="off" :method="$creating ? 'POST' : 'PATCH'"
-                :action="$creating ? Customers::url('customers.store') : Customers::url('customers.update', $customer->getKey())">
-                @include('customers::customers.form')
-            </x-ui.form>
-        @else
-            <section class="sheet" aria-labelledby="customer-details-title">
-                <div class="sheet__head"><h2 class="sheet__title" id="customer-details-title">Details</h2></div>
-                <div class="kvs">
-                    <div class="kv"><span>First name</span><span>{{ $customer->first_name }}</span></div>
-                    <div class="kv"><span>Last name</span><span>{{ $customer->last_name }}</span></div>
-                    <div class="kv"><span>Email</span>@if (filled($customer->email))<span>{{ $customer->email }}</span>@else<span class="ink-3">None</span>@endif</div>
-                    <div class="kv"><span>Telephone</span>@if (filled($customer->telephone))<span>{{ $customer->telephone }}</span>@else<span class="ink-3">None</span>@endif</div>
-                    <div class="kv"><span>Group</span>@if ($customer->customer_group_id !== null && isset($groupNames[$customer->customer_group_id]))<span>{{ $groupNames[$customer->customer_group_id] }}</span>@else<span class="ink-3">None</span>@endif</div>
-                    <div class="kv"><span>Enabled</span><span>{{ $customer->enabled ? 'Yes' : 'No' }}</span></div>
-                    @if (config('customers.views.details_extra'))
-                        @include(config('customers.views.details_extra'), ['customer' => $customer, 'readonly' => true])
+    @if ($creating)
+        <div class="cstack">
+            @include('customers::customers.details')
+        </div>
+    @else
+        <div class="tabs" role="tablist" aria-label="Customer sections" data-tabs="tab">
+            @foreach ($tabs as $key => $tab)
+                <button type="button" class="tab" role="tab" id="customer-tab-{{ $key }}" aria-controls="customer-panel-{{ $key }}" data-tab="{{ $key }}"
+                    aria-selected="{{ $key === $open ? 'true' : 'false' }}" tabindex="{{ $key === $open ? '0' : '-1' }}"
+                    @if ($failed && $key === 'details') data-tab-start @endif>
+                    {{ $tab['label'] }}
+                    @if (($tab['count'] ?? null) !== null)
+                        <span class="tab__count">{{ number_format((int) $tab['count']) }}</span>
                     @endif
-                </div>
-            </section>
-        @endif
-
-        @unless ($creating)
-            @include('customers::customers.addresses')
-            @if ($orders !== null)
-                @include('customers::customers.orders')
-            @endif
-            @if ($recordPanels)
-                @include($recordPanels, ['customer' => $customer, 'mayEdit' => $mayEdit])
-            @endif
-        @endunless
-    </div>
+                </button>
+            @endforeach
+        </div>
+        @foreach ($tabs as $key => $tab)
+            <div class="cstack" role="tabpanel" id="customer-panel-{{ $key }}" aria-labelledby="customer-tab-{{ $key }}" tabindex="0" @if ($key !== $open) hidden @endif>
+                @if ($key === 'details')
+                    @include('customers::customers.details')
+                @elseif ($key === 'addresses')
+                    @include('customers::customers.addresses')
+                @elseif ($key === 'orders')
+                    @include('customers::customers.orders')
+                @else
+                    @include($tab['view'], ['customer' => $customer, 'mayEdit' => $mayEdit])
+                @endif
+            </div>
+        @endforeach
+    @endif
 </x-dynamic-component>

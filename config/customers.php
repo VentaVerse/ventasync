@@ -46,7 +46,6 @@ return [
         'address_fields' => 'customers.address-fields',
         // The TIN, after the shared details.
         'details_extra' => 'customers.details-extra',
-        'record_panels' => null,
         'record_actions' => null,
     ],
 
