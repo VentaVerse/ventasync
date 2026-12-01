@@ -52,7 +52,7 @@ class EnsurePermission
 
         $referer = $request->headers->get('referer');
         $current = $request->fullUrl();
-        $fallback = \App\Support\Landing::url($request->user()) ?? route('account', [], false);
+        $fallback = \App\Support\Landing::url($request->user()) ?? route('landing.none', [], false);
         $method = strtoupper($request->getMethod());
 
         // Redirect back only to a same-origin referer that differs from the denied URL, to avoid loops and open redirects.

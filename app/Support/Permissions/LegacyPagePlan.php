@@ -3,7 +3,7 @@
 namespace App\Support\Permissions;
 
 /**
- * The per-controller permissions as they stood on 2026-12-01 and the page each one became.
+ * The per-controller permissions before pages, and the page each one became.
  * Frozen: the migration that turns them into pages reads it, so it never changes.
  * LEGACY: old base key => [the pages it maps to, whether it had a manage tier].
  * MAIN: page => the old key behind the page's menu route.
