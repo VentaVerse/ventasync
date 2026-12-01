@@ -47,7 +47,7 @@
     $sortNow = $sort.':'.$dir;
     $back = urlencode(request()->fullUrl());
 @endphp
-<x-blotter.page title="Products" :header="true" :line="$line" :legacy-confirm="false">
+<x-blotter.page title="Products" :header="true" :line="$line" :legacy-confirm="false" :band="false">
     @unless ($firstUse)
         <x-slot:actions>
             @if ($planFull)

@@ -1,6 +1,6 @@
 {{-- The product page, one view for a new product ($product null, from create.blade.php) and for one
      product. A record editor in the kit's shape: Save in the header and in the save bar, the tabs
-     General, Images, Links, Variations and Pricing, then VentaSync's own Stores tab, beside the side
+     General, Images, Links and Variations, then VentaSync's own Stores tab, beside the side
      panel's Status, Stock and Shipping cards. All of it sits in the one form. A form that came back
      with errors opens the tab of the first error and marks each tab that has one. --}}
 @php
@@ -43,7 +43,7 @@
         }
     }
 
-    $tabs = ['general' => 'General', 'images' => 'Images', 'links' => 'Links', 'variations' => 'Variations', 'pricing' => 'Pricing'];
+    $tabs = ['general' => 'General', 'images' => 'Images', 'links' => 'Links', 'variations' => 'Variations'];
     if ($storeLinks !== []) {
         $tabs['stores'] = 'Stores';
     }
@@ -51,10 +51,9 @@
     $tabOf = function (string $key): ?string {
         $root = explode('.', $key)[0];
         return match (true) {
-            in_array($root, ['name', 'sku', 'brand_id', 'brand_name', 'description', 'status', 'quantity', 'reorder_level', 'weight', 'length', 'width', 'height'], true) => 'general',
+            in_array($root, ['name', 'sku', 'brand_id', 'brand_name', 'description', 'status', 'quantity', 'reorder_level', 'weight', 'length', 'width', 'height', 'price', 'cost', 'cost_amount', 'cost_percentage', 'cost_additional'], true) => 'general',
             in_array($root, ['images_json', 'video_path', 'video_name', 'video_ai'], true) => 'images',
             in_array($root, ['category_ids', 'category_id', 'category_name'], true) => 'links',
-            in_array($root, ['price', 'cost', 'cost_amount', 'cost_percentage', 'cost_additional'], true) => 'pricing',
             in_array($root, ['variation_types', 'variation_type_name', 'values', 'type1_name', 'type2_name', 'type1_values', 'type2_values', 'combinations', '_variations_format'], true) => 'variations',
             default => null,
         };
@@ -75,9 +74,15 @@
     }
     $open = $errorTabs[0] ?? 'general';
     $saveLabel = $creating ? 'Create product' : 'Save';
+    $oldImages = json_decode((string) old('images_json', ''), true);
+    $oldRows = old('combinations') ?? old('values');
+    $counts = [
+        'images' => is_array($oldImages) && $oldImages !== [] ? count(array_filter($oldImages)) : count($productImages ?? []),
+        'variations' => $failed && is_array($oldRows) ? count($oldRows) : count($existingCombinations ?? []),
+    ];
     $variationErrors = collect($errors->getMessages())->filter(fn ($m, $key) => $tabOf((string) $key) === 'variations')->flatten()->unique()->values()->all();
 @endphp
-<x-blotter.page :title="$title" :header="true" :trail="[['Products', $backUrl]]" :stamp="$stamp" :legacy-confirm="false">
+<x-blotter.page :title="$title" :header="true" :trail="[['Products', $backUrl]]" :stamp="$stamp" :legacy-confirm="false" :band="false">
     <x-slot:actions>
         @unless ($creating)
             <x-ui.row-menu :label="'More actions for '.$title" id="product-more">
@@ -117,6 +122,9 @@
                 aria-selected="{{ $key === $open ? 'true' : 'false' }}" tabindex="{{ $key === $open ? '0' : '-1' }}"
                 @if ($failed && $key === $open) data-tab-start @endif>
                 {{ $label }}
+                @isset($counts[$key])
+                    <span class="tab__count" @if ($counts[$key] === 0) hidden @endif data-tab-count="{{ $key }}">{{ $counts[$key] }}</span>
+                @endisset
                 @if (in_array($key, $errorTabs, true))
                     <span class="tab__error" aria-hidden="true"></span><span class="sr-only">(has errors)</span>
                 @endif
@@ -149,9 +157,6 @@
                 </div>
                 <div class="pform__panel" role="tabpanel" id="product-panel-variations" aria-labelledby="product-tab-variations" @if ($open !== 'variations') hidden @endif>
                     @include('catalog.products.partials.variations')
-                </div>
-                <div class="pform__panel" role="tabpanel" id="product-panel-pricing" aria-labelledby="product-tab-pricing" @if ($open !== 'pricing') hidden @endif>
-                    @include('catalog.products.partials.pricing')
                 </div>
                 @if ($storeLinks !== [])
                     <div class="pform__panel" role="tabpanel" id="product-panel-stores" aria-labelledby="product-tab-stores" hidden>

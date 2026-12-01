@@ -287,6 +287,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const outEl = document.getElementById('product_cost');
 
     if (priceEl && amtEl && pctEl && addEl && outEl) {
+        const unitEl = document.getElementById('calc_unit');
         const profitEl = document.getElementById('calc_profit');
         const marginEl = document.getElementById('calc_margin');
         const markupEl = document.getElementById('calc_markup');
@@ -307,6 +308,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const profit = p - cost;
             const negative = profit < 0;
+            setFigure(unitEl, cost.toFixed(2), false);
             setFigure(profitEl, profit.toFixed(2), negative);
             setFigure(marginEl, (p > 0 ? (profit / p * 100).toFixed(2) : '0.00') + '%', negative);
             setFigure(markupEl, (cost > 0 ? (profit / cost * 100).toFixed(2) : '0.00') + '%', negative);
@@ -340,11 +342,28 @@ document.addEventListener('DOMContentLoaded', function () {
                         el.setAttribute('tabindex', '-1');
                         el.closest('.affix')?.classList.add('affix--ro');
                     });
-                    if (lockNote) lockNote.textContent = 'Set when a purchase order is received.';
+                    if (lockNote) lockNote.textContent = 'Cost is set when a purchase order is received.';
                     overrideBtn.textContent = 'Edit by hand';
                     unlocked = false;
                 }
             });
         }
     }
+});
+
+function keepTabCount(key, container, selector) {
+    const badge = document.querySelector('[data-tab-count="' + key + '"]');
+    if (!badge || !container) return;
+    const sync = function () {
+        const n = container.querySelectorAll(selector).length;
+        badge.textContent = String(n);
+        badge.hidden = n === 0;
+    };
+    new MutationObserver(sync).observe(container, { childList: true });
+    sync();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    keepTabCount('images', document.querySelector('[data-pim-grid]'), ':scope > li');
+    keepTabCount('variations', document.getElementById('data-tbody'), ':scope > tr');
 });
