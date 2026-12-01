@@ -21,7 +21,7 @@ class FoundationTest extends TestCase
     ];
 
     // Pages drawn with the shared admin kit: their layout styles speak the kit's tokens, not --bl-*.
-    private const KIT_PAGES = ['pages/products.css', 'pages/orders.css', 'pages/user-group.css', 'pages/customers.css'];
+    private const KIT_PAGES = ['pages/products.css', 'pages/orders.css', 'pages/user-group.css', 'pages/customers.css', 'pages/stock.css'];
 
     private const OWN_ENTRY_PAGES = ['pages/customers.css'];
 
@@ -98,7 +98,10 @@ class FoundationTest extends TestCase
         foreach ($this->stylesheets() as $path) {
             $key = str_replace(resource_path('css').'/', '', $path);
 
-            if (preg_match_all(self::RETIRED_TOKEN_PATTERN, File::get($path), $m)) {
+            // An extension's stylesheet may end with a section for its pages drawn with the kit.
+            $css = preg_split('#^/\* Kit pages:#m', File::get($path), 2)[0];
+
+            if (preg_match_all(self::RETIRED_TOKEN_PATTERN, $css, $m)) {
                 $revived[] = "{$key}: ".implode(', ', array_unique($m[0]));
             }
         }
