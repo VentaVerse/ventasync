@@ -1,0 +1,8 @@
+/* A product's stock history. A deducted change reads in the bad color; on a phone a movement with no note drops the empty Note line. */
+.table-stock-history .is-neg { color: var(--bad); }
+.table-stock-history .stock-note { min-width: 200px; }
+@media (max-width: 719px) {
+  .table-stock-history .stock-note { min-width: 0; }
+  .table-stock-history .stock-note:empty { display: none; }
+  .table-stock-history td.num { align-items: flex-start; text-align: left; }
+}

@@ -39,6 +39,7 @@
 @import './pages/payouts.css' layer(vocabulary);
 @import './pages/products.css';
 @import './pages/taxonomy.css';
+@import './pages/stock.css';
 @import './components/invoice-request.css' layer(vocabulary);
 @import './components/inline-input.css' layer(vocabulary);
 @import './components/currency-dual.css' layer(vocabulary);
