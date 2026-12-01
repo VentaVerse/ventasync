@@ -20,6 +20,9 @@ class FoundationTest extends TestCase
         'int',
     ];
 
+    // Pages drawn with the shared admin kit: their layout styles speak the kit's tokens, not --bl-*.
+    private const KIT_PAGES = ['pages/products.css'];
+
     private const RETIRED_TOKEN_PATTERN =
         '/(?<![\w-])--(?:canvas|surface(?:-[a-z]+)?|border(?:-[a-z-]+)?|text(?:-[a-z]+)?|ink|muted'
         .'|accent(?:-[a-z]+)?|danger(?:-hover)?|warning|info|success-(?:ink|soft)|chart-(?:money|count)'
@@ -800,6 +803,7 @@ class FoundationTest extends TestCase
                 fn ($file) => $file->getExtension() === 'css'
                     && ! str_starts_with($file->getPathname(), resource_path('css/ui').'/')
                     && ! str_starts_with($file->getPathname(), resource_path('css/media-library').'/')
+                    && ! in_array($file->getPathname(), array_map(fn ($kitPage) => resource_path('css/'.$kitPage), self::KIT_PAGES), true)
             )
         );
 

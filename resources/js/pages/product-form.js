@@ -1,3 +1,44 @@
+function crossIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    ['M18 6 6 18', 'm6 6 12 12'].forEach(function (d) {
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', d);
+        svg.appendChild(path);
+    });
+    return svg;
+}
+
+// On a page drawn with the admin kit there is no legacy confirm box; the kit's own confirm answers
+// window.confirmModal instead, resolving only when the admin confirms.
+function bridgeKitConfirm() {
+    if (typeof window.confirmModal === 'function' || !document.getElementById('admin-confirm')) return;
+    window.confirmModal = function (message) {
+        return new Promise(function (resolve) {
+            document.querySelectorAll('[data-confirm-bridge]').forEach(function (el) { el.remove(); });
+            const asker = document.createElement('button');
+            asker.type = 'button';
+            asker.hidden = true;
+            asker.setAttribute('data-confirm-bridge', '');
+            asker.setAttribute('data-confirm', message);
+            asker.addEventListener('click', function () {
+                if (!asker.hasAttribute('data-confirmed')) return;
+                asker.remove();
+                resolve(true);
+            });
+            document.body.appendChild(asker);
+            asker.click();
+        });
+    };
+}
+
 function setupTypeahead(opts) {
     const input = document.getElementById(opts.inputId);
     const hidden = opts.hiddenId ? document.getElementById(opts.hiddenId) : null;
@@ -25,11 +66,12 @@ function setupTypeahead(opts) {
 
     function addTag(id, name) {
         if (!tagContainer) return;
-        const chip = document.createElement('span');
-        chip.className = 'fm-tag';
+        const chip = document.createElement('li');
+        chip.className = 'cchip fm-tag';
         chip.dataset.id = id;
 
         const label = document.createElement('span');
+        label.className = 'cchip__path';
         label.textContent = name;
         chip.appendChild(label);
 
@@ -41,13 +83,25 @@ function setupTypeahead(opts) {
 
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'fm-tag__x';
+        remove.className = 'vchip__x';
         remove.setAttribute('aria-label', 'Remove ' + name);
-        remove.textContent = '×';
-        remove.addEventListener('click', function () { chip.remove(); });
+        remove.setAttribute('data-cat-remove', '');
+        remove.appendChild(crossIcon());
         chip.appendChild(remove);
 
         tagContainer.appendChild(chip);
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    if (tagContainer) {
+        tagContainer.addEventListener('click', function (e) {
+            const remove = e.target.closest('[data-cat-remove]');
+            if (!remove) return;
+            const owner = tagContainer.closest('form');
+            remove.closest('.fm-tag').remove();
+            if (owner) owner.dispatchEvent(new Event('change', { bubbles: true }));
+            input.focus();
+        });
     }
 
     function render(items, query) {
@@ -159,6 +213,8 @@ function setupTypeahead(opts) {
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.querySelector('[data-product-form]');
     if (!form) return;
+
+    bridgeKitConfirm();
 
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const brandStoreUrl = form.dataset.brandStoreUrl || '';
@@ -272,6 +328,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         costFields.forEach(function (el) {
                             el.removeAttribute('readonly');
                             el.removeAttribute('tabindex');
+                            el.closest('.affix')?.classList.remove('affix--ro');
                         });
                         if (lockNote) lockNote.textContent = 'Editing by hand. Saving will overwrite the purchase-order figure.';
                         overrideBtn.textContent = 'Lock';
@@ -281,6 +338,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     costFields.forEach(function (el) {
                         el.setAttribute('readonly', 'readonly');
                         el.setAttribute('tabindex', '-1');
+                        el.closest('.affix')?.classList.add('affix--ro');
                     });
                     if (lockNote) lockNote.textContent = 'Set when a purchase order is received.';
                     overrideBtn.textContent = 'Edit by hand';

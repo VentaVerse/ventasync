@@ -202,9 +202,9 @@ class ProductDeleteReachesChannelsTest extends TestCase
         $index->assertSee('data-confirm="Delete Sits nowhere?" data-confirm-text="This cannot be undone."', false);
 
         $this->actingAs($this->manager())->get(route('products.edit', $pid))->assertOk()
-            ->assertSee('Delete Sits everywhere? This cannot be undone. ' . $note, false);
+            ->assertSee('data-confirm="Delete Sits everywhere?" data-confirm-text="This cannot be undone. ' . $note . '"', false);
         $this->actingAs($this->manager())->get(route('products.edit', $alone))->assertOk()
-            ->assertSee('Delete Sits nowhere? This cannot be undone."', false);
+            ->assertSee('data-confirm="Delete Sits nowhere?" data-confirm-text="This cannot be undone."', false);
     }
 
     public function test_a_bulk_delete_forgets_each_product(): void

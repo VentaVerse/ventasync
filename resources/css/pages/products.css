@@ -1,2 +1,94 @@
 /* Master Catalog products list. The list pages by a fixed 50, so the pager's rows choice is not offered. */
 .pager.products-pager .pager__size { display: none; }
+
+/* The product page (create and edit): the kit's record shape, with VentaSync's own parts. */
+[data-product-form] .fm-ta__list {
+  margin-top: 4px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control);
+  box-shadow: var(--shadow-float); z-index: var(--z-popover);
+}
+[data-product-form] .fm-ta__list button {
+  display: flex; align-items: center; width: 100%; min-height: 32px; padding: 0 10px;
+  border: 0; border-radius: var(--radius-mark); background: none;
+  font-size: var(--text-body); color: var(--ink); text-align: left;
+}
+[data-product-form] .fm-ta__list button:hover,
+[data-product-form] .fm-ta__list button:focus-visible { background: var(--hover); }
+[data-product-form] .fm-ta__empty,
+[data-product-form] .fm-ta__new { padding: 6px 10px; font-size: var(--text-small); color: var(--ink-3); }
+[data-product-form] .fm-ta__new button { color: var(--brand-text); font-weight: var(--w-label); }
+
+[data-product-form] .input-error { border-color: var(--bad); }
+[data-product-form] .note-editor { border-color: var(--edge); border-radius: var(--radius-control); background: var(--surface); }
+
+.cchips { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cchips:not(:has(.cchip)) { display: none; }
+.cchips:has(.cchip) + .cchips__none { display: none; }
+.cchips__none { margin-bottom: var(--space-4); }
+.cchip, .cchip.fm-tag {
+  display: inline-flex; gap: 0; padding: 0; font-size: inherit; color: var(--ink); align-items: center; max-width: 100%; height: var(--control-h-row);
+  border: 1px solid var(--edge); border-radius: var(--radius-mark); background: var(--surface);
+}
+.cchip__path { padding: 0 var(--space-1) 0 10px; font-size: var(--text-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (pointer: coarse) { .cchip { height: var(--hit-touch); } }
+.csearch { max-width: 420px; }
+
+.pcost__lock { margin-bottom: var(--space-4); }
+@media (max-width: 1199px) { .pcost.grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 479px) { .pcost.grid--4 { grid-template-columns: minmax(0, 1fr); } }
+.figs { margin-top: var(--space-5); }
+.figs .fm-neg, .fm-vars__table .fm-neg { color: var(--bad); }
+
+.pside__warn { margin-bottom: var(--space-4); color: var(--warn); font-size: var(--text-small); }
+
+.pvars__note { margin-bottom: var(--space-4); font-size: var(--text-small); }
+.vtype__chips { display: contents; }
+.vchip--new .vchip__in.input { width: 14ch; padding-right: 10px; }
+.vtypes__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.vtypes:has(.vtype:not(.d-none)) + .vtypes__acts { margin-top: var(--space-4); }
+.fm-vars__errors {
+  margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--bad); border-radius: var(--radius-control); background: var(--bad-wash);
+  color: var(--bad); font-size: var(--text-small);
+}
+.fm-vars__errors .fm-note--soft { color: var(--ink-2); }
+.fm-vars__grid { margin: var(--space-5) calc(-1 * var(--sheet-pad)) calc(-1 * var(--sheet-pad)); border-top: 1px solid var(--line); }
+.fm-vars__lock { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--sheet-pad); }
+.fm-vars__lock .note { font-size: var(--text-small); margin-right: auto; }
+.fm-vars__note { padding: 0 var(--sheet-pad) var(--space-3); font-size: var(--text-small); }
+.fm-vars__add { padding: var(--space-2) var(--sheet-pad) var(--space-3); }
+.fm-vars__table .input--row.js-sku, .fm-vars__table .input--row.js-value-name { width: 132px; }
+.fm-vars__table .input--row.js-qty { width: 72px; }
+.fm-vars__table .input--row.js-price,
+.fm-vars__table .input--row.js-cost,
+.fm-vars__table .input--row.js-addl { width: 92px; }
+.fm-vars__table td.fm-vcol-value { line-height: var(--control-h-row); white-space: nowrap; }
+.fm-vars__unit { display: block; margin-top: var(--space-1); font-family: var(--font-mono); font-size: var(--text-caption); color: var(--ink-3); white-space: nowrap; }
+.fm-vars__unit-why { margin-left: 4px; font-family: var(--font-ui); }
+.vphoto img.is-inherited { opacity: .45; }
+
+.photo .photo__acts .btn { flex: none; }
+
+.pv__pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.pv__pick label.btn { cursor: pointer; }
+.pv__pick:has(input:focus-visible) label.btn { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+.pv__file { min-width: 0; font-size: var(--text-small); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv__now { max-width: 420px; margin-top: var(--space-4); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--sunken); }
+.pv__player { display: block; width: 100%; max-height: 240px; border-radius: var(--radius-mark); background: #000; }
+.pv__facts { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-2); font-size: var(--text-small); color: var(--ink-3); }
+.pv .checkline { margin-top: var(--space-4); }
+
+.pstores { list-style: none; margin: 0; padding: 0; }
+.pstores__row {
+  position: relative; display: flex; align-items: center; gap: var(--space-3);
+  min-height: var(--row-h); padding: 0 var(--sheet-pad); border-top: 1px solid var(--line);
+}
+.pstores__row > .icon { color: var(--ink-3); flex: none; }
+.pstores__row .rowlink::after { content: ""; position: absolute; inset: 0; }
+.pstores__row:hover { background: var(--hover); }
+.pstores__go { margin-left: auto; }
+
+/* The legacy tabs vocabulary shares the kit's .tabs and .tab names; the kit's strip wins here. */
+.tabs[data-tabs] { padding: 0; flex-wrap: nowrap; justify-content: flex-start; }
+.tabs[data-tabs] > .tab { justify-content: flex-start; border-radius: 0; }
+.vtypes__acts:not(:has(> :not(.d-none))) { display: none; }

@@ -1,91 +1,76 @@
-
 <div id="variations-error" class="fm-vars__errors d-none" role="alert"></div>
 
 <div class="fm-vars" id="variations-root">
     <input type="hidden" name="_variations_format" value="absolute">
 
-    <div class="fm-vars__row">
-        <div id="type1-group" class="d-none fm-vars__col">
-            <div class="fm-vars__card">
-                <div class="fm-vars__head">
-                    <div class="fm-field">
-                        <label class="fm-label" for="opt1-name-input">
-                            Variation 1 <span class="fm-req" aria-hidden="true">*</span><span class="x-sr">(required)</span>
-                        </label>
-                        <input class="x-input" id="opt1-name-input" placeholder="Color, cable length" autocomplete="off">
-                    </div>
-                    <x-blotter.button type="button" variant="danger" size="sm" id="remove-opt1-btn">Remove</x-blotter.button>
+    <div class="vtypes">
+        <div id="type1-group" class="d-none vtype">
+            <div class="field vtype__name">
+                <span class="label"><label for="opt1-name-input">Variation 1</label><span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span></span>
+                <input class="input" id="opt1-name-input" placeholder="Color, cable length" autocomplete="off" maxlength="128">
+            </div>
+            <div class="field vtype__body d-none" id="opt1-values-section">
+                <span class="label">Values</span>
+                <div class="vtype__vals">
+                    <span class="vtype__chips" id="opt1-value-list"></span>
+                    <span class="vchip vchip--new"><input class="input vchip__in" id="opt1-new-value" placeholder="Value name"
+                        aria-label="Add a value to Variation 1" autocomplete="off"></span>
+                    <x-ui.button variant="ghost" size="row" icon="plus" id="opt1-add-value-btn">Add value</x-ui.button>
                 </div>
-
-                <div class="d-none" id="opt1-values-section">
-                    <div class="fm-label">Values</div>
-                    <div class="fm-vars__values" id="opt1-value-list"></div>
-                    <div class="fm-vars__add">
-                        <input class="x-input" id="opt1-new-value" placeholder="Value name, Enter to add"
-                               aria-label="Add a value to variation 1" autocomplete="off">
-                        <x-blotter.button type="button" size="sm" id="opt1-add-value-btn">Add</x-blotter.button>
-                    </div>
-                </div>
+            </div>
+            <div class="vtype__menu">
+                <x-ui.button variant="ghost" size="row" icon="trash" class="rm" id="remove-opt1-btn" label="Remove Variation 1" />
             </div>
         </div>
 
-        <div id="add-opt2-wrapper" class="d-none fm-vars__mid">
-            <x-blotter.button type="button" size="sm" id="add-opt2-btn">
-                <x-blotter.icon name="plus" size="14" /> Second variation
-            </x-blotter.button>
-        </div>
-
-        <div id="type2-group" class="d-none fm-vars__col">
-            <div class="fm-vars__card">
-                <div class="fm-vars__head">
-                    <div class="fm-field">
-                        <label class="fm-label" for="opt2-name-input">
-                            Variation 2 <span class="fm-req" aria-hidden="true">*</span><span class="x-sr">(required)</span>
-                        </label>
-                        <input class="x-input" id="opt2-name-input" placeholder="Size, plug type" autocomplete="off">
-                    </div>
-                    <x-blotter.button type="button" variant="danger" size="sm" id="remove-opt2-btn">Remove</x-blotter.button>
+        <div id="type2-group" class="d-none vtype">
+            <div class="field vtype__name">
+                <span class="label"><label for="opt2-name-input">Variation 2</label><span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span></span>
+                <input class="input" id="opt2-name-input" placeholder="Size, plug type" autocomplete="off" maxlength="128">
+            </div>
+            <div class="field vtype__body">
+                <span class="label">Values</span>
+                <div class="vtype__vals">
+                    <span class="vtype__chips" id="opt2-value-list"></span>
+                    <span class="vchip vchip--new"><input class="input vchip__in" id="opt2-new-value" placeholder="Value name"
+                        aria-label="Add a value to Variation 2" autocomplete="off"></span>
+                    <x-ui.button variant="ghost" size="row" icon="plus" id="opt2-add-value-btn">Add value</x-ui.button>
                 </div>
-
-                <div>
-                    <div class="fm-label">Values</div>
-                    <div class="fm-vars__values" id="opt2-value-list"></div>
-                    <div class="fm-vars__add">
-                        <input class="x-input" id="opt2-new-value" placeholder="Value name, Enter to add"
-                               aria-label="Add a value to variation 2" autocomplete="off">
-                        <x-blotter.button type="button" size="sm" id="opt2-add-value-btn">Add</x-blotter.button>
-                    </div>
-                </div>
+            </div>
+            <div class="vtype__menu">
+                <x-ui.button variant="ghost" size="row" icon="trash" class="rm" id="remove-opt2-btn" label="Remove Variation 2" />
             </div>
         </div>
     </div>
 
-    <div id="data-table-wrap" class="d-none">
+    <div class="vtypes__acts">
+        <div id="add-type-wrapper">
+            <x-ui.button size="row" icon="plus" id="add-type-btn">Add a Variation</x-ui.button>
+        </div>
+        <div id="add-opt2-wrapper" class="d-none">
+            <x-ui.button size="row" icon="plus" id="add-opt2-btn">Second Variation</x-ui.button>
+        </div>
+    </div>
+
+    <div id="data-table-wrap" class="d-none fm-vars__grid">
         @if(isset($product))
             <div class="fm-vars__lock">
-                <p class="fm-vars__lock-note" id="vars-cost-lock-note">Cost and Additional are set when a purchase order is received.</p>
-                <x-blotter.button type="button" size="sm" id="vars-cost-override-btn">Edit by hand</x-blotter.button>
+                <p class="note" id="vars-cost-lock-note">Cost and Additional are set when a purchase order is received.</p>
+                <x-ui.button size="row" id="vars-cost-override-btn">Edit by hand</x-ui.button>
             </div>
         @endif
-        <p id="vars-cost-note" class="fm-vars__note d-none"></p>
-        <div class="fm-vars__scroll">
-            <table class="fm-vars__table" id="data-table">
+        <p id="vars-cost-note" class="note fm-vars__note d-none"></p>
+        <div class="tscroll tscroll--edge" tabindex="0" role="region" aria-label="Variations">
+            <table class="table table--edit fm-vars__table" id="data-table">
+                <caption class="sr-only">Variations</caption>
                 <thead id="data-thead"></thead>
                 <tbody id="data-tbody"></tbody>
             </table>
         </div>
         <div class="fm-vars__add">
-            <x-blotter.button type="button" size="sm" id="add-row-btn">
-                <x-blotter.icon name="plus" size="14" /> Add value
-            </x-blotter.button>
+            <x-ui.button variant="ghost" size="row" icon="plus" id="add-row-btn">Add value</x-ui.button>
         </div>
     </div>
-</div>
-
-<div id="add-type-wrapper">
-    <x-blotter.button type="button" id="add-type-btn">
-        <x-blotter.icon name="plus" size="14" /> Add a variation
-    </x-blotter.button>
 </div>
 
 @push('scripts')
@@ -189,8 +174,36 @@ function createEl(tag, attrs, textContent) {
     return el;
 }
 
+const ICONS = {
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+};
+
+function iconEl(name) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const shape = new DOMParser().parseFromString('<svg xmlns="' + ns + '">' + ICONS[name] + '</svg>', 'image/svg+xml').documentElement;
+    while (shape.firstChild) svg.appendChild(shape.firstChild);
+    return svg;
+}
+
+function removeButton(label) {
+    const btn = createEl('button', { className: 'btn btn--ghost btn--row btn--icon rm', type: 'button', 'aria-label': label });
+    btn.appendChild(iconEl('x'));
+    return btn;
+}
+
 function createInput(className, type, value, attrs) {
-    const el = createEl('input', Object.assign({ className: 'x-input ' + className, type: type || 'text' }, attrs || {}));
+    const figure = /\bjs-(qty|price|cost|addl)\b/.test(className) ? ' mono num' : (/\bjs-sku\b/.test(className) ? ' mono' : '');
+    const el = createEl('input', Object.assign({ className: 'input input--row' + figure + ' ' + className, type: type || 'text' }, attrs || {}));
     el.value = value !== undefined && value !== null ? value : '';
     return el;
 }
@@ -220,8 +233,8 @@ function setMode(newMode) {
 function renderValueList(container, values, onRemove, onRename) {
     clearChildren(container);
     values.forEach((v, i) => {
-        const row = createEl('div');
-        const input = createInput('js-opt-val-name', 'text', v.name, { placeholder: 'Value name' });
+        const row = createEl('span', { className: 'vchip' });
+        const input = createInput('vchip__in js-opt-val-name', 'text', v.name, { placeholder: 'Value name', 'aria-label': (v.name || 'Value') + ' value' });
         input.addEventListener('change', () => {
             const newName = input.value.trim();
             if (newName && newName !== v.name) {
@@ -229,7 +242,8 @@ function renderValueList(container, values, onRemove, onRename) {
             }
         });
         row.appendChild(input);
-        const removeBtn = createEl('button', { className: 'fm-vars__rowx', type: 'button', title: 'Remove', 'aria-label': 'Remove value' }, '\u00d7');
+        const removeBtn = createEl('button', { className: 'vchip__x', type: 'button', 'aria-label': 'Remove ' + (v.name || 'this value') });
+        removeBtn.appendChild(iconEl('x'));
         removeBtn.addEventListener('click', () => onRemove(i));
         row.appendChild(removeBtn);
         container.appendChild(row);
@@ -528,6 +542,7 @@ function buildHeaderRow(is2) {
 
     const th = (cls, text) => createEl('th', { className: cls, scope: 'col' }, text);
 
+    tr.appendChild(th('fm-vcol-img', 'Image'));
     if (is2) {
         tr.appendChild(th('fm-vcol-opt', $opt1Name.value || 'Variation 1'));
         tr.appendChild(th('fm-vcol-opt', $opt2Name.value || 'Variation 2'));
@@ -535,14 +550,13 @@ function buildHeaderRow(is2) {
         tr.appendChild(th('fm-vcol-name', 'Value'));
     }
     tr.appendChild(th('fm-vcol-sku', 'SKU'));
-    tr.appendChild(th('fm-vcol-qty', 'Qty'));
-    tr.appendChild(th('fm-vcol-price', 'Price'));
-    tr.appendChild(th('fm-vcol-cost', 'Cost'));
-    tr.appendChild(th('fm-vcol-addl', 'Additional'));
-    tr.appendChild(th('fm-vcol-img', 'Image'));
-    tr.appendChild(th('fm-vcol-on', 'On'));
+    tr.appendChild(th('fm-vcol-qty num', 'Stock'));
+    tr.appendChild(th('fm-vcol-price num', 'Price'));
+    tr.appendChild(th('fm-vcol-cost num', 'Cost'));
+    tr.appendChild(th('fm-vcol-addl num', 'Additional'));
+    tr.appendChild(th('fm-vcol-on center', 'For sale'));
     const thAct = th('fm-vcol-act', '');
-    thAct.appendChild(createEl('span', { className: 'x-sr' }, 'Row actions'));
+    thAct.appendChild(createEl('span', { className: 'sr-only' }, 'Row actions'));
     tr.appendChild(thAct);
     return tr;
 }
@@ -556,19 +570,20 @@ function labelFor(column, rowName, idx) {
 }
 
 function buildStatusCell(enabled, rowName, idx) {
-    const td = createEl('td', { className: 'fm-vcol-on' });
+    const td = createEl('td', { className: 'fm-vcol-on center' });
 
-    const label = createEl('label', { className: 'fm-switch fm-switch--sm' });
+    const label = createEl('label', { className: 'switch' });
 
     const input = createEl('input', {
         type: 'checkbox',
-        className: 'fm-switch__input js-enabled',
+        role: 'switch',
+        className: 'js-enabled',
         'aria-label': labelFor('Offered for sale', rowName, idx),
     });
     input.checked = enabled !== false && enabled !== 0 && enabled !== '0';
 
     label.appendChild(input);
-    label.appendChild(createEl('span', { className: 'fm-switch__track' }));
+    label.appendChild(createEl('span', { className: 'switch__track', 'aria-hidden': 'true' }));
     td.appendChild(label);
 
     return td;
@@ -581,24 +596,26 @@ function buildImageCell(imagePath, rowName, idx) {
     hidden.value = imagePath || '';
     td.appendChild(hidden);
 
+    const wrap = createEl('span', { className: 'vphoto-wrap' });
     const btn = createEl('button', {
         type: 'button',
-        className: 'fm-vimg',
-        title: 'Choose an image for this variation',
+        className: 'vphoto',
+        'aria-haspopup': 'dialog',
     });
+    btn.appendChild(iconEl('image'));
 
     const img = createEl('img', { alt: '', loading: 'lazy' });
 
     img.addEventListener('error', () => {
         if (img.parentNode) btn.removeChild(img);
-        btn.classList.add('is-empty');
+        btn.classList.remove('vphoto--img');
     });
     const clear = createEl('button', {
         type: 'button',
-        className: 'fm-vimg__x',
-        title: 'Use the product image instead',
+        className: 'vphoto__clear',
         'aria-label': 'Use the product image instead',
-    }, '\u00d7');
+    });
+    clear.appendChild(iconEl('x'));
 
     function paint() {
         const own = hidden.value;
@@ -614,14 +631,14 @@ function buildImageCell(imagePath, rowName, idx) {
             btn.removeChild(img);
         }
 
-        btn.classList.toggle('is-empty', !src);
+        btn.classList.toggle('vphoto--img', !!src);
         const who = (rowName && String(rowName).trim())
             ? String(rowName).trim()
             : ('value ' + ((idx || 0) + 1));
         btn.setAttribute('aria-label', own
             ? 'Change the image for ' + who
             : 'Choose an image for ' + who + '. It currently uses the product image.');
-        clear.classList.toggle('d-none', !own);
+        clear.hidden = !own;
     }
 
     btn.addEventListener('click', () => {
@@ -629,6 +646,7 @@ function buildImageCell(imagePath, rowName, idx) {
         window.pimPickOne((picked) => {
             hidden.value = (picked && picked.path) || '';
             paint();
+            syncVariationFields();
         });
     });
 
@@ -636,10 +654,12 @@ function buildImageCell(imagePath, rowName, idx) {
         e.stopPropagation();
         hidden.value = '';
         paint();
+        syncVariationFields();
     });
 
-    td.appendChild(btn);
-    td.appendChild(clear);
+    wrap.appendChild(btn);
+    wrap.appendChild(clear);
+    td.appendChild(wrap);
     paint();
 
     document.addEventListener('pim:primary-changed', () => {
@@ -653,12 +673,13 @@ function buildComboRow(i1, i2, v1Name, v2Name, data) {
     const tr = document.createElement('tr');
     tr.dataset.comboKey = comboKey(i1, i2);
 
+    const rowName = [v1Name, v2Name].filter(Boolean).join(', ');
+    tr.appendChild(buildImageCell(data.image, rowName, i1));
+
     const td1 = createEl('td', { className: 'fm-vcol-value' }, v1Name);
     const td2 = createEl('td', { className: 'fm-vcol-value' }, v2Name);
     tr.appendChild(td1);
     tr.appendChild(td2);
-
-    const rowName = [v1Name, v2Name].filter(Boolean).join(', ');
 
     const tdSku   = document.createElement('td');
     const skuCombo = createInput('js-sku', 'text', data.sku,
@@ -680,10 +701,9 @@ function buildComboRow(i1, i2, v1Name, v2Name, data) {
     tr.appendChild(buildCostCell(data.cost_amount, rowName, i1));
     tr.appendChild(buildAdditionalCell(rowAdditional(data), rowName, i1));
 
-    tr.appendChild(buildImageCell(data.image, rowName, i1));
     tr.appendChild(buildStatusCell(data.status, rowName, i1));
 
-    tr.appendChild(document.createElement('td'));
+    tr.appendChild(createEl('td', { className: 'col-menu' }));
 
     bindRowEvents(tr);
     calcRowMetrics(tr);
@@ -693,6 +713,8 @@ function buildComboRow(i1, i2, v1Name, v2Name, data) {
 function buildOneOptRow(v, idx) {
     const tr = document.createElement('tr');
     tr.dataset.rowIdx = idx;
+
+    tr.appendChild(buildImageCell(v.image, v.name, idx));
 
     const tdName = document.createElement('td');
     const nameInput = createInput('js-value-name', 'text', v.name, {
@@ -722,11 +744,11 @@ function buildOneOptRow(v, idx) {
     tr.appendChild(buildCostCell(v.cost_amount, v.name, idx));
     tr.appendChild(buildAdditionalCell(rowAdditional(v), v.name, idx));
 
-    tr.appendChild(buildImageCell(v.image, v.name, idx));
     tr.appendChild(buildStatusCell(v.status, v.name, idx));
 
     const tdActions = document.createElement('td');
-    const removeBtn = createEl('button', { className: 'fm-vars__rowx', type: 'button', title: 'Remove', 'aria-label': 'Remove value' }, '\u00d7');
+    tdActions.className = 'col-menu';
+    const removeBtn = removeButton(labelFor('Remove', v.name, idx));
     removeBtn.addEventListener('click', () => {
         saveTableToState();
         opt1Values.splice(idx, 1);
@@ -755,6 +777,7 @@ function renderTable() {
         } else {
             $tableWrap.classList.add('d-none');
         }
+        syncVariationFields();
         return;
     }
 
@@ -779,7 +802,17 @@ function renderTable() {
     }
 
     renderedMode = is2 ? 'two' : 'one';
+    syncVariationFields();
 }
+
+function syncVariationFields() {
+    beforeSubmit();
+    const owner = $variationsRoot.closest('form');
+    if (owner) owner.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+$variationsRoot.addEventListener('input', () => beforeSubmit());
+$variationsRoot.addEventListener('change', (e) => { if (e.isTrusted) beforeSubmit(); });
 
 function recalcProductQty() {
     const qtyInput = document.getElementById('product_quantity') || document.querySelector('input[name="quantity"]');
@@ -801,6 +834,9 @@ function recalcProductQty() {
         qtyInput.title = '';
         if (hint) hint.classList.add('d-none');
     }
+    const affix = qtyInput.closest('.affix');
+    if (affix) affix.classList.toggle('affix--ro', qtyInput.readOnly);
+    qtyInput.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 function beforeSubmit() {
@@ -1011,6 +1047,8 @@ if (form) {
     const $variationsError = document.getElementById('variations-error');
 
     function showOptError(messages) {
+        const tab = document.getElementById('product-tab-variations');
+        if (tab && tab.getAttribute('aria-selected') !== 'true') tab.click();
         $variationsError.textContent = '';
         messages.forEach(m => {
             const div = document.createElement('div');

@@ -38,6 +38,7 @@
         if (sizeEl) sizeEl.textContent = video.size || '';
         if (now) now.hidden = false;
         if (remove) remove.hidden = false;
+        pathField.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     function clear() {
@@ -49,6 +50,7 @@
         if (player) player.removeAttribute('src');
         if (now) now.hidden = true;
         if (remove) remove.hidden = true;
+        pathField.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     input.addEventListener('change', function () {
