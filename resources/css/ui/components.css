@@ -309,6 +309,7 @@
 .table--rows tbody tr.is-selected { background: var(--brand-wash); }
 .table .col-check { width: 44px; padding-right: 0; position: relative; z-index: var(--z-raised); }
 .table .col-menu { width: 48px; padding-left: 0; text-align: right; position: relative; z-index: var(--z-raised); }
+.table .col-menu:has([aria-expanded="true"]) { z-index: var(--z-popover); }
 .rowlink { font-weight: var(--w-label); color: var(--ink); border-radius: 4px; }
 .rowlink:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
 .table--rows .rowlink::after { content: ""; position: absolute; inset: 0; }

@@ -287,6 +287,7 @@ p:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { margin: revert-layer; }
 .table--rows tbody tr.is-selected:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { background: revert-layer; }
 .table .col-check:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { width: revert-layer; padding-right: revert-layer; position: revert-layer; z-index: revert-layer; }
 .table .col-menu:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { width: revert-layer; padding-left: revert-layer; text-align: revert-layer; position: revert-layer; z-index: revert-layer; }
+.table .col-menu:has([aria-expanded="true"]):where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { z-index: revert-layer; }
 .rowlink:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { font-weight: revert-layer; color: revert-layer; border-radius: revert-layer; }
 .rowlink:hover:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { text-decoration: revert-layer; text-underline-offset: revert-layer; text-decoration-color: revert-layer; }
 .table--rows .rowlink:where(.bl-legacy *:not(.bl-kit, .bl-kit *))::after { content: revert-layer; position: revert-layer; inset: revert-layer; }
