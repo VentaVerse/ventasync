@@ -1,5 +1,6 @@
 @php
     $list = route('categories.index');
+    $bulkForm = 'categories-bulk';
     $mayEdit = auth()->user()?->hasPermission('manage_catalog/category') ?? false;
     $firstUse = $rows === [] && ! $filtered;
     $reorder = $mayEdit && ! $filtered && $rows !== [];
@@ -49,9 +50,23 @@
             @endif
         </section>
     @else
+        @if ($mayEdit)
+            <form id="{{ $bulkForm }}" method="POST" action="{{ route('categories.bulk') }}">@csrf</form>
+        @endif
         <x-ui.table caption="Categories" class="table-categories">
+            @if ($mayEdit)
+                <x-slot:bulk>
+                    <x-ui.bulk-bar>
+                        <x-ui.button size="row" type="submit" :form="$bulkForm" name="action" value="enable">Enable</x-ui.button>
+                        <x-ui.button size="row" type="submit" :form="$bulkForm" name="action" value="disable">Disable</x-ui.button>
+                    </x-ui.bulk-bar>
+                </x-slot:bulk>
+            @endif
             <x-slot:head>
                 <tr>
+                    @if ($mayEdit)
+                        <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every category in the list" data-all-check /></label></th>
+                    @endif
                     @if ($reorder)
                         <th class="col-grip"><span class="sr-only">Drag to reorder</span></th>
                     @endif
@@ -71,6 +86,9 @@
                     $enabled = (int) $category->status === 1;
                 @endphp
                 <tr data-category="{{ $id }}" data-depth="{{ $row['depth'] }}" data-parent="{{ $parent }}">
+                    @if ($mayEdit)
+                        <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select '.$category->name" name="ids[]" :value="$id" :form="$bulkForm" data-row-check /></label></td>
+                    @endif
                     @if ($reorder)
                         <td class="col-grip"><span class="grip" data-grip aria-hidden="true"><x-ui.icon name="grip" /></span></td>
                     @endif

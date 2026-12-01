@@ -201,5 +201,9 @@ class CategoryReorderTest extends TestCase
         $this->assertSame([(string) $strings], $f[1]);
         $this->assertStringNotContainsString('data-reorder-form', $filtered);
         $this->assertStringNotContainsString('data-grip', $filtered);
+        $this->assertStringContainsString('action="'.route('categories.bulk').'"', $filtered);
+        $this->assertMatchesRegularExpression('/<input(?=[^>]*name="ids\[\]")(?=[^>]*value="'.$strings.'")(?=[^>]*form="categories-bulk")[^>]*>/', $filtered);
+        $this->assertStringContainsString('name="action" value="enable"', $filtered);
+        $this->assertStringContainsString('name="action" value="disable"', $filtered);
     }
 }
