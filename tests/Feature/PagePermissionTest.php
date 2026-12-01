@@ -286,6 +286,45 @@ class PagePermissionTest extends TestCase
             ->assertRedirect()->assertSessionHas('error');
     }
 
+    public function test_an_email_writer_changes_nothing_outside_email_from_the_body_or_the_query(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('company/logo.png', 'x');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('company/favicon.png', 'x');
+
+        $setting = \App\Models\Setting::singleton();
+        $setting->update([
+            'company_name' => 'Before Co', 'timezone' => 'Asia/Manila', 'from_email' => 'shop@example.test',
+            'activity_log_retention_days' => 90, 'mail_mailer' => 'smtp', 'mail_host' => 'old.example.test',
+            'mail_password' => 'kept-secret', 'logo_path' => 'company/logo.png', 'favicon_path' => 'company/favicon.png',
+        ]);
+        $before = $setting->fresh()->only(['company_name', 'timezone', 'from_email', 'activity_log_retention_days', 'logo_path', 'favicon_path']);
+
+        $emailOnly = $this->userWith(['manage_settings/email', 'view_settings/general', 'view_settings/branding']);
+        $outside = [
+            'company_name' => 'Hijacked Co', 'timezone' => 'Asia/Tokyo', 'from_email' => 'thief@example.test',
+            'activity_log_retention_days' => 7, 'remove' => 'logo', 'image_thumb_size' => 999999,
+        ];
+        $query = http_build_query($outside + ['mail_host' => 'query.example.test']);
+
+        $this->actingAs($emailOnly)->post(route('settings.update') . '?' . $query, $outside + [
+            'mail_mailer' => 'smtp',
+            'mail_host' => 'new.example.test',
+            'logo' => \Illuminate\Http\UploadedFile::fake()->image('evil.png'),
+        ])->assertSessionHasNoErrors();
+
+        $after = $setting->fresh();
+        $this->assertSame($before, $after->only(array_keys($before)), 'nothing outside Email may change, from the body or the query');
+        $this->assertSame('new.example.test', $after->mail_host, 'Email is Read/Write and reads the body');
+        $this->assertSame('kept-secret', $after->mail_password, 'a blank password keeps the stored one');
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists('company/logo.png');
+
+        $this->actingAs($emailOnly)->post(route('settings.update') . '?clear_mail_password=1', [
+            'mail_mailer' => 'smtp', 'mail_host' => 'new.example.test',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('kept-secret', $setting->fresh()->mail_password, 'an action flag is read from the body only');
+    }
+
     public function test_the_fulfillment_page_lists_only_the_channels_the_group_can_read(): void
     {
         $registry = $this->app->make(\App\Channels\ChannelRegistry::class);

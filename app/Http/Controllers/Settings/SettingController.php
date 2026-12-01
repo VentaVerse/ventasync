@@ -7,9 +7,11 @@ use App\Models\Setting;
 use App\Providers\MailConfigServiceProvider;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 class SettingController extends Controller
 {
@@ -36,9 +38,9 @@ class SettingController extends Controller
         $setting = Setting::singleton();
         $original = $setting->getAttributes();
 
-        $this->keepWhatTheUserCannotChange($request, $setting);
+        $input = $this->allowedInput($request, $setting);
 
-        $data = $request->validate([
+        $data = Validator::make($input, [
             'company_name'                => ['required', 'string', 'max:255'],
             'company_email'               => ['nullable', 'email', 'max:255'],
             'telephone'                   => ['nullable', 'string', 'max:32'],
@@ -68,7 +70,7 @@ class SettingController extends Controller
             'image_push_size'     => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\ImageCache::LIMITS['push'])],
             'logo_nav_h'          => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\LogoImage::LIMITS['h'])],
             'logo_login_h'        => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\LogoImage::LIMITS['h'])],
-        ]);
+        ])->validate();
         foreach ([
             'image_thumb_size', 'image_preview_size', 'image_push_size',
             'logo_nav_h', 'logo_login_h',
@@ -78,7 +80,7 @@ class SettingController extends Controller
             }
         }
 
-        $remove = (string) $request->input('remove', '');
+        $remove = (string) ($input['remove'] ?? '');
         foreach (['logo' => 'logo_path', 'favicon' => 'favicon_path'] as $what => $column) {
             if ($remove === $what && $setting->{$column}) {
                 Storage::disk('public')->delete($setting->{$column});
@@ -86,22 +88,22 @@ class SettingController extends Controller
             }
         }
 
-        if ($request->hasFile('logo')) {
+        if (($input['logo'] ?? null) instanceof UploadedFile) {
             if ($setting->logo_path) {
                 Storage::disk('public')->delete($setting->logo_path);
             }
-            $data['logo_path'] = $request->file('logo')->store('company', 'public');
+            $data['logo_path'] = $input['logo']->store('company', 'public');
         }
 
-        if ($request->hasFile('favicon')) {
+        if (($input['favicon'] ?? null) instanceof UploadedFile) {
             if ($setting->favicon_path) {
                 Storage::disk('public')->delete($setting->favicon_path);
             }
-            $data['favicon_path'] = $request->file('favicon')->store('company', 'public');
+            $data['favicon_path'] = $input['favicon']->store('company', 'public');
         }
-        unset($data['favicon']);
+        unset($data['favicon'], $data['logo']);
 
-        if ($request->boolean('clear_mail_password')) {
+        if (filter_var($input['clear_mail_password'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
             $data['mail_password'] = null;
         } elseif (empty($data['mail_password'])) {
             unset($data['mail_password']);
@@ -129,27 +131,41 @@ class SettingController extends Controller
         });
     }
 
-    private function keepWhatTheUserCannotChange(Request $request, Setting $setting): void
+    private const FLAGS = ['logo', 'favicon', 'remove', 'clear_mail_password', 'mail_password'];
+
+    private function allowedInput(Request $request, Setting $setting): array
     {
         $user = $request->user();
         $fallback = ['timezone' => 'Asia/Manila', 'activity_log_retention_days' => 90, 'mail_mailer' => 'smtp'];
+        $input = [];
 
         foreach (config('permission_pages.settings_fields', []) as $page => $fields) {
-            if ($user->hasPermission('manage_' . $page)) {
-                continue;
-            }
+            $writable = $user->hasPermission('manage_' . $page);
 
             foreach ($fields as $field) {
-                $request->files->remove($field);
-                $request->request->remove($field);
+                if (in_array($field, self::FLAGS, true)) {
+                    if (! $writable) {
+                        continue;
+                    }
 
-                if (in_array($field, ['logo', 'favicon', 'remove', 'clear_mail_password', 'mail_password'], true)) {
+                    $value = in_array($field, ['logo', 'favicon'], true)
+                        ? $request->files->get($field)
+                        : $request->request->get($field);
+
+                    if ($value !== null) {
+                        $input[$field] = $value;
+                    }
+
                     continue;
                 }
 
-                $request->request->set($field, $setting->getAttribute($field) ?? ($fallback[$field] ?? null));
+                $input[$field] = $writable && $request->request->has($field)
+                    ? $request->request->get($field)
+                    : ($setting->getAttribute($field) ?? ($fallback[$field] ?? null));
             }
         }
+
+        return $input;
     }
 
     public function sendTestMail(Request $request)
