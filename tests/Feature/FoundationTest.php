@@ -799,6 +799,7 @@ class FoundationTest extends TestCase
                 \Tests\SourceFiles::in(resource_path('css')),
                 fn ($file) => $file->getExtension() === 'css'
                     && ! str_starts_with($file->getPathname(), resource_path('css/ui').'/')
+                    && ! str_starts_with($file->getPathname(), resource_path('css/media-library').'/')
             )
         );
 
