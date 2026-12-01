@@ -5,6 +5,7 @@ return [
     'sections' => [
         'dashboard' => ['label' => 'Dashboard', 'solo' => true],
         'sales' => ['label' => 'Sales'],
+        'customers' => ['label' => 'Customers'],
         'fulfillment' => ['label' => 'Fulfillment', 'solo' => true],
         'channels' => ['label' => 'Channels', 'note' => 'All channels lists only the channels this group can read.'],
         'catalog' => ['label' => 'Master Catalog'],
@@ -26,6 +27,11 @@ return [
             'controllers' => ['App\Http\Controllers\Sales\OrderController', 'App\Http\Controllers\Sales\OrderInvoiceController']],
         'sales/order_payment' => ['section' => 'sales', 'label' => 'Accounts receivable', 'route' => 'orders.payments_report',
             'controllers' => ['App\Http\Controllers\Sales\OrderPaymentController']],
+
+        'customers/customer' => ['section' => 'customers', 'label' => 'Customers', 'route' => 'customers.index', 'denial' => '403',
+            'controllers' => ['App\Support\Customers\Http\CustomerPagesController', 'App\Support\Customers\Http\CustomerController', 'App\Support\Customers\Http\CustomerAddressController']],
+        'customers/customer_group' => ['section' => 'customers', 'label' => 'Customer groups', 'route' => 'customer-groups.index', 'denial' => '403',
+            'controllers' => ['App\Support\Customers\Http\CustomerGroupPagesController', 'App\Support\Customers\Http\CustomerGroupController']],
 
         'fulfillment' => ['section' => 'fulfillment', 'label' => 'Fulfillment', 'route' => 'channels.fulfillment',
             'note' => 'Shows only the channels this group can read.',

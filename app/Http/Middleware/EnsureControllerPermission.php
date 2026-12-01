@@ -44,10 +44,10 @@ class EnsureControllerPermission extends EnsurePermission
             return $next($request);
         }
 
-        $denial = $route->defaults['permission_denial'] ?? null;
+        $denial = $route->defaults['permission_denial'] ?? $this->catalog->denialFor($key);
 
-        if ($denial === '404') {
-            abort(404);
+        if ($denial === '404' || $denial === '403') {
+            abort((int) $denial);
         }
 
         if ($denial === 'landing' && ! $request->expectsJson()) {

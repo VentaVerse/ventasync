@@ -19,6 +19,7 @@ class PagePermissionTest extends TestCase
     public const APPROVED = [
         'dashboard',
         'sales/order', 'sales/order_payment',
+        'customers/customer', 'customers/customer_group',
         'fulfillment',
         'channel/lazada', 'channel/shopee', 'channel/tiktok', 'channel/ventacart', 'channel/opencart',
         'channel/pedallion', 'channel/magento', 'channel/woocommerce', 'channel/shopify',
@@ -79,7 +80,7 @@ class PagePermissionTest extends TestCase
 
     public function test_the_catalog_is_exactly_the_approved_rows(): void
     {
-        $this->assertCount(47, self::APPROVED);
+        $this->assertCount(49, self::APPROVED);
         $this->assertEqualsCanonicalizing(self::APPROVED, array_keys($this->catalog()->available()));
     }
 

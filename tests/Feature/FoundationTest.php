@@ -21,7 +21,9 @@ class FoundationTest extends TestCase
     ];
 
     // Pages drawn with the shared admin kit: their layout styles speak the kit's tokens, not --bl-*.
-    private const KIT_PAGES = ['pages/products.css', 'pages/orders.css', 'pages/user-group.css'];
+    private const KIT_PAGES = ['pages/products.css', 'pages/orders.css', 'pages/user-group.css', 'pages/customers.css'];
+
+    private const OWN_ENTRY_PAGES = ['pages/customers.css'];
 
     private const RETIRED_TOKEN_PATTERN =
         '/(?<![\w-])--(?:canvas|surface(?:-[a-z]+)?|border(?:-[a-z-]+)?|text(?:-[a-z]+)?|ink|muted'
@@ -405,7 +407,7 @@ class FoundationTest extends TestCase
         $unimported = [];
         foreach (glob(resource_path('css/pages/*.css')) ?: [] as $path) {
             $name = basename($path);
-            if (! str_contains($bundle, 'pages/'.$name)) {
+            if (! str_contains($bundle, 'pages/'.$name) && ! in_array('pages/'.$name, self::OWN_ENTRY_PAGES, true)) {
                 $unimported[] = 'pages/'.$name;
             }
         }

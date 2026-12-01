@@ -182,6 +182,19 @@ class PermissionCatalog
         return $page !== null ? $this->all()[$page]['label'] : Str::headline(Str::after($key, '/'));
     }
 
+    public function denialFor(string $keys): ?string
+    {
+        foreach (explode('|', $keys) as $key) {
+            $denial = config('permission_pages.pages.' . $key . '.denial');
+
+            if (is_string($denial)) {
+                return $denial;
+            }
+        }
+
+        return null;
+    }
+
     public function warningFor(string $key): string
     {
         return in_array($key, config('permission_pages.warned', []), true) ? 'can widen what others may do' : '';

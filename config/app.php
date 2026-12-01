@@ -40,6 +40,8 @@ return [
         App\Providers\EventServiceProvider::class,
         App\Support\Media\MediaLibraryServiceProvider::class,
         App\Providers\MediaServiceProvider::class,
+        App\Support\Customers\CustomersServiceProvider::class,
+        App\Providers\CustomerServiceProvider::class,
         App\Providers\ExtensionServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
     ])->toArray(),
