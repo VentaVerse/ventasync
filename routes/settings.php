@@ -21,7 +21,8 @@ Route::prefix('settings')->group(function () {
         Route::get('/general', [SettingController::class, 'edit'])->name('settings.general')->defaults('tab', 'general');
         Route::get('/website', [SettingController::class, 'edit'])->name('settings.website')->defaults('tab', 'website');
         Route::get('/mail', [SettingController::class, 'edit'])->name('settings.mail')->defaults('tab', 'mail');
-        Route::get('/maintenance', [SettingController::class, 'edit'])->name('settings.maintenance')->defaults('tab', 'maintenance');
+        Route::get('/scheduled-tasks', [SettingController::class, 'edit'])->name('settings.scheduled_tasks')->defaults('tab', 'scheduled_tasks');
+        Route::get('/maintenance', [SettingController::class, 'redirectLegacyEdit'])->name('settings.scheduled_tasks.old_url')->defaults('tab', 'maintenance');
 
         Route::get('/edit', [SettingController::class, 'redirectLegacyEdit'])->name('settings.edit');
         Route::get('/currencies', [CurrencyController::class, 'index'])->name('currencies.index');

@@ -15,14 +15,14 @@
             'saves' => true,
         ],
         'mail' => [
-            'label' => 'Mail',
+            'label' => 'Email',
             'url'   => route('settings.mail'),
             'sub'   => 'How this system sends mail, and a way to prove it works.',
             'saves' => true,
         ],
-        'maintenance' => [
-            'label' => 'Maintenance',
-            'url'   => route('settings.maintenance'),
+        'scheduled_tasks' => [
+            'label' => 'Scheduled tasks',
+            'url'   => route('settings.scheduled_tasks'),
             'sub'   => 'The one cron line every scheduled task in this application runs from.',
             'saves' => false,
         ],
@@ -31,7 +31,7 @@
     $activeTab = array_key_exists($activeTab, $tabs) ? $activeTab : 'general';
     $tab = $tabs[$activeTab];
 
-    $tabPage = ['general' => 'settings/general', 'website' => 'settings/branding', 'mail' => 'settings/email', 'maintenance' => 'settings/scheduled_task'][$activeTab];
+    $tabPage = ['general' => 'settings/general', 'website' => 'settings/branding', 'mail' => 'settings/email', 'scheduled_tasks' => 'settings/scheduled_task'][$activeTab];
     $canManage = auth()->user()?->hasPermission('manage_' . $tabPage) ?? false;
     $ro = ! $canManage;
 @endphp
@@ -99,7 +99,7 @@
             @endif
         </form>
     @else
-        @include('settings.partials.tab-maintenance')
+        @include('settings.partials.tab-scheduled-tasks')
     @endif
 </div>
 @endsection

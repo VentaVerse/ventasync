@@ -25,10 +25,10 @@ class SettingController extends Controller
 
     public function redirectLegacyEdit(Request $request)
     {
-        return match ($request->query('tab')) {
+        return match ($request->query('tab', $request->route('tab'))) {
             'website' => redirect()->route('settings.website', [], 301),
             'mail' => redirect()->route('settings.mail', [], 301),
-            'maintenance' => redirect()->route('settings.maintenance', [], 301),
+            'maintenance', 'scheduled_tasks' => redirect()->route('settings.scheduled_tasks', [], 301),
             default => redirect()->route('settings.general', [], 301),
         };
     }
