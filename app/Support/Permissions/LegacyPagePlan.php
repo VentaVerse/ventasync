@@ -255,6 +255,7 @@ class LegacyPagePlan
         $direct = [];
         $ignored = [];
         $unknown = [];
+        $packsOrders = false;
 
         foreach ($heldKeys as $key) {
             if (! preg_match('/^(view|manage)_(.+)$/', $key, $m)) {
@@ -264,6 +265,10 @@ class LegacyPagePlan
 
             [, $tier, $base] = $m;
             $area = strstr($base, '/', true);
+
+            if ($tier === 'manage' && in_array($area, self::CHANNELS, true) && $base === $area . '/order') {
+                $packsOrders = true;
+            }
 
             if (isset(self::IGNORED[$base]) || in_array($area, self::IGNORED_AREAS, true)) {
                 $ignored[] = $key;
@@ -323,7 +328,7 @@ class LegacyPagePlan
 
         $levels['dashboard'] = 'read';
 
-        $packs = ($direct['fulfillment'] ?? null) === 'rw';
+        $packs = $packsOrders || ($direct['fulfillment'] ?? null) === 'rw';
         foreach ($levels as $page => $level) {
             if ($level === 'rw' && str_starts_with($page, 'channel/')) {
                 $packs = true;
