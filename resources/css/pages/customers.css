@@ -1,0 +1,44 @@
+/* The customer and customer group pages: the two lists, the customer page with its addresses,
+   orders and the app's own panels, the address page and the group page. The parts are the
+   kit's; this holds the few layout rules they add. */
+
+/* A short text box: a group's description. */
+.input.textarea.textarea--short { min-height: 88px; }
+
+/* The group list: the counts take only their figures' width. */
+.table-groups th.num, .table-groups td.num { white-space: nowrap; }
+
+/* The customer list: the badge sits beside the name; the orders count and the date end at the
+   menu column. On a phone the email is a second line under the name. */
+.table-customers td .badge { margin-left: var(--space-2); }
+.table-customers th.num, .table-customers td.num { width: 1%; white-space: nowrap; padding-right: var(--space-6); }
+.table-customers .col-added { width: 1%; white-space: nowrap; }
+.rowsub--phone { display: none; }
+
+/* The customer page stacks the details form, Addresses, Orders and the app's panels. */
+.cstack { display: flex; flex-direction: column; gap: var(--stack-gap); min-width: 0; }
+.cstack > .sheet + .sheet, .cstack > form + .sheet { margin-top: 0; }
+
+/* A switch beside inputs lines up with the input row, not the middle of the label and input. */
+.cform > .switch { align-self: end; min-height: var(--control-h); }
+
+/* Addresses: a few lines each, the Default badge beside the recipient, under a rule like the
+   orders head. */
+.caddr td { height: auto; padding-top: var(--space-3); padding-bottom: var(--space-3); line-height: 1.5; }
+.caddr .badge { margin-left: var(--space-2); }
+.caddr tbody tr:first-child td { border-top: 1px solid var(--line-2); }
+
+/* The address page: Default under the fields. */
+.address-default { margin-top: var(--field-gap); }
+
+/* Orders: the date keeps to one line. */
+.corders td:nth-child(2), .corders th:nth-child(2) { white-space: nowrap; }
+
+@media (max-width: 719px) {
+  .rowsub--phone { display: block; }
+  .table-customers td .badge { margin-left: 0; }
+  .table-customers th.num, .table-customers td.num { padding-right: var(--space-2); }
+  .corders td, .corders th { padding-left: var(--space-2); padding-right: var(--space-2); }
+  .corders td:first-child, .corders th:first-child { padding-left: var(--sheet-pad); }
+  .corders td:last-child, .corders th:last-child { padding-right: var(--sheet-pad); }
+}
