@@ -11,23 +11,30 @@ final class BackTo
 
     public static function safe(?string $candidate, string $fallbackUrl): string
     {
-        return is_string($candidate)
-            && $candidate !== ''
-            && $candidate[0] === '/'
-            && ! str_starts_with($candidate, '//')
-            && ! str_starts_with($candidate, '/\\')
-                ? $candidate
-                : $fallbackUrl;
+        return self::isLocalPath($candidate) ? $candidate : $fallbackUrl;
     }
 
     public static function follow(?string $candidate, string $fallbackRoute)
     {
-        return is_string($candidate)
-            && $candidate !== ''
-            && $candidate[0] === '/'
-            && ! str_starts_with($candidate, '//')
-            && ! str_starts_with($candidate, '/\\')
-                ? redirect($candidate)
-                : redirect()->route($fallbackRoute);
+        return self::isLocalPath($candidate) ? redirect($candidate) : redirect()->route($fallbackRoute);
+    }
+
+    private static function isLocalPath(?string $candidate): bool
+    {
+        if (! is_string($candidate) || $candidate === '' || $candidate[0] !== '/') {
+            return false;
+        }
+
+        if (preg_match('/[\x00-\x20\x7f\\\\]/', $candidate)) {
+            return false;
+        }
+
+        if (str_starts_with($candidate, '//')) {
+            return false;
+        }
+
+        $parts = parse_url($candidate);
+
+        return $parts !== false && ! isset($parts['scheme']) && ! isset($parts['host']);
     }
 }
