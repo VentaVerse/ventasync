@@ -9,7 +9,6 @@
     $filtered = $q !== '' || $statusId > 0 || $source !== '';
     $total = $orders->total();
     $firstUse = $total === 0 && ! $filtered;
-    $bulkForm = 'orders-bulk';
     $line = $filtered || $total === 0 ? null : ($total === 1 ? '1 order.' : number_format($total).' orders.');
     $states = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
     $sortUrl = fn (string $col) => route('orders.index', array_merge(
@@ -82,25 +81,9 @@
             </x-ui.empty>
         </section>
     @else
-        @if ($mayManage)
-            <form id="{{ $bulkForm }}" method="POST" action="{{ route('orders.bulk') }}">@csrf</form>
-        @endif
         <x-ui.table caption="Orders" class="table-orders">
-            @if ($mayManage)
-                <x-slot:bulk>
-                    <x-ui.bulk-bar>
-                        <x-ui.button size="row" variant="danger" type="submit" :form="$bulkForm"
-                            data-confirm="Delete the selected orders?"
-                            data-confirm-text="Stock each order took is put back. This cannot be undone."
-                            data-confirm-label="Delete">Delete</x-ui.button>
-                    </x-ui.bulk-bar>
-                </x-slot:bulk>
-            @endif
             <x-slot:head>
                 <tr>
-                    @if ($mayManage)
-                        <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label></th>
-                    @endif
                     <th @if ($sortMark('order_id')) aria-sort="{{ $sortMark('order_id') }}" @endif><a class="osort" href="{{ $sortUrl('order_id') }}">Order @if ($sortMark('order_id'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                     <th @if ($sortMark('firstname')) aria-sort="{{ $sortMark('firstname') }}" @endif><a class="osort" href="{{ $sortUrl('firstname') }}">Customer @if ($sortMark('firstname'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                     <th class="hide-phone" @if ($sortMark('date_added')) aria-sort="{{ $sortMark('date_added') }}" @endif><a class="osort" href="{{ $sortUrl('date_added') }}">Placed @if ($sortMark('date_added'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
@@ -126,9 +109,6 @@
                     $ref = trim((string) $o->channel_order_id);
                 @endphp
                 <tr data-order="{{ $id }}">
-                    @if ($mayManage)
-                        <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select order #'.$id" name="ids[]" :value="$id" :form="$bulkForm" data-row-check /></label></td>
-                    @endif
                     <td>
                         <a class="rowlink mono" href="{{ route('orders.show', $id) }}">#{{ $id }}</a>
                         <span class="orow__sub">@if ($ref !== '')<span class="mono">{{ $ref }}</span>@else<span>Manual</span>@endif</span>
