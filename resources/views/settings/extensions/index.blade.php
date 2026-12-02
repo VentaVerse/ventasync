@@ -33,14 +33,13 @@
             </x-ui.empty>
         </section>
     @else
-        <x-ui.table caption="Extensions" class="table-extensions">
+        <x-ui.table caption="Extensions" class="ex-list" data-extensions>
             <x-slot:head>
                 <tr>
                     <th>Extension</th>
-                    <th class="hide-phone">Author</th>
-                    <th class="col-status">State</th>
-                    <th class="num hide-phone">Data</th>
-                    <th class="col-menu"><span class="sr-only">Actions</span></th>
+                    <th class="hide-phone ex-col-ver">Version</th>
+                    <th class="hide-phone ex-col-state">Status</th>
+                    <th class="ex-col-act"><span class="sr-only">Actions</span></th>
                 </tr>
             </x-slot:head>
             @foreach ($rows as $ext)
@@ -52,66 +51,66 @@
                     $settingsAt = $settingsRoute($ext);
                     $settingsUrl = $settingsAt ? route($settingsAt) : null;
                     $key = $ext['id'];
+                    $version = filled($ext['version'] ?? null) ? 'v'.$ext['version'] : null;
+                    $main = ! $canManage || $ext['locked'] ? null : (! $ext['installed'] ? 'install' : ($ext['enabled'] ? 'disable' : 'enable'));
+                    $mainAction = $main === 'install' ? route('extensions.reinstall', $key) : route('extensions.toggle', $key);
+                    $mayUninstall = $canManage && ! $ext['locked'] && $ext['installed'];
+                    $mayWipe = $canManage && ! $ext['locked'] && ! $ext['installed'] && $rowCount > 0;
+                    $hasMenu = ! $ext['locked'] && ($settingsUrl || $ext['installed'] || $mayWipe);
                 @endphp
-                <tr id="{{ $key }}" data-extension="{{ $key }}">
-                    <td>
-                        @if ($settingsAt)
+                <tr id="{{ $key }}" data-extension="{{ $key }}" @class(['is-off' => ! $ext['enabled']])>
+                    <td class="who ex-who">
+                        @if ($settingsUrl)
                             <a class="rowlink" href="{{ $settingsUrl }}">{{ $ext['name'] }}</a>
                         @else
-                            <span class="ext-name">{{ $ext['name'] }}</span>
+                            <span class="ex-name">{{ $ext['name'] }}</span>
                         @endif
-                        <span class="rowsub mono">{{ $ext['version'] }}</span>
+                        @if (filled($ext['description'] ?? null))
+                            <span class="who__sub ex-desc">{{ $ext['description'] }}</span>
+                        @endif
+                        <span class="who__sub">
+                            <span>{{ $ext['author'] ?: 'Author not stated' }}</span>
+                            <span>{{ $rowCount > 0 ? number_format($rowCount).' '.Str::plural('row', $rowCount).' of data' : 'No data' }}</span>
+                        </span>
+                        <span class="who__sub ex-phone">@if ($version)<span class="mono">{{ $version }}</span>@endif</span>
+                        <span class="ex-phone ex-phone-badge"><x-ui.badge :state="$stateTone">{{ $stateLabel }}</x-ui.badge></span>
                     </td>
-                    <td class="hide-phone">{{ $ext['author'] ?: 'Not stated' }}</td>
-                    <td class="col-status"><x-ui.badge :state="$stateTone">{{ $stateLabel }}</x-ui.badge></td>
-                    <td class="num hide-phone">
-                        @if ($rowCount > 0)<span class="mono">{{ number_format($rowCount) }}</span> {{ Str::plural('row', $rowCount) }}@else<span class="note">None</span>@endif
-                    </td>
-                    <td class="col-menu">
-                        @if (! $ext['locked'] && ($canManage || $settingsAt))
-                            <x-ui.row-menu :label="'Actions for '.$ext['name']" :id="'ext-menu-'.$key">
-                                @if ($settingsAt)
-                                    <x-ui.menu-item icon="settings" :href="$settingsUrl">Settings</x-ui.menu-item>
-                                @endif
-                                @if ($canManage && $ext['installed'])
-                                    <form method="POST" action="{{ route('extensions.toggle', $key) }}">
-                                        @csrf
-                                        @if ($ext['enabled'])
-                                            <x-ui.menu-item icon="x" type="submit"
-                                                :data-confirm="'Disable '.$ext['name'].'?'"
-                                                data-confirm-text="Its pages stop being reachable. Its data and every group's access to it are kept for when it is enabled again."
-                                                data-confirm-label="Disable">Disable</x-ui.menu-item>
-                                        @else
-                                            <x-ui.menu-item icon="check" type="submit"
-                                                :data-confirm="'Enable '.$ext['name'].'?'"
-                                                data-confirm-text="Its pages become reachable and its permissions come back to the user group pages."
-                                                data-confirm-label="Enable">Enable</x-ui.menu-item>
-                                        @endif
-                                    </form>
-                                    <hr class="menu__sep">
-                                    <form method="POST" action="{{ route('extensions.uninstall', $key) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <x-ui.menu-item icon="trash" type="submit" danger
-                                            :data-confirm="'Uninstall '.$ext['name'].'?'"
-                                            data-confirm-text="Its pages and permissions are removed. Its data is kept for when it is installed again."
-                                            data-confirm-label="Uninstall">Uninstall</x-ui.menu-item>
-                                    </form>
-                                @elseif ($canManage)
-                                    <form method="POST" action="{{ route('extensions.reinstall', $key) }}">
-                                        @csrf
-                                        <x-ui.menu-item icon="plus" type="submit"
-                                            :data-confirm="'Install '.$ext['name'].'?'"
-                                            data-confirm-text="Its database migrations run now. It arrives disabled; enable it afterwards to switch it on."
-                                            data-confirm-label="Install">Install</x-ui.menu-item>
-                                    </form>
-                                    @if ($rowCount > 0)
+                    <td class="hide-phone ex-col-ver">@if ($version)<span class="mono">{{ $version }}</span>@endif</td>
+                    <td class="hide-phone ex-col-state"><x-ui.badge :state="$stateTone">{{ $stateLabel }}</x-ui.badge></td>
+                    <td class="ex-col-act">
+                        <div class="ex-acts">
+                            @if ($main !== null)
+                                <form method="POST" action="{{ $mainAction }}">
+                                    @csrf
+                                    <x-ui.button type="submit" size="row" class="ex-main" :data-ext-main="$main">{{ ['install' => 'Install', 'enable' => 'Enable', 'disable' => 'Disable'][$main] }}</x-ui.button>
+                                </form>
+                            @endif
+                            @if ($hasMenu && ($canManage || $settingsUrl))
+                                <x-ui.row-menu :label="'More for '.$ext['name']" :id="'ext-menu-'.$key">
+                                    @if ($settingsUrl)
+                                        <x-ui.menu-item icon="settings" :href="$settingsUrl">Configure</x-ui.menu-item>
+                                    @elseif ($ext['installed'])
+                                        <x-ui.menu-item icon="settings" disabled>Configure</x-ui.menu-item>
+                                    @endif
+                                    @if ($mayUninstall)
                                         <hr class="menu__sep">
+                                        <form method="POST" action="{{ route('extensions.uninstall', $key) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-ui.menu-item icon="trash" type="submit" danger
+                                                :data-confirm="'Uninstall '.$ext['name'].'?'"
+                                                data-confirm-text="Its pages and permissions are removed. Its data is kept for when it is installed again."
+                                                data-confirm-label="Uninstall">Uninstall</x-ui.menu-item>
+                                        </form>
+                                    @endif
+                                    @if ($mayWipe)
                                         <x-ui.menu-item icon="trash" danger :data-open="'ext-wipe-'.$key">Delete its data</x-ui.menu-item>
                                     @endif
-                                @endif
-                            </x-ui.row-menu>
-                        @endif
+                                </x-ui.row-menu>
+                            @else
+                                <span class="ex-menu-gap" aria-hidden="true"></span>
+                            @endif
+                        </div>
                     </td>
                 </tr>
             @endforeach

@@ -104,5 +104,5 @@
 /* Currencies and extensions: narrow columns. */
 .table-currencies .col-symbol { width: 96px; }
 .table-currencies .col-rate { width: 180px; }
-.table-currencies .col-status, .table-extensions .col-status, .table-api-clients .col-status, .table-users .col-status { width: 1%; white-space: nowrap; }
+.table-currencies .col-status, .table-api-clients .col-status, .table-users .col-status { width: 1%; white-space: nowrap; }
 .table-order-statuses .col-flag, .table-order-statuses .col-tone { width: 1%; white-space: nowrap; }
