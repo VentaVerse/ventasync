@@ -4,7 +4,7 @@
     $total = $clients->count();
     $line = 'Other software that talks to VentaSync. Each token opens only what it is granted.';
 @endphp
-<x-settings.shell active="api_clients" :line="$line" wide>
+<x-settings.shell active="api_clients" :line="$line">
     @if ($canManage)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="route('api_clients.create')">New application</x-ui.button>

@@ -8,7 +8,7 @@
     $rateOf = fn ($c) => rtrim(rtrim(number_format((float) $c->exchange_rate, 8, '.', ''), '0'), '.');
     $line = 'A rate says how much of '.$defaultCode.' one unit of that currency is worth.';
 @endphp
-<x-settings.shell active="currencies" :line="$line" wide>
+<x-settings.shell active="currencies" :line="$line">
     @if ($canManage)
         <x-slot:actions>
             <form method="POST" action="{{ route('currencies.update_rates') }}">

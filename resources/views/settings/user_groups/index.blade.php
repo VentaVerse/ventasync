@@ -5,7 +5,7 @@
     $total = $groups->total();
     $line = $filtered || $total === 0 ? null : ($total === 1 ? '1 group.' : number_format($total).' groups.').' A group decides what everyone in it may open and change.';
 @endphp
-<x-settings.shell active="user_groups" :line="$line" wide>
+<x-settings.shell active="user_groups" :line="$line">
     @if ($canManage && ($total > 0 || $filtered))
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="route('user_groups.create')">New user group</x-ui.button>

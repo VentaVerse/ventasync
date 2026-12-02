@@ -7,7 +7,7 @@
     $line = 'Each channel maps its own statuses onto these in its settings.';
     $tones = ['success' => ['good', 'Done'], 'warning' => ['warn', 'Attention'], 'info' => ['info', 'In progress'], 'danger' => ['bad', 'Stopped'], 'neutral' => ['neutral', 'None']];
 @endphp
-<x-settings.shell active="order_statuses" :line="$line" wide>
+<x-settings.shell active="order_statuses" :line="$line">
     @if ($canManage)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="route('order_statuses.create')">New status</x-ui.button>

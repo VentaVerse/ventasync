@@ -11,7 +11,7 @@
     $line = number_format($rows->count()).' on this server, '.number_format($installed).' installed, '.number_format($enabled).' running.';
     $uploadFailed = $errors->has('file');
 @endphp
-<x-settings.shell active="extensions" :line="$line" wide>
+<x-settings.shell active="extensions" :line="$line">
     @if ($canManage)
         <x-slot:actions>
             <form method="POST" action="{{ route('extensions.refresh') }}">

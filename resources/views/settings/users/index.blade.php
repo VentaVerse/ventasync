@@ -11,7 +11,7 @@
         ? number_format($total).' of '.number_format($maxUsers).' users on your plan.'
         : ($total === 1 ? '1 person can sign in.' : number_format($total).' people can sign in.');
 @endphp
-<x-settings.shell active="users" :line="$line" wide>
+<x-settings.shell active="users" :line="$line">
     @if ($canManage)
         <x-slot:actions>
             @if ($planFull)
