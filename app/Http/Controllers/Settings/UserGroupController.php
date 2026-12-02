@@ -106,12 +106,21 @@ class UserGroupController extends Controller
     {
         $q = trim((string) $request->get('q',''));
         $groups = UserGroup::query()
+            ->withCount('permissions')
             ->when($q !== '', fn($query) => $query->where('name','like','%'.$q.'%'))
             ->orderBy('name')
             ->paginate(50)
             ->withQueryString();
 
-        return view('settings.user_groups.index', compact('groups','q'));
+        $members = User::query()
+            ->whereIn('user_group_id', $groups->pluck('id'))
+            ->selectRaw('user_group_id, COUNT(*) AS n')
+            ->groupBy('user_group_id')
+            ->pluck('n', 'user_group_id');
+
+        $permissionTotal = Permission::count();
+
+        return view('settings.user_groups.index', compact('groups','q','members','permissionTotal'));
     }
 
     public function create()

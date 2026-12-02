@@ -1,139 +1,134 @@
-@extends('layouts.settings')
-@section('settings-item', 'users')
-@section('title', 'Users')
-@section('breadcrumb', 'Users')
-
-@section('content')
 @php
-    $canManageUsers = auth()->user()?->hasPermission('manage_settings/user') ?? false;
-
-    $hasFilters = ($q ?? '') !== '';
-    $currentUserId = auth()->id();
+    $list = route('users.index');
+    $canManage = auth()->user()?->hasPermission('manage_settings/user') ?? false;
+    $me = (int) auth()->id();
+    $filtered = ($q ?? '') !== '';
+    $total = $users->total();
     [, $maxUsers] = \App\Plans\Quota::standing('users');
     $planFull = \App\Plans\Quota::refusal('users') !== null;
+    $hasAudit = Route::has('ext.audit.activity-log.index');
+    $line = $maxUsers !== null
+        ? number_format($total).' of '.number_format($maxUsers).' users on your plan.'
+        : ($total === 1 ? '1 person can sign in.' : number_format($total).' people can sign in.');
 @endphp
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Users</h1>
-        <p class="x-page-sub">
-            @if($maxUsers !== null)
-                {{ number_format($users->total()) }} of {{ number_format($maxUsers) }} users on your plan
+<x-settings.shell active="users" :line="$line" wide>
+    @if ($canManage)
+        <x-slot:actions>
+            @if ($planFull)
+                <x-ui.button variant="primary" icon="plus" disabled>New user</x-ui.button>
             @else
-                {{ number_format($users->total()) }} {{ Str::plural('person', $users->total()) }} who can sign in
+                <x-ui.button variant="primary" icon="plus" :href="route('users.create')">New user</x-ui.button>
             @endif
-        </p>
-    </div>
-    @if($canManageUsers)
-        @if($planFull)
-            <x-blotter.button variant="primary" disabled>New user</x-blotter.button>
-        @else
-            <x-blotter.button variant="primary" :href="route('users.create')">New user</x-blotter.button>
-        @endif
+        </x-slot:actions>
     @endif
-</div>
 
-@include('partials.flash')
-
-<form method="GET" action="{{ route('users.index') }}" class="x-filters">
-    <label class="x-sr" for="st-users-q">Search users</label>
-    <x-blotter.input type="search" id="st-users-q" name="q" value="{{ $q ?? '' }}"
-                placeholder="Search name, username or email" class="x-filters__search" />
-</form>
-
-@if($users->isEmpty())
-    <x-blotter.empty
-        title="{{ $hasFilters ? 'No users match that search' : 'No users yet' }}"
-        description="{{ $hasFilters ? 'Try a different name, username or email address.' : 'Add the people who need to sign in, and put each one in the group that matches what they do.' }}">
-        @if($canManageUsers && !$hasFilters)
-            <x-slot:action>
-                <x-blotter.button variant="primary" :href="route('users.create')">New user</x-blotter.button>
-            </x-slot:action>
-        @endif
-    </x-blotter.empty>
-@else
-<x-blotter.table>
-    <x-slot:head>
-        <tr>
-            <th scope="col" class="st-col-id">ID</th>
-            <th scope="col">Name</th>
-            <th scope="col" class="st-col-user">Username</th>
-            <th scope="col">Email</th>
-            <th scope="col" class="st-col-user">Group</th>
-            <th scope="col" class="st-col-when">Last sign-in</th>
-            <th scope="col" class="bl-col-actions"><span class="x-sr">Actions</span></th>
-        </tr>
-    </x-slot:head>
-
-    @foreach($users as $u)
-        @php
-            $isAdminAccount = ($u->userGroup->name ?? '') === 'Administrator';
-            $isSelf = $currentUserId !== null && (int) $currentUserId === (int) $u->id;
-            $canDelete = $canManageUsers && !$isAdminAccount && !$isSelf;
-        @endphp
-        <tr>
-            <td class="st-col-id" data-label="ID"><span class="x-num">{{ $u->id }}</span></td>
-            <td data-label="Name">
-                @if($canManageUsers)
-                    <a class="x-row-link" href="{{ route('users.edit', $u->id) }}">{{ $u->name }}</a>
-                @else
-                    {{ $u->name }}
-                @endif
-            </td>
-            <td class="st-col-user" data-label="Username"><span class="x-num">{{ $u->username }}</span></td>
-            <td data-label="Email">{{ $u->email }}</td>
-            <td class="st-col-user" data-label="Group">
-                @if($u->userGroup)
-                    <x-blotter.badge :tone="$isAdminAccount ? 'info' : 'neutral'" :dot="false">{{ $u->userGroup->name }}</x-blotter.badge>
-                @else
-                    <span class="st-note">No group</span>
-                @endif
-            </td>
-            <td class="st-col-when" data-label="Last sign-in">
-                @if(\App\Support\Auth\AccountLock::isLocked($u))
-                    <x-blotter.badge tone="danger" :dot="false">Locked until {{ $u->locked_until->format('H:i') }}</x-blotter.badge>
-                @elseif($u->last_login_at)
-                    <span class="x-num">{{ $u->last_login_at->format('Y-m-d H:i') }}</span>
-                @else
-                    <span class="st-note">Never</span>
-                @endif
-            </td>
-            <td class="bl-col-actions">
-                @if($canManageUsers)
-                <div class="bl-rowactions">
-                    <a class="x-btn x-btn--sm" href="{{ route('users.edit', $u->id) }}">Edit</a>
-                    @if(\App\Support\Auth\AccountLock::isLocked($u))
-                        <button type="submit" class="x-btn x-btn--sm" form="st-user-unlock-{{ $u->id }}">Unlock</button>
-                    @endif
-                    @if(Route::has('ext.audit.activity-log.index'))
-                        <a class="x-btn x-btn--sm" href="{{ route('ext.audit.activity-log.index', ['user_id' => $u->id]) }}">Activity log</a>
-                    @endif
-                    @if($canDelete)
-                        <button type="button" class="x-btn x-btn--sm x-btn--danger"
-                                data-confirm="Delete {{ $u->name }}? This cannot be undone."
-                                data-confirm-submit="st-user-del-{{ $u->id }}">Delete</button>
-                    @endif
-                </div>
-                @endif
-            </td>
-        </tr>
-    @endforeach
-</x-blotter.table>
-
-@if($canManageUsers)
-    @foreach($users as $u)
-        @if(\App\Support\Auth\AccountLock::isLocked($u))
-            <form id="st-user-unlock-{{ $u->id }}" method="POST" action="{{ route('users.unlock', $u->id) }}" class="x-sr">@csrf</form>
-        @endif
-        @if(($u->userGroup->name ?? '') !== 'Administrator' && (int) auth()->id() !== (int) $u->id)
-            <form id="st-user-del-{{ $u->id }}" method="POST" action="{{ route('users.destroy', $u->id) }}" class="x-sr">
-                @csrf
-                @method('DELETE')
+    @if ($total > 0 || $filtered)
+        <div class="ltools">
+            <form class="ltools__search" method="GET" action="{{ $list }}" role="search" aria-label="Users">
+                <label class="lsearch">
+                    <span class="sr-only">Search users</span>
+                    <x-ui.icon name="search" />
+                    <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Name, username or email" maxlength="200">
+                </label>
             </form>
-        @endif
-    @endforeach
-@endif
+            @if ($filtered && $total > 0)
+                <x-ui.button variant="ghost" class="ltools__clear" :href="$list">Clear search</x-ui.button>
+            @endif
+        </div>
+    @endif
 
-<x-blotter.pager :paginator="$users" />
-@endif
-@endsection
+    @if ($total === 0)
+        <section class="sheet" aria-label="Users">
+            @if ($filtered)
+                <x-ui.empty icon="search" title="No users match this search" line="Try another name, username or email.">
+                    <x-ui.button :href="$list">Clear search</x-ui.button>
+                </x-ui.empty>
+            @else
+                <x-ui.empty icon="users" title="No users yet" line="Add the people who sign in, each in the group that fits their job.">
+                    @if ($canManage && ! $planFull)
+                        <x-ui.button variant="primary" icon="plus" :href="route('users.create')">New user</x-ui.button>
+                    @endif
+                </x-ui.empty>
+            @endif
+        </section>
+    @else
+        <x-ui.table caption="Users" class="table-users">
+            <x-slot:head>
+                <tr>
+                    <th>Name</th>
+                    <th class="hide-phone">Email</th>
+                    <th class="hide-phone">Group</th>
+                    <th class="col-status">Last sign-in</th>
+                    <th class="col-menu"><span class="sr-only">Actions</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($users as $u)
+                @php
+                    $id = (int) $u->id;
+                    $isAdmin = ($u->userGroup->name ?? '') === 'Administrator';
+                    $isSelf = $me === $id;
+                    $locked = \App\Support\Auth\AccountLock::isLocked($u);
+                    $edit = route('users.edit', $id);
+                @endphp
+                <tr data-user="{{ $id }}">
+                    <td class="who">
+                        @if ($canManage)
+                            <a class="rowlink" href="{{ $edit }}">{{ $u->name }}</a>
+                        @else
+                            {{ $u->name }}
+                        @endif
+                        <span class="who__sub">
+                            <span class="mono">{{ $u->username }}</span>
+                            @if ($isSelf)<span class="rowsub">You</span>@endif
+                        </span>
+                    </td>
+                    <td class="hide-phone">{{ $u->email }}</td>
+                    <td class="hide-phone">
+                        @if ($u->userGroup)
+                            <x-ui.badge :state="$isAdmin ? 'info' : 'neutral'">{{ $u->userGroup->name }}</x-ui.badge>
+                        @else
+                            <span class="note">No group</span>
+                        @endif
+                    </td>
+                    <td class="col-status">
+                        @if ($locked)
+                            <x-ui.badge state="bad">Locked until {{ $u->locked_until->format('H:i') }}</x-ui.badge>
+                        @elseif ($u->last_login_at)
+                            <span class="mono">{{ $u->last_login_at->format('Y-m-d H:i') }}</span>
+                        @else
+                            <span class="note">Never</span>
+                        @endif
+                    </td>
+                    <td class="col-menu">
+                        @if ($canManage)
+                            <x-ui.row-menu :label="'Actions for '.$u->name" :id="'user-menu-'.$id">
+                                <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                                @if ($locked)
+                                    <form method="POST" action="{{ route('users.unlock', $id) }}">
+                                        @csrf
+                                        <x-ui.menu-item icon="lock" type="submit">Unlock</x-ui.menu-item>
+                                    </form>
+                                @endif
+                                @if ($hasAudit)
+                                    <x-ui.menu-item icon="history" :href="route('ext.audit.activity-log.index', ['user_id' => $id])">Activity log</x-ui.menu-item>
+                                @endif
+                                @unless ($isAdmin || $isSelf)
+                                    <hr class="menu__sep">
+                                    <form method="POST" action="{{ route('users.destroy', $id) }}" id="st-user-del-{{ $id }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.menu-item icon="trash" type="submit" danger
+                                            :data-confirm="'Delete '.$u->name.'?'"
+                                            data-confirm-text="Their sign-in stops working at once. This cannot be undone."
+                                            data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                    </form>
+                                @endunless
+                            </x-ui.row-menu>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+        <x-ui.pager class="fixed-pager" :paginator="$users" :default="50" />
+    @endif
+</x-settings.shell>

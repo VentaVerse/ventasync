@@ -5,7 +5,7 @@
      landing: the list's own page, /settings, which shows General beside the list; a phone
        shows the list alone.
      trail: a page under an item (a user, a new currency), [[label, url]]: the pane's header
-       carries a back link to it.
+       carries a back link to it, which on a phone takes the place of the link to the list.
      kit false: a page still drawn with the earlier styles. It sits in their wrapper with their
        own confirm, and draws its own head.
      wide: the pane drops its reading width, for a wide table. --}}
@@ -26,7 +26,7 @@
     $setLine = $kit ? ($heading === null ? ($line ?? $setItem['line'] ?? null) : $line) : null;
     $setTitle = $landing ? 'Settings' : ($title ?? $setHeading ?? $setItem['label'] ?? 'Settings');
     $setOwnHead = $kit && $trail !== [] && $setHeading !== null;
-    $setClass = $wide ? 'set-wide' : '';
+    $setClass = trim(($wide ? 'set-wide' : '').($setOwnHead ? ' set-shell--record' : ''));
 @endphp
 @push('admin-scripts')
     <div class="bl-legacy bl-legacy--overlays" data-confirm-own>

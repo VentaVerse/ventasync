@@ -67,14 +67,14 @@
         });
     });
 
-    const tokenModal = document.querySelector('[data-token-modal]');
+    const tokenBox = document.querySelector('[data-token-modal]');
+    const tokenModal = tokenBox ? tokenBox.closest('.overlay') : null;
     if (tokenModal) {
-        const tokenTitle = tokenModal.querySelector('[data-token-title]');
-        const tokenStatus = tokenModal.querySelector('[data-token-status]');
-        const tokenRow = tokenModal.querySelector('[data-token-row]');
-        const tokenField = tokenModal.querySelector('#st-token-value');
+        const tokenTitle = document.getElementById(tokenModal.id + '-title');
+        const tokenStatus = tokenBox.querySelector('[data-token-status]');
+        const tokenRow = tokenBox.querySelector('[data-token-row]');
+        const tokenField = tokenBox.querySelector('#st-token-value');
         const csrf = document.querySelector('meta[name="csrf-token"]');
-        let tokenTrigger = null;
         let tokenRequest = 0;
 
         const say = function (text) {
@@ -82,33 +82,25 @@
             tokenStatus.hidden = text === '';
         };
 
-        const openTokenModal = function () {
-            tokenModal.classList.add('active');
-            (tokenRow.hidden ? tokenModal.querySelector('.modal-close') : tokenField).focus();
-        };
-
-        const closeTokenModal = function () {
+        new MutationObserver(function () {
+            if (!tokenModal.hidden) return;
             tokenRequest++;
-            tokenModal.classList.remove('active');
             tokenField.value = '';
+            tokenField.removeAttribute('value');
             tokenRow.hidden = true;
             say('');
-            if (tokenTrigger && document.contains(tokenTrigger)) tokenTrigger.focus();
-            tokenTrigger = null;
-        };
+        }).observe(tokenModal, { attributes: true, attributeFilter: ['hidden'] });
 
         document.addEventListener('click', function (ev) {
             const trigger = ev.target.closest('[data-token-view]');
             if (!trigger) return;
             ev.preventDefault();
 
-            tokenTrigger = trigger;
             const request = ++tokenRequest;
             tokenTitle.textContent = 'Token for ' + (trigger.dataset.tokenName || 'this application');
             tokenField.value = '';
             tokenRow.hidden = true;
             say('Loading the token.');
-            openTokenModal();
 
             fetch(trigger.dataset.tokenView, {
                 method: 'POST',
@@ -141,50 +133,19 @@
                     if (request === tokenRequest) say('The token could not be loaded.');
                 });
         });
-
-        tokenModal.querySelectorAll('[data-token-close]').forEach(function (btn) {
-            btn.addEventListener('click', closeTokenModal);
-        });
-
-        tokenModal.addEventListener('click', function (ev) {
-            if (ev.target === tokenModal) closeTokenModal();
-        });
-
-        document.addEventListener('keydown', function (ev) {
-            if (!tokenModal.classList.contains('active')) return;
-            if (ev.key === 'Escape') {
-                ev.preventDefault();
-                closeTokenModal();
-                return;
-            }
-            if (ev.key !== 'Tab') return;
-            const focusable = Array.prototype.filter.call(
-                tokenModal.querySelectorAll('button, input'),
-                function (el) { return !el.disabled && el.offsetParent !== null; }
-            );
-            if (!focusable.length) return;
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (ev.shiftKey && document.activeElement === first) {
-                ev.preventDefault();
-                last.focus();
-            } else if (!ev.shiftKey && document.activeElement === last) {
-                ev.preventDefault();
-                first.focus();
-            }
-        });
-
-        if (tokenModal.hasAttribute('data-token-open')) openTokenModal();
     }
 
     document.querySelectorAll('[data-scope-matrix]').forEach(function (matrix) {
         matrix.querySelectorAll('[data-scope-all]').forEach(function (button) {
             button.addEventListener('click', function () {
                 const want = button.dataset.scopeAll;
-                matrix.querySelectorAll('.st-level').forEach(function (level) {
-                    const pick = level.querySelector('.st-level__input[value="' + want + '"]')
-                        || level.querySelector('.st-level__input[value="read"]');
-                    if (pick) pick.checked = true;
+                matrix.querySelectorAll('[data-scope-row]').forEach(function (row) {
+                    const pick = row.querySelector('input[value="' + want + '"]:not(:disabled)')
+                        || row.querySelector('input[value="read"]');
+                    if (pick && !pick.checked) {
+                        pick.checked = true;
+                        pick.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
                 });
             });
         });

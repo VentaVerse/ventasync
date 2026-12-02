@@ -4,9 +4,13 @@
     $formId = 'group-form';
     $list = route('user_groups.index');
     $title = $creating ? 'New user group' : $group->name;
-    $saveLabel = $creating ? 'Create group' : 'Save';
+    $saveLabel = $creating ? 'Create user group' : 'Save';
     $failed = $errors->any();
-    $line = $creating ? null : ($members === 1 ? '1 person in this group.' : $members . ' people in this group.');
+    $line = $creating ? null : ($locked ? 'Full access. ' : '') . match ((int) $members) {
+        0 => 'No users hold this access yet.',
+        1 => '1 user holds this access.',
+        default => number_format((int) $members) . ' users hold this access.',
+    };
 
     $count = ['rw' => 0, 'read' => 0, 'none' => 0];
     $total = 0;
@@ -25,16 +29,23 @@
 @endphp
 <x-settings.shell active="user_groups" :heading="$title" :line="$line" :trail="[['User groups', $list]]" wide>
     <x-slot:actions>
-        @unless ($creating || $locked)
+        @unless ($creating)
             <x-ui.row-menu :label="'More actions for '.$title" id="group-more">
-                <form method="POST" action="{{ route('user_groups.destroy', $group->id) }}">
+                <form method="POST" action="{{ route('user_groups.duplicate', $group->id) }}">
                     @csrf
-                    @method('DELETE')
-                    <x-ui.menu-item icon="trash" type="submit" danger
-                        :data-confirm="'Delete '.$title.'?'"
-                        data-confirm-text="Everyone still in this group has to be moved out first. This cannot be undone."
-                        data-confirm-label="Delete">Delete</x-ui.menu-item>
+                    <x-ui.menu-item icon="copy" type="submit">Duplicate</x-ui.menu-item>
                 </form>
+                @if (! $locked && (int) $members === 0)
+                    <hr class="menu__sep">
+                    <form method="POST" action="{{ route('user_groups.destroy', $group->id) }}">
+                        @csrf
+                        @method('DELETE')
+                        <x-ui.menu-item icon="trash" type="submit" danger
+                            :data-confirm="'Delete '.$title.'?'"
+                            data-confirm-text="This cannot be undone."
+                            data-confirm-label="Delete">Delete</x-ui.menu-item>
+                    </form>
+                @endif
             </x-ui.row-menu>
         @endunless
         @unless ($locked)
