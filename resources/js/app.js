@@ -48,6 +48,7 @@ import './pages/channel-add';
 import './pages/channel-add-panel';
 import './pages/reviews';
 import './pages/settings';
+import './pages/dashboard';
 import './pages/order-form';
 import './pages/push-review';
 import './pages/bulk-edit';

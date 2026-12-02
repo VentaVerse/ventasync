@@ -153,13 +153,13 @@ class AdminFrameTest extends TestCase
     {
         $this->actingAs($this->userWith());
 
-        $html = $this->get(route('dashboard'))->assertOk()->getContent();
+        $html = $this->get(route('orders.payments_report'))->assertOk()->getContent();
 
         $this->assertStringContainsString('id="x-confirm-modal"', $html);
         $this->assertMatchesRegularExpression('#<div class="bl-app bl-legacy x-content[^"]*" data-confirm-own#', $html);
         $this->assertMatchesRegularExpression('#<div class="bl-legacy bl-legacy--overlays" data-confirm-own>#', $html);
         $this->assertStringNotContainsString('class="phead', $html, 'the body draws its own head');
-        $this->assertStringContainsString('<title>Dashboard</title>', $html);
+        $this->assertStringContainsString('<title>Accounts receivable</title>', $html);
     }
 
     public function test_the_header_search_opens_the_palette_and_the_nav_foot_holds_the_version(): void

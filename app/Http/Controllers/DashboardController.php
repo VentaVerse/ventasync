@@ -76,6 +76,11 @@ class DashboardController extends Controller
             $storeKey = '';
         }
 
+        if ($request->wantsJson()) {
+            return response()->json($this->rangePayload($range, $storeKey, $request->user()))
+                ->header('Cache-Control', 'no-store, private')->header('Vary', 'Accept');
+        }
+
         $totalOrders = $this->orders($storeKey)->count();
         $revenueStatusIds = OrderStatus::where('add_revenue', 1)->pluck('order_status_id');
         $totalRevenue = (float) $this->orders($storeKey)->whereIn('order_status_id', $revenueStatusIds)->sum('total');
@@ -226,6 +231,54 @@ class DashboardController extends Controller
             'stockAtSale' => $stockAtSale,
             'stockMargin' => $stockMargin,
         ], $extensionDashboardData));
+    }
+
+    public static function sliceLink(string $label, array $links): ?string
+    {
+        if (isset($links[$label])) {
+            return $links[$label];
+        }
+
+        $b = mb_strtolower($label);
+        foreach ($links as $name => $link) {
+            $a = mb_strtolower((string) $name);
+            if ($a !== $b && (str_starts_with($a, $b) || str_starts_with($b, $a))) {
+                return $link;
+            }
+        }
+
+        return null;
+    }
+
+    private function rangePayload(string $range, string $storeKey, $user): array
+    {
+        $chart = $this->buildChartData($range, $storeKey);
+        $slices = $this->buildChannelData($range, $storeKey);
+        $sliceTotal = max(1, array_sum(array_column($slices, 'orders')));
+
+        $links = [];
+        foreach (app(ChannelRegistry::class)->visibleOrderTabs($user) as $tab) {
+            if (\Illuminate\Support\Facades\Route::has($tab->routeName)) {
+                $links[$tab->label] ??= route($tab->routeName, $tab->routeParams);
+            }
+        }
+
+        return [
+            'range' => $range,
+            'title' => self::RANGES[$range]['title'],
+            'heading' => self::RANGES[$range]['heading'],
+            'labels' => $chart['labels'],
+            'revenue' => $chart['revenue'],
+            'orders' => $chart['orders'],
+            'slices' => array_map(fn (array $slice) => [
+                'name' => $slice['name'],
+                'orders' => (int) $slice['orders'],
+                'ordersText' => number_format($slice['orders']),
+                'revenueText' => \App\Support\Money::base((float) $slice['revenue']),
+                'shareText' => number_format($slice['orders'] / $sliceTotal * 100, 1).'%',
+                'href' => self::sliceLink($slice['label'], $links),
+            ], $slices),
+        ];
     }
 
     private function orders(string $storeKey, string $alias = ''): \Illuminate\Database\Query\Builder

@@ -1,35 +1,47 @@
-.db-store {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-}
+/* The dashboard: VentaSync's own parts inside the kit's dashboard pattern (resources/css/ui/
+   pages.css has the figures, the stores strip, the two columns and the sheets). */
 
-.db-store .x-select-wrap {
-    min-width: 176px;
-}
+/* The figures open the screen that resolves them. */
+a.fig { text-decoration: none; transition: box-shadow var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease); }
+a.fig:hover { box-shadow: var(--shadow-float); }
+a.fig:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
 
-.db-store__select {
-    min-height: 32px;
-    padding-top: 4px;
-    padding-bottom: 4px;
-    font-size: 13px;
-}
+.dgrid__main { display: flex; flex-direction: column; gap: var(--stack-gap); min-width: 0; }
+.dgrid__main > .sheet + .sheet { margin-top: 0; }
+.stores-sheet .sheet__head { margin-bottom: 14px; }
 
-.db-rank__channel {
-    margin-left: 6px;
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--bl-ink-3);
-}
+/* The store picker in the page header. */
+.dstore { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
-@media (max-width: 640px) {
-    .db-head-actions {
-        flex-wrap: wrap;
-        width: 100%;
-    }
+/* Channels: a channel's name opens it; a failing figure and a queue that waits take the state's color. */
+.dstore__go { color: var(--ink); }
+.dstore__go:hover { text-decoration: underline; text-underline-offset: 3px; }
+a.store__more:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.dstore__bad { color: var(--bad); }
+.dstore__attn { color: var(--warn); }
+.dgood { color: var(--good); }
 
-    .db-store,
-    .db-store .x-select-wrap {
-        width: 100%;
-    }
+/* A plain line in a sheet: an empty list or an empty period. */
+.dnote { margin: 0; padding: 12px var(--sheet-pad) 16px; font-size: var(--text-small); color: var(--ink-2); }
+.dnote--bare { padding: 0 0 8px; }
+
+/* Latest orders: the age keeps to one line. */
+.table--dash .col-placed { width: 1%; white-space: nowrap; }
+
+/* Sales: the period picker scrolls on its own on a narrow screen. */
+.dseg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.dseg::-webkit-scrollbar { display: none; }
+
+/* A comparison table runs the sheet's own width. */
+.dgrid .table--cmp th:first-child, .dgrid .table--cmp td:first-child { padding-left: 0; }
+.dgrid .table--cmp th:last-child, .dgrid .table--cmp td:last-child { padding-right: 0; }
+
+/* Payouts: an unpaid line in the bad color, a clean one in the good. */
+.kv-block .kv.dpay__bad { margin-top: 8px; padding: 8px 0 0; border-top: 1px solid var(--line); color: var(--bad); }
+.dpay__good { display: flex; align-items: center; gap: 6px; color: var(--good); }
+.dpay__good .icon { width: 14px; height: 14px; }
+
+@media (max-width: 719px) {
+  .phead__acts .dstore { flex: 1 1 100%; }
+  .phead__acts .dsel { flex: 1; min-width: 0; }
 }

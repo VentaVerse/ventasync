@@ -1,7 +1,3 @@
-@extends('layouts.blotter')
-
-@section('title', 'Dashboard')
-
 @php
     use App\Support\Money;
     use Illuminate\Support\Facades\Route as RouteFacade;
@@ -15,6 +11,7 @@
         }
         return ($now - $then) / $then * 100;
     };
+    $deltaLine = fn (?float $d, string $against) => $d === null ? null : ($d >= 0 ? '+' : '').number_format($d, 1).'% '.$against;
 
     $ordersDelta = $delta((float) $todayOrders, (float) $yesterdayOrders);
     $revenueDelta = $delta((float) $todayRevenue, (float) $yesterdayRevenue);
@@ -26,12 +23,12 @@
             if (str_contains($n, $needle)) { return 'bad'; }
         }
         foreach (['pending', 'processing', 'unpaid', 'hold', 'await', 'partial'] as $needle) {
-            if (str_contains($n, $needle)) { return 'attn'; }
+            if (str_contains($n, $needle)) { return 'warn'; }
         }
         foreach (['ship', 'complete', 'deliver', 'paid', 'done', 'fulfil'] as $needle) {
             if (str_contains($n, $needle)) { return 'good'; }
         }
-        return 'off';
+        return 'neutral';
     };
 
     $freshness = function ($timestamp, $expiresAt = null): array {
@@ -39,51 +36,43 @@
             return ['tone' => 'bad', 'text' => 'reconnect needed, the access token expired'];
         }
         if (!$timestamp) {
-            return ['tone' => 'off', 'text' => 'never synced'];
+            return ['tone' => 'neutral', 'text' => 'never synced'];
         }
         $when = is_string($timestamp) ? \Carbon\Carbon::parse($timestamp) : $timestamp;
         $hours = abs(now()->diffInHours($when));
-        $tone = $hours < 1 ? 'good' : ($hours < 6 ? 'attn' : 'bad');
+        $tone = $hours < 1 ? 'good' : ($hours < 6 ? 'warn' : 'bad');
         return ['tone' => $tone, 'text' => 'synced ' . $when->diffForHumans()];
     };
-
-    $channelColor = fn (string $key) => $sourceLabelsMap[$key]['chart_color'] ?? null;
 
     $syncFor = [
         'shopee' => $shopeeSyncStatus ?? null,
         'lazada' => $lazadaSyncStatus ?? null,
         'tiktok' => $tiktokSyncStatus ?? null,
     ];
-
     foreach (($syncStatuses ?? collect()) as $store) {
         if (isset($store->id)) {
             $syncFor['opencart:' . $store->id] = $store;
         }
     }
-
     foreach ((array) ($channelSyncStatuses ?? []) as $key => $status) {
         $syncFor[$key] = $status;
     }
 
-    // The extension-injected count wins; the tab counter is only the fallback for channels that inject none.
     $pendingFor = [
         'shopee' => $shopeePending ?? null,
         'lazada' => $lazadaPending ?? null,
         'tiktok' => $tiktokPending ?? null,
     ];
-
     foreach (($syncStatuses ?? collect()) as $store) {
         if (isset($store->id) && isset($store->pending_count)) {
             $pendingFor['opencart:' . $store->id] = (int) $store->pending_count;
         }
     }
-
     foreach ((array) ($channelPending ?? []) as $key => $count) {
         $pendingFor[$key] = (int) $count;
     }
 
     $channels = [];
-
     try {
         foreach (app(\App\Channels\ChannelRegistry::class)->visibleOrderTabs($user) as $tab) {
             $tabBase = explode(':', $tab->id, 2)[0];
@@ -92,23 +81,17 @@
             if ($sync && ($sync->last_status ?? null) === 'failed') {
                 $state = ['tone' => 'bad', 'text' => 'last sync failed'];
             } elseif ($sync) {
-                $state = $freshness(
-                    $sync->order_sync_at ?? $sync->last_order_sync_at ?? null,
-                    $sync->expires_at ?? null,
-                );
+                $state = $freshness($sync->order_sync_at ?? $sync->last_order_sync_at ?? null, $sync->expires_at ?? null);
             } else {
-                $state = ['tone' => 'muted', 'text' => 'connected'];
+                $state = ['tone' => 'neutral', 'text' => 'connected'];
             }
 
             $channels[] = [
                 'name' => $tab->label,
-                'color' => $tab->accent ?: $channelColor($tab->id),
                 'state' => $state,
                 'figures' => is_array($sync->listing_flags ?? null) ? $sync->listing_flags : [],
                 'pending' => $pendingFor[$tab->id] ?? $pendingFor[$tabBase] ?? $tab->unprocessedCount(),
-                'link' => RouteFacade::has($tab->routeName)
-                    ? route($tab->routeName, $tab->routeParams)
-                    : null,
+                'link' => RouteFacade::has($tab->routeName) ? route($tab->routeName, $tab->routeParams) : null,
             ];
         }
     } catch (\Throwable $e) {
@@ -116,422 +99,232 @@
     }
 
     $pendingTotal = array_sum(array_map(static fn ($c) => (int) ($c['pending'] ?? 0), $channels));
+    $channelLinks = [];
+    foreach ($channels as $c) {
+        if ($c['link']) {
+            $channelLinks[$c['name']] ??= $c['link'];
+        }
+    }
 
     $rangeHeading = $ranges[$range]['heading'] ?? $ranges['30d']['heading'];
     $rangeTitle = $ranges[$range]['title'] ?? $ranges['30d']['title'];
 
     $canSeePurchasing = RouteFacade::has('ext.purchasing.purchase_orders.index')
         && $user?->hasPermission('manage_purchasing/purchase_order');
+
+    $plotRevenue = array_map('floatval', $chartRevenue ?? []);
+    $plotOrders = array_map('intval', $chartOrders ?? []);
+    $hasPlot = min(count($plotRevenue), count($plotOrders)) > 1 && max(array_merge($plotRevenue, $plotOrders) ?: [0]) > 0;
+    $symbol = Money::symbolFor(Money::defaultCode());
+    $sliceTotal = max(1, collect($channelSlices ?? [])->sum('orders'));
+    $line = $greeting.'. Trading since 00:00'.($pendingTotal > 0 ? ', '.number_format($pendingTotal).' waiting to ship.' : '.');
 @endphp
+<x-blotter.page :title="now()->format('l, j F Y')" :header="true" :line="$line" :legacy-confirm="false" :band="false" :styles="['resources/css/pages/dashboard.css']">
+    <x-slot:actions>
+        @include('dashboard.partials.store-control')
+        <x-ui.button variant="primary" icon="search" :href="route('search')">Find an order</x-ui.button>
+    </x-slot:actions>
 
-@section('content')
-    <div class="x-list-head">
-        <div>
-            <h1 class="x-page-title">{{ $greeting }}</h1>
-            <p class="x-page-sub">
-                {{ now()->format('l, j F') }} &middot; trading since 00:00
-            </p>
-        </div>
-        <div class="flex gap-1.5 db-head-actions">
-            @include('dashboard.partials.store-control')
-            <a href="{{ route('search') }}" class="bl-btn">
-                <x-blotter.icon name="search" size="14" /> Find an order
-            </a>
-        </div>
-    </div>
-
-    <div class="bl-stats">
-        <a class="bl-stat bl-stat--violet" href="{{ route('orders.index') }}">
-            <span class="bl-stat__top">
-                <span class="bl-stat__k">Orders today</span>
-                <span class="bl-stat__ic"><x-blotter.icon name="cart" size="17" /></span>
-            </span>
-            <span class="bl-stat__v">{{ number_format($todayOrders) }}</span>
-            <span class="bl-stat__d">
-                @if($ordersDelta === null)
-                    none yesterday to compare
-                @else
-                    <x-blotter.icon :name="$ordersDelta >= 0 ? 'arrow-up-right' : 'arrow-down-right'" size="13" />
-                    {{ $ordersDelta >= 0 ? '+' : '' }}{{ number_format($ordersDelta, 1) }}% vs yesterday
-                @endif
-            </span>
+    <section class="figs-row" aria-label="Today">
+        <a class="fig fig--1" href="{{ route('orders.index') }}" data-stat="orders-today">
+            <span class="fig__top"><span class="fig__label">Orders today</span><span class="fig__icon"><x-ui.icon name="cart" /></span></span>
+            <span class="fig__value mono">{{ number_format($todayOrders) }}</span>
+            <span class="fig__line">{{ $deltaLine($ordersDelta, 'vs yesterday') ?? 'None yesterday to compare' }}</span>
         </a>
-
-        <a class="bl-stat bl-stat--cyan" href="{{ route('orders.index') }}">
-            <span class="bl-stat__top">
-                <span class="bl-stat__k">Revenue today</span>
-                <span class="bl-stat__ic"><x-blotter.icon name="banknote" size="17" /></span>
-            </span>
-            <span class="bl-stat__v">{{ Money::base($todayRevenue) }}</span>
-            <span class="bl-stat__d">
-                @if($revenueDelta === null)
-                    none yesterday to compare
-                @else
-                    <x-blotter.icon :name="$revenueDelta >= 0 ? 'arrow-up-right' : 'arrow-down-right'" size="13" />
-                    {{ $revenueDelta >= 0 ? '+' : '' }}{{ number_format($revenueDelta, 1) }}% vs yesterday
-                @endif
-            </span>
+        <a class="fig fig--2" href="{{ route('orders.index') }}" data-stat="revenue-today">
+            <span class="fig__top"><span class="fig__label">Revenue today</span><span class="fig__icon"><x-ui.icon name="wallet" /></span></span>
+            <span class="fig__value mono">{{ Money::base($todayRevenue) }}</span>
+            <span class="fig__line">{{ $deltaLine($revenueDelta, 'vs yesterday') ?? 'None yesterday to compare' }}</span>
         </a>
-
-        <a class="bl-stat bl-stat--green" href="{{ route('orders.index') }}">
-            <span class="bl-stat__top">
-                <span class="bl-stat__k">Week to date</span>
-                <span class="bl-stat__ic"><x-blotter.icon name="trending-up" size="17" /></span>
-            </span>
-            <span class="bl-stat__v">{{ Money::base($weekRevenue) }}</span>
-            <span class="bl-stat__d">
-                @if($weekDelta !== null)
-                    <x-blotter.icon :name="$weekDelta >= 0 ? 'arrow-up-right' : 'arrow-down-right'" size="13" />
-                @endif
-                {{ number_format($weekOrders) }} {{ Str::plural('order', $weekOrders) }}
-                @if($weekDelta !== null)
-                    &middot; {{ $weekDelta >= 0 ? '+' : '' }}{{ number_format($weekDelta, 1) }}%
-                @endif
-            </span>
+        <a class="fig fig--3" href="{{ route('orders.index') }}" data-stat="week">
+            <span class="fig__top"><span class="fig__label">Week to date</span><span class="fig__icon"><x-ui.icon name="trend" /></span></span>
+            <span class="fig__value mono">{{ Money::base($weekRevenue) }}</span>
+            <span class="fig__line">{{ number_format($weekOrders) }} {{ Str::plural('order', $weekOrders) }}@if ($weekDelta !== null), {{ $deltaLine($weekDelta, 'vs last week') }}@endif</span>
         </a>
-
-        <a class="bl-stat bl-stat--amber" href="{{ route('channels.fulfillment') }}">
-            <span class="bl-stat__top">
-                <span class="bl-stat__k">Waiting to ship</span>
-                <span class="bl-stat__ic"><x-blotter.icon name="send" size="17" /></span>
-            </span>
-            <span class="bl-stat__v">{{ number_format($pendingTotal) }}</span>
-            <span class="bl-stat__d">
-                {{ $pendingTotal === 0 ? 'nothing pending' : 'across your channels' }}
-            </span>
+        <a class="fig fig--4" href="{{ route('channels.fulfillment') }}" data-stat="waiting">
+            <span class="fig__top"><span class="fig__label">Waiting to ship</span><span class="fig__icon"><x-ui.icon name="truck" /></span></span>
+            <span class="fig__value mono">{{ number_format($pendingTotal) }}</span>
+            <span class="fig__line">{{ $pendingTotal === 0 ? 'Nothing pending' : 'Across your channels' }}</span>
         </a>
-
-        <a class="bl-stat bl-stat--indigo" href="{{ route('products.index') }}">
-            <span class="bl-stat__top">
-                <span class="bl-stat__k">Stock at cost</span>
-                <span class="bl-stat__ic"><x-blotter.icon name="boxes" size="17" /></span>
-            </span>
-            <span class="bl-stat__v">{{ abs($stockAtCost) >= 1000000 ? Money::compactAxis($stockAtCost) : Money::base($stockAtCost) }}</span>
-            <span class="bl-stat__d">{{ number_format($stockMargin, 1) }}% margin at list</span>
+        <a class="fig fig--5" href="{{ route('products.index') }}" data-stat="stock">
+            <span class="fig__top"><span class="fig__label">Stock at cost</span><span class="fig__icon"><x-ui.icon name="box" /></span></span>
+            <span class="fig__value mono">{{ abs($stockAtCost) >= 1000000 ? Money::compactAxis($stockAtCost) : Money::base($stockAtCost) }}</span>
+            <span class="fig__line">{{ number_format($stockMargin, 1) }}% margin at list</span>
         </a>
-    </div>
+    </section>
 
-    @if($channels !== [])
-        <div class="bl-chans">
-            @foreach($channels as $channel)
-                @php $chBad = ($channel['state']['tone'] ?? '') === 'bad'; @endphp
-                <div class="bl-chan">
-                    <svg class="bl-chan__ic" width="40" height="40" viewBox="0 0 40 40"
-                         aria-hidden="true" focusable="false">
-                        <rect width="40" height="40" rx="13"
-                              fill="{{ $channel['color'] ?: '#5f6b85' }}"></rect>
-                        <text class="bl-chan__in" x="20" y="20" text-anchor="middle"
-                              dominant-baseline="central">{{ Str::upper(Str::substr($channel['name'], 0, 1)) }}</text>
-                    </svg>
-                    <span class="bl-chan__body">
-                        @if($channel['link'])
-                            <a class="bl-chan__n bl-chan__go block truncate" href="{{ $channel['link'] }}">{{ $channel['name'] }}</a>
-                        @else
-                            <span class="bl-chan__n block truncate">{{ $channel['name'] }}</span>
-                        @endif
-                        <span class="bl-chan__s {{ $chBad ? 'bl-chan__s--bad' : '' }} block truncate">
-                            {{ $channel['state']['text'] }}
-                        </span>
-                        @foreach($channel['figures'] as $figure)
-                            @if($figure['href'])
-                                <a class="bl-chan__s bl-chan__go {{ $figure['tone'] === 'bad' ? 'bl-chan__s--bad' : '' }} block truncate"
-                                   href="{{ $figure['href'] }}">{{ $figure['text'] }}</a>
+    @if ($channels !== [])
+        <section class="sheet stores-sheet" aria-labelledby="dash-channels-title">
+            <div class="sheet__head">
+                <h2 class="sheet__title" id="dash-channels-title">Channels</h2>
+                <div class="sheet__tools"><span class="sheet__meta">{{ number_format($pendingTotal) }} waiting</span></div>
+            </div>
+            <div class="stores">
+                @foreach ($channels as $channel)
+                    <div class="store" data-channel="{{ $channel['name'] }}">
+                        <span class="store__mark" aria-hidden="true">{{ Str::upper(Str::substr($channel['name'], 0, 1)) }}</span>
+                        <span class="store__body">
+                            @if ($channel['link'])
+                                <a class="store__name dstore__go" href="{{ $channel['link'] }}">{{ $channel['name'] }}</a>
                             @else
-                                <span class="bl-chan__s {{ $figure['tone'] === 'bad' ? 'bl-chan__s--bad' : '' }} block truncate">{{ $figure['text'] }}</span>
+                                <span class="store__name">{{ $channel['name'] }}</span>
                             @endif
-                        @endforeach
-                    </span>
-                    @if($channel['pending'] !== null)
-                        <{{ $channel['link'] ? 'a' : 'span' }} class="bl-chan__q {{ $channel['link'] ? 'bl-chan__go' : '' }}"
-                            @if($channel['link']) href="{{ $channel['link'] }}" @endif>
-                            <span class="bl-chan__qv {{ $channel['pending'] > 0 ? 'bl-chan__qv--attn' : '' }}">
-                                {{ number_format($channel['pending']) }}
-                            </span>
-                            <span class="bl-chan__ql block">waiting</span>
-                        </{{ $channel['link'] ? 'a' : 'span' }}>
-                    @endif
-                </div>
-            @endforeach
-        </div>
+                            <x-ui.badge :state="$channel['state']['tone'] === 'muted' ? 'neutral' : $channel['state']['tone']">{{ Str::ucfirst($channel['state']['text']) }}</x-ui.badge>
+                            @foreach ($channel['figures'] as $figure)
+                                @if ($figure['href'])
+                                    <a @class(['store__more', 'dstore__bad' => $figure['tone'] === 'bad']) href="{{ $figure['href'] }}">{{ $figure['text'] }}</a>
+                                @else
+                                    <span @class(['store__more', 'dstore__bad' => $figure['tone'] === 'bad'])>{{ $figure['text'] }}</span>
+                                @endif
+                            @endforeach
+                        </span>
+                        @if ($channel['pending'] !== null)
+                            <span class="store__wait"><span @class(['mono', 'dstore__attn' => $channel['pending'] > 0])>{{ number_format($channel['pending']) }}</span>waiting</span>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
     @endif
 
-    <div class="bl-split grid items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div class="min-w-0">
-            <div class="bl-panel-head">
-                <h2>Latest orders</h2>
-                <span class="text-[12px] text-ink-3">{{ number_format($totalOrders) }} in total</span>
-                <a href="{{ route('orders.index') }}"
-                   class="ml-auto border-b border-rule-2 text-[12px] text-ink-2 no-underline hover:border-ink hover:text-ink">
-                    All orders
-                </a>
-            </div>
-
-            <div class="bl-scroll">
-                <table class="bl-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">Order</th>
-                            <th scope="col">Channel</th>
-                            <th scope="col">Customer</th>
-                            <th scope="col">Created</th>
-                            <th scope="col" class="num">Total</th>
-                            <th scope="col">State</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($recentOrders as $order)
-                            @php
-                                $src = $order->channel ?: 'direct';
-                                $opt = $sourceLabelsMap[$src] ?? null;
-                                $customer = trim(($order->firstname ?? '') . ' ' . ($order->lastname ?? ''));
-                            @endphp
-                            <tr>
-                                <td>
-                                    <a href="{{ route('orders.show', $order->order_id) }}"
-                                       class="bl-mono border-b border-rule-2 text-ink no-underline hover:border-ink">
-                                        #{{ $order->order_id }}
-                                    </a>
-                                </td>
-                                <td class="whitespace-nowrap">
-                                    @if($opt['chart_color'] ?? null)
-                                        <svg class="bl-swatch" width="9" height="9" viewBox="0 0 9 9" aria-hidden="true" focusable="false">
-                                            <rect width="9" height="9" fill="{{ $opt['chart_color'] }}"></rect>
-                                        </svg>
-                                    @else
-                                        <span class="bl-swatch bl-swatch-empty"></span>
-                                    @endif
-                                    <span class="ml-1.5">{{ $opt['label'] ?? 'Direct' }}</span>
-                                </td>
-                                <td>{{ $customer !== '' ? $customer : 'No name recorded' }}</td>
-                                <td class="whitespace-nowrap text-[12px] text-ink-3">
-                                    {{ \Illuminate\Support\Carbon::parse($order->date_added)->diffForHumans(short: true) }}
-                                </td>
-                                <td class="num whitespace-nowrap">{{ Money::base((float) $order->total) }}</td>
-                                <td class="whitespace-nowrap">
-                                    <span class="bl-state bl-state-{{ $statusTone($order->status_name) }}">
-                                        <i></i>{{ $order->status_name ?? 'No status' }}
-                                    </span>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-ink-3">
-                                    No orders yet. They appear here as each channel syncs.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="bl-panel-head">
-                <h2>{{ $rangeTitle }}</h2>
-
-                <div class="bl-seg" role="group" aria-label="Chart range"
-                     x-data
-                     x-init="$nextTick(() => {
-                         const on = $el.querySelector('.is-on');
-                         if (on) $el.scrollLeft = on.offsetLeft - ($el.clientWidth - on.offsetWidth) / 2;
-                     })">
-                    @foreach($ranges as $key => $meta)
-                        <a href="{{ route('dashboard', ['range' => $key, 'store' => $storeKey !== '' ? $storeKey : null]) }}"
-                           class="bl-seg__item {{ $range === $key ? 'is-on' : '' }}"
-                           @if($range === $key) aria-current="true" @endif>
-                            {{ $meta['label'] }}
-                        </a>
-                    @endforeach
+    <div class="dgrid">
+        <div class="dgrid__main">
+            <section class="sheet sheet--flush" aria-labelledby="dash-orders-title">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="dash-orders-title">Latest orders</h2>
+                    <div class="sheet__tools">
+                        <span class="sheet__meta">{{ number_format($totalOrders) }} in total</span>
+                        <a class="link" href="{{ route('orders.index') }}">All orders</a>
+                    </div>
                 </div>
-            </div>
+                @if ($recentOrders->isEmpty())
+                    <p class="dnote">No orders yet. They appear here as each channel syncs.</p>
+                @else
+                    <div class="tscroll">
+                        <table class="table table--dash table--phone-columns">
+                            <caption class="sr-only">Latest orders</caption>
+                            <thead>
+                                <tr>
+                                    <th>Order</th>
+                                    <th class="hide-phone">Channel</th>
+                                    <th>Customer</th>
+                                    <th class="hide-phone col-placed">Created</th>
+                                    <th class="num">Total</th>
+                                    <th class="col-status hide-phone">State</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($recentOrders as $order)
+                                    @php
+                                        $src = $order->channel ?: 'direct';
+                                        $opt = $sourceLabelsMap[$src] ?? null;
+                                        $customer = trim(($order->firstname ?? '') . ' ' . ($order->lastname ?? ''));
+                                    @endphp
+                                    <tr>
+                                        <td><a class="olink mono" href="{{ route('orders.show', $order->order_id) }}">#{{ $order->order_id }}</a></td>
+                                        <td class="hide-phone">{{ $opt['label'] ?? 'Direct' }}</td>
+                                        <td>{{ $customer !== '' ? $customer : 'No name recorded' }}</td>
+                                        <td class="hide-phone col-placed"><span class="ink-3">{{ \Illuminate\Support\Carbon::parse($order->date_added)->diffForHumans(short: true) }}</span></td>
+                                        <td class="num"><span class="mono">{{ Money::base((float) $order->total) }}</span></td>
+                                        <td class="col-status hide-phone"><x-ui.badge :state="$statusTone($order->status_name)">{{ $order->status_name ?? 'No status' }}</x-ui.badge></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
 
-            @php
-                $plotRevenue = array_map('floatval', $chartRevenue ?? []);
-                $plotOrders = array_map('floatval', $chartOrders ?? []);
-                $plotValues = array_merge($plotRevenue, $plotOrders);
-                $hasPlot = min(count($plotRevenue), count($plotOrders)) > 1 && max($plotValues ?: [0]) > 0;
-            @endphp
-
-            <div class="bl-charts grid gap-px bg-rule-2">
-                <div class="bg-sheet px-3.5 pb-4 pt-3">
-                    @if($hasPlot)
-                        @include('partials._trend-bars', [
-                            'labels' => $chartLabels,
-                            'revenue' => $plotRevenue,
-                            'orders' => $plotOrders,
-                            'ariaLabel' => 'Revenue and orders over the period, each against its own peak',
-                        ])
+            <section class="sheet" aria-labelledby="dash-sales-title">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="dash-sales-title" data-sales-title>{{ $rangeTitle }}</h2>
+                </div>
+                <nav class="seg dseg" aria-label="Sales period" data-range-picker>
+                    @foreach ($ranges as $key => $meta)
+                        <a class="seg__opt" href="{{ route('dashboard', ['range' => $key, 'store' => $storeKey !== '' ? $storeKey : null]) }}" data-range="{{ $key }}"
+                            @if ($range === $key) aria-current="page" @endif>{{ $meta['label'] }}</a>
+                    @endforeach
+                </nav>
+                <div data-sales-charts>
+                    @if ($hasPlot)
+                        <x-ui.chart :caption="'Revenue, '.$rangeHeading" :labels="$chartLabels" :series="[['label' => 'Revenue', 'values' => $plotRevenue]]" :prefix="$symbol" :decimals="2" :height="200" data-sales-chart="revenue" />
+                        <x-ui.chart type="bar" :caption="'Orders, '.$rangeHeading" :labels="$chartLabels" :series="[['label' => 'Orders', 'values' => $plotOrders]]" :height="120" data-sales-chart="orders" />
                     @else
-                        <p class="py-6 text-[13px] text-ink-3">Nothing recorded in this period yet.</p>
+                        <p class="dnote dnote--bare">Nothing recorded in this period yet.</p>
                     @endif
                 </div>
-            </div>
+            </section>
 
-            @if(!empty($channelSlices))
-                <div class="bl-panel-head">
-                    <h2>Orders by store</h2>
-                    <span class="text-[12px] text-ink-3">{{ $rangeHeading }}</span>
-                    <x-blotter.hint label="What this ring counts">Orders, not revenue. A store with one large
-                        order can hold a small share of the ring and the largest figure in the revenue
-                        column beside it. A store that has been deleted still ranks under the name it
-                        sold under.</x-blotter.hint>
-                </div>
-                @php
-                    $ringTotal = max(1, collect($channelSlices)->sum('orders'));
-                    $ringR = 70;
-                    $ringC = 2 * M_PI * $ringR;
-                    $ringAt = 0.0;
-
-                    $channelFor = function (string $label) use ($channels) {
-                        $all = collect($channels ?? []);
-                        return $all->firstWhere('name', $label)
-                            ?? $all->first(function ($c) use ($label) {
-                                $a = Str::lower($c['name']);
-                                $b = Str::lower($label);
-                                return $a !== $b && (Str::startsWith($a, $b) || Str::startsWith($b, $a));
-                            });
-                    };
-                    $brandFor = fn (string $label) => $channelFor($label)['color'] ?? null;
-                @endphp
-
-                <div class="bl-split-ring">
-                    <div class="bl-split-ring__ring">
-            <svg class="bl-ring" width="100%" height="188" viewBox="0 0 200 200" data-ring
-            role="img" aria-label="Share of orders by channel">
-            @foreach($channelSlices as $i => $slice)
-            @php
-            $share = $slice['orders'] / $ringTotal;
-            $dash = round($share * $ringC, 2);
-            $offset = round(-$ringAt * $ringC, 2);
-            $ringAt += $share;
-            $brand = $brandFor($slice['label']);
-            @endphp
-            <circle class="bl-ring__seg {{ $brand ? '' : 'bl-slice-' . ($i % 6) }}"
-            data-ring-seg
-            data-ring-label="{{ $slice['name'] }}"
-            data-ring-count="{{ number_format($slice['orders']) }} {{ Str::plural('order', $slice['orders']) }}"
-            data-ring-share="{{ number_format($share * 100, 1) }}% of orders"
-            cx="100" cy="100" r="{{ $ringR }}"
-            @if($brand) stroke="{{ $brand }}" @endif
-            stroke-dasharray="{{ $dash }} {{ round($ringC, 2) }}"
-            stroke-dashoffset="{{ $offset }}"
-            transform="rotate(-90 100 100)">
-            <title>{{ $slice['name'] }}: {{ number_format($slice['orders']) }} {{ Str::plural('order', $slice['orders']) }}</title>
-            </circle>
-            @endforeach
-            <text class="bl-ring__v" x="100" y="92" text-anchor="middle" data-ring-v>{{ number_format($ringTotal) }}</text>
-            <text class="bl-ring__k" x="100" y="109" text-anchor="middle" data-ring-k>{{ Str::plural('order', $ringTotal) }}</text>
-            <text class="bl-ring__s" x="100" y="125" text-anchor="middle" data-ring-s></text>
-            </svg>
+            @if (! empty($channelSlices))
+                <section class="sheet" aria-labelledby="dash-stores-title" data-slices>
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="dash-stores-title">Orders by store</h2>
+                        <button type="button" class="help" data-tip="Orders, not revenue. A store with one large order can hold a small share of the orders and the largest figure in the revenue column. A deleted store still ranks under the name it sold under."
+                            aria-label="About Orders by store: orders, not revenue. A deleted store still ranks under the name it sold under.">?</button>
+                        <div class="sheet__tools"><span class="sheet__meta" data-slices-heading>{{ Str::ucfirst($rangeHeading) }}</span></div>
                     </div>
-                    <div class="bl-scroll">
-                    <table class="bl-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Store</th>
-                                <th scope="col" class="num">Orders</th>
-                                <th scope="col" class="num">Revenue</th>
-                                <th scope="col" class="num">Share</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @php $sliceTotal = max(1, collect($channelSlices)->sum('orders')); @endphp
-                            @foreach($channelSlices as $i => $slice)
-                                @php
-                                    $brand = $brandFor($slice['label']);
-                                    $href = $channelFor($slice['label'])['link'] ?? null;
-                                @endphp
+                    <x-ui.chart type="bar" :caption="'Orders by store, '.$rangeHeading"
+                        :labels="collect($channelSlices)->pluck('name')->all()"
+                        :series="[['label' => 'Orders', 'values' => collect($channelSlices)->pluck('orders')->all()]]" :height="160" data-slices-chart />
+                    <div class="tscroll">
+                        <table class="table table--cmp">
+                            <caption class="sr-only">Orders by store</caption>
+                            <thead>
                                 <tr>
-                                    <td class="font-semibold">
-                                        <svg class="bl-tsw" width="10" height="10" viewBox="0 0 10 10"
-                                             aria-hidden="true" focusable="false">
-                                            <rect class="{{ $brand ? '' : 'bl-sw-' . ($i % 6) }}" width="10" height="10" rx="3"
-                                                  @if($brand) fill="{{ $brand }}" @endif></rect>
-                                        </svg>
-                                        @if($href)
-                                            <a href="{{ $href }}">{{ $slice['name'] }}</a>
-                                        @else
-                                            {{ $slice['name'] }}
-                                        @endif
-                                    </td>
-                                    <td class="num">{{ number_format($slice['orders']) }}</td>
-                                    <td class="num">{{ Money::base((float) $slice['revenue']) }}</td>
-                                    <td class="num">{{ number_format($slice['orders'] / $sliceTotal * 100, 1) }}%</td>
+                                    <th>Store</th>
+                                    <th class="num">Orders</th>
+                                    <th class="num">Revenue</th>
+                                    <th class="num">Share</th>
                                 </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody data-slices-rows>
+                                @foreach ($channelSlices as $slice)
+                                    @php $href = \App\Http\Controllers\DashboardController::sliceLink($slice['label'], $channelLinks); @endphp
+                                    <tr>
+                                        <td>@if ($href)<a class="link" href="{{ $href }}">{{ $slice['name'] }}</a>@else{{ $slice['name'] }}@endif</td>
+                                        <td class="num"><span class="mono">{{ number_format($slice['orders']) }}</span></td>
+                                        <td class="num"><span class="mono">{{ Money::base((float) $slice['revenue']) }}</span></td>
+                                        <td class="num"><span class="mono">{{ number_format($slice['orders'] / $sliceTotal * 100, 1) }}%</span></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
-                </div>
+                </section>
             @endif
         </div>
 
-        <div class="bl-rail-stack min-w-0">
-            @if(($payoutCards ?? []) !== [])
-                <div class="bl-panel-head">
-                    <h2>Payouts</h2>
-                    @if(RouteFacade::has('ext.reports.payouts') && ($user?->hasPermission('view_reports/report') ?? false))
-                        <a href="{{ route('ext.reports.payouts') }}"
-                           class="ml-auto border-b border-rule-2 text-[12px] text-ink-2 no-underline hover:border-ink hover:text-ink">
-                            Payouts report
-                        </a>
-                    @endif
-                </div>
-                @foreach($payoutCards as $card)
-                    @include('payouts.partials.store-card', ['card' => $card])
-                @endforeach
+        <div class="dgrid__side">
+            @if (($payoutCards ?? []) !== [])
+                @include('dashboard.partials.payouts', ['cards' => $payoutCards])
             @endif
 
-            <div class="bl-panel-head">
-                <h2>Inventory</h2>
-                <span class="text-[12px] text-ink-3">
-                    {{ number_format($stockProducts) }} {{ Str::plural('product', $stockProducts) }}
-                </span>
-            </div>
-
-            <section class="bl-panel">
-            <div class="bl-panel__head">
-                <h2>Stock</h2>
-                <span class="text-[12px] text-ink-3">enabled products only</span>
-            </div>
-            <dl class="bl-panel__body grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5 text-[13px]">
-                <dt class="bl-label whitespace-nowrap">At cost</dt>
-                <dd class="font-medium">{{ Money::base($stockAtCost) }}</dd>
-                <dt class="bl-label whitespace-nowrap">At sale price</dt>
-                <dd class="font-medium">{{ Money::base($stockAtSale) }}</dd>
-                <dt class="bl-label whitespace-nowrap">Margin on stock</dt>
-                <dd class="font-medium {{ $stockMargin > 0 ? 'text-good' : '' }}">
-                    {{ number_format($stockMargin, 1) }}%
-                </dd>
-                <dt class="bl-label whitespace-nowrap">All time</dt>
-                <dd class="font-medium">{{ Money::base($totalRevenue) }}</dd>
-            </dl>
+            <section class="sheet card" aria-labelledby="dash-stock-title">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="dash-stock-title">Stock</h2>
+                    <div class="sheet__tools"><span class="sheet__meta">{{ number_format($stockProducts) }} enabled {{ Str::plural('product', $stockProducts) }}</span></div>
+                </div>
+                <div class="kvs">
+                    <div class="kv"><span>At cost</span><span class="mono">{{ Money::base($stockAtCost) }}</span></div>
+                    <div class="kv"><span>At sale price</span><span class="mono">{{ Money::base($stockAtSale) }}</span></div>
+                    <div class="kv"><span>Margin on stock</span><span @class(['mono', 'dgood' => $stockMargin > 0])>{{ number_format($stockMargin, 1) }}%</span></div>
+                    <div class="kv"><span>Revenue, all time</span><span class="mono">{{ Money::base($totalRevenue) }}</span></div>
+                </div>
             </section>
 
-            @if($canSeePurchasing)
-                <section class="bl-panel">
-                <div class="bl-panel__head">
-                    <h2>Purchasing</h2>
-                    <a href="{{ route('ext.purchasing.purchase_orders.index') }}"
-                       class="ml-auto border-b border-rule-2 text-[12px] text-ink-2 no-underline hover:border-ink hover:text-ink">
-                        All purchase orders
-                    </a>
-                </div>
-                <dl class="bl-panel__body grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1.5 text-[13px]">
-                    <dt class="bl-label whitespace-nowrap">Open purchase orders</dt>
-                    <dd class="font-medium">
-                        {{ number_format($openPos ?? 0) }}
-                        <span class="text-[12px] font-normal text-ink-3">
-                            &middot; {{ number_format($pendingDelivery ?? 0) }} awaiting delivery
-                        </span>
-                    </dd>
-                    <dt class="bl-label whitespace-nowrap">Overdue deliveries</dt>
-                    <dd class="font-medium {{ ($overduePos ?? 0) > 0 ? 'text-attn' : '' }}">
-                        {{ number_format($overduePos ?? 0) }}
-                    </dd>
-                    <dt class="bl-label whitespace-nowrap">Purchasing this month</dt>
-                    <dd class="font-medium">{{ Money::base((float) ($monthlyPoSpend ?? 0)) }}</dd>
-                </dl>
+            @if ($canSeePurchasing)
+                <section class="sheet card" aria-labelledby="dash-po-title">
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="dash-po-title">Purchasing</h2>
+                        <div class="sheet__tools"><a class="link" href="{{ route('ext.purchasing.purchase_orders.index') }}">All purchase orders</a></div>
+                    </div>
+                    <div class="kvs">
+                        <div class="kv"><span>Open purchase orders<small>{{ number_format($pendingDelivery ?? 0) }} awaiting delivery</small></span><span class="mono">{{ number_format($openPos ?? 0) }}</span></div>
+                        <div class="kv"><span>Overdue deliveries</span><span @class(['mono', 'dstore__attn' => ($overduePos ?? 0) > 0])>{{ number_format($overduePos ?? 0) }}</span></div>
+                        <div class="kv"><span>Purchasing this month</span><span class="mono">{{ Money::base((float) ($monthlyPoSpend ?? 0)) }}</span></div>
+                    </div>
                 </section>
             @endif
         </div>
     </div>
-@endsection
+</x-blotter.page>

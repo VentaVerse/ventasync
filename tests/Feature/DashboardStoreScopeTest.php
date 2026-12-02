@@ -49,8 +49,8 @@ class DashboardStoreScopeTest extends TestCase
         $all->assertSee('Gone store', 'a deleted store still ranks under the name it sold under');
         $all->assertSee('<optgroup label="Shopee">', false);
         $all->assertSee('name="store"', false);
-        $all->assertSee('<svg class="cw-bars__svg"', false)->assertDontSee('bl-trace', false);
-        $all->assertSee('aria-label="Revenue and orders over the period, each against its own peak"', false);
+        $all->assertSee('data-sales-chart="revenue"', false)->assertSee('data-sales-chart="orders"', false)->assertDontSee('bl-trace', false);
+        $all->assertSee('data-slices-chart', false);
         $all->assertSee('<a class="nav__home" href="' . route('dashboard') . '">', false);
         $this->assertSame(3, $all->viewData('totalOrders'));
         $this->assertSame(450.0, (float) $all->viewData('totalRevenue'));

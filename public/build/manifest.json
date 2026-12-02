@@ -1,7 +1,10 @@
 {
-  "_media-fields-Cv4zOyuO.js": {
-    "file": "assets/media-fields-Cv4zOyuO.js",
-    "name": "media-fields"
+  "_chart-BlS6XTV4.js": {
+    "file": "assets/chart-BlS6XTV4.js",
+    "name": "chart",
+    "dynamicImports": [
+      "node_modules/uplot/dist/uPlot.esm.js"
+    ]
   },
   "node_modules/uplot/dist/uPlot.esm.js": {
     "file": "assets/uPlot.esm-CluHQUMV.js",
@@ -10,7 +13,7 @@
     "isDynamicEntry": true
   },
   "resources/css/blotter.css": {
-    "file": "assets/blotter-CC60LY2f.css",
+    "file": "assets/blotter-ZE0fT1tb.css",
     "src": "resources/css/blotter.css",
     "isEntry": true,
     "name": "blotter",
@@ -34,6 +37,15 @@
     "name": "customers",
     "names": [
       "customers.css"
+    ]
+  },
+  "resources/css/pages/dashboard.css": {
+    "file": "assets/dashboard-meTm-5yi.css",
+    "src": "resources/css/pages/dashboard.css",
+    "isEntry": true,
+    "name": "dashboard",
+    "names": [
+      "dashboard.css"
     ]
   },
   "resources/css/pages/settings.css": {
@@ -85,12 +97,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-C3FTyMdW.js",
+    "file": "assets/app-DF1Oq0oj.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_media-fields-Cv4zOyuO.js"
+      "_chart-BlS6XTV4.js"
     ]
   },
   "resources/js/media-library/index.js": {
@@ -100,25 +112,24 @@
     "isEntry": true
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-CPcnFDMr.js",
+    "file": "assets/admin-BMapkslt.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,
     "imports": [
-      "_media-fields-Cv4zOyuO.js"
+      "_chart-BlS6XTV4.js"
     ],
     "dynamicImports": [
-      "resources/js/ui/rich-text/editor.js",
-      "node_modules/uplot/dist/uPlot.esm.js"
+      "resources/js/ui/rich-text/editor.js"
     ]
   },
   "resources/js/ui/rich-text/editor.js": {
-    "file": "assets/editor-DC6e6DRz.js",
+    "file": "assets/editor-DflufovM.js",
     "name": "editor",
     "src": "resources/js/ui/rich-text/editor.js",
     "isDynamicEntry": true,
     "imports": [
-      "_media-fields-Cv4zOyuO.js"
+      "_chart-BlS6XTV4.js"
     ]
   }
 }
