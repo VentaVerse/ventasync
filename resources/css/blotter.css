@@ -756,8 +756,6 @@
     .fm-metrics,
     .fm-stats,
     .st-facts,
-    .st-cron,
-    .st-install,
     .rp-band,
     .op-band,
     .fm-note,
@@ -876,9 +874,7 @@
     }
 
     .x-cmdbar,
-    .st-cron,
     .st-facts,
-    .st-install,
     .rp-band,
     .op-band {
         margin-inline: var(--bl-gutter);
@@ -892,8 +888,7 @@
     }
 
     .cc-page .x-cmdbar,
-    .co-page .x-cmdbar,
-    .x-content > .cc-page .st-cron {
+    .co-page .x-cmdbar {
         margin-inline: 0;
     }
 

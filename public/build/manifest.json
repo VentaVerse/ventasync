@@ -10,7 +10,7 @@
     "isDynamicEntry": true
   },
   "resources/css/blotter.css": {
-    "file": "assets/blotter-BiyyhAzi.css",
+    "file": "assets/blotter-CC60LY2f.css",
     "src": "resources/css/blotter.css",
     "isEntry": true,
     "name": "blotter",
@@ -37,7 +37,7 @@
     ]
   },
   "resources/css/pages/settings.css": {
-    "file": "assets/settings-BGcTJZNF.css",
+    "file": "assets/settings-DQQh6WPI.css",
     "src": "resources/css/pages/settings.css",
     "isEntry": true,
     "name": "settings",
@@ -85,7 +85,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DjTnKs4E.js",
+    "file": "assets/app-C3FTyMdW.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

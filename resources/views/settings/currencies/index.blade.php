@@ -1,134 +1,122 @@
-@extends('layouts.settings')
-@section('settings-item', 'currencies')
-@section('title', 'Currencies')
-@section('breadcrumb', 'Currencies')
-
-@section('content')
 @php
-    $canManageCurrencies = auth()->user()?->hasPermission('manage_settings/currency') ?? false;
-
+    $list = route('currencies.index');
+    $canManage = auth()->user()?->hasPermission('manage_settings/currency') ?? false;
     $defaultCode = \App\Support\Money::defaultCode();
-
-    $hasFilters = ($q ?? '') !== '';
-    $artisanPath = '/usr/bin/php ' . base_path('artisan');
+    $filtered = ($q ?? '') !== '';
+    $total = $currencies->total();
+    $cronLine = '/usr/bin/php '.base_path('artisan').' currencies:update-rates';
+    $rateOf = fn ($c) => rtrim(rtrim(number_format((float) $c->exchange_rate, 8, '.', ''), '0'), '.');
+    $line = 'A rate says how much of '.$defaultCode.' one unit of that currency is worth.';
 @endphp
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Currencies</h1>
-        <p class="x-page-sub">
-            {{ number_format($currencies->total()) }} {{ Str::plural('currency', $currencies->total()) }}.
-            A rate says how much of {{ $defaultCode }} one unit of that currency is worth.
-        </p>
-    </div>
-    @if($canManageCurrencies)
-    <div class="st-head-actions">
-        <form method="POST" action="{{ route('currencies.update_rates') }}">
-            @csrf
-            <x-blotter.button type="submit">Refresh rates</x-blotter.button>
-        </form>
-        <x-blotter.button variant="primary" :href="route('currencies.create')">New currency</x-blotter.button>
-    </div>
-    @endif
-</div>
-
-@include('partials.flash')
-
-<form method="GET" action="{{ route('currencies.index') }}" class="x-filters">
-    <label class="x-sr" for="st-cur-q">Search currencies</label>
-    <x-blotter.input type="search" id="st-cur-q" name="q" value="{{ $q ?? '' }}"
-                placeholder="Search by code or name" class="x-filters__search" />
-</form>
-
-@if($currencies->isEmpty())
-    <x-blotter.empty
-        title="{{ $hasFilters ? 'No currencies match that search' : 'No currencies yet' }}"
-        description="{{ $hasFilters ? 'Try a different code or name.' : 'Add the currencies you sell and buy in. One of them has to be the default that every figure is reported in.' }}">
-        @if($canManageCurrencies && !$hasFilters)
-            <x-slot:action>
-                <x-blotter.button variant="primary" :href="route('currencies.create')">New currency</x-blotter.button>
-            </x-slot:action>
-        @endif
-    </x-blotter.empty>
-@else
-<x-blotter.table>
-    <x-slot:head>
-        <tr>
-            <th scope="col" class="st-col-code">Code</th>
-            <th scope="col">Name</th>
-            <th scope="col" class="st-col-symbol">Symbol</th>
-            <th scope="col" class="st-col-rate x-td-num">Rate</th>
-            <th scope="col" class="st-col-stat">Status</th>
-            <th scope="col" class="bl-col-actions"><span class="x-sr">Actions</span></th>
-        </tr>
-    </x-slot:head>
-
-    @foreach($currencies as $c)
-        <tr>
-            <td class="st-col-code" data-label="Code">
-                @if($canManageCurrencies)
-                    <a class="x-row-link x-num" href="{{ route('currencies.edit', $c->id) }}">{{ $c->code }}</a>
-                @else
-                    <span class="x-num">{{ $c->code }}</span>
-                @endif
-            </td>
-            <td data-label="Name">
-                {{ $c->name }}
-                @if($c->is_default)
-                    <div class="st-note">Default. Every stored figure is reported in this currency.</div>
-                @endif
-            </td>
-            <td class="st-col-symbol" data-label="Symbol">{{ $c->symbol }}</td>
-            <td class="st-col-rate x-td-num" data-label="Rate">
-                <div class="st-rate">
-                    <span class="st-rate__value">{{ rtrim(rtrim(number_format((float) $c->exchange_rate, 8, '.', ''), '0'), '.') }}</span>
-                    <span class="st-rate__basis">1 {{ $c->code }} = {{ rtrim(rtrim(number_format((float) $c->exchange_rate, 8, '.', ''), '0'), '.') }} {{ $defaultCode }}</span>
-                </div>
-            </td>
-            <td class="st-col-stat" data-label="Status">
-                <x-blotter.badge :tone="$c->status ? 'success' : 'neutral'">{{ $c->status ? 'Active' : 'Inactive' }}</x-blotter.badge>
-            </td>
-            <td class="bl-col-actions">
-                @if($canManageCurrencies)
-                <div class="bl-rowactions">
-                    <a class="x-btn x-btn--sm" href="{{ route('currencies.edit', $c->id) }}">Edit</a>
-                    @unless($c->is_default)
-                        <button type="button" class="x-btn x-btn--sm x-btn--danger"
-                                data-confirm="Delete {{ $c->code }}? This cannot be undone."
-                                data-confirm-submit="st-cur-del-{{ $c->id }}">Delete</button>
-                    @endunless
-                </div>
-                @endif
-            </td>
-        </tr>
-    @endforeach
-</x-blotter.table>
-
-@if($canManageCurrencies)
-    @foreach($currencies as $c)
-        @unless($c->is_default)
-            <form id="st-cur-del-{{ $c->id }}" method="POST" action="{{ route('currencies.destroy', $c->id) }}" class="x-sr">
+<x-settings.shell active="currencies" :line="$line" wide>
+    @if ($canManage)
+        <x-slot:actions>
+            <form method="POST" action="{{ route('currencies.update_rates') }}">
                 @csrf
-                @method('DELETE')
+                <x-ui.button type="submit">Refresh rates</x-ui.button>
             </form>
-        @endunless
-    @endforeach
-@endif
+            <x-ui.button variant="primary" icon="plus" :href="route('currencies.create')">New currency</x-ui.button>
+        </x-slot:actions>
+    @endif
 
-<x-blotter.pager :paginator="$currencies" />
-@endif
+    @if ($total > 0 || $filtered)
+        <div class="ltools">
+            <form class="ltools__search" method="GET" action="{{ $list }}" role="search" aria-label="Currencies">
+                <label class="lsearch">
+                    <span class="sr-only">Search currencies</span>
+                    <x-ui.icon name="search" />
+                    <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Code or name" maxlength="200">
+                </label>
+            </form>
+            @if ($filtered && $total > 0)
+                <x-ui.button variant="ghost" class="ltools__clear" :href="$list">Clear search</x-ui.button>
+            @endif
+        </div>
+    @endif
 
-<div class="st-cron">
-    <h2 class="st-cron__title">Keeping rates up to date</h2>
-    <p class="st-cron__note">
-        Rates come from the European Central Bank through frankfurter.app, which publishes once
-        every business day at about 16:00 CET. Weekends and holidays keep the last rate. Refresh
-        rates above does it now for every active currency that is not the default; the line below
-        does the same thing on a schedule. Run it once a day at 17:00.
-    </p>
-    <div class="st-cron__row">
-        <code class="st-cron__cmd" id="st-cron-cmd">{{ $artisanPath }} currencies:update-rates</code>
-        <x-blotter.button type="button" size="sm" data-copy-target="st-cron-cmd">Copy</x-blotter.button>
-    </div>
-</div>
-@endsection
+    @if ($total === 0)
+        <section class="sheet" aria-label="Currencies">
+            @if ($filtered)
+                <x-ui.empty icon="search" title="No currencies match this search" line="Try another code or name.">
+                    <x-ui.button :href="$list">Clear search</x-ui.button>
+                </x-ui.empty>
+            @else
+                <x-ui.empty icon="wallet" title="No currencies yet" line="Add the currencies you sell and buy in. One is the default every figure is reported in.">
+                    @if ($canManage)
+                        <x-ui.button variant="primary" icon="plus" :href="route('currencies.create')">New currency</x-ui.button>
+                    @endif
+                </x-ui.empty>
+            @endif
+        </section>
+    @else
+        <x-ui.table caption="Currencies" class="table-currencies">
+            <x-slot:head>
+                <tr>
+                    <th>Currency</th>
+                    <th class="hide-phone">Name</th>
+                    <th class="hide-phone col-symbol">Symbol</th>
+                    <th class="num col-rate">Rate</th>
+                    <th class="col-status">On</th>
+                    <th class="col-menu"><span class="sr-only">Actions</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($currencies as $c)
+                @php
+                    $id = (int) $c->id;
+                    $rate = $rateOf($c);
+                    $edit = route('currencies.edit', $id);
+                @endphp
+                <tr data-currency="{{ $id }}">
+                    <td class="who">
+                        <span class="who__line">
+                            @if ($canManage)
+                                <a class="rowlink mono" href="{{ $edit }}">{{ $c->code }}</a>
+                            @else
+                                <span class="mono">{{ $c->code }}</span>
+                            @endif
+                            @if ($c->is_default)
+                                <x-ui.badge state="info" data-default>Default</x-ui.badge>
+                            @endif
+                        </span>
+                    </td>
+                    <td class="hide-phone">{{ $c->name }}</td>
+                    <td class="hide-phone col-symbol">{{ $c->symbol }}</td>
+                    <td class="num col-rate">
+                        <span class="mono">{{ $rate }}</span>
+                        <span class="rowsub mono">1 {{ $c->code }} = {{ $rate }} {{ $defaultCode }}</span>
+                    </td>
+                    <td class="col-status"><x-ui.badge :state="$c->status ? 'good' : 'neutral'">{{ $c->status ? 'On' : 'Off' }}</x-ui.badge></td>
+                    <td class="col-menu">
+                        @if ($canManage)
+                            <x-ui.row-menu :label="'Actions for '.$c->code" :id="'currency-menu-'.$id">
+                                <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                                @unless ($c->is_default)
+                                    <hr class="menu__sep">
+                                    <form method="POST" action="{{ route('currencies.destroy', $id) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.menu-item icon="trash" type="submit" danger
+                                            :data-confirm="'Delete '.$c->code.'?'"
+                                            :data-confirm-text="$c->name.' is removed from currency pickers. Amounts already stored in it are unaffected.'"
+                                            data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                    </form>
+                                @endunless
+                            </x-ui.row-menu>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+        <x-ui.pager class="fixed-pager" :paginator="$currencies" :default="50" />
+    @endif
+
+    <x-ui.settings-sheet title="Keeping rates up to date" class="set-after"
+        line="Rates come from the European Central Bank through frankfurter.app, once every business day at about 16:00 CET. Refresh rates does it now for every active currency except the default. Add this line to your cron jobs to do it daily at 17:00.">
+        <div class="set-sheet__pad">
+            <div class="set-code">
+                <textarea id="st-cron-cmd" class="set-code__text" rows="1" readonly aria-label="Rate refresh command" spellcheck="false" data-select-all>{{ $cronLine }}</textarea>
+                <x-ui.button size="row" icon="copy" data-copy="st-cron-cmd">Copy</x-ui.button>
+            </div>
+        </div>
+    </x-ui.settings-sheet>
+</x-settings.shell>

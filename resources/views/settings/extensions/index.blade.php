@@ -1,178 +1,164 @@
-@extends('layouts.settings')
-@section('settings-item', 'extensions')
-@section('title', 'Extensions')
-@section('breadcrumb', 'Extensions')
-
-@section('content')
 @php
     $canManage = auth()->user()?->hasPermission('manage_settings/extension') ?? false;
     $canUpload = $canManage && \App\Plans\Plan::allowsUploads();
-
     $manager = app(\App\Extensions\ExtensionManager::class);
     $settingsRoute = fn (array $ext) => $ext['enabled']
         && ($route = $manager->getManifest($ext['id'])['settings']['route'] ?? null)
         && \App\Support\Navigation::allows($route) ? $route : null;
-
     $rows = collect($extensions);
     $enabled = $rows->where('enabled', true)->count();
     $installed = $rows->where('installed', true)->count();
+    $line = number_format($rows->count()).' on this server, '.number_format($installed).' installed, '.number_format($enabled).' running.';
+    $uploadFailed = $errors->has('file');
 @endphp
-
-<div class="st-ext-page" x-data="{ installOpen: false }">
-
-    @include('partials.flash')
-
-    <div class="x-list-head">
-        <div>
-            <h1 class="x-page-title">Extensions</h1>
-            <p class="x-page-sub">
-                {{ number_format($rows->count()) }} {{ Str::plural('extension', $rows->count()) }} on this server,
-                {{ number_format($installed) }} installed, {{ number_format($enabled) }} running.
-            </p>
-        </div>
-        @if($canManage)
-            <div class="st-head-actions">
-                <form method="POST" action="{{ route('extensions.refresh') }}">
-                    @csrf
-                    <x-blotter.button type="submit"><x-blotter.icon name="refresh-cw" size="14" /> Refresh</x-blotter.button>
-                </form>
-                @if($canUpload)
-                    <x-blotter.button type="button" @click="installOpen = !installOpen"
-                                 x-bind:aria-expanded="installOpen ? 'true' : 'false'">
-                        <x-blotter.icon name="plus" size="14" /> Install extension
-                    </x-blotter.button>
-                @endif
-            </div>
-        @endif
-    </div>
-
-    @if($canUpload)
-    <form method="POST" action="{{ route('extensions.install') }}" enctype="multipart/form-data"
-          class="st-install" x-show="installOpen" x-cloak x-transition.duration.120ms>
-        @csrf
-        <div class="st-install__body">
-            <h2 class="st-install__title">Upload a package</h2>
-            <p class="st-install__note">
-                An <code class="st-key">.erpx</code> or <code class="st-key">.zip</code> archive containing an
-                <code class="st-key">extension.json</code>, up to 50 MB. Its files are unpacked into
-                <code class="st-key">extensions/</code>, its database migrations run, and it arrives disabled.
-            </p>
-            <div class="st-install__row">
-                <div class="st-file">
-                    <label class="st-file__btn" for="st-ext-file">Choose file</label>
-                    <span class="st-file__name" data-file-name-for="st-ext-file">No file chosen</span>
-                    <input type="file" id="st-ext-file" name="file" accept=".erpx,.zip" class="st-file__input" required>
-                </div>
-                <x-blotter.button variant="primary" type="submit">Install</x-blotter.button>
-            </div>
-        </div>
-    </form>
+<x-settings.shell active="extensions" :line="$line" wide>
+    @if ($canManage)
+        <x-slot:actions>
+            <form method="POST" action="{{ route('extensions.refresh') }}">
+                @csrf
+                <x-ui.button type="submit">Refresh</x-ui.button>
+            </form>
+            @if ($canUpload)
+                <x-ui.button variant="primary" icon="upload" data-open="ext-install">Install extension</x-ui.button>
+            @endif
+        </x-slot:actions>
     @endif
 
-    @if($rows->isEmpty())
-        <x-blotter.empty
-            title="No extensions on this server"
-            description="An extension is a folder under extensions/ carrying an extension.json. Upload a package to add one." />
-    @else
-
-    <x-blotter.table>
-        <x-slot:head>
-            <tr>
-                <th scope="col">Extension</th>
-                <th scope="col" class="st-col-ver">Version</th>
-                <th scope="col" class="st-col-author">Author</th>
-                <th scope="col" class="st-col-stat">State</th>
-                <th scope="col" class="st-col-data x-num">Data</th>
-                <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
-            </tr>
-        </x-slot:head>
-
-        @foreach($rows as $ext)
-            @php
-                $state = $ext['locked']
-                    ? ['label' => 'Not in your plan', 'tone' => 'neutral']
-                    : (! $ext['installed']
-                    ? ['label' => 'Not installed', 'tone' => 'warning']
-                    : ($ext['enabled']
-                        ? ['label' => 'Enabled', 'tone' => 'success']
-                        : ['label' => 'Disabled', 'tone' => 'neutral']));
-            @endphp
-            <tr id="{{ $ext['id'] }}">
-                <td data-label="Extension">
-                    <div class="st-ext">
-                        <span class="st-ext__name">{{ $ext['name'] }}</span>
-                    </div>
-                </td>
-                <td class="st-col-ver x-num x-cell-muted" data-label="Version">{{ $ext['version'] }}</td>
-                <td class="st-col-author x-cell-muted" data-label="Author">{{ $ext['author'] ?: 'Not stated' }}</td>
-                <td class="st-col-stat" data-label="State">
-                    <x-blotter.badge :tone="$state['tone']">{{ $state['label'] }}</x-blotter.badge>
-                </td>
-                @php $rowCount = array_sum($ext['data']); @endphp
-                <td class="st-col-data x-num x-cell-muted" data-label="Data">{{ $rowCount > 0 ? number_format($rowCount) . ' ' . Str::plural('row', $rowCount) : 'None' }}</td>
-                <td class="x-td-actions">
-                    @php $settingsAt = $settingsRoute($ext); @endphp
-                    @if(! $ext['locked'] && ($canManage || $settingsAt))
-                    <x-blotter.menu label="{{ $ext['name'] }} actions">
-                        @if($settingsAt)
-                            <a class="x-menu__item" href="{{ route($settingsAt) }}">Settings</a>
-                            @if($canManage)<div class="x-menu__sep"></div>@endif
-                        @endif
-                        @if($canManage && $ext['installed'])
-                            @if($ext['enabled'])
-                                <button type="button" class="x-menu__item" data-confirm-tone="primary"
-                                        data-confirm="Disable {{ $ext['name'] }}? Its pages stop being reachable. Its data and every group's access to it are kept for when it is enabled again."
-                                        data-confirm-submit="st-ext-toggle-{{ $ext['id'] }}">Disable</button>
-                            @else
-                                <button type="button" class="x-menu__item" data-confirm-tone="primary"
-                                        data-confirm="Enable {{ $ext['name'] }}? Its pages become reachable and its permissions are added back to the permission editor."
-                                        data-confirm-submit="st-ext-toggle-{{ $ext['id'] }}">Enable</button>
-                            @endif
-                            <div class="x-menu__sep"></div>
-                            <button type="button" class="x-menu__item x-menu__item--danger"
-                                    data-confirm="Uninstall {{ $ext['name'] }}? Its pages and permissions are removed. Its data is kept for when it is installed again."
-                                    data-confirm-submit="st-ext-uninstall-{{ $ext['id'] }}">Uninstall</button>
-                        @elseif($canManage)
-                            <button type="button" class="x-menu__item" data-confirm-tone="primary"
-                                    data-confirm="Install {{ $ext['name'] }}? Its database migrations run now. It arrives disabled, so enable it afterwards to switch it on."
-                                    data-confirm-submit="st-ext-install-{{ $ext['id'] }}">Install</button>
-                            @if($rowCount > 0)
-                                <div class="x-menu__sep"></div>
-                                <button type="button" class="x-menu__item x-menu__item--danger"
-                                        data-confirm="Delete {{ $ext['name'] }}'s data? This cannot be undone."
-                                        data-confirm-verb="Delete data"
-                                        data-confirm-type="{{ $ext['name'] }}"
-                                        data-confirm-lines="{{ json_encode(collect($ext['data'])->map(fn ($rows, $label) => [$label, number_format($rows)])->values()) }}"
-                                        data-confirm-submit="st-ext-delete-data-{{ $ext['id'] }}">Delete its data</button>
-                            @endif
-                        @endif
-                    </x-blotter.menu>
-                    @endif
-                </td>
-            </tr>
-        @endforeach
-    </x-blotter.table>
-
-    @if($canManage)
-        @foreach($rows as $ext)
-            @if($ext['installed'])
-                <form id="st-ext-toggle-{{ $ext['id'] }}" method="POST" action="{{ route('extensions.toggle', $ext['id']) }}" class="x-sr">@csrf</form>
-                <form id="st-ext-uninstall-{{ $ext['id'] }}" method="POST" action="{{ route('extensions.uninstall', $ext['id']) }}" class="x-sr">
-                    @csrf
-                    @method('DELETE')
-                </form>
-            @else
-                <form id="st-ext-install-{{ $ext['id'] }}" method="POST" action="{{ route('extensions.reinstall', $ext['id']) }}" class="x-sr">@csrf</form>
-                @if(array_sum($ext['data']) > 0)
-                    <form id="st-ext-delete-data-{{ $ext['id'] }}" method="POST" action="{{ route('extensions.delete_data', $ext['id']) }}" class="x-sr">
-                        @csrf
-                        <input type="hidden" name="confirm" value="">
-                    </form>
+    @if ($rows->isEmpty())
+        <section class="sheet" aria-label="Extensions">
+            <x-ui.empty icon="plug" title="No extensions on this server" line="An extension is a folder under extensions/ with an extension.json. Upload a package to add one.">
+                @if ($canUpload)
+                    <x-ui.button variant="primary" icon="upload" data-open="ext-install">Install extension</x-ui.button>
                 @endif
+            </x-ui.empty>
+        </section>
+    @else
+        <x-ui.table caption="Extensions" class="table-extensions">
+            <x-slot:head>
+                <tr>
+                    <th>Extension</th>
+                    <th class="hide-phone">Author</th>
+                    <th class="col-status">State</th>
+                    <th class="num hide-phone">Data</th>
+                    <th class="col-menu"><span class="sr-only">Actions</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($rows as $ext)
+                @php
+                    [$stateLabel, $stateTone] = $ext['locked']
+                        ? ['Not in your plan', 'neutral']
+                        : (! $ext['installed'] ? ['Not installed', 'warn'] : ($ext['enabled'] ? ['Enabled', 'good'] : ['Disabled', 'neutral']));
+                    $rowCount = array_sum($ext['data']);
+                    $settingsAt = $settingsRoute($ext);
+                    $settingsUrl = $settingsAt ? route($settingsAt) : null;
+                    $key = $ext['id'];
+                @endphp
+                <tr id="{{ $key }}" data-extension="{{ $key }}">
+                    <td>
+                        @if ($settingsAt)
+                            <a class="rowlink" href="{{ $settingsUrl }}">{{ $ext['name'] }}</a>
+                        @else
+                            <span class="ext-name">{{ $ext['name'] }}</span>
+                        @endif
+                        <span class="rowsub mono">{{ $ext['version'] }}</span>
+                    </td>
+                    <td class="hide-phone">{{ $ext['author'] ?: 'Not stated' }}</td>
+                    <td class="col-status"><x-ui.badge :state="$stateTone">{{ $stateLabel }}</x-ui.badge></td>
+                    <td class="num hide-phone">
+                        @if ($rowCount > 0)<span class="mono">{{ number_format($rowCount) }}</span> {{ Str::plural('row', $rowCount) }}@else<span class="note">None</span>@endif
+                    </td>
+                    <td class="col-menu">
+                        @if (! $ext['locked'] && ($canManage || $settingsAt))
+                            <x-ui.row-menu :label="'Actions for '.$ext['name']" :id="'ext-menu-'.$key">
+                                @if ($settingsAt)
+                                    <x-ui.menu-item icon="settings" :href="$settingsUrl">Settings</x-ui.menu-item>
+                                @endif
+                                @if ($canManage && $ext['installed'])
+                                    <form method="POST" action="{{ route('extensions.toggle', $key) }}">
+                                        @csrf
+                                        @if ($ext['enabled'])
+                                            <x-ui.menu-item icon="x" type="submit"
+                                                :data-confirm="'Disable '.$ext['name'].'?'"
+                                                data-confirm-text="Its pages stop being reachable. Its data and every group's access to it are kept for when it is enabled again."
+                                                data-confirm-label="Disable">Disable</x-ui.menu-item>
+                                        @else
+                                            <x-ui.menu-item icon="check" type="submit"
+                                                :data-confirm="'Enable '.$ext['name'].'?'"
+                                                data-confirm-text="Its pages become reachable and its permissions come back to the user group pages."
+                                                data-confirm-label="Enable">Enable</x-ui.menu-item>
+                                        @endif
+                                    </form>
+                                    <hr class="menu__sep">
+                                    <form method="POST" action="{{ route('extensions.uninstall', $key) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.menu-item icon="trash" type="submit" danger
+                                            :data-confirm="'Uninstall '.$ext['name'].'?'"
+                                            data-confirm-text="Its pages and permissions are removed. Its data is kept for when it is installed again."
+                                            data-confirm-label="Uninstall">Uninstall</x-ui.menu-item>
+                                    </form>
+                                @elseif ($canManage)
+                                    <form method="POST" action="{{ route('extensions.reinstall', $key) }}">
+                                        @csrf
+                                        <x-ui.menu-item icon="plus" type="submit"
+                                            :data-confirm="'Install '.$ext['name'].'?'"
+                                            data-confirm-text="Its database migrations run now. It arrives disabled; enable it afterwards to switch it on."
+                                            data-confirm-label="Install">Install</x-ui.menu-item>
+                                    </form>
+                                    @if ($rowCount > 0)
+                                        <hr class="menu__sep">
+                                        <x-ui.menu-item icon="trash" danger :data-open="'ext-wipe-'.$key">Delete its data</x-ui.menu-item>
+                                    @endif
+                                @endif
+                            </x-ui.row-menu>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+    @endif
+
+    @if ($canManage)
+        @foreach ($rows as $ext)
+            @if (! $ext['locked'] && ! $ext['installed'] && array_sum($ext['data']) > 0)
+                @php $wipe = 'ext-wipe-'.$ext['id']; @endphp
+                <x-ui.modal :id="$wipe" :title="'Delete '.$ext['name'].'\'s data?'">
+                    <form method="POST" action="{{ route('extensions.delete_data', $ext['id']) }}" id="{{ $wipe }}-form" class="ext-wipe">
+                        @csrf
+                        <p class="note">These go for good. This cannot be undone.</p>
+                        <dl class="ext-wipe__list">
+                            @foreach ($ext['data'] as $table => $count)
+                                <div><dt>{{ $table }}</dt><dd class="mono">{{ number_format($count) }}</dd></div>
+                            @endforeach
+                        </dl>
+                        <x-ui.input name="confirm" :id="$wipe.'-name'" :label="'Type '.$ext['name'].' to confirm'" autocomplete="off" required />
+                    </form>
+                    <x-slot:foot>
+                        <x-ui.button data-close>Cancel</x-ui.button>
+                        <x-ui.button type="submit" variant="danger" :form="$wipe.'-form'">Delete data</x-ui.button>
+                    </x-slot:foot>
+                </x-ui.modal>
             @endif
         @endforeach
     @endif
 
+    @if ($canUpload)
+        <x-ui.modal id="ext-install" title="Install extension" :open="$uploadFailed">
+            <form method="POST" action="{{ route('extensions.install') }}" enctype="multipart/form-data" id="ext-install-form" class="ext-wipe">
+                @csrf
+                <p class="note">An .erpx or .zip package with an extension.json, up to 50 MB. Its files are unpacked, its migrations run, and it arrives disabled.</p>
+                <span class="set-file">
+                    <label class="btn btn--secondary btn--row" for="st-ext-file"><x-ui.icon name="upload" />Choose file</label>
+                    <span class="set-file__name" data-file-name-for="st-ext-file">No file chosen</span>
+                    <input type="file" id="st-ext-file" name="file" accept=".erpx,.zip" class="st-file__input sr-only" required aria-describedby="st-ext-file-error">
+                </span>
+                <p class="field__error" id="st-ext-file-error" role="status" hidden></p>
+                @error('file')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
+            </form>
+            <x-slot:foot>
+                <x-ui.button data-close>Cancel</x-ui.button>
+                <x-ui.button type="submit" variant="primary" form="ext-install-form">Install</x-ui.button>
+            </x-slot:foot>
+        </x-ui.modal>
     @endif
-</div>
-@endsection
+</x-settings.shell>

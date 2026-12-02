@@ -1,129 +1,115 @@
-@extends('layouts.settings')
-@section('settings-item', 'order_statuses')
-@section('title', 'Order statuses')
-@section('breadcrumb', 'Order statuses')
-
-@section('content')
 @php
-    $canManageOrderStatuses = auth()->user()?->hasPermission('manage_settings/order_status') ?? false;
-
-    $hasFilters = ($q ?? '') !== '';
+    $list = route('order_statuses.index');
+    $canManage = auth()->user()?->hasPermission('manage_settings/order_status') ?? false;
+    $filtered = ($q ?? '') !== '';
+    $total = $statuses->total();
+    $bulkForm = 'st-os-bulk-form';
+    $line = 'Each channel maps its own statuses onto these in its settings.';
+    $tones = ['success' => ['good', 'Done'], 'warning' => ['warn', 'Attention'], 'info' => ['info', 'In progress'], 'danger' => ['bad', 'Stopped'], 'neutral' => ['neutral', 'None']];
 @endphp
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Order statuses</h1>
-        <p class="x-page-sub">{{ number_format($statuses->total()) }} {{ Str::plural('status', $statuses->total()) }} an order can move through. Each channel maps its own statuses onto these in that channel's settings.</p>
-    </div>
-    @if($canManageOrderStatuses)
-        <x-blotter.button variant="primary" :href="route('order_statuses.create')">New status</x-blotter.button>
+<x-settings.shell active="order_statuses" :line="$line" wide>
+    @if ($canManage)
+        <x-slot:actions>
+            <x-ui.button variant="primary" icon="plus" :href="route('order_statuses.create')">New status</x-ui.button>
+        </x-slot:actions>
     @endif
-</div>
 
-@include('partials.flash')
-
-<form method="GET" action="{{ route('order_statuses.index') }}" class="x-filters">
-    <label class="x-sr" for="st-os-q">Search order statuses</label>
-    <x-blotter.input type="search" id="st-os-q" name="q" value="{{ $q ?? '' }}"
-                placeholder="Search order statuses" class="x-filters__search" />
-</form>
-
-@if($statuses->isEmpty())
-    <x-blotter.empty
-        title="{{ $hasFilters ? 'No statuses match that search' : 'No order statuses yet' }}"
-        description="{{ $hasFilters ? 'Try a different name.' : 'Add the statuses your orders move through, and say which ones take stock and which ones count as revenue.' }}">
-        @if($canManageOrderStatuses && !$hasFilters)
-            <x-slot:action>
-                <x-blotter.button variant="primary" :href="route('order_statuses.create')">New status</x-blotter.button>
-            </x-slot:action>
-        @endif
-    </x-blotter.empty>
-@else
-<div class="st-os-page" x-data="{
-        selected: [],
-        ids: {{ \Illuminate\Support\Js::from($statuses->pluck('order_status_id')->map(fn ($v) => (string) $v)->values()) }}
-    }">
-
-@if($canManageOrderStatuses)
-    <form id="st-os-bulk-form" method="POST" action="{{ route('order_statuses.bulk') }}">@csrf</form>
-
-    <div class="st-bulkbar" x-show="selected.length > 0" x-cloak>
-        <span class="st-bulkbar__count"><span class="x-num" x-text="selected.length"></span> selected</span>
-        <div class="st-bulkbar__actions">
-            <x-blotter.button type="button" variant="danger" size="sm"
-                         data-confirm="Delete the selected order statuses? Any order still sitting on one of them keeps the number but loses its name. This cannot be undone."
-                         data-confirm-submit="st-os-bulk-form">Delete selected</x-blotter.button>
+    @if ($total > 0 || $filtered)
+        <div class="ltools">
+            <form class="ltools__search" method="GET" action="{{ $list }}" role="search" aria-label="Order statuses">
+                <label class="lsearch">
+                    <span class="sr-only">Search order statuses</span>
+                    <x-ui.icon name="search" />
+                    <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Status name" maxlength="200">
+                </label>
+            </form>
+            @if ($filtered && $total > 0)
+                <x-ui.button variant="ghost" class="ltools__clear" :href="$list">Clear search</x-ui.button>
+            @endif
         </div>
-    </div>
-@endif
+    @endif
 
-<x-blotter.table>
-    <x-slot:head>
-        <tr>
-            @if($canManageOrderStatuses)
-            <th scope="col" class="st-col-check">
-                <input type="checkbox" class="st-check"
-                       :checked="ids.length > 0 && selected.length === ids.length"
-                       x-effect="$el.indeterminate = selected.length > 0 && selected.length < ids.length"
-                       @change="selected = $event.target.checked ? ids.slice() : []"
-                       aria-label="Select every order status on this page">
-            </th>
+    @if ($total === 0)
+        <section class="sheet" aria-label="Order statuses">
+            @if ($filtered)
+                <x-ui.empty icon="search" title="No statuses match this search" line="Try another name.">
+                    <x-ui.button :href="$list">Clear search</x-ui.button>
+                </x-ui.empty>
+            @else
+                <x-ui.empty icon="receipt" title="No order statuses yet" line="Add the statuses your orders move through, and which ones take stock and count as revenue.">
+                    @if ($canManage)
+                        <x-ui.button variant="primary" icon="plus" :href="route('order_statuses.create')">New status</x-ui.button>
+                    @endif
+                </x-ui.empty>
             @endif
-            <th scope="col" class="st-col-id">ID</th>
-            <th scope="col">Name</th>
-            <th scope="col" class="st-col-flag">Subtract stock</th>
-            <th scope="col" class="st-col-flag">Counts as revenue</th>
-            <th scope="col" class="bl-col-actions"><span class="x-sr">Actions</span></th>
-        </tr>
-    </x-slot:head>
-
-    @foreach($statuses as $s)
-        <tr>
-            @if($canManageOrderStatuses)
-            <td class="st-col-check">
-                <input type="checkbox" class="st-check" name="ids[]" value="{{ (string) $s->order_status_id }}"
-                       form="st-os-bulk-form" x-model="selected"
-                       aria-label="Select {{ $s->name }}">
-            </td>
+        </section>
+    @else
+        @if ($canManage)
+            <form id="{{ $bulkForm }}" method="POST" action="{{ route('order_statuses.bulk') }}">@csrf</form>
+        @endif
+        <x-ui.table caption="Order statuses" class="table-order-statuses">
+            @if ($canManage)
+                <x-slot:bulk>
+                    <x-ui.bulk-bar>
+                        <x-ui.button size="row" variant="danger" type="submit" :form="$bulkForm"
+                            data-confirm="Delete the selected statuses?"
+                            data-confirm-text="An order still on one keeps its number but loses the name. This cannot be undone."
+                            data-confirm-label="Delete">Delete</x-ui.button>
+                    </x-ui.bulk-bar>
+                </x-slot:bulk>
             @endif
-            <td class="st-col-id" data-label="ID"><span class="x-num">{{ $s->order_status_id }}</span></td>
-            <td data-label="Name">
-                @if($canManageOrderStatuses)
-                    <a class="x-row-link" href="{{ route('order_statuses.edit', $s->order_status_id) }}">{{ $s->name }}</a>
-                @else
-                    {{ $s->name }}
-                @endif
-            </td>
-            <td class="st-col-flag" data-label="Subtract stock">
-                <x-blotter.badge :tone="$s->subtract_stock ? 'success' : 'neutral'">{{ $s->subtract_stock ? 'Yes' : 'No' }}</x-blotter.badge>
-            </td>
-            <td class="st-col-flag" data-label="Counts as revenue">
-                <x-blotter.badge :tone="$s->add_revenue ? 'success' : 'neutral'">{{ $s->add_revenue ? 'Yes' : 'No' }}</x-blotter.badge>
-            </td>
-            <td class="bl-col-actions">
-                @if($canManageOrderStatuses)
-                <div class="bl-rowactions">
-                    <a class="x-btn x-btn--sm" href="{{ route('order_statuses.edit', $s->order_status_id) }}">Edit</a>
-                    <button type="button" class="x-btn x-btn--sm x-btn--danger"
-                            data-confirm="Delete {{ $s->name }}? This cannot be undone."
-                            data-confirm-submit="st-os-del-{{ $s->order_status_id }}">Delete</button>
-                </div>
-                @endif
-            </td>
-        </tr>
-    @endforeach
-</x-blotter.table>
-
-@if($canManageOrderStatuses)
-    @foreach($statuses as $s)
-        <form id="st-os-del-{{ $s->order_status_id }}" method="POST" action="{{ route('order_statuses.destroy', $s->order_status_id) }}" class="x-sr">
-            @csrf
-            @method('DELETE')
-        </form>
-    @endforeach
-@endif
-
-<x-blotter.pager :paginator="$statuses" />
-</div>
-@endif
-@endsection
+            <x-slot:head>
+                <tr>
+                    @if ($canManage)
+                        <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every status on this page" data-all-check /></label></th>
+                    @endif
+                    <th>Status</th>
+                    <th class="col-flag">Subtract stock <button type="button" class="help" data-tip="Stock comes off the product when an order reaches this status." aria-label="About Subtract stock: stock comes off the product when an order reaches this status.">?</button></th>
+                    <th class="col-flag hide-phone">Counts as revenue <button type="button" class="help" data-tip="Orders at this status count in sales totals and reports." aria-label="About Counts as revenue: orders at this status count in sales totals and reports.">?</button></th>
+                    <th class="col-tone hide-phone">Tone <button type="button" class="help" data-tip="The color this status takes on orders, set by its name: Attention, In progress, Done or Stopped." aria-label="About Tone: the color this status takes on orders, set by its name.">?</button></th>
+                    <th class="col-menu"><span class="sr-only">Actions</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach ($statuses as $s)
+                @php
+                    $id = (int) $s->order_status_id;
+                    $edit = route('order_statuses.edit', $id);
+                    [$toneState, $toneLabel] = $tones[\App\Support\OrderStatusTone::for($s->name)] ?? $tones['neutral'];
+                @endphp
+                <tr data-status="{{ $id }}">
+                    @if ($canManage)
+                        <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select '.$s->name" name="ids[]" :value="$id" :form="$bulkForm" data-row-check /></label></td>
+                    @endif
+                    <td>
+                        @if ($canManage)
+                            <a class="rowlink" href="{{ $edit }}">{{ $s->name }}</a>
+                        @else
+                            {{ $s->name }}
+                        @endif
+                        <span class="rowsub mono">ID {{ $id }}</span>
+                    </td>
+                    <td class="col-flag"><x-ui.badge :state="$s->subtract_stock ? 'good' : 'neutral'">{{ $s->subtract_stock ? 'Yes' : 'No' }}</x-ui.badge></td>
+                    <td class="col-flag hide-phone"><x-ui.badge :state="$s->add_revenue ? 'good' : 'neutral'">{{ $s->add_revenue ? 'Yes' : 'No' }}</x-ui.badge></td>
+                    <td class="col-tone hide-phone"><x-ui.badge :state="$toneState">{{ $toneLabel }}</x-ui.badge></td>
+                    <td class="col-menu">
+                        @if ($canManage)
+                            <x-ui.row-menu :label="'Actions for '.$s->name" :id="'status-menu-'.$id">
+                                <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                                <hr class="menu__sep">
+                                <form method="POST" action="{{ route('order_statuses.destroy', $id) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.menu-item icon="trash" type="submit" danger
+                                        :data-confirm="'Delete '.$s->name.'?'"
+                                        data-confirm-text="Orders on it keep their history, and a channel that maps a status onto it stops finding a name. This cannot be undone."
+                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                </form>
+                            </x-ui.row-menu>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+        <x-ui.pager class="fixed-pager" :paginator="$statuses" :default="50" />
+    @endif
+</x-settings.shell>

@@ -69,3 +69,40 @@
   .set-log__row { padding: 10px 14px; }
   .set-log__search { max-width: none; }
 }
+
+/* A record inside a setting (one user, one currency) opens with its own link back to that
+   setting's list; on a phone it takes the place of the link back to the settings list. */
+@media (max-width: 1023px) {
+  .set-shell--record .set-shell__back { display: none; }
+}
+
+/* A list in the pane, and a sheet under it. */
+.set-shell__pane > .ltools { margin-bottom: var(--space-4); }
+.set-shell__pane > .set-after { margin-top: 26px; }
+
+/* A switch with a line under its name. */
+.set-flag { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-flag__note { font-size: var(--text-caption); color: var(--ink-3); }
+
+/* A password changed on a saved user: the new one and the same again. */
+.set-pass { display: grid; gap: 8px; }
+
+/* API applications: a resource's key beside its name, the IP list, and the date hidden while
+   the token never expires. */
+.api-scope__key { margin-left: 6px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+.api-ips { min-height: 76px; resize: vertical; font-family: var(--font-mono); font-size: 12.5px; }
+.api-expiry:has(#st-api-no-expiry:checked) .field { display: none; }
+.set-sheet__body > .ug-row:first-child { border-top: 0; }
+
+/* Extensions: the package upload and the data a delete removes. */
+.ext-wipe { display: grid; gap: 12px; }
+.ext-wipe__list { display: grid; gap: 2px; margin: 0; padding: 8px 12px; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--radius-control); font-size: var(--text-small); }
+.ext-wipe__list div { display: flex; justify-content: space-between; gap: 12px; }
+.ext-wipe__list dd { margin: 0; }
+.ext-name { font-weight: var(--w-label); }
+
+/* Currencies and extensions: narrow columns. */
+.table-currencies .col-symbol { width: 96px; }
+.table-currencies .col-rate { width: 180px; }
+.table-currencies .col-status, .table-extensions .col-status, .table-api-clients .col-status, .table-users .col-status { width: 1%; white-space: nowrap; }
+.table-order-statuses .col-flag, .table-order-statuses .col-tone { width: 1%; white-space: nowrap; }
