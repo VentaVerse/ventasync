@@ -1,75 +1,54 @@
-@extends('layouts.settings')
-@section('settings-item', 'taxes')
-@section('title', $rate ? 'Edit ' . $rate->name : 'New tax rate')
-@section('breadcrumb', $rate ? 'Edit' : 'New')
-
-@section('content')
-<form method="POST" action="{{ $rate ? route('taxes.update', $rate->id) : route('taxes.store') }}" class="fm-page" data-guard-unsaved>
-    @csrf
-    @if($rate) @method('PUT') @endif
-
-    @include('partials.flash')
-
-    @if($errors->any())
-        <div class="fm-flash" role="status" aria-live="polite">
-            <div class="fm-note fm-note--fail">
-                <div class="fm-note__body">Nothing was saved. Check the fields marked below.</div>
-            </div>
-        </div>
+@php
+    $creating = $rate === null;
+    $formId = 'tax-rate-form';
+    $list = route('taxes.index');
+    $title = $creating ? 'New tax rate' : $rate->name;
+    $saveLabel = $creating ? 'Add tax rate' : 'Save';
+    $rateValue = $creating ? null : rtrim(rtrim(number_format((float) $rate->rate, 4, '.', ''), '0'), '.');
+    $isDefault = ! $creating && (bool) $rate->is_default;
+@endphp
+<x-settings.shell active="taxes" :heading="$title" :trail="[['Taxes', $list]]">
+    <x-slot:actions>
+        @unless ($creating || $isDefault)
+            <x-ui.row-menu :label="'More actions for '.$title" id="tax-rate-more">
+                <form method="POST" action="{{ route('taxes.destroy', $rate->id) }}">
+                    @csrf
+                    @method('DELETE')
+                    <x-ui.menu-item icon="trash" type="submit" danger
+                        :data-confirm="'Delete the tax rate '.$title.'?'"
+                        data-confirm-text="This cannot be undone."
+                        data-confirm-label="Delete">Delete</x-ui.menu-item>
+                </form>
+            </x-ui.row-menu>
+        @endunless
+        <x-ui.save-actions :form="$formId" :save-label="$saveLabel" />
+    </x-slot:actions>
+    <x-slot:savebar>
+        <x-ui.savebar :form="$formId" :cancel="$creating ? $list : null" :save-label="$saveLabel" />
+    </x-slot:savebar>
+    @if ($errors->any())
+        <x-slot:banners>
+            <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved.</strong> Check the fields marked below.</x-ui.banner>
+        </x-slot:banners>
     @endif
 
-    <div class="fm-head">
-        <div class="fm-head__main">
-            <a class="fm-back" href="{{ route('taxes.index') }}" data-guard-leave>
-                <x-blotter.icon name="chevron-left" size="14" /> Taxes
-            </a>
-            <h1 class="fm-title">{{ $rate ? $rate->name : 'New tax rate' }}</h1>
-        </div>
-    </div>
+    <x-ui.form :id="$formId" :method="$creating ? 'POST' : 'PUT'"
+        :action="$creating ? route('taxes.store') : route('taxes.update', $rate->id)">
+        <x-ui.settings-sheet title="Tax rate" id="tax-rate-what-title">
+            <x-ui.input name="name" id="iv-rate-name" label="Name" :value="$rate?->name" maxlength="64" required placeholder="VAT" />
+            <x-ui.input name="rate" id="iv-rate-rate" label="Rate" :value="$rateValue" mono num inputmode="decimal" required placeholder="12" suffix="%" />
+        </x-ui.settings-sheet>
 
-    <div class="fm-body">
-        <div class="fm-col fm-col--main">
-            <section class="fm-section">
-                <div class="fm-fields fm-fields--2">
-                    <x-blotter.field label="Name" for="iv-rate-name" name="name" :required="true">
-                        <x-blotter.input id="iv-rate-name" name="name" maxlength="64" required
-                                    value="{{ old('name', $rate?->name) }}" placeholder="VAT" />
-                    </x-blotter.field>
-
-                    <x-blotter.field label="Rate (%)" for="iv-rate-rate" name="rate" :required="true">
-                        <x-blotter.input id="iv-rate-rate" name="rate" required class="fm-input--num" inputmode="decimal"
-                                    value="{{ old('rate', $rate ? rtrim(rtrim(number_format((float) $rate->rate, 4, '.', ''), '0'), '.') : '') }}" placeholder="12" />
-                    </x-blotter.field>
-                </div>
-            </section>
-        </div>
-
-        <div class="fm-col fm-col--side">
-            <div class="fm-card">
-                <div class="fm-card__body">
-                    @if($rate?->is_default)
-                        <x-blotter.badge tone="success">Default</x-blotter.badge>
-                    @elseif($isFirst)
-                        <x-blotter.badge tone="success">Default</x-blotter.badge>
-                        <input type="hidden" name="is_default" value="1">
-                    @else
-                        <input type="hidden" name="is_default" value="0">
-                        <label class="fm-switch">
-                            <input type="checkbox" class="fm-switch__input" name="is_default" value="1" @checked(old('is_default'))>
-                            <span class="fm-switch__track" aria-hidden="true"></span>
-                            <span class="fm-switch__text">
-                                <span class="fm-switch__label">Make this the default</span>
-                            </span>
-                        </label>
-                    @endif
-                    @error('is_default')<div class="fm-error">{{ $message }}</div>@enderror
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <x-blotter.form-bar :cancel="route('taxes.index')">
-        <x-slot:primary><x-blotter.button type="submit" variant="primary">{{ $rate ? 'Save tax rate' : 'Add tax rate' }}</x-blotter.button></x-slot:primary>
-    </x-blotter.form-bar>
-</form>
-@endsection
+        <x-ui.settings-sheet title="Default" id="tax-rate-default-title" line="The default rate gives invoices their VAT breakdown.">
+            @if ($isDefault || $isFirst)
+                <div class="set-sheet__pad"><x-ui.badge state="good">Default</x-ui.badge></div>
+                @if (! $isDefault)
+                    <input type="hidden" name="is_default" value="1">
+                @endif
+            @else
+                <x-ui.switch name="is_default" id="iv-rate-default" label="Make this the default" :checked="false" />
+            @endif
+            @error('is_default')<div class="set-sheet__pad"><p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p></div>@enderror
+        </x-ui.settings-sheet>
+    </x-ui.form>
+</x-settings.shell>

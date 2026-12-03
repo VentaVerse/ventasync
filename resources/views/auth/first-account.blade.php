@@ -1,78 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    @php
-        $logo = \App\Services\Media\LogoImage::show($appSetting->logo_path ?? null, \App\Services\Media\LogoImage::LOGIN);
-        $favicon = !empty($appSetting->favicon_path ?? null)
-            ? asset('storage/' . $appSetting->favicon_path)
-            : asset('images/brand/ventasync-icon.png');
-    @endphp
-    <title>Create your account - VentaSync</title>
-    <link rel="icon" type="image/png" href="{{ $favicon }}">
-    @include('partials.theme-boot')
-    @vite(['resources/css/blotter.css'])
-</head>
-<body class="bl-app">
-<div class="auth">
-    <div class="auth__brand">
-        <img class="auth__logo" src="{{ $logo['url'] }}"
-             width="{{ $logo['width'] }}" height="{{ $logo['height'] }}" alt="VentaSync">
-    </div>
+<x-guest-layout title="Create your account">
+    <form class="auth__form" method="POST" action="{{ route('first-account.store') }}">
+        @csrf
 
-    <div class="auth__card">
-        <h1 class="auth__title">Create your account</h1>
+        <x-ui.input name="company_name" id="company_name" label="Business name" autocomplete="organization" autofocus />
+        <x-ui.input name="name" id="name" label="Your name" autocomplete="name" required />
+        <div class="grid grid--2">
+            <x-ui.input name="username" id="username" label="Username" autocomplete="username" required />
+            <x-ui.input name="email" id="email" type="email" label="Email" autocomplete="email" required />
+        </div>
+        <div class="grid grid--2">
+            <x-ui.input name="password" id="password" type="password" label="Password" autocomplete="new-password" required />
+            <x-ui.input name="password_confirmation" id="password_confirmation" type="password" label="Confirm password" autocomplete="new-password" required />
+        </div>
 
-        @if ($errors->any())
-            <p class="auth__error">{{ $errors->first() }}</p>
-        @endif
-
-        <form class="auth__form" method="POST" action="{{ route('first-account.store') }}">
-            @csrf
-
-            <div class="fm-field">
-                <label class="fm-label" for="company_name">Business name</label>
-                <input class="x-input" id="company_name" type="text" name="company_name"
-                       value="{{ old('company_name') }}" autocomplete="organization" autofocus>
-            </div>
-
-            <div class="fm-field">
-                <label class="fm-label" for="name">Your name</label>
-                <input class="x-input" id="name" type="text" name="name"
-                       value="{{ old('name') }}" required autocomplete="name">
-            </div>
-
-            <div class="auth__pair">
-                <div class="fm-field">
-                    <label class="fm-label" for="username">Username</label>
-                    <input class="x-input" id="username" type="text" name="username"
-                           value="{{ old('username') }}" required autocomplete="username">
-                </div>
-                <div class="fm-field">
-                    <label class="fm-label" for="email">Email</label>
-                    <input class="x-input" id="email" type="email" name="email"
-                           value="{{ old('email') }}" required autocomplete="email">
-                </div>
-            </div>
-
-            <div class="auth__pair">
-                <div class="fm-field">
-                    <label class="fm-label" for="password">Password</label>
-                    <input class="x-input" id="password" type="password" name="password"
-                           required autocomplete="new-password">
-                </div>
-                <div class="fm-field">
-                    <label class="fm-label" for="password_confirmation">Confirm password</label>
-                    <input class="x-input" id="password_confirmation" type="password" name="password_confirmation"
-                           required autocomplete="new-password">
-                </div>
-            </div>
-
-            <button class="x-btn x-btn--primary auth__submit" type="submit">Create account</button>
-        </form>
-    </div>
-</div>
-</body>
-</html>
+        <x-ui.button type="submit" variant="primary" class="auth__submit">Create account</x-ui.button>
+    </form>
+</x-guest-layout>

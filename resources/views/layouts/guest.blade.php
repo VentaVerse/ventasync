@@ -13,6 +13,7 @@
     <x-layouts::admin.head :title="$title.' - '.$authCompany" :theme-key="\App\Support\AdminShell::THEME_KEY" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="{{ $authFavicon }}">
+    {{ $head ?? '' }}
 </head>
 <body class="auth">
 <a class="skip" href="#content">Skip to content</a>

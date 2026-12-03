@@ -99,3 +99,8 @@
 .tabs[data-tabs] { padding: 0; flex-wrap: nowrap; justify-content: flex-start; }
 .tabs[data-tabs] > .tab { justify-content: flex-start; border-radius: 0; }
 .vtypes__acts:not(:has(> :not(.d-none))) { display: none; }
+
+/* Kit pages: a product's Sales history, on the shared kit's list shape, in the kit's tokens. */
+.ps-figs .fig__value { overflow-wrap: anywhere; }
+.table-ps .ps-warn { color: var(--warn); }
+.table-ps .ps-neg { color: var(--bad); font-weight: var(--w-label); }

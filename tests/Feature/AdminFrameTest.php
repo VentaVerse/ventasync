@@ -149,17 +149,17 @@ class AdminFrameTest extends TestCase
         }
     }
 
-    public function test_a_page_on_the_blotter_body_keeps_its_own_confirm(): void
+    public function test_the_receivables_report_is_a_kit_page_on_the_kit_confirm(): void
     {
         $this->actingAs($this->userWith());
 
         $html = $this->get(route('orders.payments_report'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('id="x-confirm-modal"', $html);
-        $this->assertMatchesRegularExpression('#<div class="bl-app bl-legacy x-content[^"]*" data-confirm-own#', $html);
-        $this->assertMatchesRegularExpression('#<div class="bl-legacy bl-legacy--overlays" data-confirm-own>#', $html);
-        $this->assertStringNotContainsString('class="phead', $html, 'the body draws its own head');
-        $this->assertStringContainsString('<title>Accounts receivable</title>', $html);
+        $this->assertStringContainsString('id="admin-confirm"', $html);
+        $this->assertStringNotContainsString('id="x-confirm-modal"', $html, 'the old confirm is gone');
+        $this->assertStringNotContainsString('bl-app bl-legacy', $html, 'the page has left the legacy body');
+        $this->assertStringContainsString('<h1 class="phead__title">Accounts receivable</h1>', $html);
+        $this->assertStringContainsString('<title>Accounts receivable', $html);
     }
 
     public function test_the_header_search_opens_the_palette_and_the_nav_foot_holds_the_version(): void

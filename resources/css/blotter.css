@@ -8,7 +8,6 @@
 @import './pages/purchasing.css' layer(vocabulary);
 @import './pages/group-form.css' layer(vocabulary);
 @import './pages/user-group.css' layer(vocabulary);
-@import './pages/warehousing.css' layer(vocabulary);
 @import './pages/lazada-orders.css' layer(vocabulary);
 @import './pages/shopee-orders.css' layer(vocabulary);
 @import './pages/product-video.css' layer(vocabulary);
@@ -17,7 +16,6 @@
 @import './pages/mobile-app.css' layer(vocabulary);
 @import './pages/reports.css' layer(vocabulary);
 @import './pages/channel-listing.css' layer(vocabulary);
-@import './pages/shopify-orders.css' layer(vocabulary);
 @import './pages/print-lists.css' layer(vocabulary);
 @import './pages/channel-common.css' layer(vocabulary);
 @import './pages/licenses.css' layer(vocabulary);
@@ -624,8 +622,6 @@
     .fm-metrics,
     .fm-stats,
     .st-facts,
-    .rp-band,
-    .op-band,
     .fm-note,
     .fm-img__empty,
     .x-menu__panel,
@@ -727,9 +723,7 @@
     }
 
     .x-cmdbar,
-    .st-facts,
-    .rp-band,
-    .op-band {
+    .st-facts {
         margin-inline: var(--bl-gutter);
     }
 
@@ -949,10 +943,7 @@
     .x-hub__card,
     .fm-card,
     .od-card,
-    .rp-band,
-    .op-band,
-    .fm-vars__card,
-    .auth__card {
+    .fm-vars__card {
         border: 1px solid var(--bl-rule);
         border-radius: var(--bl-r-panel);
         background: var(--bl-sheet);
