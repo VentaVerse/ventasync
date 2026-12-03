@@ -23,8 +23,9 @@ p:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { margin: revert-layer; }
 .skip:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { position: revert-layer; left: revert-layer; top: revert-layer; z-index: revert-layer; background: revert-layer; color: revert-layer; padding: revert-layer; border-radius: revert-layer; }
 .skip:focus:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { top: revert-layer; box-shadow: revert-layer; }
 .shell:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { min-height: revert-layer; display: revert-layer; grid-template-columns: revert-layer; background: revert-layer; }
-.nav:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { background: revert-layer; color: revert-layer; display: revert-layer; flex-direction: revert-layer; position: revert-layer; top: revert-layer; height: revert-layer; inset: revert-layer; z-index: revert-layer; width: revert-layer; transform: revert-layer; transition: revert-layer; visibility: revert-layer; }
+.nav:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { background: revert-layer; color: revert-layer; display: revert-layer; flex-direction: revert-layer; position: revert-layer; top: revert-layer; bottom: revert-layer; left: revert-layer; width: revert-layer; inset: revert-layer; z-index: revert-layer; transform: revert-layer; transition: revert-layer; visibility: revert-layer; }
 .nav *:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { scrollbar-color: revert-layer; }
+.nav ~ .main:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { grid-column: revert-layer; }
 .nav__brand:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { height: revert-layer; display: revert-layer; align-items: revert-layer; padding: revert-layer; border-bottom: revert-layer; flex: revert-layer; }
 .nav__home:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { display: revert-layer; align-items: revert-layer; gap: revert-layer; min-width: revert-layer; color: revert-layer; font-weight: revert-layer; font-size: revert-layer; border-radius: revert-layer; }
 .nav__home:focus-visible:where(.bl-legacy *:not(.bl-kit, .bl-kit *)) { outline-color: revert-layer; }

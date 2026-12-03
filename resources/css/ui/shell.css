@@ -52,8 +52,11 @@ input, textarea { caret-color: var(--ink); }
   display: flex; flex-direction: column;
 }
 .nav * { scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+/* fixed on a wide screen, so it always reaches the window's foot, even when an open dropdown
+   hangs past the last card and makes the page taller than the shell */
 @media (min-width: 1024px) {
-  .nav { position: sticky; top: 0; height: 100vh; }
+  .nav { position: fixed; top: 0; bottom: 0; left: 0; width: var(--nav-w); }
+  .nav ~ .main { grid-column: 2; }
 }
 .nav__brand {
   height: var(--header-h);
