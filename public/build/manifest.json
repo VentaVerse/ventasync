@@ -1,6 +1,6 @@
 {
-  "_chart-BlS6XTV4.js": {
-    "file": "assets/chart-BlS6XTV4.js",
+  "_chart-B2W21Knc.js": {
+    "file": "assets/chart-B2W21Knc.js",
     "name": "chart",
     "dynamicImports": [
       "node_modules/uplot/dist/uPlot.esm.js"
@@ -13,7 +13,7 @@
     "isDynamicEntry": true
   },
   "resources/css/blotter.css": {
-    "file": "assets/blotter-Si-HI2XN.css",
+    "file": "assets/blotter-BsLh3Q-F.css",
     "src": "resources/css/blotter.css",
     "isEntry": true,
     "name": "blotter",
@@ -58,7 +58,7 @@
     ]
   },
   "resources/css/ui/admin.css": {
-    "file": "assets/admin-DO3YON1D.css",
+    "file": "assets/admin-Czauu-Sm.css",
     "src": "resources/css/ui/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -97,12 +97,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-tbiS3eYc.js",
+    "file": "assets/app-D3dxhzdJ.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_chart-BlS6XTV4.js"
+      "_chart-B2W21Knc.js"
     ]
   },
   "resources/js/media-library/index.js": {
@@ -112,24 +112,24 @@
     "isEntry": true
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-BMapkslt.js",
+    "file": "assets/admin-DwLeO5Nq.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,
     "imports": [
-      "_chart-BlS6XTV4.js"
+      "_chart-B2W21Knc.js"
     ],
     "dynamicImports": [
       "resources/js/ui/rich-text/editor.js"
     ]
   },
   "resources/js/ui/rich-text/editor.js": {
-    "file": "assets/editor-DflufovM.js",
+    "file": "assets/editor-DK8aDbZZ.js",
     "name": "editor",
     "src": "resources/js/ui/rich-text/editor.js",
     "isDynamicEntry": true,
     "imports": [
-      "_chart-BlS6XTV4.js"
+      "_chart-B2W21Knc.js"
     ]
   }
 }
