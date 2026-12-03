@@ -152,11 +152,11 @@ class OpenCartListingsTest extends TestCase
         $page = $this->actingAs($user)->get($this->index())->assertOk();
         $page->assertSee('Fuzz Face')->assertSee('Tube Screamer')
             ->assertDontSee('Group Only Pedal')->assertDontSee('Nowhere Pedal');
-        $page->assertSee('<th scope="col" class="cc-col-markup">Markup</th>', false);
-        $page->assertSee('<span class="cc-markup">20% + ₱10</span>', false);
-        $page->assertSee('<span class="x-num">501</span>', false);
+        $page->assertSee('<th class="chp-markup hide-phone">Markup</th>', false);
+        $page->assertSee('<span class="chp-markup__v">20% + ₱10</span>', false);
+        $page->assertSee('<span class="mono">501</span>', false);
         $page->assertSee('data-lsm', false)->assertSee('id="opencart-add-panel"', false)->assertSee('data-add-panel-open', false);
-        $page->assertSee('Send to Gear Shop')->assertSee('>Edit listings</button>', false);
+        $page->assertSee('Send to Gear Shop')->assertSee('</svg>Edit listings', false);
         $page->assertDontSee('Product group:');
 
         $viewer = $this->actingAs($this->user(false))->get($this->index())->assertOk();

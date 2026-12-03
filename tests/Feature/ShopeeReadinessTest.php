@@ -179,7 +179,7 @@ class ShopeeReadinessTest extends TestCase
         $r = $this->actingAs($this->manager())->get(route('ext.shopee.products.index', ['sync_status' => 'all']));
 
         $r->assertOk();
-        $this->assertSame(1, substr_count($r->getContent(), 'cc-err-row--warn'));
+        $this->assertSame(1, substr_count($r->getContent(), 'chp-line--warn'));
         $r->assertSee('Needs details:');
         $r->assertSee('a Shopee category');
     }

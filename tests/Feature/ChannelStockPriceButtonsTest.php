@@ -32,8 +32,8 @@ class ChannelStockPriceButtonsTest extends TestCase
             'price' => ['action' => 'https://example.test/price', 'confirm' => 'Send the price?'],
         ]])->render();
 
-        $this->assertStringContainsString('data-bulk-confirm="Send the stock?"', $html);
-        $this->assertStringContainsString('data-bulk-confirm="Send the price?"', $html);
+        $this->assertStringContainsString('data-confirm="Send the stock?"', $html);
+        $this->assertStringContainsString('data-confirm="Send the price?"', $html);
         $this->assertTrue(
             strpos($html, 'Send to Shop') < strpos($html, 'Sync stock')
             && strpos($html, 'Sync stock') < strpos($html, 'Sync price')

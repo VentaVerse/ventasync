@@ -201,6 +201,6 @@ class ListingStatusMenuTest extends TestCase
         $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => 'none', 'sync_status' => 'all']))->assertOk()
             ->assertSee('Listed and fine')->assertSee('Waiting for Lazada');
         $this->actingAs($user)->get(route('ext.lazada.products.index', ['group' => $oldGroupId, 'lazada_tab' => 'inactive']))
-            ->assertOk()->assertSee('class="x-segment-bar"', false);
+            ->assertOk()->assertSee('class="seg fq-seg"', false);
     }
 }

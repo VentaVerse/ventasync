@@ -147,11 +147,11 @@ class TikTokListingsTest extends TestCase
 
         $r->assertOk();
         $r->assertDontSee('class="lss"', false);
-        $r->assertSee('class="x-segment-bar"', false);
+        $r->assertSee('class="seg fq-seg"', false);
         $r->assertSee('<span>All</span>', false);
         $r->assertDontSee('x-segment-group__k', false);
         $r->assertDontSee('<span>All products</span>', false);
-        $r->assertSee('as of 08:30, Aug 28');
+        $r->assertSee('08:30, Aug 28');
         $r->assertSee('Refresh from TikTok Shop', false);
         $r->assertSee('Refresh from TikTok Shop');
         $r->assertSee('Live');

@@ -81,11 +81,11 @@ class TikTokListingStatusMenuTest extends TestCase
         $page->assertSee('Filters')->assertSee('data-lsm', false)->assertDontSee('lsm-grp', false);
         $page->assertSee('All products')->assertDontSee('class="lss"', false);
         $page->assertDontSee('<select name="sync_status"', false);
-        $page->assertSee('class="x-segment-bar"', false);
+        $page->assertSee('class="seg fq-seg"', false);
         $page->assertSee('>TikTok ID<', false);
         $page->assertSee('>tt-9001<', false);
         $page->assertDontSee('cc-head-refresh', false);
-        $page->assertSee('x-segment-group__refresh', false);
+        $page->assertSee('chp-scope__refresh', false);
 
         $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'uploaded']))
             ->assertOk()->assertSee('Listed and fine')->assertSee('Listed but failed')->assertSee('Waiting for TikTok');
@@ -129,8 +129,8 @@ class TikTokListingStatusMenuTest extends TestCase
         }
 
         $page = $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'uploaded']))->assertOk();
-        $page->assertSee('class="x-segment-bar"', false);
-        $this->assertMatchesRegularExpression('/tiktok_tab=live"[^>]*>\s*<span>Live<\/span>\s*<span class="x-segment__count">2</s', $page->getContent(), 'the tab counts only what the menu chose');
+        $page->assertSee('class="seg fq-seg"', false);
+        $this->assertMatchesRegularExpression('/tiktok_tab=live"[^>]*>\s*<span>Live<\/span>\s*<span class="fq-count">2</s', $page->getContent(), 'the tab counts only what the menu chose');
 
         $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'uploaded', 'tiktok_tab' => 'deactivated']))
             ->assertOk()->assertDontSee('Listed without a category');

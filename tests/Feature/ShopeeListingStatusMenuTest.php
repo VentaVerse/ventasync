@@ -80,12 +80,12 @@ class ShopeeListingStatusMenuTest extends TestCase
         $page->assertSee('Filters')->assertSee('data-lsm', false)->assertDontSee('lsm-grp', false);
         $page->assertSee('All products')->assertDontSee('class="lss"', false);
         $page->assertDontSee('<select name="sync_status"', false);
-        $page->assertSee('class="x-segment-bar"', false);
-        $page->assertSee('x-segment__item', false);
+        $page->assertSee('class="seg fq-seg"', false);
+        $page->assertSee('class="seg__opt', false);
         $page->assertSee('>Shopee ID<', false);
         $page->assertDontSee('cc-head-refresh', false);
-        $page->assertSee('x-segment-group__refresh', false);
-        $this->assertMatchesRegularExpression('/<td class="cc-col-chanid" data-label="Shopee ID">.*?>9001</s', $page->getContent(), 'the item id has its own column');
+        $page->assertSee('chp-scope__refresh', false);
+        $this->assertMatchesRegularExpression('/<td class="chp-chanid hide-phone" data-label="Shopee ID">.*?>9001</s', $page->getContent(), 'the item id has its own column');
         $page->assertSee('shopee_tab=live', false);
         $page->assertSee('lsm-n lsm-n--bad">1<', false);
 

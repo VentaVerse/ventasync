@@ -107,16 +107,16 @@ class VentaCartListingsIndexTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('class="x-segment-bar"', $html);
+        $this->assertStringContainsString('class="seg fq-seg"', $html);
         $this->assertStringContainsString('2 on Gear Depot', $html);
-        $this->assertMatchesRegularExpression('/<span>Active<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>Unlisted<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="x-segment__count">3<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Active<\/span>\s*<span class="fq-count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Unlisted<\/span>\s*<span class="fq-count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="fq-count">3<\/span>/', $html);
         $this->assertStringNotContainsString('<span class="lsm-item__label">Active</span>', $html);
         $this->assertStringNotContainsString('lss__label', $html);
         $this->assertMatchesRegularExpression('/<span class="lsm-item__label">All products<\/span>\s*<span class="lsm-n">3<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<td class="cc-col-chanid" data-label="VentaCart ID">\s*<span class="x-num">11<\/span>/', $html);
-        $this->assertStringContainsString('class="x-segment-group__refresh"', $html);
+        $this->assertMatchesRegularExpression('/<td class="chp-chanid hide-phone" data-label="VentaCart ID">\s*<span class="mono">11<\/span>/', $html);
+        $this->assertStringContainsString('class="chp-scope__refresh"', $html);
         $this->assertStringNotContainsString('class="cc-head-refresh"', $html);
         foreach ($ids as $pid) {
             $this->assertStringContainsString(route('ext.ventacart.listings.edit', [$store->id, $pid]), $html);
@@ -166,14 +166,14 @@ class VentaCartListingsIndexTest extends TestCase
 
         $html = $this->actingAs($user)->get(route('ext.ventacart.listings.index', ['store' => $store->id, 'sync_status' => 'uploaded']))
             ->assertOk()
-            ->assertSee('class="x-segment-bar"', false)
+            ->assertSee('class="seg fq-seg"', false)
             ->getContent();
-        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="x-segment__count">3<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>Unlisted<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>Active<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="fq-count">3<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Unlisted<\/span>\s*<span class="fq-count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Active<\/span>\s*<span class="fq-count">1<\/span>/', $html);
 
         $this->actingAs($user)->get(route('ext.ventacart.listings.index', ['store' => $store->id, 'sync_status' => 'uploaded', 'ventacart_tab' => 'active']))
-            ->assertOk()->assertDontSee('Unlisted pedal')->assertSee('class="x-segment-bar"', false);
+            ->assertOk()->assertDontSee('Unlisted pedal')->assertSee('class="seg fq-seg"', false);
         Http::assertNothingSent();
     }
 

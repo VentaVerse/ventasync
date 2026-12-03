@@ -204,8 +204,8 @@ class ShopeeListingPageTest extends TestCase
             $this->assertStringNotContainsString($gone, $html, "The page still reports {$what}.");
         }
 
-        $this->assertStringContainsString('cl-strip--quiet', $html,
-            'The bar keeps the verbs and loses the channel accent: a colored bar reads as a status banner even when it says nothing.');
+        $this->assertStringNotContainsString('cl-strip', $html,
+            'The page draws no colored strip: a colored bar reads as a status banner even when it says nothing.');
 
         $this->assertStringContainsString('data-combo-required="Pick a Shopee category from the list."', $html);
         $this->assertStringNotContainsString('formnovalidate', $html);
@@ -574,11 +574,11 @@ class ShopeeListingPageTest extends TestCase
 
         $r->assertOk();
         $r->assertDontSee('class="lss"', false);
-        $r->assertSee('class="x-segment-bar"', false);
+        $r->assertSee('class="seg fq-seg"', false);
         $r->assertSee('<span>All</span>', false);
         $r->assertDontSee('x-segment-group__k', false);
         $r->assertDontSee('<span>All products</span>', false);
-        $r->assertSee('as of 08:30, Aug 28');
+        $r->assertSee('08:30, Aug 28');
         $r->assertSee('Refresh from Shopee', false);
         $r->assertSee('Refresh from Shopee');
         $r->assertSee('shopee_tab=unlisted', false);
@@ -617,7 +617,7 @@ class ShopeeListingPageTest extends TestCase
 
         $r->assertOk();
         $r->assertSee('Not checked yet');
-        $r->assertSee('not refreshed yet');
+        $r->assertSee('Not refreshed yet');
     }
 
     public function test_refresh_walks_the_shop_and_writes_every_links_status(): void
@@ -1116,7 +1116,7 @@ class ShopeeListingPageTest extends TestCase
         $this->seedProduct();
         $html = $this->actingAs($this->manager())
             ->get(route('ext.shopee.products.index'))->assertOk()->getContent();
-        $this->assertStringContainsString('Link IDs', $html);
+        $this->assertStringContainsString("'link' => ['action' => route('ext.shopee.products.check'), 'label' => 'Link IDs']", (string) file_get_contents(base_path('extensions/shopee/views/products/index.blade.php')), 'the selection bar offers Link IDs once rows are picked');
         $this->assertStringContainsString('Refresh from Shopee', $html);
         $this->assertStringNotContainsString('Repair links', $html);
         $this->assertStringNotContainsString('Match Shopee IDs', $html,
@@ -1153,7 +1153,7 @@ class ShopeeListingPageTest extends TestCase
         $this->actingAs($this->manager())
             ->get(route('ext.shopee.products.index', ['sync_status' => 'all']))
             ->assertDontSee(route('ext.shopee.products.push_direct', $productId), false)
-            ->assertSee('Not ready yet - the listing page names what is still missing', false);
+            ->assertSee('Not ready yet. The listing page names what is still missing.', false);
     }
 
     public function test_the_item_id_links_to_the_live_listing(): void

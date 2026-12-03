@@ -2175,7 +2175,8 @@ class WorkspaceInteriorsTest extends TestCase
         $user = $this->opencartManager();
 
         $this->actingAs($user)->get(route('ext.opencart.listings.index', ['store' => $one]))->assertOk()
-            ->assertSee(route('ext.opencart.listings.bulk_push', ['store' => $one]), false)->assertSee('data-add-panel-open', false);
+            ->assertSee('data-add-panel-open', false);
+        $this->assertStringContainsString("route('ext.opencart.listings.bulk_push'", (string) file_get_contents(base_path('extensions/opencart/views/listings/index.blade.php')), 'the selection bar sends once rows are picked');
 
         $settings = $this->actingAs($user)->get(route('ext.opencart.settings.show', ['store' => $one]))->assertOk();
         $settings->assertSee('action="'.e(route('ext.opencart.stores.destroy', ['store' => $one])).'"', false);

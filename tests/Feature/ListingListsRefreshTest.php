@@ -74,7 +74,7 @@ class ListingListsRefreshTest extends TestCase
             ->assertOk()->assertSee('Only on Shopee')->assertSee('Couriers')->assertDontSee('Delivery options')
             ->getContent();
 
-        $this->assertMatchesRegularExpression('~Flash Express</span>\s*<span class="gf-check__id">2</span>\s*<span class="gf-check__off">Off in Seller Centre</span>~', $html);
+        $this->assertMatchesRegularExpression('~Flash Express</span>\s*<span class="gf-check__id mono">2</span>\s*<span class="gf-check__off">Off in Seller Centre</span>~', $html);
         $this->assertDoesNotMatchRegularExpression('~SPX Express</span>\s*<span class="gf-check__id">1</span>\s*<span class="gf-check__off">~', $html);
         $this->assertDoesNotMatchRegularExpression('~Instant Delivery</span>\s*<span class="gf-check__id">3</span>\s*<span class="gf-check__off">~', $html, 'Shopee keeps a forced courier on');
         $this->assertStringContainsString('data-list-refresh="' . route('ext.shopee.listings.refresh_list', ['list' => 'couriers']) . '"', $html);

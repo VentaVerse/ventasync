@@ -748,7 +748,7 @@ class LazadaListingLiveTest extends TestCase
         $r->assertOk();
         $r->assertSee('Add products');
         $r->assertSee('Pending QC');
-        $r->assertSee('as of 08:30, Aug 28');
+        $r->assertSee('08:30, Aug 28');
         $r->assertSee('Refresh from Lazada', false);
         $r->assertSee('Refresh from Lazada');
         $r->assertSee('lazada_tab=active', false);
@@ -789,7 +789,7 @@ class LazadaListingLiveTest extends TestCase
 
         $r->assertOk();
         $r->assertSee('Not checked yet');
-        $r->assertSee('not refreshed yet');
+        $r->assertSee('Not refreshed yet');
     }
 
     public function test_a_tab_narrows_the_table_by_the_mirror(): void
@@ -1068,7 +1068,7 @@ class LazadaListingLiveTest extends TestCase
 
         $r = $this->actingAs($this->manager())->get(route('ext.lazada.products.index', ['sync_status' => 'all']));
         $r->assertOk();
-        $r->assertSee('cc-err-row--warn', false);
+        $r->assertSee('chp-line--warn', false);
         $r->assertSee('Needs details:');
         $r->assertSee('a Lazada category');
         $r->assertDontSee('bulk/upload');

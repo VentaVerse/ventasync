@@ -107,7 +107,7 @@ class MagentoListingsPageTest extends TestCase
             ->assertOk();
         $html = $page->getContent();
         foreach (['Published', 'Draft', 'Missing'] as $label) {
-            $this->assertMatchesRegularExpression('#<span>' . $label . '</span>\s*<span class="x-segment__count">1</span>#', $html);
+            $this->assertMatchesRegularExpression('#<span>' . $label . '</span>\s*<span class="fq-count">1</span>#', $html);
         }
         $page->assertDontSee('Pending review')->assertDontSee('Private')
             ->assertSee('Draft strap')->assertDontSee('Live strap');
@@ -351,10 +351,10 @@ class MagentoListingsPageTest extends TestCase
         }
 
         $this->actingAs($user)->get($index(['sync_status' => 'uploaded']))->assertOk()
-            ->assertSee('Needs details')->assertSee('class="x-segment-bar"', false);
+            ->assertSee('Needs details')->assertSee('class="seg fq-seg"', false);
 
         $this->actingAs($user)->get($index(['sync_status' => 'uploaded', 'store_tab' => 'draft']))->assertOk()
-            ->assertDontSee('Delta strap')->assertSee('class="x-segment-bar"', false);
+            ->assertDontSee('Delta strap')->assertSee('class="seg fq-seg"', false);
     }
 
     public function test_a_row_shows_the_stores_own_title_and_the_search_finds_it(): void

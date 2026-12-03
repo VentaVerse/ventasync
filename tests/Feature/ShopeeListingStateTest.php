@@ -143,7 +143,7 @@ class ShopeeListingStateTest extends TestCase
         $group->permissions()->attach(\App\Models\Admin\Permission::whereIn('key', ['view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all());
         $user = \App\Models\User::factory()->create(['user_group_id' => $group->id]);
         $html = $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'all']))->assertOk()->getContent();
-        $this->assertStringContainsString('<tr class="cc-err-row">', $html);
+        $this->assertStringContainsString('<tr class="cc-err-row chp-line chp-line--bad">', $html);
         $this->assertStringContainsString('between 1 and 9', $html);
 
         $this->assertStringContainsString('between 1 and 9', (string) app(ShopeeListingStates::class)->errors([$pid])[$pid]);
@@ -430,12 +430,12 @@ class ShopeeListingStateTest extends TestCase
         $user = \App\Models\User::factory()->create(['user_group_id' => $group->id]);
 
         $liveRow = $this->actingAs($user)->get(route('ext.shopee.products.index').'?q=TGL-LIVE')->assertOk();
-        $liveRow->assertSee('x-menu__item">Delist from Shopee', false);
-        $liveRow->assertDontSee('x-menu__item">Publish on Shopee', false);
+        $liveRow->assertSee('</svg>Delist from Shopee</button>', false);
+        $liveRow->assertDontSee('</svg>Publish on Shopee</button>', false);
 
         $offRow = $this->actingAs($user)->get(route('ext.shopee.products.index').'?q=TGL-OFF')->assertOk();
-        $offRow->assertSee('x-menu__item">Publish on Shopee', false);
-        $offRow->assertDontSee('x-menu__item">Delist from Shopee', false);
+        $offRow->assertSee('</svg>Publish on Shopee</button>', false);
+        $offRow->assertDontSee('</svg>Delist from Shopee</button>', false);
     }
 
     public function test_the_group_page_offers_the_toggle_the_listing_page_offers(): void
@@ -632,7 +632,7 @@ class ShopeeListingStateTest extends TestCase
         $user = $this->operator();
         $page = $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'uploaded']))->assertOk();
         $page->assertSee('LISTGAP')->assertSee('LISTOK')->assertSee('NOTPUSHED')
-            ->assertSee('Needs details')->assertSee('class="x-segment-bar"', false);
+            ->assertSee('Needs details')->assertSee('class="seg fq-seg"', false);
 
         foreach (['listed_not_ready', 'listed_ready'] as $retired) {
             $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => $retired]))->assertOk()
@@ -640,7 +640,7 @@ class ShopeeListingStateTest extends TestCase
         }
 
         $this->actingAs($user)->get(route('ext.shopee.products.index', ['sync_status' => 'uploaded', 'shopee_tab' => 'unlisted']))
-            ->assertOk()->assertDontSee('LISTGAP')->assertSee('class="x-segment-bar"', false);
+            ->assertOk()->assertDontSee('LISTGAP')->assertSee('class="seg fq-seg"', false);
     }
 
     public function test_the_item_id_opens_the_live_listing_on_shopee(): void
@@ -650,7 +650,7 @@ class ShopeeListingStateTest extends TestCase
 
         $this->actingAs($this->operator())->get(route('ext.shopee.products.index'))->assertOk()
             ->assertSee('href="https://shopee.ph/product/2002/7003" target="_blank" rel="noopener">7003', false)
-            ->assertSee('x-extlink', false);
+            ->assertSee('(opens Shopee in a new tab)', false);
     }
 
     public function test_an_outcome_lands_on_the_store_it_was_about(): void

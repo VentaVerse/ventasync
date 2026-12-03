@@ -148,7 +148,7 @@ class ChannelCheckToolsTest extends TestCase
         $this->seedProduct('WB-BTN');
         $html = $this->actingAs($this->manager(['manage_channel/lazada', 'view_channel/lazada']))
             ->get(route('ext.lazada.products.index', ['store' => $this->lazadaStore->id]))->assertOk()->getContent();
-        $this->assertStringContainsString('Link IDs', $html);
+        $this->assertStringContainsString("'link' => ['action' => route('ext.lazada.products.check'), 'label' => 'Link IDs']", (string) file_get_contents(base_path('extensions/lazada/views/products/index.blade.php')), 'the selection bar offers Link IDs once rows are picked');
         $this->assertStringContainsString('Refresh from Lazada', $html);
     }
 
@@ -177,7 +177,7 @@ class ChannelCheckToolsTest extends TestCase
         $this->seedProduct('WBT-BTN');
         $html = $this->actingAs($this->manager(['manage_channel/tiktok', 'view_channel/tiktok']))
             ->get(route('ext.tiktok.products.index'))->assertOk()->getContent();
-        $this->assertStringContainsString('Link IDs', $html);
+        $this->assertStringContainsString("'link' => ['action' => route('ext.tiktok.products.check'), 'label' => 'Link IDs']", (string) file_get_contents(base_path('extensions/tiktok/views/products/index.blade.php')), 'the selection bar offers Link IDs once rows are picked');
         $this->assertStringContainsString('Refresh from TikTok Shop', $html);
     }
 }

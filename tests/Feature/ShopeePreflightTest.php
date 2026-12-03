@@ -127,7 +127,7 @@ class ShopeePreflightTest extends TestCase
             ->get(route('ext.shopee.products.index', ['q' => 'PF-5']))->assertOk()->getContent();
 
         $this->assertStringContainsString('Add weight and size, then publish', $html);
-        $this->assertStringNotContainsString('x-menu__item">Publish on Shopee', $html,
+        $this->assertStringNotContainsString('</svg>Publish on Shopee</button>', $html,
             'a row whose publish would certainly be refused must not offer it');
     }
 
