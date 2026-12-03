@@ -13,7 +13,7 @@
     "isDynamicEntry": true
   },
   "resources/css/blotter.css": {
-    "file": "assets/blotter-Ns8BBSjt.css",
+    "file": "assets/blotter-COgFAWgm.css",
     "src": "resources/css/blotter.css",
     "isEntry": true,
     "name": "blotter",
@@ -97,7 +97,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BwgvGcd7.js",
+    "file": "assets/app-D6_6mt5y.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

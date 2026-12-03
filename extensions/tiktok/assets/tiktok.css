@@ -1,9 +1,4 @@
 @layer vocabulary {
-.cs-guide-wrap > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: var(--bl-space-2); }
-.cs-guide-wrap > summary::-webkit-details-marker { display: none; }
-.cs-guide-wrap > summary::after { content: ""; width: 8px; height: 8px; border-right: 1.5px solid var(--bl-ink-3); border-bottom: 1.5px solid var(--bl-ink-3); transform: rotate(-45deg); transition: transform 160ms ease; }
-.cs-guide-wrap[open] > summary::after { transform: rotate(45deg); }
-.cs-guide-wrap > .cs-guide { margin-top: var(--bl-space-3); }
 .tt-col-perms { width: 190px; }
 .tt-col-products { width: 30%; }
 .tt-col-qty      { width: 5%; }

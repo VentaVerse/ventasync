@@ -133,7 +133,7 @@ class DescriptionMediaLibraryTest extends TestCase
 
         $this->actingAs($this->ventaCartManager())->get(route('ext.ventacart.description-templates.index', ['store' => $store->id]))->assertOk()
             ->assertSee(self::LABEL, false)
-            ->assertSee('class="x-input wysiwyg"', false)
+            ->assertSee('class="input textarea wysiwyg"', false)
             ->assertSee('id="media-library-config"', false);
     }
 

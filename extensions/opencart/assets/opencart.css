@@ -1,23 +1,4 @@
 @layer vocabulary {
-.cs-lock { display: flex; flex-direction: column; gap: var(--bl-space-2); }
-.cs-lock__row {
-    display: flex;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: var(--bl-space-2);
-}
-.cs-lock__row .fm-field { flex: 1 1 240px; min-width: 0; }
-.cs-step__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--bl-space-2) var(--bl-space-3);
-}
-.cs-step__state { font-size: 12px; color: var(--bl-ink-3); }
-.cs-steps--locked .cs-step[data-step-locked] .cs-step__n,
-.cs-steps--locked .cs-step[data-step-locked] .cs-step__title { color: var(--bl-ink-3); }
-@media (max-width: 640px) {
-.cs-lock__row .fm-field { flex: 1 1 100%; } }
 .gf-count {
     margin: 0;
     font-family: var(--font-mono);

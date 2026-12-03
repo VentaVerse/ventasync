@@ -26,15 +26,16 @@
         if (!modal) return;
         var form = modal.querySelector('[data-dt-form]');
         var method = modal.querySelector('[data-dt-method]');
-        var title = modal.querySelector('[data-dt-title]');
+        var title = modal.querySelector('[data-dt-title]') || modal.querySelector('.modal__title');
         var name = modal.querySelector('[data-dt-field-name]');
         var body = modal.querySelector('[data-dt-field-body]');
         var createAction = form.getAttribute('action');
+        var kit = modal.closest('.overlay') !== null;
 
         document.addEventListener('click', function (e) {
             var el = e.target.closest('[data-dt-new], [data-dt-edit], [data-dt-cancel]');
             if (!el) return;
-            if (el.hasAttribute('data-dt-cancel')) { close(modal); return; }
+            if (el.hasAttribute('data-dt-cancel')) { if (!kit) close(modal); return; }
 
             if (el.hasAttribute('data-dt-new')) {
                 form.setAttribute('action', createAction);
@@ -49,8 +50,8 @@
                 name.value = el.getAttribute('data-dt-name') || '';
                 setBody(body, el.getAttribute('data-dt-body') || '');
             }
-            open(modal);
-            name.focus();
+            if (!kit) open(modal);
+            window.setTimeout(function () { name.focus(); }, 0);
         });
     }
 

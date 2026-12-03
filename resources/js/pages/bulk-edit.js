@@ -31,7 +31,7 @@ function swapPreview(box, html) {
 
 function sayInPreview(box, text) {
     const warn = document.createElement('div');
-    warn.className = 'be-warn be-warn--bad';
+    warn.className = 'banner banner--bad be-warn be-warn--bad';
     const span = document.createElement('span');
     span.textContent = text;
     warn.appendChild(span);
@@ -131,10 +131,11 @@ function init(form) {
     const root = form.closest('.be-page') || document;
     const box = form.querySelector('[data-be-preview]');
     const send = form.querySelector('[data-be-send]');
-    const saveSend = form.querySelector('[data-be-save]');
+    const owned = Array.from(form.elements);
+    const saveSend = owned.find((el) => el.hasAttribute('data-be-save')) || null;
     const dock = form.querySelector('[data-be-dock-text]');
     const say = form.querySelector('[data-be-say]');
-    const buttons = Array.from(form.querySelectorAll('button[type="submit"]'));
+    const buttons = owned.filter((el) => el.tagName === 'BUTTON' && el.type === 'submit');
     const previewUrl = form.getAttribute('data-preview-url');
     const startRun = initRun(root, form);
     let seq = 0;

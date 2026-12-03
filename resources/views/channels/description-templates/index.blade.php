@@ -1,90 +1,85 @@
-@extends('layouts.channel')
-@section('title', $channelName . ' Description Templates')
-@section('breadcrumb', 'Description Templates')
-
-@section('content')
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Description Templates</h1>
-        <p class="x-page-sub">Written once here, used by any listing on this store.</p>
-    </div>
-    @if($canManage)
-        <x-blotter.button variant="primary" data-dt-new>New template</x-blotter.button>
+@php
+    $count = $templates->count();
+    $line = $count === 0 ? 'Written once here, used by any listing on this store.' : ($count === 1 ? '1 template, used by any listing on this store.' : number_format($count).' templates, used by any listing on this store.');
+@endphp
+<x-channel.page title="Description Templates" :line="$line">
+    @if($canManage && ! $templates->isEmpty())
+        <x-slot:actions>
+            <x-ui.button variant="primary" icon="plus" data-dt-new data-open="dt-modal">New template</x-ui.button>
+        </x-slot:actions>
     @endif
-</div>
 
-@if($templates->isEmpty())
-    <x-blotter.empty title="No templates yet">
-        @if($canManage)
-            <x-slot:action>
-                <x-blotter.button variant="primary" data-dt-new>New template</x-blotter.button>
-            </x-slot:action>
-        @endif
-    </x-blotter.empty>
-@else
-    <x-blotter.table>
-        <x-slot:head>
-            <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Description</th>
-                <th scope="col">Used by</th>
-                <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
-            </tr>
-        </x-slot:head>
-        @foreach($templates as $t)
-            <tr>
-                <td data-label="Name">{{ $t->name }}</td>
-                <td data-label="Description">{{ \Illuminate\Support\Str::limit(trim(strip_tags((string) $t->body)), 120) }}</td>
-                <td data-label="Used by">{{ $t->used_by !== '' ? $t->used_by : 'Not used' }}</td>
-                <td class="x-td-actions">
-                    @if($canManage)
-                        <x-blotter.button size="sm" data-dt-edit
-                                     data-dt-url="{{ $t->update_url }}"
-                                     data-dt-name="{{ $t->name }}"
-                                     data-dt-body="{{ $t->body }}">Edit</x-blotter.button>
-                        <form method="POST" action="{{ $t->destroy_url }}"
-                              data-confirm="Delete the template &quot;{{ $t->name }}&quot;?" data-confirm-verb="Delete">
-                            @csrf @method('DELETE')
-                            <x-blotter.button type="submit" size="sm" :disabled="$t->used_by !== ''">Delete</x-blotter.button>
-                        </form>
-                    @endif
-                </td>
-            </tr>
-        @endforeach
-    </x-blotter.table>
-@endif
+    @if($templates->isEmpty())
+        <section class="sheet" aria-label="Description Templates">
+            <x-ui.empty icon="file" title="No templates yet" line="Written once here, used by any listing on this store.">
+                @if($canManage)
+                    <x-ui.button variant="primary" icon="plus" data-dt-new data-open="dt-modal">New template</x-ui.button>
+                @endif
+            </x-ui.empty>
+        </section>
+    @else
+        <x-ui.table caption="Description Templates" phone="cards" :rows="false" class="ch-dt">
+            <x-slot:head>
+                <tr>
+                    <th>Name</th>
+                    <th class="hide-phone">Description</th>
+                    <th>Used by</th>
+                    <th class="col-menu"><span class="sr-only">Actions</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach($templates as $t)
+                <tr>
+                    <td data-label="Name">
+                        @if($canManage)
+                            <button type="button" class="rowlink ch-dt__name" data-dt-edit data-open="dt-modal"
+                                    data-dt-url="{{ $t->update_url }}" data-dt-name="{{ $t->name }}" data-dt-body="{{ $t->body }}">{{ $t->name }}</button>
+                        @else
+                            <span class="rowlink">{{ $t->name }}</span>
+                        @endif
+                    </td>
+                    <td class="hide-phone ch-dt__body" data-label="Description"><span class="ink-3">{{ \Illuminate\Support\Str::limit(trim(strip_tags((string) $t->body)), 120) }}</span></td>
+                    <td data-label="Used by">@if($t->used_by !== ''){{ $t->used_by }}@else<span class="ink-3">Not used</span>@endif</td>
+                    <td class="col-menu">
+                        @if($canManage)
+                            <x-ui.row-menu :label="'Actions for '.$t->name" :id="'dt-menu-'.$t->id">
+                                <x-ui.menu-item icon="pencil" data-dt-edit data-open="dt-modal"
+                                    data-dt-url="{{ $t->update_url }}" data-dt-name="{{ $t->name }}" data-dt-body="{{ $t->body }}">Edit</x-ui.menu-item>
+                                <hr class="menu__sep">
+                                <form method="POST" action="{{ $t->destroy_url }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.menu-item icon="trash" type="submit" danger :disabled="$t->used_by !== ''"
+                                        :title="$t->used_by !== '' ? 'In use: '.$t->used_by : null"
+                                        :data-confirm="'Delete the template “'.$t->name.'”?'"
+                                        data-confirm-text="This cannot be undone."
+                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                </form>
+                            </x-ui.row-menu>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+    @endif
 
-@if($canManage)
-    <div class="modal-backdrop" data-dt-modal>
-        <div class="modal">
-            <form method="POST" action="{{ $createUrl }}" data-dt-form>
+    @if($canManage)
+        <x-ui.modal id="dt-modal" title="New template" size="wide" data-dt-modal>
+            <form method="POST" action="{{ $createUrl }}" id="dt-form" data-dt-form novalidate>
                 @csrf
                 <input type="hidden" name="_method" value="POST" data-dt-method>
-                <div class="modal-header">
-                    <h3 data-dt-title>New template</h3>
-                    <button type="button" class="modal-close" data-dt-cancel aria-label="Close">&times;</button>
-                </div>
-                <div class="dt-modal__body">
-                    <div class="fm-fields">
-                        <x-blotter.field label="Name" for="dt-name" name="name" :required="true" wide>
-                            <x-blotter.input id="dt-name" name="name" maxlength="128" data-dt-field-name />
-                        </x-blotter.field>
-                        <x-blotter.field label="Description" for="dt-body" name="body" wide>
-                            <x-blotter.textarea id="dt-body" name="body" rows="8" maxlength="20000" data-dt-field-body
-                                           :class="$richText ? 'wysiwyg' : ''"></x-blotter.textarea>
-                        </x-blotter.field>
-                    </div>
-                </div>
-                <div class="dt-modal__foot">
-                    <x-blotter.button type="button" data-dt-cancel>Cancel</x-blotter.button>
-                    <x-blotter.button type="submit" variant="primary">Save</x-blotter.button>
-                </div>
+                <x-ui.input name="name" id="dt-name" label="Name" :required="true" maxlength="128" data-dt-field-name />
+                <x-ui.field for="dt-body" label="Description">
+                    <textarea id="dt-body" name="body" rows="8" maxlength="20000" data-dt-field-body @class(['input', 'textarea', 'wysiwyg' => $richText])></textarea>
+                </x-ui.field>
             </form>
-        </div>
-    </div>
-    @if($richText) @include('catalog.products.partials.wysiwyg') @endif
-    @if($browseUrl)
-        <x-media-library />
+            <x-slot:foot>
+                <x-ui.button data-close data-dt-cancel>Cancel</x-ui.button>
+                <x-ui.button type="submit" variant="primary" form="dt-form">Save</x-ui.button>
+            </x-slot:foot>
+        </x-ui.modal>
+        @if($richText) @include('catalog.products.partials.wysiwyg') @endif
+        @if($browseUrl)
+            <x-media-library />
+        @endif
     @endif
-@endif
-@endsection
+</x-channel.page>

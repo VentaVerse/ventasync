@@ -1,88 +1,77 @@
-@extends('layouts.channel')
-@section('breadcrumb', 'Categories')
-@section('title', 'Categories, ' . $storeName)
-
-@section('content')
-<div class="cc-page">
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Categories</h1>
-        <p class="x-page-sub">
-            {{ number_format($total) }} {{ $total === 1 ? 'category' : 'categories' }} cached from {{ $storeName }}@if($fetchedAt) · fetched {{ $fetchedAt->timezone(config('app.timezone'))->format('j M Y, g:i A') }}@endif
-        </p>
-    </div>
-</div>
-
-@if($canManage)
-<div class="x-cmdbar">
-    <form method="POST" action="{{ $fetchUrl }}" class="x-cmdbar__row">
-        @csrf
-        <div class="x-cmdbar__actions">
-            <x-blotter.button type="submit" variant="primary">Fetch categories</x-blotter.button>
-            <x-blotter.hint>Pulls {{ $storeName }}'s whole category tree and replaces the cached copy. Fetch again when the store adds a category.</x-blotter.hint>
-        </div>
-    </form>
-</div>
-@endif
-
-<form method="GET" action="{{ $indexUrl }}" class="x-filters">
-    <x-blotter.input type="search" name="q" class="x-filters__search"
-                value="{{ $q }}" placeholder="Category name or ID" aria-label="Search categories by name or ID" />
-    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
-    @if($q !== '')
-        <a class="x-filters__reset" href="{{ $indexUrl }}">Reset</a>
+@php
+    $line = number_format($total) . ' ' . ($total === 1 ? 'category' : 'categories') . ' cached from ' . $storeName
+        . ($fetchedAt ? ', fetched ' . $fetchedAt->timezone(config('app.timezone'))->format('j M Y, g:i A') : '') . '.';
+@endphp
+<x-channel.page title="Categories" :line="$line">
+    @if($canManage)
+        <x-slot:actions>
+            <form method="POST" action="{{ $fetchUrl }}">
+                @csrf
+                <x-ui.button type="submit" variant="primary" icon="history"
+                    :title="'Pulls '.$storeName.'\'s whole category tree and replaces the cached copy. Fetch again when the store adds a category.'">Fetch categories</x-ui.button>
+            </form>
+        </x-slot:actions>
     @endif
-</form>
 
-@if($categories->count() === 0)
-    <x-blotter.empty title="No categories here"
-                :description="$q !== ''
-                    ? 'Nothing matches that name or ID. Clear the search to see the whole tree.'
-                    : ($canManage
+    <div class="ltools">
+        <form class="ltools__search" method="GET" action="{{ $indexUrl }}" role="search" aria-label="Categories">
+            <label class="lsearch">
+                <span class="sr-only">Search categories by name or ID</span>
+                <x-ui.icon name="search" />
+                <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Category name or ID" maxlength="200">
+            </label>
+        </form>
+        @if($q !== '')
+            <x-ui.button variant="ghost" class="ltools__clear" :href="$indexUrl">Clear search</x-ui.button>
+        @endif
+    </div>
+
+    @if($categories->count() === 0)
+        <section class="sheet" aria-label="Categories">
+            @if($q !== '')
+                <x-ui.empty icon="search" title="No categories here" line="Nothing matches that name or ID. Clear the search to see the whole tree.">
+                    <x-ui.button :href="$indexUrl">Clear search</x-ui.button>
+                </x-ui.empty>
+            @else
+                <x-ui.empty icon="layers" title="No categories here"
+                    :line="$canManage
                         ? 'Nothing has been cached yet. Click Fetch categories to pull the tree from ' . $storeName . '.'
-                        : 'Nothing has been cached yet. Someone with the manage tier needs to fetch the tree from ' . $storeName . '.')" />
-@else
-<x-blotter.table>
-    <x-slot:head>
-        <tr>
-            <th scope="col" class="cc-col-chanid">Category ID</th>
-            <th scope="col">Name</th>
-            @if($leafOnly)
-                <th scope="col" class="cc-col-leaf">Can list here</th>
+                        : 'Nothing has been cached yet. Someone with the manage tier needs to fetch the tree from ' . $storeName . '.'" />
             @endif
-            <th scope="col" class="cc-col-chanid">Parent ID</th>
-            <th scope="col" class="cc-col-lvl x-td-num">Level</th>
-        </tr>
-    </x-slot:head>
-
-    @foreach($categories as $c)
-        <tr>
-            <td class="cc-col-chanid" data-label="Category ID"><span class="x-num">{{ $c->id }}</span></td>
-            <td data-label="Name">{{ $c->path }}</td>
-            @if($leafOnly)
-                <td class="cc-col-leaf" data-label="Can list here">
-                    @if($c->leaf)
-                        <x-blotter.badge tone="success">Yes</x-blotter.badge>
-                    @else
-                        <span class="x-cell-muted">No</span>
+        </section>
+    @else
+        <x-ui.table caption="Categories" :rows="false" class="ch-cats">
+            <x-slot:head>
+                <tr>
+                    <th class="ch-cats__id">Category ID</th>
+                    <th>Name</th>
+                    @if($leafOnly)
+                        <th class="ch-cats__leaf">Can list here</th>
                     @endif
-                </td>
-            @endif
-            <td class="cc-col-chanid" data-label="Parent ID">
-                @if($c->parent_id)
-                    <span class="x-num">{{ $c->parent_id }}</span>
-                @else
-                    <span class="x-cell-muted">Top level</span>
-                @endif
-            </td>
-            <td class="cc-col-lvl x-td-num" data-label="Level"><span class="x-num">{{ $c->level }}</span></td>
-        </tr>
-    @endforeach
-</x-blotter.table>
-
-<x-blotter.pager :paginator="$categories" />
-@endif
-
-</div>
-@endsection
+                    <th class="ch-cats__id hide-phone">Parent ID</th>
+                    <th class="num hide-phone">Level</th>
+                </tr>
+            </x-slot:head>
+            @foreach($categories as $c)
+                <tr>
+                    <td class="ch-cats__id" data-label="Category ID"><span class="mono">{{ $c->id }}</span></td>
+                    <td data-label="Name">{{ $c->path }}</td>
+                    @if($leafOnly)
+                        <td class="ch-cats__leaf" data-label="Can list here">
+                            @if($c->leaf)
+                                <x-ui.badge state="good">Yes</x-ui.badge>
+                            @else
+                                <span class="ink-3">No</span>
+                            @endif
+                        </td>
+                    @endif
+                    <td class="ch-cats__id hide-phone" data-label="Parent ID">
+                        @if($c->parent_id)<span class="mono">{{ $c->parent_id }}</span>@else<span class="ink-3">Top level</span>@endif
+                    </td>
+                    <td class="num hide-phone" data-label="Level"><span class="mono">{{ $c->level }}</span></td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+        @include('partials.channel-pages', ['paginator' => $categories])
+    @endif
+</x-channel.page>

@@ -71,12 +71,8 @@
     gap: 12px;
 }
 
-.bl-legacy .be-side {
-    top: calc(var(--bl-chband-h) + var(--bl-space-4));
-}
-
 @media (min-width: 1001px) {
-    .bl-legacy :is(.od-col--side, .fm-col--side, .cw-col--side) {
+    .bl-legacy :is(.od-col--side, .fm-col--side) {
         top: calc(var(--bl-chband-h) + var(--bl-page-gutter));
         max-height: calc(100dvh - var(--bl-chband-h) - (var(--bl-page-gutter) * 2));
     }

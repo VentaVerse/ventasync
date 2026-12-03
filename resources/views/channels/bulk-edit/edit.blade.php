@@ -1,8 +1,3 @@
-@extends('layouts.channel')
-@section('title', 'Edit listings, ' . $channelName)
-@section('breadcrumb', 'Edit listings')
-
-@section('content')
 @php
     $count = $listedCount;
     $category = $controls['category'] ?? null;
@@ -10,22 +5,22 @@
     $couriers = $controls['couriers'] ?? [];
     $shared = (string) ($controls['sharedCategory'] ?? '');
     $sendLabel = 'Send new values to ' . $storeName . ' now';
+    $line = 'Tick what to change. Anything left unticked stays as each listing has it.';
 @endphp
-<div class="fm-page be-page">
-    <div class="fm-head">
-        <div class="fm-head__main">
-            <a class="fm-back" href="{{ $backUrl }}">
-                <x-blotter.icon name="chevron-left" size="14" /> Products
-            </a>
-            <h1 class="fm-title">Edit {{ number_format($count) }} {{ $count === 1 ? 'listing' : 'listings' }} on {{ $storeName }}</h1>
-            <p class="be-page__lead">Tick what to change. Anything left unticked stays as each listing has it.</p>
-            @if($missingCount > 0)
-                <p class="be-page__left-out">{{ number_format($missingCount) }} of the selected products {{ $missingCount === 1 ? 'is not on this store, so it is' : 'are not on this store, so they are' }} left out.</p>
-            @endif
-        </div>
-    </div>
+<x-channel.page :title="'Edit ' . number_format($count) . ' ' . ($count === 1 ? 'listing' : 'listings') . ' on ' . $storeName" :line="$line" :trail="[['Products', $backUrl]]">
+    <x-slot:actions>
+        <x-ui.button :href="$backUrl" variant="ghost">Cancel</x-ui.button>
+        <x-ui.button type="submit" name="save_only" value="1" form="be-form">Save only</x-ui.button>
+        <x-ui.button type="submit" variant="primary" form="be-form" data-be-save :disabled="! $connected">Save and send</x-ui.button>
+    </x-slot:actions>
+    @if($missingCount > 0)
+        <x-slot:banners>
+            <x-ui.banner state="warn">{{ number_format($missingCount) }} of the selected products {{ $missingCount === 1 ? 'is not on this store, so it is' : 'are not on this store, so they are' }} left out.</x-ui.banner>
+        </x-slot:banners>
+    @endif
 
-    <form method="POST" action="{{ $applyUrl }}" class="be-form" id="be-form"
+<div class="be-page">
+    <form method="POST" action="{{ $applyUrl }}" class="be-form" id="be-form" novalidate
           data-bulk-edit
           data-preview-url="{{ $previewUrl }}"
           data-connected="{{ $connected ? '1' : '0' }}">
@@ -33,27 +28,28 @@
         <input type="hidden" name="product_list" value="{{ implode(',', $productIds) }}">
         <input type="hidden" name="_return" value="{{ $backUrl }}">
 
-        <div class="be-layout">
-            <div class="be-fields" role="group" aria-label="Fields to change">
-                @foreach($fieldRows as $key => $row)
-                    @php $ticked = ($focus ?? null) === $key; @endphp
-                    <section @class(['be-field', 'is-on' => $ticked]) data-be-field="{{ $key }}">
-                        <label class="be-field__head">
-                            <input type="checkbox" class="cc-check be-field__tick" name="changes[{{ $key }}][on]" value="1"
-                                   aria-controls="be-body-{{ $key }}" aria-expanded="{{ $ticked ? 'true' : 'false' }}" @checked($ticked)>
-                            <span class="be-field__label">{{ $row['label'] }}</span>
-                            <span class="be-field__now">{{ $row['now'] !== '' ? $row['now'] : 'Not set' }}</span>
-                        </label>
-                        <div class="be-field__body" id="be-body-{{ $key }}">
-                            @switch($key)
+        <div class="pform pform--record pform--main-first">
+            <div class="pform__main">
+                <section class="sheet sheet--flush be-fields" role="group" aria-label="Fields to change">
+                    @foreach($fieldRows as $key => $row)
+                        @php $ticked = ($focus ?? null) === $key; @endphp
+                        <section @class(['be-field', 'is-on' => $ticked]) data-be-field="{{ $key }}">
+                            <label class="be-field__head">
+                                <input type="checkbox" class="check be-field__tick" name="changes[{{ $key }}][on]" value="1"
+                                       aria-controls="be-body-{{ $key }}" aria-expanded="{{ $ticked ? 'true' : 'false' }}" @checked($ticked)>
+                                <span class="be-field__label">{{ $row['label'] }}</span>
+                                <span class="be-field__now">{{ $row['now'] !== '' ? $row['now'] : 'Not set' }}</span>
+                            </label>
+                            <div class="be-field__body" id="be-body-{{ $key }}">
+                                @switch($key)
                                 @case('markup')
-                                    <div class="x-segment be-seg" role="radiogroup" aria-label="How to change the markup">
-                                        <label class="x-segment__item be-seg__item"><input type="radio" class="be-seg__radio" name="changes[markup][op]" value="set" checked>Set percent</label>
-                                        <label class="x-segment__item be-seg__item"><input type="radio" class="be-seg__radio" name="changes[markup][op]" value="add_points">Add points</label>
-                                        <label class="x-segment__item be-seg__item"><input type="radio" class="be-seg__radio" name="changes[markup][op]" value="set_fixed">Set fixed amount</label>
+                                    <div class="seg be-seg" role="radiogroup" aria-label="How to change the markup">
+                                        <label class="seg__opt be-seg__item"><input type="radio" class="be-seg__radio" name="changes[markup][op]" value="set" checked>Set percent</label>
+                                        <label class="seg__opt be-seg__item"><input type="radio" class="be-seg__radio" name="changes[markup][op]" value="add_points">Add points</label>
+                                        <label class="seg__opt be-seg__item"><input type="radio" class="be-seg__radio" name="changes[markup][op]" value="set_fixed">Set fixed amount</label>
                                     </div>
                                     <div class="be-row">
-                                        <label class="fm-label be-markup__label" for="be-markup-value">
+                                        <label class="label be-markup__label" for="be-markup-value">
                                             <span class="be-when be-when--set">Percent becomes</span>
                                             <span class="be-when be-when--add_points">Points to add</span>
                                             <span class="be-when be-when--set_fixed">Fixed amount becomes</span>
@@ -61,11 +57,11 @@
                                         <div class="be-row__control">
                                             <span class="be-unit be-when be-when--set_fixed" aria-hidden="true">{{ $currency }}</span>
                                             <input id="be-markup-value" type="number" step="0.01" inputmode="decimal"
-                                                   name="changes[markup][value]" class="x-input fm-input--num be-narrow" autocomplete="off">
+                                                   name="changes[markup][value]" class="input mono num be-narrow" autocomplete="off">
                                             <span class="be-unit be-when be-when--set be-when--add_points" aria-hidden="true">%</span>
                                         </div>
                                     </div>
-                                    @error('markup')<div class="fm-error">{{ $message }}</div>@enderror
+                                    @error('markup')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
                                     @break
 
                                 @case('category')
@@ -92,29 +88,28 @@
                                                  data-attributes-field="{{ $category['attributesField'] }}"
                                                  data-attributes-source="#be-category-value"
                                                  hidden>
-                                                <h3 class="fm-sub__title">Answers every product in this category shares</h3>
+                                                <h3 class="be-answers__title">Answers every product in this category shares</h3>
                                                 <div data-attributes-target></div>
                                             </div>
                                         @endif
                                     @endif
-                                    @error('category')<div class="fm-error">{{ $message }}</div>@enderror
+                                    @error('category')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
                                     @break
 
                                 @case('brand')
                                     <div class="be-brand">
-                                        <div class="x-select-wrap be-brand__op">
-                                            <select class="x-input" name="changes[brand][op]" aria-label="Brand" data-be-brand-op>
+                                        <div class="be-brand__op">
+                                            <select class="select" name="changes[brand][op]" aria-label="Brand" data-be-brand-op>
                                                 <option value="catalog_brand">Each product's brand in the Master Catalog</option>
                                                 <option value="set">Pick a brand</option>
                                                 <option value="none">No brand</option>
                                             </select>
-                                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                                         </div>
                                         @if(($brand['kind'] ?? '') === 'lazada')
                                             <div class="be-brand__pick" data-be-brand-pick hidden data-brand-picker data-brand-url="{{ $brand['searchUrl'] }}">
                                                 <input type="hidden" name="changes[brand][value]" data-brand-id value="">
                                                 <input type="hidden" data-brand-none-flag value="0">
-                                                <input id="be-brand" class="x-input" list="be-brand-list" autocomplete="off"
+                                                <input id="be-brand" class="input" list="be-brand-list" autocomplete="off"
                                                        data-brand-input placeholder="Type to search {{ $storeName }} brands" aria-label="{{ $storeName }} brand">
                                                 <datalist id="be-brand-list" data-brand-list></datalist>
                                             </div>
@@ -130,8 +125,7 @@
                                                  @if(! empty($brand['warm'])) data-combo-warm @endif>
                                                 <div class="gf-combo__field">
                                                     <input type="hidden" name="changes[brand][value]" data-combo-value value="">
-                                                    <x-blotter.input id="be-brand" type="search" autocomplete="off" data-combo-input
-                                                                placeholder="Type to search {{ $storeName }} brands" aria-label="{{ $storeName }} brand" />
+                                                    <input id="be-brand" type="search" class="input" autocomplete="off" data-combo-input placeholder="Type to search {{ $storeName }} brands" aria-label="{{ $storeName }} brand">
                                                     <div class="gf-combo__results" data-combo-results role="listbox" aria-label="{{ $storeName }} brands" hidden></div>
                                                     <div class="gf-combo__progress" data-combo-progress role="status" aria-live="polite" hidden>
                                                         <span class="gf-combo__bar" aria-hidden="true"></span>
@@ -141,60 +135,53 @@
                                             </div>
                                         @endif
                                     </div>
-                                    @error('brand')<div class="fm-error">{{ $message }}</div>@enderror
+                                    @error('brand')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
                                     @break
 
                                 @case('couriers')
                                     @if($couriers === [])
-                                        <p class="be-none">No couriers yet. Refresh them on the listing page first.</p>
+                                        <p class="note">No couriers yet. Refresh them on the listing page first.</p>
                                     @else
-                                        <div class="gf-checks" role="group" aria-label="Couriers">
+                                        <div class="ch-nl__checks" role="group" aria-label="Couriers">
                                             @foreach($couriers as $c)
-                                                <label class="gf-check">
-                                                    <input type="checkbox" class="cc-check" name="changes[couriers][value][]" value="{{ $c['id'] }}">
-                                                    <span class="gf-check__name">{{ $c['name'] }}</span>
-                                                    <span class="gf-check__id">{{ $c['id'] }}</span>
+                                                <label class="checkline">
+                                                    <input type="checkbox" class="check" name="changes[couriers][value][]" value="{{ $c['id'] }}">
+                                                    <span>{{ $c['name'] }} <span class="mono ink-3">{{ $c['id'] }}</span></span>
                                                 </label>
                                             @endforeach
                                         </div>
                                     @endif
-                                    @error('couriers')<div class="fm-error">{{ $message }}</div>@enderror
+                                    @error('couriers')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
                                     @break
 
                                 @default
-                                    <div class="x-select-wrap">
-                                        <select class="x-input" name="changes[{{ $key }}][value]" aria-label="{{ $row['label'] }}">
+                                    <div>
+                                        <select class="select" name="changes[{{ $key }}][value]" aria-label="{{ $row['label'] }}">
                                             <option value="">None</option>
                                             @foreach($row['options'] ?? [] as $option)
                                                 <option value="{{ $option['id'] }}">{{ $option['name'] }}</option>
                                             @endforeach
                                         </select>
-                                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
                                     </div>
-                                    @error($key)<div class="fm-error">{{ $message }}</div>@enderror
+                                    @error($key)<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
                             @endswitch
-                        </div>
-                    </section>
-                @endforeach
+                            </div>
+                        </section>
+                    @endforeach
+                </section>
             </div>
 
-            <aside class="be-side" aria-label="Preview and save">
-                <div class="be-preview" id="be-preview" tabindex="-1" data-be-preview aria-live="polite" aria-busy="false">
+            <aside class="pform__side be-side" aria-label="Preview and save">
+                <section class="sheet card be-preview" id="be-preview" tabindex="-1" data-be-preview aria-live="polite" aria-busy="false">
                     @include('channels.bulk-edit._preview')
-                </div>
-
-                <label class="be-check{{ $connected ? '' : ' is-off' }}">
-                    <input type="checkbox" class="cc-check" name="send" value="1" data-be-send @checked($connected) @disabled(! $connected)>
-                    <span>{{ $connected ? $sendLabel : $storeName . ' is not connected, so nothing is sent' }}</span>
-                </label>
-
-                <div class="be-actions">
-                    <a class="fm-cancel" href="{{ $backUrl }}">Cancel</a>
-                    <span class="be-actions__spring"></span>
-                    <button type="submit" name="save_only" value="1" class="x-btn x-btn--secondary x-btn--md">Save only</button>
-                    <button type="submit" class="x-btn x-btn--primary x-btn--md" data-be-save @disabled(! $connected)>Save and send</button>
-                </div>
-                <p class="be-say" role="alert" data-be-say hidden></p>
+                </section>
+                <section class="sheet card be-sendcard" aria-label="Send">
+                    <label @class(['checkline', 'be-check', 'is-off' => ! $connected])>
+                        <input type="checkbox" class="check" name="send" value="1" data-be-send @checked($connected) @disabled(! $connected)>
+                        <span>{{ $connected ? $sendLabel : $storeName . ' is not connected, so nothing is sent' }}</span>
+                    </label>
+                    <p class="field__error be-say" role="alert" data-be-say hidden></p>
+                </section>
             </aside>
         </div>
 
@@ -215,10 +202,11 @@
             <div class="ar-modal__text" data-be-run-saved></div>
             <div class="ar-modal__text" data-be-run-text></div>
             <div class="ar-modal__foot">
-                <button type="button" class="x-btn x-btn--secondary" data-be-run-stop>Stop</button>
-                <button type="button" class="x-btn x-btn--primary" data-be-run-ok hidden>Back to Products</button>
+                <button type="button" class="btn btn--secondary" data-be-run-stop>Stop</button>
+                <button type="button" class="btn btn--primary" data-be-run-ok hidden>Back to Products</button>
             </div>
         </div>
     </div>
 </div>
-@endsection
+</div>
+</x-channel.page>

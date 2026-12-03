@@ -1,0 +1,286 @@
+/* Kit pages: Channels. The channel board, a channel's stores, a store's overview, its settings
+   in the settings shell, and its catalog tools (new listings, bulk edit, categories, description
+   templates, watermarks), in the kit's tokens. */
+
+/* A store's settings: each section is one pane of the shell. */
+.ch-set__body > .ch-set__panel > * + * { margin-top: var(--stack-gap); }
+.ch-env > * + * { margin-top: var(--stack-gap); }
+.ch-set .set-sheet + form, .ch-set form + .set-sheet, .ch-set form + form { margin-top: var(--stack-gap); }
+.ch-code { overflow-wrap: anywhere; }
+.ch-err { display: block; margin-top: 2px; color: var(--bad); font-size: var(--text-small); overflow-wrap: anywhere; }
+.ch-pre { margin: 6px 0 0; padding: 10px 12px; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--sunken); font-family: var(--font-mono); font-size: var(--text-caption); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.ch-fold { margin-top: 6px; font-size: var(--text-small); }
+.ch-fold > summary { cursor: pointer; color: var(--brand-text); font-weight: var(--w-label); width: fit-content; border-radius: 4px; }
+.ch-fold__label { display: block; margin-top: 8px; color: var(--ink-3); font-size: var(--text-caption); font-weight: var(--w-label); }
+.ch-map-select { max-width: 320px; }
+
+/* The token state and the shop's two outward actions, on the keys sheet. */
+.ch-tokenrow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.ch-tokenrow__state { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: var(--text-small); }
+.ch-tokenrow__acts { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.ch-source .kv > span:last-child small { display: block; }
+.ch-source .kv > span:last-child { text-align: right; }
+
+/* The manual routes, folded away. */
+.ch-hand > summary { cursor: pointer; width: fit-content; padding: 6px 0; color: var(--ink-2); font-size: var(--text-small); font-weight: var(--w-label); border-radius: 4px; }
+.ch-hand > summary:hover { color: var(--ink); }
+.ch-hand[open] > summary { margin-bottom: var(--space-3); }
+.ch-hand > .set-sheet:not(:first-of-type) { margin-top: var(--stack-gap); }
+.ch-inline-form { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; }
+.ch-inline-form > .field { flex: 1 1 260px; display: flex; flex-direction: column; gap: var(--label-gap); }
+
+/* A stored credential: the masked value with its reveal beside it. */
+.ch-cred__box { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ch-cred__input { flex: 1 1 auto; min-width: 0; }
+.ch-cred__eye[aria-pressed="true"] { color: var(--warn); }
+.ch-cred__meta { grid-column: 1 / -1; margin: 4px 0 2px; font-size: var(--text-small); color: var(--ink-3); }
+@media (max-width: 719px) { .ch-cred__eye-label { display: none; } }
+
+/* Connecting this store: the steps, each with its state and its one button. */
+.ch-flow { list-style: none; margin: 0; padding: 0; }
+.ch-flow__step { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 16px; }
+.ch-flow__step + .ch-flow__step { border-top: 1px solid var(--line); }
+.ch-flow__n { width: 26px; height: 26px; border-radius: var(--radius-round); border: 1px solid var(--line-2); display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-caption); color: var(--ink-2); }
+.ch-flow__n .icon { width: 14px; height: 14px; }
+.ch-flow__step[data-state="done"] .ch-flow__n { background: var(--good-wash); border-color: transparent; color: var(--good); }
+.ch-flow__step[data-state="failed"] .ch-flow__n { background: var(--bad-wash); border-color: transparent; color: var(--bad); }
+.ch-flow__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ch-flow__title { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--w-label); }
+.ch-flow__state { font-size: var(--text-small); color: var(--ink-3); }
+.ch-flow__step[data-state="failed"] .ch-flow__state { color: var(--bad); }
+@media (max-width: 719px) {
+  .ch-flow__step { grid-template-columns: 28px minmax(0, 1fr); padding: 10px 14px; }
+  .ch-flow__act { grid-column: 2; }
+}
+
+/* The store setup dialog: a bar and the steps it reads. */
+.ch-setup > * + * { margin-top: var(--space-3); }
+.ch-setup__bar { height: 6px; border-radius: var(--radius-round); background: var(--sunken); overflow: hidden; }
+.ch-setup__fill { --ch-setup-p: 0; height: 100%; background: var(--brand-mark); transform-origin: left center; transform: scaleX(var(--ch-setup-p)); transition: transform var(--motion-base) var(--ease); }
+.ch-setup__steps { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.ch-setup__step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 12px; }
+.ch-setup__step + .ch-setup__step { border-top: 1px solid var(--line); }
+.ch-setup__name { font-weight: var(--w-label); }
+.ch-setup__state { font-size: var(--text-small); color: var(--ink-3); }
+.ch-setup__note { grid-column: 1 / -1; font-size: var(--text-small); color: var(--ink-2); }
+.ch-setup__note:empty { display: none; }
+.ch-setup__step[data-state="running"] .ch-setup__state { color: var(--info); }
+.ch-setup__step[data-state="done"] .ch-setup__state { color: var(--good); }
+.ch-setup__step[data-state="failed"] .ch-setup__state { color: var(--bad); }
+.ch-setup__status { margin: 0; font-size: var(--text-small); color: var(--ink-2); }
+
+/* Delete a store: what goes, then the typed name. */
+.ch-delete__list { margin: 0 0 var(--space-4); padding-left: 18px; color: var(--ink-2); }
+.ch-delete__list > li + li { margin-top: 4px; }
+
+/* A switch drawn as a settings row. */
+.set-sheet__body > .ch-switch-field .switch { justify-self: end; }
+
+/* The API log: the recording mode, then the calls. */
+.ch-log { margin-top: var(--stack-gap); }
+.ch-log__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.ch-log__table .ch-col-when { width: 140px; white-space: nowrap; }
+.ch-log__table .ch-col-method, .ch-log__table .ch-col-auth { width: 90px; }
+
+/* Automations: the windows, then one row per job. */
+.ch-auto > * + * { margin-top: var(--stack-gap); }
+.ch-auto__on { width: 64px; }
+.ch-auto__act { width: 110px; text-align: right; }
+.ch-auto__row.is-off td:not(.ch-auto__on) { color: var(--ink-3); }
+.ch-auto__name { display: inline-flex; align-items: center; gap: 8px; font-weight: var(--w-label); }
+.ch-auto__dot { width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--line-2); flex: none; }
+.ch-auto__dot[data-state="ok"] { background: var(--good); }
+.ch-auto__dot[data-state="fail"] { background: var(--bad); }
+.ch-auto__dot[data-state="pending"] { background: var(--warn); }
+.ch-auto__cadence { display: flex; gap: 6px; align-items: center; }
+.ch-auto__cadence .input { width: 84px; }
+.ch-auto__cadence .select { width: 84px; }
+.ch-auto__failed { display: block; margin-top: 2px; }
+.ch-auto .badge { margin-left: 6px; }
+
+/* New listings: the offer to update listings still on old values, then the defaults. */
+.ch-nl > * + * { margin-top: var(--stack-gap); }
+.ch-nl__lead { margin: 0 0 var(--space-3); }
+.ch-nl__rows { list-style: none; margin: 0; padding: 0; }
+.ch-nl__rows > li + li { border-top: 1px solid var(--line); }
+.ch-nl__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0; width: 100%; }
+.ch-nl__change { grid-column: 2; color: var(--ink-2); font-size: var(--text-small); }
+.ch-nl__count { grid-column: 3; grid-row: 1; color: var(--ink-3); font-size: var(--text-small); }
+.ch-nl__key { font-weight: var(--w-label); }
+.ch-nl__checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; }
+
+/* The API explorer: the endpoint list beside the request. */
+.api-explorer { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: var(--space-4); }
+.api-panel { min-width: 0; }
+.api-panel + .api-panel { border-left: 1px solid var(--line); padding-left: var(--space-4); }
+.api-search { max-width: none; }
+.api-list { margin-top: var(--space-3); max-height: 520px; overflow: auto; padding-right: 4px; }
+.api-cat { margin: 12px 0 6px; color: var(--ink-3); font-size: var(--text-caption); font-weight: var(--w-label); }
+.api-endpoint { display: block; width: 100%; text-align: left; padding: 8px 10px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color var(--motion-fast) var(--ease); }
+.api-endpoint:hover { background: var(--hover); }
+.api-endpoint.is-selected { background: var(--brand-wash); border-color: var(--brand-mark); }
+.api-badge { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: var(--radius-tick); font-family: var(--font-mono); font-size: 11px; font-weight: var(--w-label); }
+.api-badge.get { background: var(--info-wash); color: var(--info); }
+.api-badge.post { background: var(--warn-wash); color: var(--warn); }
+.api-code { font-family: var(--font-mono); font-size: var(--text-caption); overflow-wrap: anywhere; }
+.api-hint { margin-top: 2px; color: var(--ink-3); font-size: var(--text-caption); }
+.api-mini { font-weight: var(--w-label); }
+.api-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--line); }
+.api-row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.api-kv .input { height: var(--control-h-row); }
+.ch-ex__label { display: block; margin-bottom: 4px; color: var(--ink-2); font-size: var(--text-small); font-weight: var(--w-label); }
+.ch-ex__form { display: flex; flex-direction: column; gap: var(--field-gap); margin-top: var(--space-4); }
+.ch-ex__form .field { display: flex; flex-direction: column; gap: var(--label-gap); }
+.ch-ex__note { font-size: var(--text-small); }
+.ch-ex__acts { align-items: center; margin-top: 0; }
+.ch-ex__acts .note { margin-right: auto; font-size: var(--text-small); }
+.ch-kv-name { width: 36%; }
+@media (max-width: 1023px) {
+  .api-explorer { grid-template-columns: minmax(0, 1fr); }
+  .api-panel + .api-panel { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: var(--space-4); }
+}
+@media (max-width: 719px) { .api-split { grid-template-columns: minmax(0, 1fr); } }
+.api-row-actions > form { display: contents; }
+.set-sheet__body > .ch-inline-form { align-items: flex-end; }
+[data-test-result] { font-size: var(--text-small); color: var(--ink-2); }
+[data-test-result].is-ok { color: var(--good); }
+[data-test-result].is-fail { color: var(--bad); }
+
+/* The channel board: one row per store, its brand mark beside its name. */
+.ch-board__store { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.ch-board__mark { background: #fff; padding: 2px; overflow: hidden; }
+.ch-board__mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ch-board__expired, .ch-board__errors { color: var(--bad); }
+
+/* Add a store: pick the channel, then name the store. */
+.ch-add > * + * { margin-top: var(--field-gap); }
+.ch-add__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.ch-add__tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-weight: var(--w-label); font-size: var(--text-small); cursor: pointer; transition: border-color var(--motion-fast) var(--ease), background-color var(--motion-fast) var(--ease); }
+.ch-add__tile:hover { background: var(--hover); border-color: var(--line-2); }
+.ch-add__back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; cursor: pointer; }
+.ch-add__back .icon { width: 14px; height: 14px; }
+.ch-add__head { display: flex; align-items: center; gap: 10px; }
+.ch-add__title { font-weight: var(--w-title); }
+.ch-add .field { display: flex; flex-direction: column; gap: var(--label-gap); }
+.ch-logo { position: relative; width: 44px; height: 44px; border-radius: var(--radius-control); border: 1px solid var(--line); background: #fff; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex: none; }
+.ch-logo--sm { width: 32px; height: 32px; }
+.ch-logo__ltr { color: var(--ink-2); font-weight: var(--w-title); }
+.ch-logo__img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: contain; }
+
+/* A store's overview: figures and sales beside what is waiting and the connection. */
+.ch-ws { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--stack-gap); align-items: start; }
+.ch-ws__main > * + *, .ch-ws__side > * + * { margin-top: var(--stack-gap); }
+.ch-ws__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ch-ws__rank { width: 44px; }
+.ch-ws .kv > span:last-child small { display: block; text-align: right; }
+.ch-ws__kv--attn > span:last-child, .ch-ws__kv--warn > span:last-child { color: var(--warn); }
+.ch-ws__kv--bad > span:last-child { color: var(--bad); }
+.ch-ws__legacy { background: none; }
+@media (max-width: 1023px) { .ch-ws { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 599px) { .ch-ws__stats { grid-template-columns: minmax(0, 1fr); } }
+
+/* Categories, description templates and watermarks lists. */
+.ch-cats__id { width: 130px; white-space: nowrap; }
+.ch-cats__leaf { width: 130px; }
+.ch-dt__name { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; font-weight: var(--w-label); }
+.ch-dt__body { max-width: 420px; }
+.ch-wm__mark { width: 72px; }
+
+/* A watermark: the mark, where it sits, and the live preview. */
+.wm-chip { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 3px; border: 1px solid var(--line-2); border-radius: var(--radius-control); background-color: var(--surface); background-image: linear-gradient(45deg, var(--sunken) 25%, transparent 25%), linear-gradient(-45deg, var(--sunken) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, var(--sunken) 75%), linear-gradient(-45deg, transparent 75%, var(--sunken) 75%); background-size: 10px 10px; background-position: 0 0, 0 5px, 5px -5px, -5px 0; }
+.wm-chip img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.wm-chip--lg { width: 96px; height: 96px; }
+.wm-pick { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.wm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 132px; aspect-ratio: 1; padding: 4px; border: 1px solid var(--line-2); border-radius: var(--radius-control); background: var(--sunken); }
+.wm-grid__cell { position: relative; display: block; border-radius: var(--radius-tick); background: var(--surface); cursor: pointer; transition: background-color var(--motion-fast) var(--ease); }
+.wm-grid__cell:hover { background: var(--hover); }
+.wm-grid__cell input { position: absolute; opacity: 0; pointer-events: none; }
+.wm-grid__cell:has(input:checked) { background: var(--brand-mark); }
+.wm-grid__cell:has(input:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.wm-preview { margin-top: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; background: var(--sunken); }
+.wm-preview img { display: block; width: 100%; height: auto; }
+.wm-slider { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem; align-items: center; column-gap: var(--space-3); row-gap: 2px; max-width: 30rem; }
+.wm-slider__range { --wm-from: 0%; --wm-to: 0%; -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; }
+.wm-slider__range::-webkit-slider-runnable-track { height: 6px; border-radius: var(--radius-round); background: linear-gradient(to right, transparent var(--wm-from), var(--brand-mark) var(--wm-from), var(--brand-mark) var(--wm-to), transparent var(--wm-to)), var(--sunken); }
+.wm-slider__range::-moz-range-track { height: 6px; border-radius: var(--radius-round); background: linear-gradient(to right, transparent var(--wm-from), var(--brand-mark) var(--wm-from), var(--brand-mark) var(--wm-to), transparent var(--wm-to)), var(--sunken); }
+.wm-slider__range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -6px; border: 2px solid var(--brand-mark); border-radius: var(--radius-round); background: var(--surface); box-shadow: var(--shadow-rest); }
+.wm-slider__range::-moz-range-thumb { width: 14px; height: 14px; border: 2px solid var(--brand-mark); border-radius: var(--radius-round); background: var(--surface); }
+.wm-slider__range:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 4px; border-radius: var(--radius-round); }
+.wm-slider--signed .wm-slider__range { background: linear-gradient(var(--edge), var(--edge)) center / 2px 14px no-repeat; }
+.wm-slider__value { text-align: right; font-weight: var(--w-label); }
+.wm-slider__ends { grid-column: 1; display: flex; justify-content: space-between; font-size: var(--text-caption); color: var(--ink-3); }
+
+/* Bulk edit: ticked fields open, the preview and the send beside them. */
+.be-field + .be-field { border-top: 1px solid var(--line); }
+.be-field__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; padding: 8px var(--sheet-pad); cursor: pointer; }
+.be-field.is-on .be-field__head { background: var(--brand-wash); }
+.be-field__label { font-weight: var(--w-label); }
+.be-field__now { margin-left: auto; font-size: var(--text-small); color: var(--ink-3); text-align: right; overflow-wrap: anywhere; }
+.be-field__body { display: none; flex-direction: column; gap: var(--space-3); padding: 12px var(--sheet-pad) 16px 48px; }
+.be-field:has(.be-field__tick:checked) .be-field__body { display: flex; }
+.be-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+.be-seg__item { position: relative; justify-content: center; cursor: pointer; }
+.be-seg__radio { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.be-seg__item:has(.be-seg__radio:checked) { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-rest); }
+.be-seg__item:has(.be-seg__radio:focus-visible) { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.be-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.be-row__control { display: inline-flex; align-items: center; gap: 6px; }
+.be-narrow { width: 140px; }
+.be-unit { font-size: var(--text-small); color: var(--ink-3); }
+.be-markup__label { margin: 0; }
+.be-when { display: none; }
+.be-field:has([value="set"]:checked) .be-when--set,
+.be-field:has([value="add_points"]:checked) .be-when--add_points,
+.be-field:has([value="set_fixed"]:checked) .be-when--set_fixed { display: inline; }
+.be-answers { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--line); }
+.be-answers[hidden] { display: none; }
+.be-answers__title { margin: 0; font-size: var(--text-small); font-weight: var(--w-label); color: var(--ink-2); }
+.be-brand { display: flex; flex-direction: column; gap: 8px; }
+.be-brand__pick[hidden] { display: none; }
+.be-preview { transition: opacity var(--motion-base) var(--ease); }
+.be-preview > * + * { margin-top: var(--space-3); }
+.be-preview[aria-busy="true"] { opacity: .6; }
+.be-preview.is-stale .be-rows-wrap, .be-preview.is-stale .be-preview__sum, .be-preview.is-stale .be-preview__note { opacity: .35; }
+.be-preview__head { flex-wrap: wrap; margin-bottom: 0; }
+.be-preview__sum { margin: 0 0 0 auto; }
+.be-preview__empty, .be-preview__note { font-size: var(--text-small); }
+.be-warn { font-size: var(--text-small); }
+.be-rows-wrap { max-height: 420px; overflow: auto; }
+.be-rows td:first-child, .be-rows th:first-child { padding-left: 0; }
+.be-rows td:last-child, .be-rows th:last-child { padding-right: 0; }
+.be-rows td { vertical-align: top; height: auto; font-size: var(--text-small); }
+.be-rows td:first-child { width: 100%; max-width: 0; }
+.be-rows .be-rows__n { white-space: nowrap; padding-left: 12px; }
+.be-rows__was { display: block; color: var(--ink-3); text-decoration: line-through; }
+.be-rows__now { display: block; font-weight: var(--w-label); }
+.be-rows__money { font-family: var(--font-mono); font-size: var(--text-caption); }
+.be-rows__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.be-rows__what { display: block; margin-top: 2px; font-size: var(--text-caption); color: var(--ink-2); overflow-wrap: anywhere; }
+.be-rows tr.is-low td, .be-rows tr.is-low .be-rows__now { color: var(--bad); }
+.be-rows tr.is-same td { color: var(--ink-3); }
+.be-rows .badge { margin-top: 3px; }
+.be-check.is-off { color: var(--ink-3); }
+.be-check--below { padding: 6px 10px; border-radius: var(--radius-control); background: var(--bad-wash); color: var(--bad); font-weight: var(--w-label); }
+.be-say[hidden] { display: none; }
+.be-dock { display: none; }
+@media (max-width: 1199px) {
+  .be-rows-wrap { max-height: none; overflow: visible; }
+  .be-dock { position: sticky; bottom: 0; z-index: var(--z-sticky); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: var(--space-3); padding: 10px 16px; border-radius: var(--radius-control) var(--radius-control) 0 0; background: var(--ink); color: var(--surface); font-size: var(--text-small); font-weight: var(--w-label); text-decoration: none; box-shadow: var(--shadow-float); }
+  .be-dock__go { flex: none; text-decoration: underline; text-underline-offset: 3px; }
+}
+@media (max-width: 719px) {
+  .be-field__body { padding-left: 14px; }
+  .be-field__now { margin-left: 30px; flex-basis: 100%; text-align: left; }
+  .be-narrow { width: 120px; }
+}
+
+/* A store color: the swatch beside its hex value. */
+.ch-color { display: flex; align-items: center; gap: 8px; }
+.ch-color__swatch { width: var(--control-h); height: var(--control-h); padding: 2px; border: 1px solid var(--edge); border-radius: var(--radius-control); background: var(--surface); cursor: pointer; flex: none; }
+.ch-color__hex { width: 120px; }
+
+/* A guide's numbered steps. */
+.ch-guide { margin: 0; padding-left: 20px; color: var(--ink-2); }
+.ch-guide > li + li { margin-top: 6px; }
+.ch-guide code { font-family: var(--font-mono); font-size: var(--text-caption); color: var(--ink); }
+.ch-log__tools { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-small); }

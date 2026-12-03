@@ -8,8 +8,6 @@
 @import './pages/purchasing.css' layer(vocabulary);
 @import './pages/group-form.css' layer(vocabulary);
 @import './pages/user-group.css' layer(vocabulary);
-@import './pages/watermarks.css' layer(vocabulary);
-@import './pages/automations.css' layer(vocabulary);
 @import './pages/warehousing.css' layer(vocabulary);
 @import './pages/reviews.css' layer(vocabulary);
 @import './pages/lazada-orders.css' layer(vocabulary);
@@ -21,8 +19,6 @@
 @import './pages/reports.css' layer(vocabulary);
 @import './pages/channel-listing.css' layer(vocabulary);
 @import './pages/all-listings.css' layer(vocabulary);
-@import './pages/api-explorer.css' layer(vocabulary);
-@import './pages/channels.css' layer(vocabulary);
 @import './pages/tiktok-orders.css' layer(vocabulary);
 @import './pages/marketplace-returns.css' layer(vocabulary);
 @import './pages/shopify-orders.css' layer(vocabulary);
@@ -32,6 +28,7 @@
 @import './pages/ai-tools.css' layer(vocabulary);
 @import './pages/orders.css';
 @import './pages/fulfillment.css';
+@import './pages/channel-pages.css';
 @import './pages/payouts.css' layer(vocabulary);
 @import './pages/products.css';
 @import './pages/taxonomy.css';
@@ -47,8 +44,6 @@
 @import './components/description-template.css' layer(vocabulary);
 @import './components/catalog-change.css' layer(vocabulary);
 @import './components/listing-status-menu.css' layer(vocabulary);
-@import './components/bulk-edit.css' layer(vocabulary);
-@import './components/new-listings.css' layer(vocabulary);
 @import './components/filled-mark.css' layer(vocabulary);
 @import './components/category-tree-pick.css' layer(vocabulary);
 @import './components/typeahead.css' layer(vocabulary);
@@ -816,8 +811,7 @@
 
     .bl-sheet,
     .fm-section,
-    .od-section,
-    .cw-section {
+    .od-section {
         padding: 18px 20px 20px;
         border: 1px solid var(--bl-rule);
         border-radius: var(--bl-r-panel);
@@ -973,7 +967,6 @@
     .od-card,
     .rp-band,
     .op-band,
-    .x-board__card,
     .fm-vars__card,
     .auth__card {
         border: 1px solid var(--bl-rule);
@@ -1237,8 +1230,7 @@
 @layer components {
     @media (min-width: 1001px) {
         .od-col--side,
-        .fm-col--side,
-        .cw-col--side {
+        .fm-col--side {
             position: sticky;
             top: var(--bl-page-gutter);
             max-height: calc(100dvh - (var(--bl-page-gutter) * 2));
@@ -1248,8 +1240,7 @@
         }
 
         .od-body,
-        .fm-body,
-        .cw-body { align-items: start; }
+        .fm-body { align-items: start; }
 
         .fm-col--side--flow {
             position: static;
