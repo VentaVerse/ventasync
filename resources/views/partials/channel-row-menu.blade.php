@@ -1,94 +1,51 @@
 @php
     $m = $menu;
     $storeWord = (string) ($m['store'] ?? 'the store');
-    $formOf = function (array $a, string $label, string $class = 'x-menu__item') {
-        $attrs = '';
-        foreach ((array) ($a['attrs'] ?? []) as $k => $v) {
-            $attrs .= ' ' . e($k) . '="' . e($v) . '"';
-        }
-        if (! empty($a['confirm'])) {
-            $attrs .= ' data-confirm="' . e($a['confirm']) . '"';
-            if (! empty($a['verb'])) {
-                $attrs .= ' data-confirm-verb="' . e($a['verb']) . '"';
-            }
-            if (! empty($a['tone'])) {
-                $attrs .= ' data-confirm-tone="' . e($a['tone']) . '"';
-            }
-        }
-        $fields = '';
-        foreach ((array) ($a['fields'] ?? []) as $k => $v) {
-            $fields .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
-        }
-
-        if (! empty($a['method']) && strtoupper((string) $a['method']) !== 'POST') {
-            $fields .= method_field(strtoupper((string) $a['method']));
-        }
-
-        return '<form method="POST" action="' . e($a['action']) . '" data-slow-action' . $attrs . '>' . csrf_field() . $fields
-            . '<button type="submit" class="' . e($class) . '">' . e($label) . '</button></form>';
-    };
-    $linkOf = function (array $a, string $label) {
-        $attrs = '';
-        if (! empty($a['title'])) {
-            $attrs .= ' title="' . e($a['title']) . '"';
-        }
-        foreach ((array) ($a['attrs'] ?? []) as $k => $v) {
-            $attrs .= ' ' . e($k) . '="' . e($v) . '"';
-        }
-
-        return '<a class="x-menu__item" href="' . e($a['href']) . '"' . $attrs . '>' . e($label) . '</a>';
-    };
+    $menuId = 'row-menu-' . \Illuminate\Support\Str::random(8);
+    $hasTail = ! empty($m['check']) || ! empty($m['link']) || ! empty($m['unlink']) || ! empty($m['delete']);
 @endphp
-<x-blotter.menu label="{{ $m['label'] ?? 'Actions' }}">
+<x-ui.row-menu :label="$m['label'] ?? 'Actions'" :id="$menuId">
     @if(! empty($m['edit']))
-        <a class="x-menu__item" href="{{ $m['edit'] }}">Edit listing</a>
+        <x-ui.menu-item icon="pencil" :href="$m['edit']">Edit listing</x-ui.menu-item>
     @endif
     @if(! empty($m['catalog']))
-        <a class="x-menu__item" href="{{ $m['catalog'] }}">Edit in Master Catalog</a>
+        <x-ui.menu-item icon="box" :href="$m['catalog']">Edit in Master Catalog</x-ui.menu-item>
     @endif
 
     @if(! empty($m['push']))
-        @if(! empty($m['push']['href']))
-            {!! $linkOf($m['push'], $m['push']['label'] ?? 'Push to ' . $storeWord) !!}
-        @else
-            {!! $formOf($m['push'], $m['push']['label'] ?? 'Push to ' . $storeWord) !!}
-        @endif
+        @include('partials.channel-row-action', ['a' => $m['push'], 'label' => $m['push']['label'] ?? 'Push to ' . $storeWord, 'icon' => 'upload'])
     @endif
     @if(! empty($m['update']))
-        {!! $formOf($m['update'], $m['update']['label'] ?? 'Update on ' . $storeWord) !!}
+        @include('partials.channel-row-action', ['a' => $m['update'], 'label' => $m['update']['label'] ?? 'Update on ' . $storeWord, 'icon' => 'upload'])
     @endif
     @if(! empty($m['stock']))
-        {!! $formOf($m['stock'], $m['stock']['label'] ?? 'Sync stock') !!}
+        @include('partials.channel-row-action', ['a' => $m['stock'], 'label' => $m['stock']['label'] ?? 'Sync stock', 'icon' => 'layers'])
     @endif
     @if(! empty($m['price']))
-        {!! $formOf($m['price'], $m['price']['label'] ?? 'Sync price') !!}
+        @include('partials.channel-row-action', ['a' => $m['price'], 'label' => $m['price']['label'] ?? 'Sync price', 'icon' => 'coins'])
     @endif
     @if(! empty($m['switch']))
-        @if(! empty($m['switch']['href']))
-            {!! $linkOf($m['switch'], $m['switch']['label']) !!}
-        @else
-            {!! $formOf($m['switch'], $m['switch']['label']) !!}
-        @endif
+        @include('partials.channel-row-action', ['a' => $m['switch'], 'label' => $m['switch']['label'], 'icon' => 'eye'])
     @endif
 
-    @if(! empty($m['check']) || ! empty($m['link']) || ! empty($m['unlink']) || ! empty($m['delete']))
-        <div class="x-menu__sep" role="separator"></div>
+    @if($hasTail)
+        <hr class="menu__sep">
     @endif
     @if(! empty($m['check']))
-        {!! $formOf($m['check'], $m['check']['label'] ?? 'Check against ' . $storeWord) !!}
+        @include('partials.channel-row-action', ['a' => $m['check'], 'label' => $m['check']['label'] ?? 'Check against ' . $storeWord, 'icon' => 'check-circle'])
     @endif
     @if(! empty($m['link']))
-        {!! $formOf($m['link'], $m['link']['label'] ?? 'Link ID') !!}
+        @include('partials.channel-row-action', ['a' => $m['link'], 'label' => $m['link']['label'] ?? 'Link ID', 'icon' => 'link'])
     @endif
     @if(! empty($m['unlink']))
-        {!! $formOf($m['unlink'] + ['verb' => $m['unlink']['verb'] ?? 'Unlink'], 'Unlink ID', 'x-menu__item x-menu__item--danger') !!}
+        @include('partials.channel-row-action', ['a' => $m['unlink'] + ['verb' => $m['unlink']['verb'] ?? 'Unlink'], 'label' => 'Unlink ID', 'icon' => 'x', 'danger' => true])
     @endif
     @if(! empty($m['delete']))
-        {!! $formOf($m['delete'] + ['verb' => $m['delete']['verb'] ?? 'Delete from ' . $storeWord], $m['delete']['label'] ?? 'Delete from ' . $storeWord, 'x-menu__item x-menu__item--danger') !!}
+        @include('partials.channel-row-action', ['a' => $m['delete'] + ['verb' => $m['delete']['verb'] ?? 'Delete from ' . $storeWord], 'label' => $m['delete']['label'] ?? 'Delete from ' . $storeWord, 'icon' => 'trash', 'danger' => true])
     @endif
 
     @if(! empty($m['remove']))
-        <div class="x-menu__sep" role="separator"></div>
-        {!! $formOf($m['remove'] + ['verb' => $m['remove']['verb'] ?? ($m['remove']['label'] ?? 'Remove')], $m['remove']['label'] ?? 'Remove from this channel', 'x-menu__item x-menu__item--danger') !!}
+        <hr class="menu__sep">
+        @include('partials.channel-row-action', ['a' => $m['remove'] + ['verb' => $m['remove']['verb'] ?? ($m['remove']['label'] ?? 'Remove')], 'label' => $m['remove']['label'] ?? 'Remove from this channel', 'icon' => 'trash', 'danger' => true])
     @endif
-</x-blotter.menu>
+</x-ui.row-menu>

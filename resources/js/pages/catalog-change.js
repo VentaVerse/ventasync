@@ -9,15 +9,15 @@ import { openMedia, mediaOnPage } from '../ui/media-fields.js';
 
         function open(e) {
             opener = e && e.currentTarget ? e.currentTarget : null;
-            panel.classList.add('active');
-            document.body.classList.add('cc-addpanel-open');
-            var first = panel.querySelector('.cc-addpanel__close');
+            panel.hidden = false;
+            document.body.classList.add('is-overlay-open');
+            var first = panel.querySelector('.lcx-close');
             if (first) first.focus();
         }
 
         function close() {
-            panel.classList.remove('active');
-            document.body.classList.remove('cc-addpanel-open');
+            panel.hidden = true;
+            document.body.classList.remove('is-overlay-open');
             if (opener) opener.focus();
         }
 
@@ -25,9 +25,9 @@ import { openMedia, mediaOnPage } from '../ui/media-fields.js';
         panel.querySelectorAll('[data-lcx-close]').forEach(function (b) { b.addEventListener('click', close); });
         panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && panel.classList.contains('active') && !document.querySelector('dialog[open]')) close();
+            if (e.key === 'Escape' && !panel.hidden && !document.querySelector('dialog[open]')) close();
         });
-        if (panel.classList.contains('active')) document.body.classList.add('cc-addpanel-open');
+        if (!panel.hidden) document.body.classList.add('is-overlay-open');
 
         var template = panel.querySelector('template[data-lcx-tile]');
 

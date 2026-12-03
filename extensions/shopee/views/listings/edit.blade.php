@@ -1,16 +1,6 @@
-@extends('layouts.channel')
-@section('title', 'Shopee Listing')
-@section('breadcrumb', $product->name !== '' ? $product->name : 'Listing')
-@section('own-errors', true)
-
-@section('content')
 @php
     $canManage = auth()->user()?->hasPermission('manage_shopee/product') ?? false;
     $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
-
-    [$statusLabel, $statusTone] = ($live && ($listingState ?? null))
-        ? [$listingState->label(), $listingState->tone()]
-        : [null, null];
 
     $corePrice = (float) $product->price;
     $pushPrice = $shown->itemPriceFor($corePrice, $hasVariations);
@@ -22,134 +12,83 @@
     $coreDescription = \App\Support\Catalog\DescriptionText::of((string) ($product->description ?? ''));
 
     $missing = $readinessMissing;
+    $backUrl = \App\Support\BackTo::safe(request('back'), route('ext.shopee.products.index'));
+    $catalogChange = ($listing && $listing->exists) ? $listing->catalogChange() : [];
+    $failed = $errors->any();
+    $liveUrl = $link ? \Extensions\Shopee\Models\ShopeeStore::publicListingUrl($link->shopee_item_id) : null;
+    $title = $product->name !== '' ? $product->name : 'Product ' . $product->product_id;
+    $stamp = new \Illuminate\Support\HtmlString('<span>Shopee</span><span aria-hidden="true">&middot;</span><span>SKU <span class="mono">' . e($product->sku !== '' && $product->sku !== null ? $product->sku : 'none') . '</span></span>');
+    $hasVerbs = $canManage && $link;
 @endphp
-
-<div class="fm-page">
-
-    <div class="fm-flash" role="status" aria-live="polite">
-        @if($errors->any())
-            <div class="fm-note fm-note--fail">
-                <div class="fm-note__body">Nothing was saved. Check the fields marked below.</div>
-            </div>
-        @endif
-    </div>
-
-    <div class="fm-head">
-        <div class="fm-head__main">
-            <a class="fm-back" href="{{ \App\Support\BackTo::safe(request('back'), route('ext.shopee.products.index')) }}" data-guard-leave>
-                <x-blotter.icon name="chevron-left" size="14" /> Products
-            </a>
-            <h1 class="fm-title">{{ $product->name !== '' ? $product->name : 'Product ' . $product->product_id }}</h1>
-            <div class="fm-stamps">
-                <span class="fm-stamp">
-                    <span class="fm-stamp__k">Channel</span>
-                    <span class="fm-stamp__v">Shopee</span>
-                </span>
-                <span class="fm-stamp">
-                    <span class="fm-stamp__k">SKU</span>
-                    <span class="fm-stamp__v">{{ $product->sku !== '' && $product->sku !== null ? $product->sku : 'none' }}</span>
-                </span>
-                @if($link)
-                    <span class="fm-stamp">
-                        <span class="fm-stamp__k">Item ID</span>
-                        @php $liveUrl = \Extensions\Shopee\Models\ShopeeStore::publicListingUrl($link->shopee_item_id); @endphp
-                        @if($liveUrl)
-                            <a class="fm-stamp__v" href="{{ $liveUrl }}" target="_blank" rel="noopener">{{ $link->shopee_item_id }}<x-blotter.icon name="external-link" size="10" class="x-extlink" /><span class="x-sr"> (opens Shopee in a new tab)</span></a>
-                        @else
-                            <span class="fm-stamp__v">{{ $link->shopee_item_id }}</span>
-                        @endif
-                    </span>
-                @endif
-                @php $catalogChange = ($listing && $listing->exists) ? $listing->catalogChange() : []; @endphp
-                @if($catalogChange)
-                    @include('partials.catalog-change-button')
-                @endif
-            </div>
-        </div>
-    </div>
-
-    @php
-        $stripFigures = [];
-        if ($link && $live) {
-            if (!$live['has_model']) {
-                $stripFigures[] = ['k' => 'Price on Shopee', 'v' => $live['price']['original'] !== null
-                    ? \App\Support\Money::base((float) ($live['price']['current'] ?? $live['price']['original']))
-                    : 'unknown'];
-            }
-            $stripFigures[] = ['k' => 'Stock on Shopee', 'v' => $live['stock'] !== null ? (string) $live['stock'] : 'unknown'];
-            if (($coverage['total'] ?? 0) > 0) {
-                $stripFigures[] = ['k' => 'On Shopee', 'v' => $coverage['linked'] . ' of ' . $coverage['total'] . ' variations'];
-            }
-            if (($live['item_name'] ?? '') !== '' && $live['item_name'] !== $product->name) {
-                $stripFigures[] = ['k' => 'Title on Shopee', 'v' => \Illuminate\Support\Str::limit($live['item_name'], 40)];
-            }
-        }
-
-        $stripState = $link
-            ? ['label' => $statusLabel ?? ($liveError ? 'Shopee did not answer' : 'Unknown'), 'tone' => $statusTone ?? 'neutral']
-            : ['label' => 'Not on Shopee', 'tone' => 'neutral'];
-
-        $stripLastPush = ($listing && $listing->last_pushed_at)
-            ? ['when' => $listing->last_pushed_at->diffForHumans(), 'from' => match (true) {
-                (string) $listing->last_push_source === 'form' => 'the push form',
-                (string) $listing->last_push_source === 'listing' => 'this listing',
-                default => null,
-            }]
-            : null;
-    @endphp
-
-    <x-channel.listing-strip channel="Shopee" :health="false" :linked="(bool) $link">
-        @if($canManage)
-            <x-slot:verbs>
-                @if($link)
-                    @if($live && $live['item_status'] === 'NORMAL')
-                        <form method="POST" action="{{ route('ext.shopee.listings.toggle', $product->product_id) }}"
-                              data-confirm="Delist this item from Shopee? Customers stop seeing it immediately. It stays here and can be published again at any time." data-confirm-verb="Unlist">
-                            @csrf
-                            <input type="hidden" name="action" value="unlist">
-                            <x-blotter.button type="submit" size="sm">Delist from Shopee</x-blotter.button>
-                        </form>
-                    @elseif($live && $live['item_status'] === 'UNLIST')
-                        <form method="POST" action="{{ route('ext.shopee.listings.toggle', $product->product_id) }}"
-                              data-confirm="Publish this item on Shopee? Customers see it again immediately." data-confirm-tone="primary" data-confirm-verb="Relist">
-                            @csrf
-                            <input type="hidden" name="action" value="list">
-                            <x-blotter.button type="submit" variant="oncolor" size="sm">Publish on Shopee</x-blotter.button>
-                        </form>
-                    @endif
-                    @if(($coverage['missing'] ?? collect())->isNotEmpty())
-                        <form method="POST" action="{{ route('ext.shopee.listings.push_missing_variations', $product->product_id) }}" data-slow-action
-                              data-guard-stale data-confirm="Add the missing variations to the live Shopee listing? What is already live is not touched; new tier options are appended and the new variations go up priced by this listing's rule." data-confirm-tone="primary" data-confirm-verb="Add variations">
-                            @csrf
-                            <x-blotter.button type="submit" size="sm">Push missing variations</x-blotter.button>
-                        </form>
-                    @endif
-                    <form method="POST" action="{{ route('ext.shopee.listings.reread_variations', $product->product_id) }}" data-slow-action>
+<x-channel.page :title="$title" :stamp="$stamp" :trail="[['Products', $backUrl]]">
+    <x-slot:actions>
+        @if($hasVerbs)
+            <x-ui.row-menu label="More actions for this listing" id="listing-more">
+                @if($live && $live['item_status'] === 'NORMAL')
+                    <form method="POST" action="{{ route('ext.shopee.listings.toggle', $product->product_id) }}"
+                          data-confirm="Delist this item from Shopee? Customers stop seeing it immediately. It stays here and can be published again at any time." data-confirm-label="Unlist">
                         @csrf
-                        <x-blotter.button type="submit" size="sm">Re-read variations from Shopee</x-blotter.button>
+                        <input type="hidden" name="action" value="unlist">
+                        <x-ui.menu-item type="submit" icon="eye">Delist from Shopee</x-ui.menu-item>
+                    </form>
+                @elseif($live && $live['item_status'] === 'UNLIST')
+                    <form method="POST" action="{{ route('ext.shopee.listings.toggle', $product->product_id) }}"
+                          data-confirm="Publish this item on Shopee? Customers see it again immediately." data-confirm-label="Relist">
+                        @csrf
+                        <input type="hidden" name="action" value="list">
+                        <x-ui.menu-item type="submit" icon="eye">Publish on Shopee</x-ui.menu-item>
                     </form>
                 @endif
-            </x-slot:verbs>
+                @if(($coverage['missing'] ?? collect())->isNotEmpty())
+                    <form method="POST" action="{{ route('ext.shopee.listings.push_missing_variations', $product->product_id) }}" data-slow-action
+                          data-guard-stale data-confirm="Add the missing variations to the live Shopee listing? What is already live is not touched; new tier options are appended and the new variations go up priced by this listing's rule." data-confirm-label="Add variations">
+                        @csrf
+                        <x-ui.menu-item type="submit" icon="plus">Push missing variations</x-ui.menu-item>
+                    </form>
+                @endif
+                <form method="POST" action="{{ route('ext.shopee.listings.reread_variations', $product->product_id) }}" data-slow-action>
+                    @csrf
+                    <x-ui.menu-item type="submit" icon="history">Re-read variations from Shopee</x-ui.menu-item>
+                </form>
+            </x-ui.row-menu>
         @endif
+        @if($canManage)
+            <x-ui.button type="submit" form="listing-form">Save listing</x-ui.button>
+            <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to Shopee</x-ui.button>
+        @else
+            <x-ui.button :href="$backUrl">Back</x-ui.button>
+        @endif
+    </x-slot:actions>
+    @if($canManage)
+        <x-slot:savebar>
+            @include('partials.listing-savebar', ['form' => 'listing-form', 'push' => 'Save and push to Shopee'])
+        </x-slot:savebar>
+    @endif
+    @if($failed || ! $canManage)
+        <x-slot:banners>
+            @if($failed)
+                <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved. Check the fields marked below.</strong></x-ui.banner>
+            @endif
+            @unless($canManage)
+                <x-ui.banner state="info">You can read this. Editing needs the Shopee manage permission.</x-ui.banner>
+            @endunless
+        </x-slot:banners>
+    @endif
 
-    </x-channel.listing-strip>
-
-    <form id="listing-form" method="POST" action="{{ route('ext.shopee.listings.update', $product->product_id) }}" data-guard-unsaved>
+    <form id="listing-form" method="POST" action="{{ route('ext.shopee.listings.update', $product->product_id) }}" data-guard-unsaved data-save-mode="page" novalidate @if($failed) data-start-dirty @endif>
         <input type="hidden" name="back" value="{{ \App\Support\BackTo::safe(request('back'), '') }}">
         @csrf
-        <x-channel.listing-body>
-            <x-slot:main>
+        <div class="pform pform--record pform--main-first chp-editor">
+            <div class="pform__main">
 
-                <section class="fm-section">
-                    <div class="fm-section__head">
-                        <h2 class="fm-section__title">Content on this channel</h2>
-                    </div>
-                    <div class="fm-fields">
-                        <x-blotter.field label="Title" for="sl-name" name="item_name" wide>
-                            <x-blotter.input id="sl-name" name="item_name" maxlength="255"
+                <section class="sheet" aria-labelledby="sl-content-title">
+                    <div class="sheet__head"><h2 class="sheet__title" id="sl-content-title">Content on this channel</h2></div>
+                    <div class="stack">
+                        <x-channel.field label="Title" for="sl-name" name="item_name">
+                            <x-channel.input id="sl-name" name="item_name" maxlength="255"
                                         :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $product->name))"
                                         :disabled="!$canManage" />
-                        </x-blotter.field>
+                        </x-channel.field>
                         @include('partials.channel-description-pick', [
                             'id' => 'sl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -171,11 +110,76 @@
                     </div>
                 </section>
 
-                <section class="fm-section" id="sl-category-section">
-                    <div class="fm-section__head">
-                        <h2 class="fm-section__title">Category and brand</h2>
+                <section class="sheet"
+                         data-attributes-fetch
+                         data-attributes-url="{{ route('ext.shopee.attributes.fetch') }}"
+                         data-attributes-field="shopee_category_id"
+                         id="sl-attributes"
+                         data-attributes-source="#sl-category-value"
+                         aria-labelledby="sl-attributes-title"
+                         @if(empty($attrRows) && !$attrTemplate) hidden @endif>
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="sl-attributes-title">Category attributes <x-channel.help label="About the attributes">What Shopee asks for this category. Answers are saved with the listing and go with every push. Required ones block nothing here, but Shopee refuses a push without them.</x-channel.help></h2>
                     </div>
-                    <div class="fm-fields">
+                    <div data-attributes-target>
+                        @include('ext-shopee::listings._attributes', [
+                            'attributes' => $attrRows,
+                            'saved' => $savedAttributes,
+                            'template' => $attrTemplate,
+                            'canManage' => $canManage,
+                        ])
+                    </div>
+                </section>
+
+                @include('partials.channel-images-card', [
+                    'anchor' => 'sl-images', 'storeName' => 'Shopee', 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
+                    'fetchesOverWeb' => false,
+                    'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
+                ])
+
+                @include('partials.channel-video-card', [
+                    'anchor' => 'sl-video', 'storeName' => 'Shopee',
+                    'productId' => (int) $product->product_id,
+                    'uploadUrl' => route('products.video.upload'),
+                    'canManage' => $canManage,
+                ] + \App\Channels\Listings\ListingVideo::cardData((int) $product->product_id, $listing ?? null))
+
+                @include('partials.listing-variations-card', [
+                    'title' => 'Variations on Shopee', 'storeName' => 'Shopee', 'canManage' => $canManage,
+                ])
+            </div>
+
+            <aside class="pform__side" aria-label="Status, price, category, parcel and couriers">
+                @if($link || ! empty($catalogChange))
+                <section class="sheet card" aria-labelledby="sl-status-title">
+                    <div class="sheet__head"><h2 class="sheet__title" id="sl-status-title">On Shopee</h2></div>
+                    <div class="kvs">
+                        @if($link)
+                            <div class="kv"><span>Item ID</span><span>
+                                @if($liveUrl)
+                                    <a class="link mono" href="{{ $liveUrl }}" target="_blank" rel="noopener">{{ $link->shopee_item_id }}<span class="sr-only"> (opens Shopee in a new tab)</span></a>
+                                @else
+                                    <span class="mono">{{ $link->shopee_item_id }}</span>
+                                @endif
+                            </span></div>
+                        @endif
+                    </div>
+                    @if($catalogChange)
+                        <div class="chp-card-act">@include('partials.catalog-change-button')</div>
+                    @endif
+                </section>
+                @endif
+
+                @include('partials.listing-price-card', [
+                    'id' => 'sl', 'storeName' => 'Shopee', 'canManage' => $canManage,
+                    'markupPercent' => $shown->markup_percent, 'markupFixed' => $shown->markup_fixed,
+                    'price' => $hasVariations ? null : ($listing->price ?? null),
+                    'corePrice' => $corePrice, 'pushPrice' => $pushPrice, 'hasVariations' => $hasVariations,
+                ])
+
+                <section class="sheet card" id="sl-category-section" aria-labelledby="sl-category-title">
+                    <div class="sheet__head"><h2 class="sheet__title" id="sl-category-title">Category and brand</h2></div>
+                    <div class="stack">
                         @include('partials.category-tree-pick', [
                             'refreshUrl' => (! isset($canManage) || $canManage) ? route('ext.shopee.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('shopee'), 'list' => 'categories']) : null,
                             'name' => 'shopee_category_id',
@@ -198,7 +202,7 @@
                                 ? (string) (optional($initialBrands->firstWhere('brand_id', $slBrandId))->name ?? '')
                                 : '';
                         @endphp
-                        <x-blotter.field label="Brand" for="sl-brand" name="shopee_brand_id" wide
+                        <x-channel.field label="Brand" for="sl-brand" name="shopee_brand_id"
                                     hint="Only brands Shopee registers for the chosen category are offered. Leave it empty for No brand.">
                             <div class="gf-combo"
                                  data-category-combo
@@ -207,12 +211,12 @@
                                  data-combo-search-url="{{ route('ext.shopee.brands.search') }}"
                                  data-combo-extra-param="category_id"
                                  data-combo-extra-source="#sl-category-value"
-                                 data-combo-extra-empty="Pick a category first - every brand list belongs to one."
+                                 data-combo-extra-empty="Pick a category first. Every brand list belongs to one."
                                  data-combo-warm>
                                 <div class="gf-combo__field">
                                     <input type="hidden" name="shopee_brand_id" data-combo-value
                                            value="{{ $slBrandId > 0 ? $slBrandId : '' }}">
-                                    <x-blotter.input id="sl-brand" type="search" autocomplete="off"
+                                    <x-channel.input id="sl-brand" type="search" autocomplete="off"
                                                 data-combo-input
                                                 value="{{ $slBrandName }}"
                                                 placeholder="Type to search this category's brands"
@@ -225,57 +229,17 @@
                                     </div>
                                 </div>
                             </div>
-                        </x-blotter.field>
+                        </x-channel.field>
                     </div>
                 </section>
-
-                <section class="fm-section"
-                         data-attributes-fetch
-                         data-attributes-url="{{ route('ext.shopee.attributes.fetch') }}"
-                         data-attributes-field="shopee_category_id"
-                         id="sl-attributes"
-                         data-attributes-source="#sl-category-value"
-                         @if(empty($attrRows) && !$attrTemplate) hidden @endif>
-                    <div class="fm-section__head">
-                        <h2 class="fm-section__title">Category attributes <x-blotter.hint label="About the attributes">What Shopee asks for this category. Answers are saved with the listing and go with every push. Required ones block nothing here, but Shopee refuses a push without them.</x-blotter.hint></h2>
-                    </div>
-                    <div data-attributes-target>
-                        @include('ext-shopee::listings._attributes', [
-                            'attributes' => $attrRows,
-                            'saved' => $savedAttributes,
-                            'template' => $attrTemplate,
-                            'canManage' => $canManage,
-                        ])
-                    </div>
-                </section>
-
-                @include('partials.channel-images-card', [
-                    'anchor' => 'sl-images', 'storeName' => 'Shopee', 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'fetchesOverWeb' => false,
-                    'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
-                ])
-
-
-                @include('partials.channel-video-card', [
-                    'anchor' => 'sl-video', 'storeName' => 'Shopee',
-                    'productId' => (int) $product->product_id,
-                    'uploadUrl' => route('products.video.upload'),
-                    'canManage' => $canManage,
-                ] + \App\Channels\Listings\ListingVideo::cardData((int) $product->product_id, $listing ?? null))
-
-                @include('partials.listing-variations-card', [
-                    'title' => 'Variations on Shopee', 'storeName' => 'Shopee', 'canManage' => $canManage,
-                ])
 
                 @include('partials.listing-parcel-card', [
                     'id' => 'sl', 'canManage' => $canManage, 'listing' => $listing, 'catalog' => $product,
                     'weightMin' => '0.01',
                 ])
 
-                <section class="fm-section" id="sl-only">
-                    <div class="fm-section__head">
-                        <h2 class="fm-section__title">Only on Shopee</h2>
-                    </div>
+                <section class="sheet card" id="sl-only" aria-labelledby="sl-only-title">
+                    <div class="sheet__head"><h2 class="sheet__title" id="sl-only-title">Only on Shopee</h2></div>
                     @php
                         $courierPicked = is_array($oldLogisticIds) ? array_map('intval', $oldLogisticIds) : array_map('intval', $savedLogisticIds);
                     @endphp
@@ -288,56 +252,21 @@
                         'refreshUrl' => $canManage ? route('ext.shopee.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('shopee'), 'list' => 'couriers']) : null,
                     ])
                 </section>
-
-            </x-slot:main>
-
-            <x-slot:rail>
-                @include('partials.listing-price-card', [
-                    'id' => 'sl', 'storeName' => 'Shopee', 'canManage' => $canManage,
-                    'markupPercent' => $shown->markup_percent, 'markupFixed' => $shown->markup_fixed,
-                    'price' => $hasVariations ? null : ($listing->price ?? null),
-                    'corePrice' => $corePrice, 'pushPrice' => $pushPrice, 'hasVariations' => $hasVariations,
-                ])
-
-            </x-slot:rail>
-        </x-channel.listing-body>
+            </aside>
+        </div>
     </form>
 
+    @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.shopee.description-templates.store', ['store' => $storeId])])
 
-
-    <x-blotter.form-bar :cancel="\App\Support\BackTo::safe(request('back'), route('ext.shopee.products.index'))" :cancel-label="$canManage ? 'Cancel' : 'Back'">
-        @unless($canManage)
-            <x-slot:note>You can read this. Editing needs the Shopee manage permission.</x-slot:note>
-        @endunless
-        @if($canManage)
-            <x-blotter.button type="submit" form="listing-form">Save listing</x-blotter.button>
-        @endif
-        <x-slot:primary>
-            @if($canManage)
-                <x-blotter.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to Shopee</x-blotter.button>
-            @endif
-        </x-slot:primary>
-    </x-blotter.form-bar>
-
-</div>
-
-@if($canManage)
-@endif
-
-@include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.shopee.description-templates.store', ['store' => $storeId])])
-
-@if($canManage || !empty($catalogChange))
-@endif
-@if(!empty($catalogChange))
-    @include('catalog.products.partials.wysiwyg')
-    @include('partials.catalog-change-panel', [
-        'listing' => $listing,
-        'storeLabel' => \App\Support\StoreLabel::of('Shopee', \Extensions\Shopee\Models\ShopeeStore::query()->find($listing->store_id)?->store_name),
-        'saveUrl' => route('ext.shopee.listings.catalog_change_save', $listing->product_id),
-        'ignoreUrl' => route('ext.shopee.listings.catalog_change_ignore', $listing->product_id),
-        'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
-        'canManage' => $canManage,
-    ])
-@endif
-
-@endsection
+    @if(!empty($catalogChange))
+        @include('catalog.products.partials.wysiwyg')
+        @include('partials.catalog-change-panel', [
+            'listing' => $listing,
+            'storeLabel' => \App\Support\StoreLabel::of('Shopee', \Extensions\Shopee\Models\ShopeeStore::query()->find($listing->store_id)?->store_name),
+            'saveUrl' => route('ext.shopee.listings.catalog_change_save', $listing->product_id),
+            'ignoreUrl' => route('ext.shopee.listings.catalog_change_ignore', $listing->product_id),
+            'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
+            'canManage' => $canManage,
+        ])
+    @endif
+</x-channel.page>

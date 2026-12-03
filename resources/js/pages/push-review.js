@@ -7,17 +7,24 @@
 
     const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
 
-    function openModal(which) {
+    let opener = null;
+
+    function openModal() {
+        opener = document.activeElement;
         scrim.hidden = false;
-        if (single) single.hidden = which !== 'single';
+        document.body.classList.add('is-overlay-open');
+        const go = single.querySelector('[data-pr-push]');
+        if (go) go.focus();
     }
 
     function closeModal() {
+        if (scrim.hidden) return;
         scrim.hidden = true;
-        if (single) single.hidden = true;
+        document.body.classList.remove('is-overlay-open');
+        if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus();
     }
 
-    scrim.addEventListener('click', closeModal);
+    scrim.addEventListener('click', function (e) { if (e.target === scrim) closeModal(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
     document.querySelectorAll('[data-pr-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
 
@@ -77,7 +84,7 @@
         getJson(form.getAttribute('data-push-review')).then(function (data) {
             if (!data.ok) { form.submit(); return; }
             fillSingle(data);
-            openModal('single');
+            openModal();
         }).catch(function () { form.submit(); });
     }
 

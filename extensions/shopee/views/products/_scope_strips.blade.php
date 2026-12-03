@@ -7,41 +7,35 @@
             'reviewing' => 'Under review',
         ];
         $tabQuery = request()->except('page', 'shopee_tab');
+        $scopeLinks = [[
+            'label' => 'All',
+            'count' => (int) ($catalogTotal ?? $products->total()),
+            'url' => route($stripRoute, array_merge($stripParams ?? [], $tabQuery)),
+            'current' => ($shopeeTab ?? 'all') === 'all',
+        ]];
+        foreach ($liveTabDefs as $tabKey => $tabLabel) {
+            $scopeLinks[] = [
+                'label' => $tabLabel,
+                'count' => (int) ($liveCounts[$tabKey] ?? 0),
+                'url' => route($stripRoute, array_merge($stripParams ?? [], $tabQuery, ['shopee_tab' => $tabKey])),
+                'current' => ($shopeeTab ?? 'all') === $tabKey,
+            ];
+        }
     @endphp
-    <div class="x-segment-bar">
-        <div class="x-segment-groups">
-            <div class="x-segment-group">
-                <nav class="x-segment" aria-label="Shopee listing status">
-                    <a href="{{ route($stripRoute, array_merge($stripParams ?? [], $tabQuery)) }}"
-                       class="x-segment__item {{ ($shopeeTab ?? 'all') === 'all' ? 'is-active' : '' }}"
-                       @if(($shopeeTab ?? 'all') === 'all') aria-current="true" @endif>
-                        <span>All</span>
-                        <span class="x-segment__count">{{ number_format((int) ($catalogTotal ?? $products->total())) }}</span>
-                    </a>
-                    @foreach($liveTabDefs as $tabKey => $tabLabel)
-                        @php $isActive = ($shopeeTab ?? 'all') === $tabKey; @endphp
-                        <a href="{{ route($stripRoute, array_merge($stripParams ?? [], $tabQuery, ['shopee_tab' => $tabKey])) }}"
-                           class="x-segment__item {{ $isActive ? 'is-active' : '' }}"
-                           @if($isActive) aria-current="true" @endif>
-                            <span>{{ $tabLabel }}</span>
-                            <span class="x-segment__count">{{ number_format((int) ($liveCounts[$tabKey] ?? 0)) }}</span>
-                        </a>
-                    @endforeach
-                </nav>
-                <span class="x-segment-group__meta">
-                    @if($liveCheckedAt ?? null)
-                        as of {{ $liveCheckedAt->format('H:i, M j') }}
-                    @else
-                        not refreshed yet
-                    @endif
-                </span>
-                @if($canManageShopee)
-                    <form method="POST" action="{{ route('ext.shopee.products.refresh_status') }}" class="x-segment-group__refresh" data-slow-action>
-                        @csrf
-                        <x-blotter.button type="submit"><x-blotter.icon name="refresh-cw" size="14" /> Refresh from Shopee</x-blotter.button>
-                    </form>
-                @endif
-            </div>
-        </div>
+    <div class="ltools chp-scope">
+        <x-fulfillment.segments :links="$scopeLinks" label="Shopee listing status" />
+        <span class="chp-scope__when">
+            @if($liveCheckedAt ?? null)
+                As of <span class="mono">{{ $liveCheckedAt->format('H:i, M j') }}</span>
+            @else
+                Not refreshed yet
+            @endif
+        </span>
+        @if($canManageShopee)
+            <form method="POST" action="{{ route('ext.shopee.products.refresh_status') }}" class="chp-scope__refresh" data-slow-action>
+                @csrf
+                <x-ui.button type="submit">Refresh from Shopee</x-ui.button>
+            </form>
+        @endif
     </div>
 @endif

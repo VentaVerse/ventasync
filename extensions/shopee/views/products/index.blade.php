@@ -1,9 +1,3 @@
-@extends('layouts.channel')
-@section('breadcrumb', 'Products')
-
-@section('title', 'Shopee Products')
-
-@section('content')
 @php
     $canManageShopee = auth()->user()?->hasPermission('manage_shopee/product') ?? false;
     $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
@@ -19,54 +13,35 @@
     $sort = (string) ($sort ?? 'id');
     $dir = (string) ($dir ?? 'asc');
 
-    $toggleDir = function (string $col) use ($sort, $dir) {
-        if ($sort !== $col) return 'asc';
-        return $dir === 'asc' ? 'desc' : 'asc';
-    };
-    $sortUrl = function (string $col) use ($toggleDir) {
+    $sortUrl = function (string $col) use ($sort, $dir) {
         $qp = request()->query();
         $qp['sort'] = $col;
-        $qp['dir'] = $toggleDir($col);
+        $qp['dir'] = $sort === $col && $dir === 'asc' ? 'desc' : 'asc';
         unset($qp['page']);
         return url()->current() . '?' . http_build_query($qp);
     };
+    $sortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
 
+    $line = $hasFilters
+        ? number_format($products->total()) . ' ' . ($products->total() === 1 ? 'product matches' : 'products match') . (($statusMenu['label'] ?? null) ? ': ' . $statusMenu['label'] : '') . '.'
+        : number_format($catalogTotal ?? $products->total()) . ' ' . (($catalogTotal ?? $products->total()) === 1 ? 'product' : 'products') . ' on this store, ' . number_format((int) ($onChannel ?? 0)) . ' on Shopee.';
+    $states = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
 @endphp
-
-<div class="cc-page"
-     x-data="{
-        selected: [],
-        ids: {{ \Illuminate\Support\Js::from($products->pluck('product_id')->map(fn ($v) => (string) $v)->values()) }}
-     }">
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Products</h1>
-        <p class="x-page-sub">
-            @if($hasFilters)
-                {{ number_format($products->total()) }} {{ $products->total() === 1 ? 'product matches' : 'products match' }}@if($statusMenu['label'] ?? null): {{ $statusMenu['label'] }}@endif
-            @else
-                {{ number_format($catalogTotal ?? $products->total()) }} {{ ($catalogTotal ?? $products->total()) === 1 ? 'product' : 'products' }} on this store
-                &middot; {{ number_format((int) ($onChannel ?? 0)) }} on Shopee
-            @endif
-        </p>
-    </div>
+<x-channel.page title="Products" :line="$line">
     @if($canManageShopee)
-        <div class="cc-head-actions">
-            <x-blotter.button type="button" variant="primary" data-add-panel-open>
-                <x-blotter.icon name="plus" size="14" /> Add products
-            </x-blotter.button>
-        </div>
+        <x-slot:actions>
+            <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+        </x-slot:actions>
     @endif
-</div>
+    @if(($liveTabError ?? null) !== null)
+        <x-slot:banners>
+            <x-ui.banner state="warn">@include('partials.channel-answer', ['channel' => 'Shopee', 'raw' => $liveTabError, 'settingsRoute' => 'ext.shopee.index', 'kit' => true])</x-ui.banner>
+        </x-slot:banners>
+    @endif
 
+<div class="chp" id="shopee-listings-page">
 
-
-@if(($liveTabError ?? null) !== null)
-    <div class="fm-note fm-note--warn" role="status">
-        <div class="fm-note__body">@include('partials.channel-answer', ['channel' => 'Shopee', 'raw' => $liveTabError, 'settingsRoute' => 'ext.shopee.index'])</div>
-    </div>
-@elseif(($liveCounts ?? null) !== null)
+@if(($liveTabError ?? null) === null && ($liveCounts ?? null) !== null)
     @include('ext-shopee::products._scope_strips', ['stripRoute' => 'ext.shopee.products.index', 'stripParams' => []])
 @endif
 
@@ -80,137 +55,101 @@
 @include('partials.listing-status-menu', ['menu' => $statusMenu])
 <div class="lsm-layout__main">
 
-
-<form method="GET" action="{{ route('ext.shopee.products.index') }}" class="x-filters" id="shopee-listings-filter">
-    @if(($shopeeTab ?? 'all') !== 'all')
-        <input type="hidden" name="shopee_tab" value="{{ $shopeeTab }}">
-    @endif
-    @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
-    <x-blotter.input type="search" name="q" class="x-filters__search"
-                value="{{ $q }}" placeholder="Name or SKU" aria-label="Search listings" />
-
-    <div class="x-select-wrap x-filters__select x-filters__select--narrow">
-        <select name="catalog_status" class="x-input" data-autosubmit aria-label="Filter by Master Catalog status">
-            <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
-            <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
-            <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
-        </select>
-        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-    </div>
-
-    @if(!empty($orderVariations))
-        @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
-    @endif
-
-    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
-
+<div class="ltools chp-tools">
+    <form method="GET" action="{{ route('ext.shopee.products.index') }}" class="ltools__search ltools__search--wide" id="shopee-listings-filter" role="search" aria-label="Shopee products">
+        @if(($shopeeTab ?? 'all') !== 'all')
+            <input type="hidden" name="shopee_tab" value="{{ $shopeeTab }}">
+        @endif
+        @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
+        <label class="lsearch">
+            <span class="sr-only">Search listings</span>
+            <x-ui.icon name="search" />
+            <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Name or SKU" maxlength="200">
+        </label>
+        <label class="lfilter">
+            <span class="sr-only">Filter by Master Catalog status</span>
+            <select name="catalog_status" class="select" data-autosubmit>
+                <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
+                <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
+                <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
+            </select>
+        </label>
+        @if(!empty($orderVariations))
+            @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
+        @endif
+        <x-ui.button type="submit">Search</x-ui.button>
+    </form>
     @if($hasFilters)
-        <a class="x-filters__reset" href="{{ route('ext.shopee.products.index') }}">Clear</a>
+        <x-ui.button variant="ghost" class="ltools__clear" :href="route('ext.shopee.products.index')">Clear</x-ui.button>
     @endif
-</form>
-
-@if($canManageShopee)
-@php
-    $bulk = [
-        'edit' => ['action' => route('ext.shopee.listings.bulk_edit'), 'matching' => $products->total(),
-            'selection' => ($shopeeTab ?? 'all') === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
-        'push' => ['action' => route('ext.shopee.products.bulk_push'), 'label' => 'Send to Shopee',
-            'confirm' => 'Send the selected products to Shopee? Each goes up on its own settings, and anything not ready is named rather than sent.'],
-        'stock' => ['action' => route('ext.shopee.products.bulk_sync_quantity'), 'confirm' => 'Send the stock of the selected products to Shopee?'],
-        'price' => ['action' => route('ext.shopee.products.bulk_sync_price'), 'confirm' => 'Send the price of the selected products to Shopee?'],
-        'switch' => [
-            ['action' => route('ext.shopee.products.bulk_toggle'), 'verb' => 'unlist', 'codes' => 'NORMAL', 'label' => 'Delist :n from Shopee', 'button' => 'Delist from Shopee', 'fields' => ['action' => 'unlist'], 'confirm' => 'Delist the selected items from Shopee? Customers stop seeing them immediately. They stay here and can be published again at any time.'],
-            ['action' => route('ext.shopee.products.bulk_toggle'), 'verb' => 'list', 'codes' => 'UNLIST', 'label' => 'Publish :n on Shopee', 'button' => 'Publish on Shopee', 'fields' => ['action' => 'list'], 'confirm' => 'Publish the selected items on Shopee? Customers see them again immediately.'],
-        ],
-        'link' => ['action' => route('ext.shopee.products.check'), 'label' => 'Link IDs'],
-        'delete' => ['action' => route('ext.shopee.products.bulk_delete'), 'label' => 'Delete from Shopee', 'confirm' => 'Delete the selected products from Shopee? The listings are removed at the marketplace and this cannot be undone.'],
-        'remove' => ['action' => route('ext.shopee.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on Shopee stays up until you delete it there.'],
-    ];
-@endphp
-@include('partials.channel-bulk-bar', ['bulk' => $bulk])
-@endif
+</div>
 
 @if($products->count() === 0)
-    <x-blotter.empty title="{{ $hasFilters ? 'Nothing matches those filters' : (($shopeeTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
-                :description="$hasFilters
-                    ? 'Try clearing the search, or the filters on the left.'
-                    : ((($shopeeTab ?? 'all') !== 'all')
-                        ? 'No listing on this store holds this status right now.'
-                        : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to Shopee.')">
-        @if($hasFilters)
-        <x-slot:action>
-            <x-blotter.button :href="route('ext.shopee.products.index')">Clear filters</x-blotter.button>
-        </x-slot:action>
-        @elseif(($shopeeTab ?? 'all') !== 'all')
-        <x-slot:action>
-            <x-blotter.button :href="route('ext.shopee.products.index')">Show every status</x-blotter.button>
-        </x-slot:action>
-        @elseif($canManageShopee)
-        <x-slot:action>
-            <x-blotter.button variant="primary" type="button" data-add-panel-open>Add products</x-blotter.button>
-        </x-slot:action>
-        @endif
-    </x-blotter.empty>
+    <section class="sheet" aria-label="Shopee products">
+        <x-ui.empty :icon="$hasFilters ? 'search' : 'box'"
+            :title="$hasFilters ? 'Nothing matches those filters' : (($shopeeTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet')"
+            :line="$hasFilters
+                ? 'Try clearing the search, or the filters on the left.'
+                : ((($shopeeTab ?? 'all') !== 'all')
+                    ? 'No listing on this store holds this status right now.'
+                    : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to Shopee.')">
+            @if($hasFilters)
+                <x-ui.button :href="route('ext.shopee.products.index')">Clear filters</x-ui.button>
+            @elseif(($shopeeTab ?? 'all') !== 'all')
+                <x-ui.button :href="route('ext.shopee.products.index')">Show every status</x-ui.button>
+            @elseif($canManageShopee)
+                <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+            @endif
+        </x-ui.empty>
+    </section>
 @else
-@php $colCount = 9 + ($canManageShopee ? 1 : 0); @endphp
-<x-blotter.table id="shopee-listings-table">
+@php
+    $colCount = 9 + ($canManageShopee ? 1 : 0);
+    $marks = new \App\Channels\Listings\ListingMarks(
+        'shopee', \App\Channels\Listings\ListingStore::id('shopee'),
+        $products->pluck('product_id')->map(fn ($v) => (int) $v)->all(),
+        'ch_shopee_listings', 'store_id'
+    );
+@endphp
+<x-ui.table caption="Products on this Shopee store" class="chp-table" id="shopee-listings-table">
+    @if($canManageShopee)
+        <x-slot:bulk>
+            @php
+                $bulk = [
+                    'edit' => ['action' => route('ext.shopee.listings.bulk_edit'), 'matching' => $products->total(),
+                        'selection' => ($shopeeTab ?? 'all') === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
+                    'push' => ['action' => route('ext.shopee.products.bulk_push'), 'label' => 'Send to Shopee',
+                        'confirm' => 'Send the selected products to Shopee? Each goes up on its own settings, and anything not ready is named rather than sent.'],
+                    'stock' => ['action' => route('ext.shopee.products.bulk_sync_quantity'), 'confirm' => 'Send the stock of the selected products to Shopee?'],
+                    'price' => ['action' => route('ext.shopee.products.bulk_sync_price'), 'confirm' => 'Send the price of the selected products to Shopee?'],
+                    'switch' => [
+                        ['action' => route('ext.shopee.products.bulk_toggle'), 'verb' => 'unlist', 'codes' => 'NORMAL', 'label' => 'Delist :n from Shopee', 'button' => 'Delist from Shopee', 'fields' => ['action' => 'unlist'], 'confirm' => 'Delist the selected items from Shopee? Customers stop seeing them immediately. They stay here and can be published again at any time.'],
+                        ['action' => route('ext.shopee.products.bulk_toggle'), 'verb' => 'list', 'codes' => 'UNLIST', 'label' => 'Publish :n on Shopee', 'button' => 'Publish on Shopee', 'fields' => ['action' => 'list'], 'confirm' => 'Publish the selected items on Shopee? Customers see them again immediately.'],
+                    ],
+                    'link' => ['action' => route('ext.shopee.products.check'), 'label' => 'Link IDs'],
+                    'delete' => ['action' => route('ext.shopee.products.bulk_delete'), 'label' => 'Delete from Shopee', 'confirm' => 'Delete the selected products from Shopee? The listings are removed at the marketplace and this cannot be undone.'],
+                    'remove' => ['action' => route('ext.shopee.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on Shopee stays up until you delete it there.'],
+                ];
+            @endphp
+            @include('partials.channel-bulk-bar', ['bulk' => $bulk])
+        </x-slot:bulk>
+    @endif
     <x-slot:head>
         <tr>
             @if($canManageShopee)
-            <th scope="col" class="cc-col-check">
-                <label class="cc-check-hit"><input type="checkbox" class="cc-check"
-                       :checked="ids.length > 0 && selected.length === ids.length"
-                       x-effect="$el.indeterminate = selected.length > 0 && selected.length < ids.length"
-                       @change="selected = $event.target.checked ? ids.slice() : []"
-                       aria-label="Select every product on this page"></label>
-            </th>
+                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
             @endif
-            <th scope="col" class="cc-col-id" @if($sort === 'id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                <a class="x-th-sort" href="{{ $sortUrl('id') }}">
-                    ID
-                    @if($sort === 'id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
-                </a>
-            </th>
-            <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                <a class="x-th-sort" href="{{ $sortUrl('product') }}">
-                    Product
-                    @if($sort === 'product')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
-                </a>
-            </th>
-            <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                <a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">
-                    Stock
-                    @if($sort === 'quantity')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
-                </a>
-            </th>
-            <th scope="col" class="cc-col-price x-td-num" @if($sort === 'price') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                <a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('price') }}">
-                    Price
-                    @if($sort === 'price')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
-                </a>
-            </th>
-            <th scope="col" class="cc-col-markup">Markup</th>
-            <th scope="col" class="cc-col-chanid">Shopee ID</th>
-            <th scope="col" class="cc-col-stat">Master Catalog</th>
-            <th scope="col" class="cc-col-sync">Listing</th>
-            <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
+            <th class="chp-id hide-phone" @if($sortMark('id')) aria-sort="{{ $sortMark('id') }}" @endif><a class="osort" href="{{ $sortUrl('id') }}">ID @if($sortMark('id'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="chp-prod" @if($sortMark('product')) aria-sort="{{ $sortMark('product') }}" @endif><a class="osort" href="{{ $sortUrl('product') }}">Product @if($sortMark('product'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="num chp-qty" @if($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if($sortMark('quantity'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="num chp-price hide-phone" @if($sortMark('price')) aria-sort="{{ $sortMark('price') }}" @endif><a class="osort" href="{{ $sortUrl('price') }}">Price @if($sortMark('price'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="chp-markup hide-phone">Markup</th>
+            <th class="chp-chanid hide-phone">Shopee ID</th>
+            <th class="chp-stat hide-phone">Master Catalog</th>
+            <th class="chp-sync">Listing</th>
+            <th class="col-menu"><span class="sr-only">Actions</span></th>
         </tr>
     </x-slot:head>
-
-    @php
-
-        $marks = new \App\Channels\Listings\ListingMarks(
-
-            'shopee', \App\Channels\Listings\ListingStore::id('shopee'),
-
-            $products->pluck('product_id')->map(fn ($v) => (int) $v)->all(),
-
-            'ch_shopee_listings', 'store_id'
-
-        );
-
-    @endphp
-
 
     @foreach($products as $p)
         @php
@@ -222,91 +161,86 @@
             $img = trim((string) ($p->image ?? ''));
             $thumbSrc = $marks->thumb((int) $p->product_id, $img) ?? '';
 
-            $syncFailed = $link && !is_null($link->last_sync_ok) && !$link->last_sync_ok;
             $pName = (string) ($rowTitles[(int) $p->product_id] ?? $p->name);
-            $rowLabel = $pName !== '' ? $pName : (string) ($p->sku ?: 'product ' . $p->product_id);
+            $rowState = $listingStates[(int) $p->product_id] ?? null;
         @endphp
         @include('partials.channel-error-row', ['error' => $rowErrors[(int) $p->product_id] ?? null, 'cols' => $colCount])
         @include('partials.channel-ready-row', ['state' => ($listingStates ?? [])[(int) $p->product_id] ?? null, 'cols' => $colCount, 'productId' => (int) $p->product_id])
-        <tr>
+        <tr data-product="{{ (int) $p->product_id }}">
             @if($canManageShopee)
-            <td class="cc-col-check">
-                <label class="cc-check-hit"><input type="checkbox" class="cc-check" data-row-check value="{{ (string) $p->product_id }}"
-                       data-live="{{ $link ? ($liveStatuses[(int) $link->shopee_item_id] ?? '') : 'NOT_LISTED' }}"
-                       x-model="selected" aria-label="Select product {{ $p->product_id }}"></label>
-            </td>
+                <td class="col-check">
+                    <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $p->product_id }}"
+                           data-live="{{ $link ? ($liveStatuses[(int) $link->shopee_item_id] ?? '') : 'NOT_LISTED' }}"
+                           aria-label="Select product {{ $p->product_id }}"></label>
+                </td>
             @endif
 
-            <td class="cc-col-id" data-label="ID"><span class="x-num">{{ $p->product_id }}</span></td>
+            <td class="chp-id hide-phone" data-label="ID"><span class="mono">{{ $p->product_id }}</span></td>
 
             <td data-label="Product">
-                <div class="co-item">
-                    <div class="cc-thumb">
-                        <span class="co-item__none">No image</span>
-                        @if($thumbSrc)
-                            <img src="{{ $thumbSrc }}" alt="" loading="lazy" decoding="async" data-thumb>
-                        @endif
-                    </div>
-                    <div class="co-item__body">
-                        <a class="x-row-link co-item__name" href="{{ route('products.edit', $p->product_id) }}">{{ $pName ?: 'Unnamed product' }}</a>
-                        <div class="co-item__meta">
-                            <span class="co-item__sku">{{ $p->sku ?: 'No SKU' }}</span>
-                            @if($p->brand_name)
-                                <span>{{ $p->brand_name }}</span>
-                            @endif
-                        </div>
-
-                    </div>
+                <div class="pname">
+                    @if($thumbSrc)
+                        <img class="thumb" src="{{ $thumbSrc }}" alt="" loading="lazy" decoding="async" width="36" height="36" data-thumb>
+                    @else
+                        <span class="thumb thumb--none" aria-hidden="true"><x-ui.icon name="image" /></span>
+                    @endif
+                    <span class="pname__text">
+                        <a class="pname__name rowlink" href="{{ route('products.edit', $p->product_id) }}">{{ $pName ?: 'Unnamed product' }}</a>
+                        <span class="pname__sub">
+                            <span class="mono">{{ $p->sku ?: 'No SKU' }}</span>
+                            @if($p->brand_name)<span>{{ $p->brand_name }}</span>@endif
+                            @if($variationCount > 0)<span class="pname__vars">{{ $variationCount === 1 ? '1 variation' : number_format($variationCount) . ' variations' }}</span>@endif
+                        </span>
+                    </span>
                 </div>
             </td>
 
-            <td class="cc-col-qty x-td-num" data-label="Stock"><span class="x-num">{{ (int) $p->quantity }}</span></td>
+            <td class="num chp-qty" data-label="Stock"><span class="mono">{{ (int) $p->quantity }}</span></td>
 
-            <td class="cc-col-price x-td-num" data-label="Price"><x-money :php="(float) ($rowPrices[(int) $p->product_id] ?? $p->price)" /></td>
+            <td class="num chp-price hide-phone" data-label="Price"><span class="mono"><x-money :php="(float) ($rowPrices[(int) $p->product_id] ?? $p->price)" /></span></td>
 
             @include('partials.listing-markup-cell', ['listing' => $pageListings->get((int) $p->product_id)])
 
-            <td class="cc-col-chanid" data-label="Shopee ID">
+            <td class="chp-chanid hide-phone" data-label="Shopee ID">
                 @if($link)
                     @php $liveUrl = \Extensions\Shopee\Models\ShopeeStore::publicListingUrl($link->shopee_item_id); @endphp
                     @if($liveUrl)
-                        <a class="x-num" href="{{ $liveUrl }}" target="_blank" rel="noopener">{{ $link->shopee_item_id }}<x-blotter.icon name="external-link" size="10" class="x-extlink" /><span class="x-sr"> (opens Shopee in a new tab)</span></a>
+                        <a class="link mono" href="{{ $liveUrl }}" target="_blank" rel="noopener">{{ $link->shopee_item_id }}<span class="sr-only"> (opens Shopee in a new tab)</span></a>
                     @else
-                        <span class="x-num">{{ $link->shopee_item_id }}</span>
+                        <span class="mono">{{ $link->shopee_item_id }}</span>
                     @endif
                 @else
-                    <span class="x-cell-muted">Not listed</span>
+                    <span class="ink-3">Not listed</span>
                 @endif
             </td>
 
-            <td class="cc-col-stat" data-label="Catalog">
-                <x-blotter.badge :tone="(int) $p->status === 1 ? 'success' : 'neutral'">{{ (int) $p->status === 1 ? 'Enabled' : 'Disabled' }}</x-blotter.badge>
+            <td class="chp-stat hide-phone" data-label="Master Catalog">
+                <x-ui.badge :state="(int) $p->status === 1 ? 'good' : 'neutral'">{{ (int) $p->status === 1 ? 'Enabled' : 'Disabled' }}</x-ui.badge>
             </td>
 
-            <td class="cc-col-sync" data-label="Listing">
-                @php $rowState = $listingStates[(int) $p->product_id] ?? null; @endphp
-                @if($rowState === null)
-                    <x-blotter.badge tone="neutral">Not listed</x-blotter.badge>
-                @elseif($rowState->state === \App\Channels\Listings\ListingState::UNKNOWN && $link && ($liveCounts ?? null) === null)
-                    <x-blotter.badge tone="success">Listed</x-blotter.badge>
-                @elseif($rowState->state === \App\Channels\Listings\ListingState::UNKNOWN)
-                    <x-blotter.badge tone="neutral" title="Press Refresh from Shopee to read its status">{{ $rowState->label() }}</x-blotter.badge>
-                @elseif($rowState->state === \App\Channels\Listings\ListingState::NOT_LISTED)
-                    <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
-                @else
-                    <span @if($rowState->checkedAt) title="Checked {{ $rowState->checkedAt->diffForHumans() }}" @endif>
-                        <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
-                    </span>
-                    @if($rowState->reasons)
-                        <x-blotter.hint label="What Shopee says">{{ implode(' ', $rowState->reasons) }}</x-blotter.hint>
+            <td class="chp-sync" data-label="Listing">
+                <span class="chp-state">
+                    @if($rowState === null)
+                        <x-ui.badge state="neutral">Not listed</x-ui.badge>
+                    @elseif($rowState->state === \App\Channels\Listings\ListingState::UNKNOWN && $link && ($liveCounts ?? null) === null)
+                        <x-ui.badge state="good">Listed</x-ui.badge>
+                    @elseif($rowState->state === \App\Channels\Listings\ListingState::UNKNOWN)
+                        <x-ui.badge state="neutral" title="Press Refresh from Shopee to read its status">{{ $rowState->label() }}</x-ui.badge>
+                    @elseif($rowState->state === \App\Channels\Listings\ListingState::NOT_LISTED)
+                        <x-ui.badge :state="$states[$rowState->tone()] ?? 'neutral'">{{ $rowState->label() }}</x-ui.badge>
+                    @else
+                        <x-ui.badge :state="$states[$rowState->tone()] ?? 'neutral'" :title="$rowState->checkedAt ? 'Checked ' . $rowState->checkedAt->diffForHumans() : null">{{ $rowState->label() }}</x-ui.badge>
+                        @if($rowState->reasons)
+                            <x-channel.help label="What Shopee says">{{ implode(' ', $rowState->reasons) }}</x-channel.help>
+                        @endif
                     @endif
-                @endif
+                </span>
                 @if($rowState?->driftLabel() && $canManageShopee)
                     @include('partials.catalog-change-button', ['href' => route('ext.shopee.listings.edit', [$p->product_id, 'compare' => 1, 'back' => request()->getRequestUri()])])
                 @endif
             </td>
 
-            <td class="x-td-actions">
+            <td class="col-menu">
                 @if($canManageShopee || $canEditCatalog)
                 @php
                     $menu = [
@@ -319,7 +253,7 @@
                         if (!$link) {
                             $menu['push'] = ($rowState?->ready ?? false)
                                 ? ['action' => route('ext.shopee.products.push_direct', $p->product_id), 'label' => 'Send to Shopee', 'attrs' => ['data-push-review' => route('ext.shopee.products.push_review', $p->product_id)]]
-                                : ['href' => route('ext.shopee.listings.edit', [$p->product_id, 'back' => request()->getRequestUri()]), 'label' => 'Send to Shopee', 'title' => 'Not ready yet - the listing page names what is still missing'];
+                                : ['href' => route('ext.shopee.listings.edit', [$p->product_id, 'back' => request()->getRequestUri()]), 'label' => 'Send to Shopee', 'title' => 'Not ready yet. The listing page names what is still missing.'];
                             $menu['link'] = ['action' => route('ext.shopee.products.check'), 'fields' => ['product_ids[]' => $p->product_id]];
                         } else {
                             $menu['update'] = ['action' => route('ext.shopee.listings.push_update', $p->product_id), 'label' => 'Send to Shopee', 'confirm' => "Send this listing's content and settings to the live Shopee item? Title, description, package, category, couriers, attributes, price and stock are updated.", 'verb' => 'Send', 'tone' => 'primary'];
@@ -346,39 +280,24 @@
             </td>
         </tr>
         @if($variationCount > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageShopee, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-stat', 'cc-col-sync', 'x-td-actions']])
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageShopee, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-stat hide-phone', 'chp-sync', 'col-menu']])
         @endif
     @endforeach
-</x-blotter.table>
+</x-ui.table>
 
-<x-blotter.pager :paginator="$products" />
+@include('partials.channel-pages', ['paginator' => $products])
 
 @endif
 
 </div>
 </div>
 
-<div id="shopee-listings-progress" class="modal-backdrop">
-    <div class="modal co-modal co-modal--sm" role="dialog" aria-modal="true"
-         aria-labelledby="shopee-listings-progress-title" aria-describedby="shopee-listings-progress-note">
-        <div class="cc-progress" role="status" aria-live="polite">
-            <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>
-            <div>
-                <div class="cc-progress__title" id="shopee-listings-progress-title" data-progress-title>Talking to Shopee</div>
-                <div class="cc-progress__note" id="shopee-listings-progress-note">Please keep this tab open.</div>
-            </div>
-        </div>
-    </div>
-</div>
+<x-channel.progress id="shopee-listings-progress" title="Talking to Shopee" />
 
 @if($canManageShopee)
     <x-channel.add-panel id="shopee-add-panel" :panel="$addPanel" />
-@endif
-
-</div>
-
-@if($canManageShopee)
     @include('ext-shopee::products._push_review_modal')
 @endif
 
-@endsection
+</div>
+</x-channel.page>

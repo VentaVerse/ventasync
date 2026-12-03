@@ -1,4 +1,4 @@
 @props(['listing' => null, 'key'])
 @if($listing instanceof \Illuminate\Database\Eloquent\Model && \App\Channels\Listings\FilledFrom::has($listing, $key))
-    <span class="fm-filled" data-filled-mark>Filled from store defaults</span>
+    <span class="chp-filled" data-filled-mark>Filled from store defaults</span>
 @endif

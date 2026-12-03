@@ -4,6 +4,7 @@ function makeProgress(overlaySelector) {
         if (!overlay) return;
         const titleEl = overlay.querySelector('[data-progress-title]');
         if (titleEl && title) titleEl.textContent = title;
+        overlay.hidden = false;
         overlay.classList.add('active');
     };
 }
@@ -20,7 +21,7 @@ function tickedNames() {
         .filter((box) => box.checked)
         .map((box) => {
             const row = box.closest('tr');
-            const name = row && row.querySelector('.co-item__name, .x-row-link');
+            const name = row && row.querySelector('.pname__name, .co-item__name, .x-row-link');
             return name ? name.textContent.trim() : '';
         })
         .filter((name) => name !== '');
@@ -291,6 +292,51 @@ export function initCatalogPicker(form) {
     });
 }
 
+function updateBulkConfirms() {
+    const ids = tickedIds('');
+    if (!ids.length) return;
+    document.querySelectorAll('form[data-bulk-form] [data-confirm-base]').forEach((button) => {
+        const names = tickedNames();
+        let tail = ids.length + ' ' + (ids.length === 1 ? 'product' : 'products');
+        if (names.length === ids.length) {
+            tail += ': ' + names.slice(0, CONFIRM_NAME_LIMIT).join(', ');
+            if (names.length > CONFIRM_NAME_LIMIT) tail += ' and ' + (names.length - CONFIRM_NAME_LIMIT) + ' more';
+        }
+        const base = button.getAttribute('data-confirm-base') || '';
+        button.setAttribute('data-confirm-text', (base !== '' ? base + ' ' : '') + tail + '.');
+    });
+}
+
+function initAllMatching() {
+    const bar = document.querySelector('[data-bulkbar][data-bulk-matching]');
+    if (!bar) return;
+    const matching = parseInt(bar.getAttribute('data-bulk-matching'), 10) || 0;
+    const scope = bar.closest('[data-bulk-scope]') || document;
+    const boxes = Array.from(scope.querySelectorAll('[data-row-check]'));
+    const offer = bar.querySelector('[data-bulk-all-offer]');
+    const on = bar.querySelector('[data-bulk-all-on]');
+    const count = bar.querySelector('.bulk__count');
+    const everyForm = bar.querySelector('[data-bulk-edit-all]');
+    let all = false;
+
+    function sync() {
+        const n = boxes.filter((b) => b.checked).length;
+        if (n < boxes.length) all = false;
+        if (offer) offer.hidden = all || n === 0 || n !== boxes.length || matching <= boxes.length;
+        if (on) on.hidden = !all;
+        if (count) count.hidden = all;
+        bar.querySelectorAll('[data-bulk-per-id]').forEach((el) => { el.hidden = all; });
+        if (everyForm) everyForm.hidden = !all;
+    }
+
+    scope.addEventListener('change', () => window.setTimeout(sync, 0));
+    bar.addEventListener('click', (e) => {
+        if (e.target.closest('[data-select-all]')) { all = true; sync(); }
+        if (e.target.closest('[data-bulk-clear]')) { all = false; window.setTimeout(sync, 0); }
+    });
+    sync();
+}
+
 function updateBulkVerbs() {
     const forms = Array.from(document.querySelectorAll('form[data-bulk-verb]'));
     if (!forms.length) return;
@@ -314,6 +360,15 @@ function initBulkVerbs() {
     updateBulkVerbs();
 }
 
+function initBulkConfirms() {
+    if (!document.querySelector('form[data-bulk-form] [data-confirm-base]')) return;
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.matches && e.target.matches('input[type="checkbox"]')) {
+            setTimeout(updateBulkConfirms, 0);
+        }
+    });
+}
+
 export function initChannelListings(config) {
     if (!document.querySelector(config.overlaySelector)) return;
 
@@ -327,4 +382,6 @@ export function initChannelListings(config) {
     initSlowActions(config, showProgress);
     document.querySelectorAll('form[data-unmatched-link]').forEach(initCatalogPicker);
     initBulkVerbs();
+    initBulkConfirms();
+    initAllMatching();
 }

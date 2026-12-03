@@ -1,34 +1,41 @@
-<div class="fm-sub" id="{{ $id }}" data-couriers data-filled-scope>
-    <div class="sc-couriers__head">
-        <h3 class="fm-sub__title">Couriers @if($required)<span class="fm-req" aria-hidden="true">*</span><span class="x-sr">(required)</span> <x-blotter.hint label="About the couriers">Which of Shopee's couriers this listing is offered on. Pick at least one.</x-blotter.hint>@endif</h3>
-        <x-channel.filled-mark :listing="$listing ?? null" key="couriers" />
+<div class="chp-couriers" id="{{ $id }}" data-couriers data-filled-scope>
+    <div class="chp-couriers__head">
+        <span class="label">
+            <span>Couriers</span>
+            @if($required)<span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span>
+                <x-channel.help label="About the couriers">Which of Shopee's couriers this listing is offered on. Pick at least one.</x-channel.help>
+            @endif
+            <x-channel.filled-mark :listing="$listing ?? null" key="couriers" />
+        </span>
         @if($refreshUrl)
-            <x-blotter.button type="button" size="sm" data-list-refresh="{{ $refreshUrl }}">Refresh</x-blotter.button>
-            <span class="list-refresh__say" role="status" aria-live="polite" data-list-refresh-say></span>
+            <x-ui.button size="row" data-list-refresh="{{ $refreshUrl }}">Refresh</x-ui.button>
         @endif
     </div>
-    @if($errors->has('logistic_ids'))
-        <div class="fm-error">{{ $errors->first('logistic_ids') }}</div>
+    @if($refreshUrl)
+        <p class="note chp-say" role="status" aria-live="polite" data-list-refresh-say></p>
     @endif
-    <div class="gf-checks" data-courier-list @if($required) data-must-pick="Pick at least one courier." @endif @if(empty($logistics)) hidden @endif>
+    @if($errors->has('logistic_ids'))
+        <p class="field__error"><x-ui.icon name="alert" />{{ $errors->first('logistic_ids') }}</p>
+    @endif
+    <div class="chp-checks" data-courier-list @if($required) data-must-pick="Pick at least one courier." @endif @if(empty($logistics)) hidden @endif>
         @foreach($logistics as $l)
-            <label class="gf-check">
-                <input type="checkbox" class="cc-check" name="logistic_ids[]" value="{{ $l['logistic_id'] }}"
+            <label class="checkline chp-check">
+                <input type="checkbox" class="check" name="logistic_ids[]" value="{{ $l['logistic_id'] }}"
                        @checked(in_array((int) $l['logistic_id'], $selected, true)) @disabled(! $canManage)>
                 <span class="gf-check__name">{{ $l['logistic_name'] }}</span>
-                <span class="gf-check__id">{{ $l['logistic_id'] }}</span>
+                <span class="gf-check__id mono">{{ $l['logistic_id'] }}</span>
                 @unless($l['enabled'])
                     <span class="gf-check__off">Off in Seller Centre</span>
                 @endunless
             </label>
         @endforeach
     </div>
-    <p class="x-empty__title" data-courier-empty @unless(empty($logistics)) hidden @endunless>No couriers yet</p>
+    <p class="note" data-courier-empty @unless(empty($logistics)) hidden @endunless>No couriers yet</p>
     <template data-courier-row>
-        <label class="gf-check">
-            <input type="checkbox" class="cc-check" name="logistic_ids[]" @disabled(! $canManage)>
+        <label class="checkline chp-check">
+            <input type="checkbox" class="check" name="logistic_ids[]" @disabled(! $canManage)>
             <span class="gf-check__name"></span>
-            <span class="gf-check__id"></span>
+            <span class="gf-check__id mono"></span>
             <span class="gf-check__off">Off in Seller Centre</span>
         </label>
     </template>

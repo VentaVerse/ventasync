@@ -191,8 +191,8 @@
         </a>
     </form>
 
-    <div class="modal-backdrop be-run" data-be-run>
-        <div class="modal co-modal co-modal--sm ar-modal" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="be-run-title" data-be-run-modal data-state="running">
+    <div class="overlay be-run" data-be-run hidden>
+        <div class="modal ar-modal" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="be-run-title" data-be-run-modal data-state="running">
             <div class="ar-modal__mark" aria-hidden="true">
                 <span class="ar-modal__ring" data-be-run-spinner></span>
                 <svg class="ar-modal__glyph ar-modal__glyph--done" data-be-run-done hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>

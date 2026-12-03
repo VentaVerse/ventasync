@@ -19,48 +19,44 @@
 @if($editable)
     <x-media-library />
 @endif
-<section class="fm-section"
+<section class="sheet chp-images"
          @if(!empty($anchor)) id="{{ $anchor }}" @endif
          @if($editable)
              data-listing-images
              data-browse-url="{{ $browseUrl }}"
              data-catalog="{{ json_encode(array_values($catalogTiles ?? [])) }}"
-         @endif>
-    <div class="fm-section__head">
-        <h2 class="fm-section__title">Images that go up</h2>
-        @if(! empty($imagesError))
-            <p class="fm-section__bad">{{ $imagesError }}</p>
-        @endif
+         @endif
+         aria-labelledby="{{ ($anchor ?? 'lc-images') }}-title">
+    <div class="sheet__head">
+        <h2 class="sheet__title" id="{{ ($anchor ?? 'lc-images') }}-title">Images that go up</h2>
         @if($editable)
-            <div class="fm-section__aside">
-                <x-blotter.button type="button" size="sm" data-images-add>
-                    <x-blotter.icon name="image" size="14" /> Add from library
-                </x-blotter.button>
-                <x-blotter.button type="button" size="sm" data-images-reset hidden>Follow the Master Catalog</x-blotter.button>
+            <div class="sheet__tools">
+                <x-ui.button size="row" icon="image" data-images-add>Add from library</x-ui.button>
+                <x-ui.button size="row" data-images-reset hidden>Follow the Master Catalog</x-ui.button>
             </div>
         @endif
     </div>
+    @if(! empty($imagesError))
+        <p class="chp-bad">{{ $imagesError }}</p>
+    @endif
 
-    <p class="fm-section__note" data-images-words>{{ $imageWords }}</p>
+    <p class="note chp-note" data-images-words>{{ $imageWords }}</p>
 
     @isset($watermarkOptions)
-        <div class="fm-fields lc-mark">
-            <x-blotter.field label="Watermark" for="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" data-filled-scope="">
+        <div class="chp-mark">
+            <x-channel.field label="Watermark" for="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" data-filled-scope="">
                 <x-slot:mark><x-channel.filled-mark :listing="$listing ?? null" key="watermark" /></x-slot:mark>
-                <div class="x-select-wrap">
-                    <select id="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" class="x-input" @disabled(!($canManage ?? false))>
-                        <option value="">None</option>
-                        @foreach($watermarkOptions as $option)
-                            <option value="{{ $option->id }}" @selected((int) ($watermarkTemplateId ?? 0) === (int) $option->id)>{{ $option->name }}</option>
-                        @endforeach
-                    </select>
-                    <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                </div>
-            </x-blotter.field>
-            <label class="gf-check">
-                <input type="checkbox" class="cc-check" name="watermark_all_images" value="1"
+                <select id="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" class="select" @disabled(!($canManage ?? false))>
+                    <option value="">None</option>
+                    @foreach($watermarkOptions as $option)
+                        <option value="{{ $option->id }}" @selected((int) ($watermarkTemplateId ?? 0) === (int) $option->id)>{{ $option->name }}</option>
+                    @endforeach
+                </select>
+            </x-channel.field>
+            <label class="checkline">
+                <input type="checkbox" class="check" name="watermark_all_images" value="1"
                        @checked($watermarkAllImages ?? false) @disabled(!($canManage ?? false))>
-                <span class="gf-check__name">Apply to all images in a product</span>
+                <span>Apply to all images in a product</span>
             </label>
         </div>
     @endisset
@@ -83,18 +79,18 @@
                     <span class="lc-images__verbs">
                         <button type="button" class="lc-images__verb lc-images__verb--drop" data-images-drop tabindex="-1"
                                 aria-label="Remove picture {{ $i + 1 }} from this listing">
-                            <x-blotter.icon name="x" size="12" />
+                            <x-ui.icon name="x" />
                         </button>
                         <button type="button" class="lc-images__verb lc-images__verb--off" data-images-off tabindex="-1"
                                 aria-label="{{ $tileOff ? 'Send picture ' . ($i + 1) . ' again' : 'Hold picture ' . ($i + 1) . ' back' }}">
-                            <x-blotter.icon name="{{ $tileOff ? 'eye' : 'eye-off' }}" size="12" />
+                            <x-ui.icon name="eye" />
                         </button>
                     </span>
                 </li>
             @endforeach
         </ul>
-        <p class="x-sr" id="lc-images-help">Hold a picture and drag it where you want it. From the keyboard: the arrow keys move between pictures, the space bar picks one up and the arrow keys then move it, and Delete removes it.</p>
-        <p class="x-sr" role="status" aria-live="polite" data-images-say></p>
+        <p class="sr-only" id="lc-images-help">Hold a picture and drag it where you want it. From the keyboard: the arrow keys move between pictures, the space bar picks one up and the arrow keys then move it, and Delete removes it.</p>
+        <p class="sr-only" role="status" aria-live="polite" data-images-say></p>
     @elseif($imageCount > 0)
         <ul class="lc-images">
             @foreach($tiles as $i => $tile)

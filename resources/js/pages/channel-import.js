@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('form[data-slow-action]').forEach(function (form) {
         form.addEventListener('submit', function (e) {
             if (e.defaultPrevented) return;
-            overlay.classList.add('active');
+            overlay.hidden = false;
         });
     });
 
@@ -121,13 +121,13 @@ function initPager() {
             var li = document.createElement('li');
             if (n === null) {
                 var gap = document.createElement('span');
-                gap.className = 'x-pager__gap';
+                gap.className = 'chp-ipager__gap';
                 gap.setAttribute('aria-hidden', 'true');
                 gap.textContent = '\u2026';
                 li.appendChild(gap);
             } else {
                 var el = document.createElement(n === current ? 'span' : 'button');
-                el.className = 'x-pager__page' + (n === current ? ' is-on' : '');
+                el.className = 'chp-ipager__page' + (n === current ? ' is-on' : '');
                 if (n === current) {
                     el.setAttribute('aria-current', 'page');
                 } else {
@@ -135,7 +135,7 @@ function initPager() {
                     el.addEventListener('click', function () { show(n); scrollToTop(); });
                 }
                 var sr = document.createElement('span');
-                sr.className = 'x-sr';
+                sr.className = 'sr-only';
                 sr.textContent = 'Page ';
                 el.appendChild(sr);
                 el.appendChild(document.createTextNode(String(n)));

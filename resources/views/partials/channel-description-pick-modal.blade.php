@@ -1,23 +1,21 @@
-<div class="modal-backdrop" data-dtp-modal data-dtp-url="{{ $storeUrl }}">
-    <div class="modal modal--sm">
-        <div class="modal-header">
-            <h3>New template</h3>
-            <button type="button" class="modal-close" data-dtp-cancel aria-label="Close">&times;</button>
+<div class="overlay" id="dtp-modal" hidden data-dtp-modal data-dtp-url="{{ $storeUrl }}">
+    <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="dtp-modal-title">
+        <div class="modal__head">
+            <h2 class="modal__title" id="dtp-modal-title">New template</h2>
+            <x-ui.button variant="ghost" icon="x" label="Close" data-dtp-cancel />
         </div>
-        <div class="dt-modal__body">
-            <div class="fm-fields">
-                <x-blotter.field label="Name" for="dtp-name" name="dtp_name" :required="true" wide>
-                    <x-blotter.input id="dtp-name" data-dtp-name maxlength="128" />
-                </x-blotter.field>
-                <x-blotter.field label="Description" for="dtp-body" name="dtp_body" wide>
-                    <x-blotter.textarea id="dtp-body" data-dtp-body rows="8" maxlength="20000" class="wysiwyg"></x-blotter.textarea>
-                </x-blotter.field>
-            </div>
-            <p class="fm-error" data-dtp-error></p>
+        <div class="modal__body stack">
+            <x-channel.field label="Name" for="dtp-name" name="dtp_name" :required="true">
+                <x-channel.input id="dtp-name" data-dtp-name maxlength="128" />
+            </x-channel.field>
+            <x-channel.field label="Description" for="dtp-body" name="dtp_body">
+                <textarea id="dtp-body" class="input textarea wysiwyg" data-dtp-body rows="8" maxlength="20000"></textarea>
+            </x-channel.field>
+            <p class="field__error chp-dtp-error" data-dtp-error></p>
         </div>
-        <div class="dt-modal__foot">
-            <x-blotter.button type="button" data-dtp-cancel>Cancel</x-blotter.button>
-            <x-blotter.button type="button" variant="primary" data-dtp-save>Save</x-blotter.button>
+        <div class="modal__foot">
+            <x-ui.button data-dtp-cancel>Cancel</x-ui.button>
+            <x-ui.button variant="primary" data-dtp-save>Save</x-ui.button>
         </div>
     </div>
 </div>

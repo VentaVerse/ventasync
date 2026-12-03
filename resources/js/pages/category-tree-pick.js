@@ -168,7 +168,8 @@
         }
 
         function openPicker() {
-            modal.classList.add('active');
+            modal.hidden = false;
+            document.body.classList.add('is-overlay-open');
             note('');
             closeResults();
             if (search) { search.value = ''; }
@@ -184,7 +185,8 @@
         }
 
         function closePicker() {
-            modal.classList.remove('active');
+            modal.hidden = true;
+            document.body.classList.remove('is-overlay-open');
             open.focus();
         }
 
@@ -218,7 +220,7 @@
         });
 
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && modal.classList.contains('active')) cancel.click();
+            if (e.key === 'Escape' && !modal.hidden) cancel.click();
         });
 
         function closeResults() {

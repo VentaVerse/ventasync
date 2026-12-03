@@ -2,9 +2,8 @@
     $bucket = \App\Channels\Listings\ListingTrouble::asked($bucket ?? null);
 @endphp
 @if($bucket !== null)
-    <div class="cs-filter" role="status">
-        <span class="cs-filter__mark" aria-hidden="true"></span>
-        <span class="cs-filter__k">{{ \App\Channels\Listings\ListingTrouble::showing($bucket, (int) ($count ?? 0)) }}</span>
-        <a class="cs-filter__clear" href="{{ $clear }}">Show all</a>
-    </div>
+    <x-ui.banner state="info" class="chp-trouble">
+        {{ \App\Channels\Listings\ListingTrouble::showing($bucket, (int) ($count ?? 0)) }}
+        <x-slot:action><x-ui.button variant="ghost" size="row" :href="$clear">Show all</x-ui.button></x-slot:action>
+    </x-ui.banner>
 @endif

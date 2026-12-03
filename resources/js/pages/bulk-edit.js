@@ -57,7 +57,8 @@ function initRun(root, form) {
     let runTitle = '';
 
     function draw(state, sentence) {
-        modal.classList.add('active');
+        modal.hidden = false;
+        document.body.classList.add('is-overlay-open');
         card.setAttribute('data-state', state);
         spinner.hidden = state !== 'running';
         done.hidden = state !== 'done';

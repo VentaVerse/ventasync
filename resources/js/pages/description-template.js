@@ -4,8 +4,22 @@
         return m ? m.getAttribute('content') : '';
     }
 
-    function open(modal) { modal.classList.add('active'); }
-    function close(modal) { modal.classList.remove('active'); }
+    function open(modal) {
+        if (modal.classList.contains('overlay')) {
+            modal.hidden = false;
+            document.body.classList.add('is-overlay-open');
+        } else {
+            modal.classList.add('active');
+        }
+    }
+    function close(modal) {
+        if (modal.classList.contains('overlay')) {
+            modal.hidden = true;
+            document.body.classList.remove('is-overlay-open');
+        } else {
+            modal.classList.remove('active');
+        }
+    }
 
     function editor(el) {
         return (window.jQuery && jQuery(el).data('summernote')) ? jQuery(el) : null;
@@ -76,7 +90,10 @@
                 name.focus();
                 return;
             }
-            if (e.target.closest('[data-dtp-cancel]')) { close(modal); }
+            if (e.target.closest('[data-dtp-cancel]') || e.target === modal) { close(modal); }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && modal.classList.contains('overlay') && !modal.hidden) close(modal);
         });
 
         save.addEventListener('click', function () {

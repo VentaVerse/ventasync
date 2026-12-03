@@ -1,19 +1,20 @@
-@php $st = $state ?? null; @endphp
+@php
+    $st = $state ?? null;
+    $kit = ['success' => 'good', 'warning' => 'warn', 'danger' => 'bad', 'info' => 'info', 'neutral' => 'neutral'];
+@endphp
 @if($st === null)
-    <x-blotter.badge tone="neutral">Not listed</x-blotter.badge>
+    <x-ui.badge state="neutral">Not listed</x-ui.badge>
 @elseif($st->state === \App\Channels\Listings\ListingState::UNKNOWN)
-    <x-blotter.badge tone="neutral" title="Press Refresh from the store to read its status">{{ $st->label() }}</x-blotter.badge>
+    <x-ui.badge state="neutral" title="Press Refresh from the store to read its status">{{ $st->label() }}</x-ui.badge>
 @elseif($st->state === \App\Channels\Listings\ListingState::NOT_LISTED)
-    <x-blotter.badge :tone="$st->tone()">{{ $st->label() }}</x-blotter.badge>
+    <x-ui.badge :state="$kit[$st->tone()] ?? 'neutral'">{{ $st->label() }}</x-ui.badge>
     @if($st->reasons)
-        <x-blotter.hint label="What the store said">{{ implode(' ', $st->reasons) }}</x-blotter.hint>
+        <x-channel.help label="What the store said">{{ implode(' ', $st->reasons) }}</x-channel.help>
     @endif
 @else
-    <span @if($st->checkedAt) title="Checked {{ $st->checkedAt->diffForHumans() }}" @endif>
-        <x-blotter.badge :tone="$st->tone()">{{ $st->label() }}</x-blotter.badge>
-    </span>
+    <x-ui.badge :state="$kit[$st->tone()] ?? 'neutral'" :title="$st->checkedAt ? 'Checked ' . $st->checkedAt->diffForHumans() : null">{{ $st->label() }}</x-ui.badge>
     @if($st->reasons)
-        <x-blotter.hint label="What the store says">{{ implode(' ', $st->reasons) }}</x-blotter.hint>
+        <x-channel.help label="What the store says">{{ implode(' ', $st->reasons) }}</x-channel.help>
     @endif
 @endif
 @if($st?->driftLabel() && !empty($listingUrl) && ($canCompare ?? true))

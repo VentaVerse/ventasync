@@ -2,13 +2,13 @@
     $cvOff = (bool) ($videoOff ?? false);
     $cvVideo = $video ?? null;
 @endphp
-<section class="fm-section" @isset($anchor) id="{{ $anchor }}" @endisset>
-    <div class="fm-section__head">
-        <h2 class="fm-section__title">Video on {{ $storeName }}</h2>
-        @if(! empty($videoError))
-            <p class="fm-section__bad">{{ $videoError }}</p>
-        @endif
+<section class="sheet" @isset($anchor) id="{{ $anchor }}" @endisset aria-labelledby="{{ $anchor ?? 'cv' }}-title">
+    <div class="sheet__head">
+        <h2 class="sheet__title" id="{{ $anchor ?? 'cv' }}-title">Video on {{ $storeName }}</h2>
     </div>
+    @if(! empty($videoError))
+        <p class="chp-bad">{{ $videoError }}</p>
+    @endif
 
     <div class="cv" data-listing-video
          data-upload="{{ $uploadUrl }}"
@@ -18,7 +18,7 @@
         <input type="hidden" name="video_off" value="{{ $cvOff ? '1' : '0' }}" data-cv-off>
 
         @if($cvOff)
-            <p class="cv__none" data-cv-none>This store sends no video.</p>
+            <p class="note cv__none" data-cv-none>This store sends no video.</p>
         @elseif($cvVideo)
             <div class="cv__now" data-cv-now>
                 <video class="cv__player" data-cv-player controls preload="metadata" src="{{ $cvVideo['url'] }}"></video>
@@ -29,26 +29,26 @@
                 </div>
             </div>
         @else
-            <p class="cv__none" data-cv-none>No video on the Master Catalog product.</p>
+            <p class="note cv__none" data-cv-none>No video on the Master Catalog product.</p>
         @endif
 
         @if($canManage)
             <div class="cv__verbs">
-                <label class="cv__replace" for="cv-file-{{ (int) $productId }}">Upload</label>
+                <label class="btn btn--secondary btn--row cv__replace" for="cv-file-{{ (int) $productId }}"><x-ui.icon name="upload" />Upload</label>
                 <input type="file" id="cv-file-{{ (int) $productId }}" class="cv__input"
                        accept="video/mp4,video/quicktime" data-cv-input>
 
                 @if($cvVideo && $cvVideo['own'])
-                    <button type="button" class="cv__verb" data-cv-revert>Back to the Master Catalog's</button>
+                    <button type="button" class="btn btn--ghost btn--row cv__verb" data-cv-revert>Back to the Master Catalog's</button>
                 @endif
 
                 @if($cvOff)
-                    <button type="button" class="cv__verb" data-cv-send>Send the Master Catalog video</button>
+                    <button type="button" class="btn btn--ghost btn--row cv__verb" data-cv-send>Send the Master Catalog video</button>
                 @elseif($cvVideo)
-                    <button type="button" class="cv__verb" data-cv-drop>Send no video here</button>
+                    <button type="button" class="btn btn--ghost btn--row cv__verb" data-cv-drop>Send no video here</button>
                 @endif
             </div>
-            <p class="cv__say" role="status" aria-live="polite" data-cv-say hidden></p>
+            <p class="note cv__say" role="status" aria-live="polite" data-cv-say hidden></p>
         @endif
     </div>
 </section>

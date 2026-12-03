@@ -10,12 +10,15 @@
         var titleEl = el.querySelector('[data-busy-title]');
         if (titleEl && title) titleEl.textContent = title;
 
+        el.hidden = false;
         el.classList.add('active');
     }
 
     function hide() {
         var el = overlay();
-        if (el) el.classList.remove('active');
+        if (!el) return;
+        el.classList.remove('active');
+        if (el.classList.contains('overlay')) el.hidden = true;
     }
 
     document.addEventListener('submit', function (e) {

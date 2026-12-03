@@ -33,7 +33,8 @@
         var stopAsked = false;
 
         function draw(state, sentence) {
-            root.classList.add('active');
+            root.hidden = false;
+            document.body.classList.add('is-overlay-open');
             modal.setAttribute('data-state', state);
             setHidden(spinner, state !== 'running');
             setHidden(markDone, state !== 'done');
@@ -101,7 +102,7 @@
                 t.disabled = true;
                 window.setTimeout(function () { t.disabled = false; }, 1500);
             } else if (t.hasAttribute('data-ar-ok')) {
-                root.classList.remove('active');
+                root.hidden = true;
                 window.location.reload();
             }
         });

@@ -7,12 +7,13 @@
     $fixHref = ($fix !== null && ! $fix['onPage']) ? $fix['href'] : null;
 @endphp
 @if($rs !== null && ! $rs->ready)
-    <tr class="cc-err-row cc-err-row--warn">
-        <td class="cc-err-row__cell" colspan="{{ max(1, (int) ($cols ?? 1)) }}">
-            <span class="cc-warn-lead">Needs details{{ $summary !== '' ? ':' : '' }}</span>
-            {{ $summary }}
+    <tr class="cc-err-row chp-line chp-line--warn">
+        <td class="chp-line__cell" colspan="{{ max(1, (int) ($cols ?? 1)) }}">
+            <x-ui.icon name="alert" />
+            <span><strong class="chp-line__lead">Needs details{{ $summary !== '' ? ':' : '' }}</strong>
+            {{ $summary }}</span>
             @if($fixHref !== null)
-                <a class="cc-warn-fix" href="{{ $fixHref }}">Fix in Master Catalog</a>
+                <a class="link chp-line__fix" href="{{ $fixHref }}">Fix in Master Catalog</a>
             @endif
         </td>
     </tr>

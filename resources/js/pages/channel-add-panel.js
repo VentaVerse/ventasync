@@ -25,7 +25,7 @@ function checkIcon() {
 }
 
 function onBadge() {
-    const span = el('span', 'cc-addpanel__on');
+    const span = el('span', 'chp-add__on');
     span.appendChild(checkIcon());
     span.appendChild(document.createTextNode(' On this store'));
     return span;
@@ -65,7 +65,7 @@ export function initAddPanel() {
     }
 
     function pickableBoxes() {
-        return Array.from(list.querySelectorAll('input.cc-check'));
+        return Array.from(list.querySelectorAll('input.check'));
     }
 
     function syncAll() {
@@ -83,28 +83,28 @@ export function initAddPanel() {
         syncPicked();
         input.value = '';
         if (showAll) showAll.checked = false;
-        panel.classList.add('active');
-        document.body.classList.add('cc-addpanel-open');
+        panel.hidden = false;
+        document.body.classList.add('is-overlay-open');
         search();
         window.setTimeout(function () { input.focus(); }, 60);
     }
 
     function close() {
         if (sending) return;
-        panel.classList.remove('active');
-        document.body.classList.remove('cc-addpanel-open');
+        panel.hidden = true;
+        document.body.classList.remove('is-overlay-open');
         if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
     }
 
     function row(item) {
         const id = String(item.id);
-        const li = el('li', 'cc-addpanel__row' + (item.on_store ? ' is-on' : ''));
-        const holder = el(item.on_store ? 'div' : 'label', 'cc-addpanel__pick');
+        const li = el('li', 'chp-add__row' + (item.on_store ? ' is-on' : ''));
+        const holder = el(item.on_store ? 'div' : 'label', 'chp-add__pick');
 
         if (!item.on_store) {
             const box = document.createElement('input');
             box.type = 'checkbox';
-            box.className = 'cc-check';
+            box.className = 'check';
             box.value = id;
             box.checked = picked.has(id);
             box.setAttribute('aria-label', 'Pick ' + item.name);
@@ -118,7 +118,7 @@ export function initAddPanel() {
             holder.appendChild(box);
         }
 
-        const thumb = el('span', 'cc-addpanel__thumb');
+        const thumb = el('span', 'chp-add__thumb');
         if (item.thumb) {
             const img = document.createElement('img');
             img.src = item.thumb;
@@ -129,13 +129,13 @@ export function initAddPanel() {
         }
         holder.appendChild(thumb);
 
-        const body = el('span', 'cc-addpanel__body');
-        body.appendChild(el('span', 'cc-addpanel__name', item.name));
+        const body = el('span', 'chp-add__body');
+        body.appendChild(el('span', 'chp-add__name', item.name));
         const bits = [];
         if (item.sku) bits.push(item.sku);
         bits.push(item.quantity + ' in stock');
         if (item.price) bits.push(item.price);
-        body.appendChild(el('span', 'cc-addpanel__meta2', bits.join(' · ')));
+        body.appendChild(el('span', 'chp-add__meta2', bits.join(' · ')));
         holder.appendChild(body);
 
         li.appendChild(holder);
@@ -147,7 +147,7 @@ export function initAddPanel() {
         list.replaceChildren();
         if (!data.items || data.items.length === 0) {
             const q = input.value.trim();
-            list.appendChild(el('li', 'cc-addpanel__empty',
+            list.appendChild(el('li', 'chp-add__empty',
                 q !== ''
                     ? 'Nothing matches. Try another name or SKU.'
                     : (showAll && showAll.checked ? 'Your Master Catalog has no enabled products.' : 'Every enabled product is already on this store.')));
@@ -219,7 +219,7 @@ export function initAddPanel() {
     });
     panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && panel.classList.contains('active')) close();
+        if (e.key === 'Escape' && !panel.hidden) close();
     });
 
     const params = new URLSearchParams(window.location.search);

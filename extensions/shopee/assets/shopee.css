@@ -58,25 +58,6 @@
 .rs__head { flex-direction: column; }
 .rs__head .x-btn { margin-left: 0; }
 }
-@media (min-width: 1001px) {
-.fm-body--single {
-            grid-template-columns: minmax(0, 1fr);
-        }
-}
-.co-items {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-.x-extlink {
-        display: inline-block;
-        margin-left: 2px;
-        vertical-align: super;
-        color: var(--bl-ink-3);
-    }
-a:hover > .x-extlink {
-        color: currentColor;
-    }
 .sp-hidden { display: none !important; }
 .od-fact__va { font-variant-numeric: tabular-nums; }
 .sp-col-order { width: 178px; }
@@ -87,53 +68,6 @@ a:hover > .x-extlink {
 
 @layer vocabulary   {
 .cc-col-limit   { width: 148px; }
-.gf-checks {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px var(--bl-space-4);
-}
-@media (min-width: 641px)   {
-.gf-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.fm-col--side .gf-checks { grid-template-columns: minmax(0, 1fr); } }
-.gf-combo__progress {
-    display: flex;
-    align-items: center;
-    gap: var(--bl-space-2);
-    margin-top: var(--bl-space-1);
-    font-size: 12px;
-    color: var(--bl-ink-3);
-}
-.gf-combo__progress[hidden] { display: none; }
-.gf-combo__bar {
-    position: relative;
-    flex: 0 0 72px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--bl-chrome);
-    overflow: hidden;
-}
-.gf-combo__bar::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    width: 40%;
-    border-radius: 2px;
-    background: var(--bl-brand);
-    transform: translateX(-100%);
-    animation: gf-combo-sweep 1.1s ease-in-out infinite;
-}
-.gf-combo__progress[data-state="done"] { color: var(--bl-good); }
-.gf-combo__progress[data-state="done"] .gf-combo__bar::after { animation: none; transform: none; width: 100%; background: var(--bl-good); }
-.gf-combo__progress[data-state="failed"] { color: var(--bl-bad); }
-.gf-combo__progress[data-state="failed"] .gf-combo__bar::after { animation: none; transform: none; width: 100%; background: var(--bl-bad); }
-@media (prefers-reduced-motion: reduce)   {
-.gf-combo__bar::after { animation: none; transform: none; width: 100%; opacity: .6; } }
-.sc-couriers__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--bl-space-2);
-}
 .sp-col-products { width: 31%; }
 .sp-col-qty    { width: 5%; }
 .sp-col-price  { width: 9%; }
@@ -353,73 +287,8 @@ a:hover > .x-extlink {
 }
 @media (max-width: 640px)   {
 .rt-media { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); } }
-.x-segment-bar__aside-group {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--bl-space-3);
-    flex: none;
-}
-.x-segment-bar__aside-group form { display: inline-flex; }
-@media (max-width: 640px)   {
-.x-segment-bar__aside-group { align-self: flex-start; } } }
+ }
 
-@layer vocabulary.components {
-.pr-scrim {
-        position: fixed;
-        inset: 0;
-        z-index: 60;
-        background: rgba(15, 20, 25, .45);
-    }
-.pr-modal {
-        position: fixed;
-        z-index: 61;
-        top: 8vh;
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(560px, calc(100vw - 32px));
-        max-height: 82vh;
-        display: flex;
-        flex-direction: column;
-        background: var(--bl-sheet);
-        border: 1px solid var(--bl-rule);
-        border-radius: var(--bl-r-panel, 8px);
-        box-shadow: 0 24px 64px -12px rgba(15, 20, 25, .5);
-        animation: pr-drop var(--bl-motion-fast, .14s) ease-out;
-    }
-@media (prefers-reduced-motion: reduce) {
-.pr-modal { animation: none; }
-}
-.pr-modal__head {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
-        padding: 14px 18px 10px;
-        border-bottom: 1px solid var(--bl-rule);
-    }
-.pr-modal__title { font-size: 15.5px; font-weight: 700; margin: 0; }
-.pr-modal__sub { font-size: 12.5px; color: var(--bl-ink-3); }
-.pr-x {
-        margin-left: auto;
-        border: 0;
-        background: none;
-        font-size: 20px;
-        line-height: 1;
-        color: var(--bl-ink-3);
-        cursor: pointer;
-    }
-.pr-x:hover { color: var(--bl-ink); }
-.pr-modal__body { padding: 14px 18px; overflow-y: auto; }
-.pr-modal__foot {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 18px;
-        border-top: 1px solid var(--bl-rule);
-    }
-.pr-spring { flex: 1; }
-.pr-facts { display: flex; flex-direction: column; gap: 7px; margin: 0; }
-.pr-fact dd.pr-fact__long { font-weight: 400; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-}
 
 /* Kit pages: the Arrange shipment dialog on the fulfillment queue, in the kit's tokens. */
 .sp-ship-choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }

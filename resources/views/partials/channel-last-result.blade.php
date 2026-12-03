@@ -14,7 +14,7 @@
             <strong>{{ $title }} succeeded.</strong>
         @else
             <strong>{{ $title }} did not go through.</strong>
-            @include('partials.channel-answer', ['channel' => $channel, 'raw' => $answerText, 'settingsRoute' => null])
+            @include('partials.channel-answer', ['channel' => $channel, 'raw' => $answerText, 'settingsRoute' => null, 'kit' => true])
         @endif
         @unless($ok)
             <x-slot:action>
@@ -29,7 +29,7 @@
         </x-slot:tools>
         <div class="set-sheet__pad">
             @if(!$ok)
-                <div class="note">@include('partials.channel-answer', ['channel' => $channel, 'raw' => $answerText, 'settingsRoute' => null])</div>
+                <div class="note">@include('partials.channel-answer', ['channel' => $channel, 'raw' => $answerText, 'settingsRoute' => null, 'kit' => true])</div>
                 <details class="ch-fold">
                     <summary>Full response</summary>
                     <pre class="ch-pre">{{ json_encode($result['data'] ?? $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
