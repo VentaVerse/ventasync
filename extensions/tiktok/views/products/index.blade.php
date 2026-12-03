@@ -1,8 +1,3 @@
-@extends('layouts.channel')
-@section('breadcrumb', 'Products')
-@section('title', 'TikTok Shop Products')
-
-@section('content')
 @php
     $canManage = auth()->user()?->hasPermission('manage_tiktok/product') ?? false;
     $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
@@ -13,87 +8,74 @@
         || $tiktokTab !== 'all'
         || $filters->railActive()
         || $catalogStatus !== 'all';
-    $toggleDir = fn (string $col) => $sort !== $col ? 'asc' : ($dir === 'asc' ? 'desc' : 'asc');
-    $sortUrl = function (string $col) use ($toggleDir) {
+
+    $sort = (string) ($sort ?? 'id');
+    $dir = (string) ($dir ?? 'asc');
+    $sortUrl = function (string $col) use ($sort, $dir) {
         $qp = request()->query();
         $qp['sort'] = $col;
-        $qp['dir'] = $toggleDir($col);
+        $qp['dir'] = $sort === $col && $dir === 'asc' ? 'desc' : 'asc';
         unset($qp['page']);
         return url()->current() . '?' . http_build_query($qp);
     };
+    $sortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
+
+    $line = $hasFilters
+        ? number_format($products->total()) . ' ' . ($products->total() === 1 ? 'product matches' : 'products match') . (($statusMenu['label'] ?? null) ? ': ' . $statusMenu['label'] : '') . '.'
+        : number_format($catalogTotal ?? $products->total()) . ' ' . (($catalogTotal ?? $products->total()) === 1 ? 'product' : 'products') . ' on this store, ' . number_format((int) ($onChannel ?? 0)) . ' on TikTok Shop.';
+    $states = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
 @endphp
-
-<div class="cc-page"
-     x-data="{
-        selected: [],
-        ids: {{ \Illuminate\Support\Js::from($products->pluck('product_id')->map(fn ($v) => (string) $v)->values()) }}
-     }">
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Products</h1>
-        <p class="x-page-sub">
-            @if($hasFilters)
-                {{ number_format($products->total()) }} {{ $products->total() === 1 ? 'product matches' : 'products match' }}@if($statusMenu['label'] ?? null): {{ $statusMenu['label'] }}@endif
-            @else
-                {{ number_format($catalogTotal ?? $products->total()) }} {{ ($catalogTotal ?? $products->total()) === 1 ? 'product' : 'products' }} on this store
-                &middot; {{ number_format((int) ($onChannel ?? 0)) }} on TikTok Shop
-            @endif
-        </p>
-    </div>
+<x-channel.page title="Products" :line="$line">
     @if($canManage)
-        <div class="cc-head-actions">
-            <x-blotter.button type="button" variant="primary" data-add-panel-open>
-                <x-blotter.icon name="plus" size="14" /> Add products
-            </x-blotter.button>
-        </div>
+        <x-slot:actions>
+            <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+        </x-slot:actions>
     @endif
-</div>
+    @if(($liveTabError ?? null) !== null)
+        <x-slot:banners>
+            <x-ui.banner state="warn">@include('partials.channel-answer', ['channel' => 'TikTok Shop', 'raw' => $liveTabError, 'settingsRoute' => 'ext.tiktok.index', 'kit' => true]) The live tabs and statuses are unavailable right now; the list below is unaffected.</x-ui.banner>
+        </x-slot:banners>
+    @endif
 
-@if(($liveTabError ?? null) !== null)
-    <div class="fm-note fm-note--warn" role="status">
-        <div class="fm-note__body">@include('partials.channel-answer', ['channel' => 'TikTok Shop', 'raw' => $liveTabError, 'settingsRoute' => 'ext.tiktok.index']) The live tabs and statuses are unavailable right now; the list below is unaffected.</div>
-    </div>
-@elseif(($liveCounts ?? null) !== null)
+<div class="chp" id="tiktok-listings-page">
+
+@if(($liveTabError ?? null) === null && ($liveCounts ?? null) !== null)
     @php
         $tabDefs = \Extensions\TikTok\Services\TikTok\TikTokLiveListing::TABS;
         $tabQuery = request()->except('page', 'tiktok_tab');
+        $scopeLinks = [[
+            'label' => 'All',
+            'count' => (int) ($catalogTotal ?? $products->total()),
+            'url' => route('ext.tiktok.products.index', $tabQuery),
+            'current' => $tiktokTab === 'all',
+        ]];
+        foreach ($tabDefs as $tabKey => [$tabLabel, $tabStatus]) {
+            if ($tabKey === 'all') {
+                continue;
+            }
+            $scopeLinks[] = [
+                'label' => $tabLabel,
+                'count' => (int) ($liveCounts[$tabKey] ?? 0),
+                'url' => route('ext.tiktok.products.index', array_merge($tabQuery, ['tiktok_tab' => $tabKey])),
+                'current' => $tiktokTab === $tabKey,
+            ];
+        }
     @endphp
-    <div class="x-segment-bar">
-        <div class="x-segment-groups">
-            <div class="x-segment-group">
-                <nav class="x-segment" aria-label="TikTok Shop listing status">
-                    <a href="{{ route('ext.tiktok.products.index', $tabQuery) }}"
-                       class="x-segment__item {{ $tiktokTab === 'all' ? 'is-active' : '' }}"
-                       @if($tiktokTab === 'all') aria-current="true" @endif>
-                        <span>All</span>
-                        <span class="x-segment__count">{{ number_format((int) ($catalogTotal ?? $products->total())) }}</span>
-                    </a>
-                    @foreach($tabDefs as $tabKey => [$tabLabel, $tabStatus])
-                        @continue($tabKey === 'all')
-                        @php $isActive = $tiktokTab === $tabKey; @endphp
-                        <a href="{{ route('ext.tiktok.products.index', array_merge($tabQuery, ['tiktok_tab' => $tabKey])) }}"
-                           class="x-segment__item {{ $isActive ? 'is-active' : '' }}" @if($isActive) aria-current="true" @endif>
-                            <span>{{ $tabLabel }}</span>
-                            <span class="x-segment__count">{{ number_format((int) ($liveCounts[$tabKey] ?? 0)) }}</span>
-                        </a>
-                    @endforeach
-                </nav>
-                <span class="x-segment-group__meta">
-                    @if($liveCheckedAt ?? null)
-                        as of {{ $liveCheckedAt->format('H:i, M j') }}
-                    @else
-                        not refreshed yet
-                    @endif
-                </span>
-                @if($canManage)
-                    <form method="POST" action="{{ route('ext.tiktok.products.refresh_status') }}" class="x-segment-group__refresh" data-slow-action>
-                        @csrf
-                        <x-blotter.button type="submit"><x-blotter.icon name="refresh-cw" size="14" /> Refresh from TikTok Shop</x-blotter.button>
-                    </form>
-                @endif
-            </div>
-        </div>
+    <div class="ltools chp-scope">
+        <x-fulfillment.segments :links="$scopeLinks" label="TikTok Shop listing status" />
+        <span class="chp-scope__when">
+            @if($liveCheckedAt ?? null)
+                As of <span class="mono">{{ $liveCheckedAt->format('H:i, M j') }}</span>
+            @else
+                Not refreshed yet
+            @endif
+        </span>
+        @if($canManage)
+            <form method="POST" action="{{ route('ext.tiktok.products.refresh_status') }}" class="chp-scope__refresh" data-slow-action>
+                @csrf
+                <x-ui.button type="submit">Refresh from TikTok Shop</x-ui.button>
+            </form>
+        @endif
     </div>
 @endif
 
@@ -107,112 +89,101 @@
 @include('partials.listing-status-menu', ['menu' => $statusMenu])
 <div class="lsm-layout__main">
 
-
-<form method="GET" action="{{ route('ext.tiktok.products.index') }}" class="x-filters">
-    @if($tiktokTab !== 'all')
-        <input type="hidden" name="tiktok_tab" value="{{ $tiktokTab }}">
-    @endif
-    @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
-    <x-blotter.input type="search" name="q" class="x-filters__search" value="{{ $q }}" placeholder="Name or SKU" aria-label="Search listings" />
-    <div class="x-select-wrap x-filters__select x-filters__select--narrow">
-        <select name="catalog_status" class="x-input" data-autosubmit aria-label="Filter by Master Catalog status">
-            <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
-            <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
-            <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
-        </select>
-        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-    </div>
-    @if(!empty($orderVariations))
-        @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
-    @endif
-
-    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
+<div class="ltools chp-tools">
+    <form method="GET" action="{{ route('ext.tiktok.products.index') }}" class="ltools__search ltools__search--wide" role="search" aria-label="TikTok Shop products">
+        @if($tiktokTab !== 'all')
+            <input type="hidden" name="tiktok_tab" value="{{ $tiktokTab }}">
+        @endif
+        @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
+        <label class="lsearch">
+            <span class="sr-only">Search listings</span>
+            <x-ui.icon name="search" />
+            <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Name or SKU" maxlength="200">
+        </label>
+        <label class="lfilter">
+            <span class="sr-only">Filter by Master Catalog status</span>
+            <select name="catalog_status" class="select" data-autosubmit>
+                <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
+                <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
+                <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
+            </select>
+        </label>
+        @if(!empty($orderVariations))
+            @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
+        @endif
+        <x-ui.button type="submit">Search</x-ui.button>
+    </form>
     @if($hasFilters)
-        <a class="x-filters__reset" href="{{ route('ext.tiktok.products.index') }}">Clear</a>
+        <x-ui.button variant="ghost" class="ltools__clear" :href="route('ext.tiktok.products.index')">Clear</x-ui.button>
     @endif
-</form>
-
-@if($canManage)
-@php
-    $bulk = [
-        'edit' => ['action' => route('ext.tiktok.listings.bulk_edit'), 'matching' => $products->total(),
-            'selection' => $tiktokTab === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
-        'push' => ['action' => route('ext.tiktok.products.bulk_push'), 'label' => 'Send to TikTok Shop',
-            'confirm' => 'Send the selected products to TikTok Shop? Each goes up on its own settings, and anything not ready is named rather than sent.'],
-        'stock' => ['action' => route('ext.tiktok.products.bulk_push_stock'), 'confirm' => 'Send the stock of the selected products to TikTok Shop?'],
-        'price' => ['action' => route('ext.tiktok.products.bulk_push_price'), 'confirm' => 'Send the price of the selected products to TikTok Shop?'],
-        'switch' => [
-            ['action' => route('ext.tiktok.products.bulk_toggle'), 'verb' => 'deactivate', 'codes' => 'ACTIVATE', 'label' => 'Deactivate :n on TikTok Shop', 'button' => 'Deactivate on TikTok Shop', 'fields' => ['action' => 'deactivate'], 'confirm' => 'Deactivate the selected products on TikTok Shop? Customers stop seeing them. They can be activated again at any time.'],
-            ['action' => route('ext.tiktok.products.bulk_toggle'), 'verb' => 'activate', 'codes' => 'SELLER_DEACTIVATED', 'label' => 'Activate :n on TikTok Shop', 'button' => 'Activate on TikTok Shop', 'fields' => ['action' => 'activate'], 'confirm' => 'Activate the selected products on TikTok Shop? Customers see them again once TikTok applies it.'],
-        ],
-        'link' => ['action' => route('ext.tiktok.products.check'), 'label' => 'Link IDs'],
-        'delete' => ['action' => route('ext.tiktok.products.bulk_delete'), 'label' => 'Delete from TikTok Shop', 'confirm' => 'Delete the selected products from TikTok Shop? They are removed at the marketplace and this cannot be undone.'],
-        'remove' => ['action' => route('ext.tiktok.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on TikTok Shop stays up until you delete it there.'],
-    ];
-@endphp
-@include('partials.channel-bulk-bar', ['bulk' => $bulk])
-@endif
+</div>
 
 @if($products->count() === 0)
-    <x-blotter.empty title="{{ $hasFilters ? 'Nothing matches those filters' : ($tiktokTab !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
-                :description="$hasFilters
-                    ? 'Try clearing the search, or the filters on the left.'
-                    : ($tiktokTab !== 'all'
-                        ? 'No listing on this store holds this status right now.'
-                        : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to TikTok Shop.')">
-        @if($hasFilters)
-        <x-slot:action>
-            <x-blotter.button :href="route('ext.tiktok.products.index')">Clear filters</x-blotter.button>
-        </x-slot:action>
-        @elseif($tiktokTab !== 'all')
-        <x-slot:action>
-            <x-blotter.button :href="route('ext.tiktok.products.index')">Show every status</x-blotter.button>
-        </x-slot:action>
-        @elseif($canManage)
-        <x-slot:action>
-            <x-blotter.button variant="primary" type="button" data-add-panel-open>Add products</x-blotter.button>
-        </x-slot:action>
-        @endif
-    </x-blotter.empty>
+    <section class="sheet" aria-label="TikTok Shop products">
+        <x-ui.empty :icon="$hasFilters ? 'search' : 'box'"
+            :title="$hasFilters ? 'Nothing matches those filters' : ($tiktokTab !== 'all' ? 'Nothing holds this status' : 'No products on this store yet')"
+            :line="$hasFilters
+                ? 'Try clearing the search, or the filters on the left.'
+                : ($tiktokTab !== 'all'
+                    ? 'No listing on this store holds this status right now.'
+                    : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to TikTok Shop.')">
+            @if($hasFilters)
+                <x-ui.button :href="route('ext.tiktok.products.index')">Clear filters</x-ui.button>
+            @elseif($tiktokTab !== 'all')
+                <x-ui.button :href="route('ext.tiktok.products.index')">Show every status</x-ui.button>
+            @elseif($canManage)
+                <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+            @endif
+        </x-ui.empty>
+    </section>
 @else
-@php $colCount = 8 + ($canManage ? 1 : 0); @endphp
-<x-blotter.table id="tiktok-listings-table">
+@php
+    $colCount = 8 + ($canManage ? 1 : 0);
+    $marks = new \App\Channels\Listings\ListingMarks(
+        'tiktok', \App\Channels\Listings\ListingStore::id('tiktok'),
+        $products->pluck('product_id')->map(fn ($v) => (int) $v)->all(),
+        'ch_tiktok_listings', 'store_id'
+    );
+    $stateClass = \App\Channels\Listings\ListingState::class;
+@endphp
+<x-ui.table caption="Products on this TikTok Shop store" class="chp-table" id="tiktok-listings-table">
+    @if($canManage)
+        <x-slot:bulk>
+            @php
+                $bulk = [
+                    'edit' => ['action' => route('ext.tiktok.listings.bulk_edit'), 'matching' => $products->total(),
+                        'selection' => $tiktokTab === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
+                    'push' => ['action' => route('ext.tiktok.products.bulk_push'), 'label' => 'Send to TikTok Shop',
+                        'confirm' => 'Send the selected products to TikTok Shop? Each goes up on its own settings, and anything not ready is named rather than sent.'],
+                    'stock' => ['action' => route('ext.tiktok.products.bulk_push_stock'), 'confirm' => 'Send the stock of the selected products to TikTok Shop?'],
+                    'price' => ['action' => route('ext.tiktok.products.bulk_push_price'), 'confirm' => 'Send the price of the selected products to TikTok Shop?'],
+                    'switch' => [
+                        ['action' => route('ext.tiktok.products.bulk_toggle'), 'verb' => 'deactivate', 'codes' => 'ACTIVATE', 'label' => 'Deactivate :n on TikTok Shop', 'button' => 'Deactivate on TikTok Shop', 'fields' => ['action' => 'deactivate'], 'confirm' => 'Deactivate the selected products on TikTok Shop? Customers stop seeing them. They can be activated again at any time.'],
+                        ['action' => route('ext.tiktok.products.bulk_toggle'), 'verb' => 'activate', 'codes' => 'SELLER_DEACTIVATED', 'label' => 'Activate :n on TikTok Shop', 'button' => 'Activate on TikTok Shop', 'fields' => ['action' => 'activate'], 'confirm' => 'Activate the selected products on TikTok Shop? Customers see them again once TikTok applies it.'],
+                    ],
+                    'link' => ['action' => route('ext.tiktok.products.check'), 'label' => 'Link IDs'],
+                    'delete' => ['action' => route('ext.tiktok.products.bulk_delete'), 'label' => 'Delete from TikTok Shop', 'confirm' => 'Delete the selected products from TikTok Shop? They are removed at the marketplace and this cannot be undone.'],
+                    'remove' => ['action' => route('ext.tiktok.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on TikTok Shop stays up until you delete it there.'],
+                ];
+            @endphp
+            @include('partials.channel-bulk-bar', ['bulk' => $bulk])
+        </x-slot:bulk>
+    @endif
     <x-slot:head>
         <tr>
             @if($canManage)
-            <th scope="col" class="cc-col-check">
-                <label class="cc-check-hit"><input type="checkbox" class="cc-check"
-                       :checked="ids.length > 0 && selected.length === ids.length"
-                       x-effect="$el.indeterminate = selected.length > 0 && selected.length < ids.length"
-                       @change="selected = $event.target.checked ? ids.slice() : []"
-                       aria-label="Select every product on this page"></label>
-            </th>
+                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
             @endif
-            <th scope="col" class="cc-col-id" @if($sort === 'id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('id') }}">ID @if($sort === 'id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('product') }}">Product @if($sort === 'product')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">Stock @if($sort === 'quantity')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" class="cc-col-price x-td-num" @if($sort === 'price') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('price') }}">Price @if($sort === 'price')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" class="cc-col-markup">Markup</th>
-            <th scope="col" class="cc-col-chanid">TikTok ID</th>
-            <th scope="col" class="cc-col-sync">Listing</th>
-            <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
+            <th class="chp-id hide-phone" @if($sortMark('id')) aria-sort="{{ $sortMark('id') }}" @endif><a class="osort" href="{{ $sortUrl('id') }}">ID @if($sortMark('id'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="chp-prod" @if($sortMark('product')) aria-sort="{{ $sortMark('product') }}" @endif><a class="osort" href="{{ $sortUrl('product') }}">Product @if($sortMark('product'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="num chp-qty" @if($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if($sortMark('quantity'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="num chp-price hide-phone" @if($sortMark('price')) aria-sort="{{ $sortMark('price') }}" @endif><a class="osort" href="{{ $sortUrl('price') }}">Price @if($sortMark('price'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="chp-markup hide-phone">Markup</th>
+            <th class="chp-chanid hide-phone">TikTok ID</th>
+            <th class="chp-sync">Listing</th>
+            <th class="col-menu"><span class="sr-only">Actions</span></th>
         </tr>
     </x-slot:head>
-
-    @php
-
-        $marks = new \App\Channels\Listings\ListingMarks(
-
-            'tiktok', \App\Channels\Listings\ListingStore::id('tiktok'),
-
-            $products->pluck('product_id')->map(fn ($v) => (int) $v)->all(),
-
-            'ch_tiktok_listings', 'store_id'
-
-        );
-
-    @endphp
-
 
     @foreach($products as $p)
         @php
@@ -221,6 +192,7 @@
             $ttId = $listing?->tiktok_product_id;
             $listed = (bool) $ttId;
             $optRows = $variationRowsByProductId->get($pid);
+            $variationCount = $optRows ? count($optRows) : 0;
             $img = trim((string) ($p->image ?? ''));
             $thumbSrc = $marks->thumb((int) $p->product_id, $img) ?? '';
             $rowLiveStatus = null;
@@ -228,75 +200,77 @@
                 $rowLiveStatus = $liveStatuses[(string) $ttId] ?? null;
             }
             $rowState = ($listingStates ?? [])[$pid] ?? null;
-            $stateClass = \App\Channels\Listings\ListingState::class;
             $pName = (string) ($rowTitles[(int) $pid] ?? $p->name);
             $rowLabel = $pName !== '' ? $pName : (string) ($p->sku ?: 'product ' . $pid);
+            $editUrl = route('ext.tiktok.listings.edit', ['productId' => $pid, 'back' => request()->getRequestUri()]);
         @endphp
         @include('partials.channel-error-row', ['error' => ($rowErrors ?? [])[(int) $pid] ?? null, 'cols' => $colCount])
         @include('partials.channel-ready-row', ['state' => ($listingStates ?? [])[(int) $p->product_id] ?? null, 'cols' => $colCount, 'productId' => (int) $p->product_id])
-        <tr>
+        <tr data-product="{{ $pid }}">
             @if($canManage)
-            <td class="cc-col-check">
-                <label class="cc-check-hit"><input type="checkbox" class="cc-check" data-row-check value="{{ (string) $pid }}" x-model="selected" aria-label="Select product {{ $pid }}"
-                       data-live="{{ $listed ? ($rowLiveStatus ?? '') : 'NOT_LISTED' }}"></label>
-            </td>
+                <td class="col-check">
+                    <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $pid }}"
+                           data-live="{{ $listed ? ($rowLiveStatus ?? '') : 'NOT_LISTED' }}"
+                           aria-label="Select product {{ $pid }}"></label>
+                </td>
             @endif
-            <td class="cc-col-id" data-label="ID"><span class="x-num">{{ $pid }}</span></td>
+            <td class="chp-id hide-phone" data-label="ID"><span class="mono">{{ $pid }}</span></td>
             <td data-label="Product">
-                <div class="co-item">
-                    <div class="cc-thumb">
-                        <span class="co-item__none">No image</span>
-                        @if($thumbSrc)<img src="{{ $thumbSrc }}" alt="" loading="lazy" decoding="async" data-thumb>@endif
-                    </div>
-                    <div class="co-item__body">
-                        <a class="x-row-link co-item__name" href="{{ route('ext.tiktok.listings.edit', ['productId' => $pid, 'back' => request()->getRequestUri()]) }}">{{ $pName ?: 'Unnamed product' }}</a>
-                        <div class="co-item__meta">
-                            <span class="co-item__sku">{{ $p->sku ?: 'No SKU' }}</span>
+                <div class="pname">
+                    @if($thumbSrc)
+                        <img class="thumb" src="{{ $thumbSrc }}" alt="" loading="lazy" decoding="async" width="36" height="36" data-thumb>
+                    @else
+                        <span class="thumb thumb--none" aria-hidden="true"><x-ui.icon name="image" /></span>
+                    @endif
+                    <span class="pname__text">
+                        <a class="pname__name rowlink" href="{{ $editUrl }}">{{ $pName ?: 'Unnamed product' }}</a>
+                        <span class="pname__sub">
+                            <span class="mono">{{ $p->sku ?: 'No SKU' }}</span>
                             @if($p->brand_name)<span>{{ $p->brand_name }}</span>@endif
-                        </div>
-                    </div>
+                            @if($variationCount > 0)<span class="pname__vars">{{ $variationCount === 1 ? '1 variation' : number_format($variationCount) . ' variations' }}</span>@endif
+                        </span>
+                    </span>
                 </div>
             </td>
-            <td class="cc-col-qty x-td-num" data-label="Stock"><span class="x-num">{{ (int) $p->quantity }}</span></td>
-            <td class="cc-col-price x-td-num" data-label="Price"><x-money :php="(float) $p->price" /></td>
+            <td class="num chp-qty" data-label="Stock"><span class="mono">{{ (int) $p->quantity }}</span></td>
+            <td class="num chp-price hide-phone" data-label="Price"><span class="mono"><x-money :php="(float) $p->price" /></span></td>
 
             @include('partials.listing-markup-cell', ['listing' => $listing])
-            <td class="cc-col-chanid" data-label="TikTok ID">
+            <td class="chp-chanid hide-phone" data-label="TikTok ID">
                 @if($listed)
-                    <span class="x-num">{{ $ttId }}</span>
+                    <span class="mono">{{ $ttId }}</span>
                 @else
-                    <span class="x-cell-muted">Not listed</span>
+                    <span class="ink-3">Not listed</span>
                 @endif
             </td>
-            <td class="cc-col-sync" data-label="Listing">
-                @if($rowState === null)
-                    <x-blotter.badge tone="neutral">Not listed</x-blotter.badge>
-                @elseif($rowState->state === $stateClass::UNKNOWN && $listed && ($liveCounts ?? null) === null)
-                    <x-blotter.badge tone="success">Listed</x-blotter.badge>
-                @elseif($rowState->state === $stateClass::UNKNOWN)
-                    <x-blotter.badge tone="neutral" title="Press Refresh from TikTok Shop to read its status">{{ $rowState->label() }}</x-blotter.badge>
-                @elseif($rowState->state === $stateClass::NOT_LISTED)
-                    <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
-                @else
-                    <span @if($rowState->checkedAt) title="Checked {{ $rowState->checkedAt->diffForHumans() }}" @endif>
-                        <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
-                    </span>
-                    @if($rowState->reasons)
-                        <x-blotter.hint label="What TikTok Shop says">{{ implode(' ', $rowState->reasons) }}</x-blotter.hint>
+            <td class="chp-sync" data-label="Listing">
+                <span class="chp-state">
+                    @if($rowState === null)
+                        <x-ui.badge state="neutral">Not listed</x-ui.badge>
+                    @elseif($rowState->state === $stateClass::UNKNOWN && $listed && ($liveCounts ?? null) === null)
+                        <x-ui.badge state="good">Listed</x-ui.badge>
+                    @elseif($rowState->state === $stateClass::UNKNOWN)
+                        <x-ui.badge state="neutral" title="Press Refresh from TikTok Shop to read its status">{{ $rowState->label() }}</x-ui.badge>
+                    @elseif($rowState->state === $stateClass::NOT_LISTED)
+                        <x-ui.badge :state="$states[$rowState->tone()] ?? 'neutral'">{{ $rowState->label() }}</x-ui.badge>
+                    @else
+                        <x-ui.badge :state="$states[$rowState->tone()] ?? 'neutral'" :title="$rowState->checkedAt ? 'Checked ' . $rowState->checkedAt->diffForHumans() : null">{{ $rowState->label() }}</x-ui.badge>
+                        @if($rowState->reasons)
+                            <x-channel.help label="What TikTok Shop says">{{ implode(' ', $rowState->reasons) }}</x-channel.help>
+                        @endif
                     @endif
-                @endif
+                </span>
                 @if($rowState?->driftLabel() && (auth()->user()?->hasPermission('manage_tiktok/listing') ?? false))
-                    @php $editUrl = route('ext.tiktok.listings.edit', ['productId' => $pid, 'back' => request()->getRequestUri()]); @endphp
                     @include('partials.catalog-change-button', ['href' => $editUrl . (str_contains($editUrl, '?') ? '&' : '?') . 'compare=1'])
                 @endif
             </td>
-            <td class="x-td-actions">
+            <td class="col-menu">
                 @if($canManage || $canEditCatalog)
                 @php
                     $menu = [
                         'label' => "Product {$pid} actions",
                         'store' => 'TikTok Shop',
-                        'edit' => route('ext.tiktok.listings.edit', ['productId' => $pid, 'back' => request()->getRequestUri()]),
+                        'edit' => $editUrl,
                         'catalog' => $canEditCatalog ? route('products.edit', $pid) : null,
                     ];
                     if ($canManage) {
@@ -325,34 +299,23 @@
                 @endif
             </td>
         </tr>
-        @if($optRows && count($optRows) > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-sync', 'x-td-actions']])
+        @if($variationCount > 0)
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-sync', 'col-menu']])
         @endif
     @endforeach
-</x-blotter.table>
+</x-ui.table>
 
-<x-blotter.pager :paginator="$products" />
+@include('partials.channel-pages', ['paginator' => $products])
 @endif
 
 </div>
 </div>
 
-<div id="tiktok-listings-progress" class="modal-backdrop">
-    <div class="modal co-modal co-modal--sm" role="dialog" aria-modal="true"
-         aria-labelledby="tiktok-listings-progress-title" aria-describedby="tiktok-listings-progress-note">
-        <div class="cc-progress" role="status" aria-live="polite">
-            <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>
-            <div>
-                <div class="cc-progress__title" id="tiktok-listings-progress-title" data-progress-title>Talking to TikTok Shop</div>
-                <div class="cc-progress__note" id="tiktok-listings-progress-note">Please keep this tab open.</div>
-            </div>
-        </div>
-    </div>
-</div>
+<x-channel.progress id="tiktok-listings-progress" title="Talking to TikTok Shop" />
 
 @if($canManage)
     <x-channel.add-panel id="tiktok-add-panel" :panel="$addPanel" />
 @endif
 
 </div>
-@endsection
+</x-channel.page>

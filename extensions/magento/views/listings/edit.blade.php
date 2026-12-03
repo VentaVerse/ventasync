@@ -1,10 +1,3 @@
-@extends('layouts.channel')
-@section('title', $setting->store_name . ' Listing')
-@section('breadcrumb', ($product->name ?? '') !== '' ? $product->name : 'Listing')
-
-@section('own-errors', true)
-
-@section('content')
 @php
     $canManage = auth()->user()?->hasPermission('manage_magento/listing') ?? false;
     $storeName = $setting->store_name;
@@ -17,96 +10,77 @@
     $live_ = $setting->enabled && $setting->isConnected();
     $toggleUrl = route('ext.magento.listings.toggle', ['store' => $setting->id, 'productId' => $product->product_id]);
     $listingsUrl = \App\Support\BackTo::safe(request('back'), route('ext.magento.listings.index', ['store' => $setting->id]));
+    $catalogChange = ($listing instanceof \Extensions\Magento\Models\MagentoListing && $listing->exists) ? $listing->catalogChange() : [];
+    $found = $onStore && $live && $live['state'] === 'found';
+    $kitTone = ['success' => 'good', 'warning' => 'warn', 'danger' => 'bad', 'info' => 'info', 'neutral' => 'neutral'];
+    $stripState = $onStore
+        ? ['label' => $found ? ($statusLabel ?? 'Unknown') : (!$live_ ? 'Store turned off' : ($liveError ? $storeName . ' did not answer' : 'Not found on ' . $storeName)),
+           'tone' => $found ? ($statusTone ?? 'neutral') : ($liveError ? 'danger' : 'warning')]
+        : ['label' => 'Not on ' . $storeName, 'tone' => 'neutral'];
+    $failed = $errors->any();
+    $title = ($product->name ?? '') !== '' ? $product->name : 'Product ' . $product->product_id;
+    $stamp = new \Illuminate\Support\HtmlString('<span>' . e($storeName) . '</span><span aria-hidden="true">&middot;</span><span>SKU <span class="mono">' . e($noSku ? 'none' : $sku) . '</span></span>');
+    $canDraft = $found && $live['status'] === \Extensions\Magento\Models\MagentoListing::STATUS_PUBLISH;
+    $canPublish = $found && $live['status'] === \Extensions\Magento\Models\MagentoListing::STATUS_DRAFT;
+    $hasVerbs = $canManage && $live_ && ($onStore || !$noSku) && ($canDraft || $canPublish);
 @endphp
-<div class="fm-page">
-
-    <div class="fm-flash" role="status" aria-live="polite">
-        @if($errors->any())
-            <div class="fm-note fm-note--fail">
-                <div class="fm-note__body">Nothing was saved. Check the fields marked below.</div>
-            </div>
-        @endif
-    </div>
-    <div class="fm-head">
-        <div class="fm-head__main">
-            <a class="fm-back" href="{{ $listingsUrl }}" data-guard-leave><x-blotter.icon name="chevron-left" size="14" /> Products</a>
-            <h1 class="fm-title">{{ ($product->name ?? '') !== '' ? $product->name : 'Product ' . $product->product_id }}</h1>
-            <div class="fm-stamps">
-                <span class="fm-stamp"><span class="fm-stamp__k">Store</span><span class="fm-stamp__v">{{ $storeName }}</span></span>
-                <span class="fm-stamp"><span class="fm-stamp__k">SKU</span><span class="fm-stamp__v">{{ $noSku ? 'none' : $sku }}</span></span>
-                @if($onStore)
-                    <span class="fm-stamp"><span class="fm-stamp__k">Store product ID</span><span class="fm-stamp__v">{{ $link->magento_product_id }}</span></span>
-                @endif
-                @php $catalogChange = ($listing instanceof \Extensions\Magento\Models\MagentoListing && $listing->exists) ? $listing->catalogChange() : []; @endphp
-                @if($catalogChange)
-                    @include('partials.catalog-change-button')
-                @endif
-            </div>
-        </div>
-    </div>
-
-    @php
-        $found = $onStore && $live && $live['state'] === 'found';
-
-        $stripFigures = [];
-        if ($found) {
-            $stripFigures[] = ['k' => 'Price on ' . $storeName, 'v' => $live['price'] !== null ? \App\Support\Money::base((float) $live['price']) : 'none'];
-            $stripFigures[] = ['k' => 'Stock on ' . $storeName, 'v' => (string) ($live['quantity'] ?? 'by variation')];
-            $stripFigures[] = ['k' => 'Images on ' . $storeName, 'v' => (string) $live['images']];
-            if (($live['name'] ?? '') !== '' && $live['name'] !== $product->name) {
-                $stripFigures[] = ['k' => 'Name on ' . $storeName, 'v' => \Illuminate\Support\Str::limit($live['name'], 40)];
-            }
-        }
-
-        $stripState = $onStore
-            ? ['label' => $found ? ($statusLabel ?? 'Unknown') : (!$live_ ? 'Store turned off' : ($liveError ? $storeName . ' did not answer' : 'Not found on ' . $storeName)),
-               'tone' => $found ? ($statusTone ?? 'neutral') : ($liveError ? 'danger' : 'warning')]
-            : ['label' => 'Not on ' . $storeName, 'tone' => 'neutral'];
-
-        $wcPushedAt = $listing?->last_pushed_at;
-        $wcSource = (string) ($listing->last_push_source ?? '');
-        $stripLastPush = $wcPushedAt
-            ? ['when' => $wcPushedAt->diffForHumans(), 'from' => match (true) {
-                $wcSource === 'listing' => 'this listing',
-                default => null,
-            }]
-            : null;
-    @endphp
-
-    <x-channel.listing-strip :channel="$storeName" :health="false" :linked="(bool) $onStore">
-        @if($canManage && $live_ && ($onStore || !$noSku))
-            <x-slot:verbs>
-                @if($found && $live['status'] === \Extensions\Magento\Models\MagentoListing::STATUS_PUBLISH)
-                    <form method="POST" action="{{ $toggleUrl }}" data-guard-stale data-confirm="Set this product to draft on {{ $storeName }}? Customers stop seeing it. It can be published at any time." data-confirm-verb="Set to draft" data-busy="Updating {{ $storeName }}">
+<x-channel.page :title="$title" :stamp="$stamp" :trail="[['Products', $listingsUrl]]">
+    <x-slot:actions>
+        @if($hasVerbs)
+            <x-ui.row-menu label="More actions for this listing" id="listing-more">
+                @if($canDraft)
+                    <form method="POST" action="{{ $toggleUrl }}" data-guard-stale data-confirm="Set this product to draft on {{ $storeName }}? Customers stop seeing it. It can be published at any time." data-confirm-label="Set to draft" data-busy="Updating {{ $storeName }}">
                         @csrf
                         <input type="hidden" name="action" value="draft">
-                        <x-blotter.button type="submit" size="sm">Set to draft on {{ $storeName }}</x-blotter.button>
+                        <x-ui.menu-item type="submit" icon="eye">Set to draft on {{ $storeName }}</x-ui.menu-item>
                     </form>
-                @elseif($found && $live['status'] === \Extensions\Magento\Models\MagentoListing::STATUS_DRAFT)
-                    <form method="POST" action="{{ $toggleUrl }}" data-guard-stale data-confirm="Publish this product on {{ $storeName }}? Customers see it at once." data-confirm-tone="primary" data-confirm-verb="Publish" data-busy="Publishing on {{ $storeName }}">
+                @elseif($canPublish)
+                    <form method="POST" action="{{ $toggleUrl }}" data-guard-stale data-confirm="Publish this product on {{ $storeName }}? Customers see it at once." data-confirm-label="Publish" data-busy="Publishing on {{ $storeName }}">
                         @csrf
                         <input type="hidden" name="action" value="publish">
-                        <x-blotter.button type="submit" variant="oncolor" size="sm">Publish on {{ $storeName }}</x-blotter.button>
+                        <x-ui.menu-item type="submit" icon="eye">Publish on {{ $storeName }}</x-ui.menu-item>
                     </form>
                 @endif
-            </x-slot:verbs>
+            </x-ui.row-menu>
         @endif
+        @if($canManage)
+            <x-ui.button type="submit" form="listing-form" :variant="$setting->enabled ? 'secondary' : 'primary'">Save listing</x-ui.button>
+            @if($setting->enabled)
+                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
+            @endif
+        @else
+            <x-ui.button :href="$listingsUrl">Back</x-ui.button>
+        @endif
+    </x-slot:actions>
+    @if($canManage)
+        <x-slot:savebar>
+            @include('partials.listing-savebar', ['form' => 'listing-form', 'push' => $setting->enabled ? 'Save and push to ' . $storeName : null])
+        </x-slot:savebar>
+    @endif
+    @if($failed || ! $canManage)
+        <x-slot:banners>
+            @if($failed)
+                <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved. Check the fields marked below.</strong></x-ui.banner>
+            @endif
+            @unless($canManage)
+                <x-ui.banner state="info">You can read this. Editing needs the Magento listing manage permission.</x-ui.banner>
+            @endunless
+        </x-slot:banners>
+    @endif
 
-    </x-channel.listing-strip>
-
-    <form id="listing-form" method="POST" action="{{ route('ext.magento.listings.update', ['store' => $setting->id, 'productId' => $product->product_id]) }}" data-guard-unsaved>
+    <form id="listing-form" method="POST" action="{{ route('ext.magento.listings.update', ['store' => $setting->id, 'productId' => $product->product_id]) }}" data-guard-unsaved data-save-mode="page" novalidate @if($failed) data-start-dirty @endif>
         <input type="hidden" name="back" value="{{ \App\Support\BackTo::safe(request('back'), '') }}">
         @csrf
         @method('PUT')
-        <x-channel.listing-body>
-            <x-slot:main>
+        <div class="pform pform--record pform--main-first chp-editor">
+            <div class="pform__main">
 
-                <section class="fm-section">
-                    <div class="fm-section__head"><h2 class="fm-section__title">Content on this store</h2></div>
-                    <div class="fm-fields">
-                        <x-blotter.field label="Name" for="wl-name" name="name" wide>
-                            <x-blotter.input id="wl-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
-                        </x-blotter.field>
+                <section class="sheet" aria-labelledby="wl-content-title">
+                    <div class="sheet__head"><h2 class="sheet__title" id="wl-content-title">Content on this store</h2></div>
+                    <div class="stack">
+                        <x-channel.field label="Name" for="wl-name" name="name">
+                            <x-channel.input id="wl-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
+                        </x-channel.field>
                         @include('partials.channel-description-pick', [
                             'id' => 'wl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -128,34 +102,11 @@
                     </div>
                 </section>
 
-                <section class="fm-section">
-                    <div class="fm-section__head"><h2 class="fm-section__title">Category on {{ $storeName }}</h2></div>
-                    @php $pickedCategory = (int) old('magento_category_id', $shownCategoryId ?? 0); @endphp
-                    <div class="fm-fields">
-                        @include('partials.category-tree-pick', [
-                            'refreshUrl' => (! isset($canManage) || $canManage) ? route('ext.magento.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('magento'), 'list' => 'categories']) : null,
-                            'name' => 'magento_category_id',
-                            'id' => 'wl-category',
-                            'label' => 'Category',
-                            'value' => $pickedCategory,
-                            'valueLabel' => '',
-                            'channel' => 'magento',
-                            'storeId' => $setting->id,
-                            'searchUrl' => route('ext.magento.listings.category_search', ['store' => $setting->id]),
-                            'childrenUrl' => route('ext.magento.listings.category_children', ['store' => $setting->id]),
-                            'pathUrl' => route('ext.magento.listings.category_path', ['store' => $setting->id]),
-                            'canManage' => $canManage,
-                            'required' => false,
-                        ])
-                    </div>
-                </section>
-
                 @include('partials.channel-images-card', [
                     'anchor' => 'wl-images', 'storeName' => $storeName, 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
                     'fetchesOverWeb' => false,
                     'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
                 ])
-
 
                 @include('partials.channel-video-card', [
                     'anchor' => 'wl-video', 'storeName' => $storeName,
@@ -167,13 +118,26 @@
                 @include('partials.listing-variations-card', [
                     'title' => 'Variations on ' . $storeName, 'storeName' => $storeName, 'canManage' => $canManage,
                 ])
+            </div>
 
-                @include('partials.listing-parcel-card', [
-                    'id' => 'wl', 'canManage' => $canManage, 'listing' => $listing, 'catalog' => $product,
-                ])
-            </x-slot:main>
+            <aside class="pform__side" aria-label="Status, price, category and parcel">
+                @if($onStore || $listing?->live_checked_at || ! empty($catalogChange))
+                <section class="sheet card" aria-labelledby="wl-status-title">
+                    <div class="sheet__head"><h2 class="sheet__title" id="wl-status-title">On {{ $storeName }}</h2></div>
+                    <div class="kvs">
+                        @if($onStore)
+                            <div class="kv"><span>Store product ID</span><span class="mono">{{ $link->magento_product_id }}</span></div>
+                        @endif
+                    </div>
+                    @if($listing?->live_checked_at)
+                        <p class="note note--after">Store status last read {{ $listing->live_checked_at->diffForHumans() }}.</p>
+                    @endif
+                    @if($catalogChange)
+                        <div class="chp-card-act">@include('partials.catalog-change-button')</div>
+                    @endif
+                </section>
+                @endif
 
-            <x-slot:rail>
                 @include('partials.listing-price-card', [
                     'id' => 'wl', 'storeName' => $storeName, 'canManage' => $canManage,
                     'markupPercent' => $markupPercent, 'markupFixed' => $markupFixed,
@@ -181,50 +145,45 @@
                     'pushPrice' => $pushPrice, 'hasVariations' => $hasVariations,
                 ])
 
-                @if($listing?->live_checked_at)
-                    <p class="fm-section__note">Store status last read {{ $listing->live_checked_at->diffForHumans() }}.</p>
-                @endif
-            </x-slot:rail>
-        </x-channel.listing-body>
-    </form>
-    <x-blotter.form-bar :cancel="$listingsUrl" :cancel-label="$canManage ? 'Cancel' : 'Back'">
-        @unless($canManage)
-            <x-slot:note>You can read this. Editing needs the Magento listing manage permission.</x-slot:note>
-        @endunless
-        @if($canManage)
-            <x-blotter.button type="submit" form="listing-form" :variant="$setting->enabled ? 'secondary' : 'primary'">Save listing</x-blotter.button>
-        @endif
-        <x-slot:primary>
-            @if($canManage && $setting->enabled)
-                <x-blotter.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-blotter.button>
-            @endif
-        </x-slot:primary>
-    </x-blotter.form-bar>
-</div>
-<div class="modal-backdrop" data-busy-overlay>
-    <div class="modal co-modal co-modal--sm">
-        <div class="co-progress">
-            <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>
-            <div>
-                <div class="co-progress__title" data-busy-title>Working</div>
-                <div class="co-progress__note">Please keep this tab open.</div>
-            </div>
+                <section class="sheet card" aria-labelledby="wl-category-title">
+                    <div class="sheet__head"><h2 class="sheet__title" id="wl-category-title">Category on {{ $storeName }}</h2></div>
+                    @php $pickedCategory = (int) old('magento_category_id', $shownCategoryId ?? 0); @endphp
+                    @include('partials.category-tree-pick', [
+                        'refreshUrl' => (! isset($canManage) || $canManage) ? route('ext.magento.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('magento'), 'list' => 'categories']) : null,
+                        'name' => 'magento_category_id',
+                        'id' => 'wl-category',
+                        'label' => 'Category',
+                        'value' => $pickedCategory,
+                        'valueLabel' => '',
+                        'channel' => 'magento',
+                        'storeId' => $setting->id,
+                        'searchUrl' => route('ext.magento.listings.category_search', ['store' => $setting->id]),
+                        'childrenUrl' => route('ext.magento.listings.category_children', ['store' => $setting->id]),
+                        'pathUrl' => route('ext.magento.listings.category_path', ['store' => $setting->id]),
+                        'canManage' => $canManage,
+                        'required' => false,
+                    ])
+                </section>
+
+                @include('partials.listing-parcel-card', [
+                    'id' => 'wl', 'canManage' => $canManage, 'listing' => $listing, 'catalog' => $product,
+                ])
+            </aside>
         </div>
-    </div>
-</div>
-@include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.magento.description-templates.store', ['store' => $setting->id])])
+    </form>
 
-@if($canManage)
-@endif
-@if(!empty($catalogChange))
-    @include('partials.catalog-change-panel', [
-        'listing' => $listing,
-        'storeLabel' => \App\Support\StoreLabel::of('Magento', $setting->store_name),
-        'saveUrl' => route('ext.magento.listings.catalog_change_save', ['store' => $setting->id, 'productId' => $listing->product_id]),
-        'ignoreUrl' => route('ext.magento.listings.catalog_change_ignore', ['store' => $setting->id, 'productId' => $listing->product_id]),
-        'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
-        'canManage' => $canManage,
-    ])
-@endif
+    <x-channel.progress id="magento-listing-busy" title="Working" data-busy-overlay />
 
-@endsection
+    @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.magento.description-templates.store', ['store' => $setting->id])])
+
+    @if(!empty($catalogChange))
+        @include('partials.catalog-change-panel', [
+            'listing' => $listing,
+            'storeLabel' => \App\Support\StoreLabel::of('Magento', $setting->store_name),
+            'saveUrl' => route('ext.magento.listings.catalog_change_save', ['store' => $setting->id, 'productId' => $listing->product_id]),
+            'ignoreUrl' => route('ext.magento.listings.catalog_change_ignore', ['store' => $setting->id, 'productId' => $listing->product_id]),
+            'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
+            'canManage' => $canManage,
+        ])
+    @endif
+</x-channel.page>

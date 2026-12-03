@@ -1,8 +1,3 @@
-@extends('layouts.channel')
-@section('breadcrumb', 'Products')
-@section('title', $setting->store_name . ' Products')
-
-@section('content')
 @php
     $canManage = auth()->user()?->hasPermission('manage_ventacart/listing') ?? false;
     $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
@@ -12,45 +7,62 @@
     $catalogStatus = $filters->catalogStatus;
     $hasFilters = $q !== '' || $catalogStatus !== 'all'
         || $ventaCartTab !== 'all' || $filters->railActive();
-    $toggleDir = fn (string $col) => $sort !== $col ? 'asc' : ($dir === 'asc' ? 'desc' : 'asc');
-    $sortUrl = function (string $col) use ($toggleDir) {
+    $sortUrl = function (string $col) use ($sort, $dir) {
         $qp = request()->query();
         $qp['sort'] = $col;
-        $qp['dir'] = $toggleDir($col);
+        $qp['dir'] = $sort === $col && $dir === 'asc' ? 'desc' : 'asc';
         unset($qp['page']);
         return url()->current() . '?' . http_build_query($qp);
     };
+    $sortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
     $statusMap = \Extensions\VentaCart\Services\VentaCart\VentaCartListingMirror::STATUS_MAP;
     $tabDefs = \Extensions\VentaCart\Services\VentaCart\VentaCartListingMirror::TABS;
     $tabQuery = request()->except('page', 'ventacart_tab');
     $indexUrl = fn (array $params = []) => route('ext.ventacart.listings.index', array_merge(['store' => $setting->id], $params));
+
+    $line = $hasFilters
+        ? number_format($products->total()) . ' ' . ($products->total() === 1 ? 'product matches' : 'products match') . (($statusMenu['label'] ?? null) ? ': ' . $statusMenu['label'] : '') . '.'
+        : number_format($products->total()) . ' ' . ($products->total() === 1 ? 'product' : 'products') . ' on this store, ' . number_format((int) ($onChannel ?? 0)) . ' on ' . $storeName . '.';
+
+    $scopeLinks = [[
+        'label' => 'All',
+        'count' => (int) ($catalogTotal ?? $products->total()),
+        'url' => $indexUrl($tabQuery),
+        'current' => $ventaCartTab === 'all',
+    ]];
+    foreach ($tabDefs as $tabKey => [$tabLabel, $tabStatus]) {
+        if ($tabKey === 'all') {
+            continue;
+        }
+        $scopeLinks[] = [
+            'label' => $tabKey === 'missing' ? 'Missing' : $tabLabel,
+            'count' => (int) ($liveCounts[$tabKey] ?? 0),
+            'url' => $indexUrl(array_merge($tabQuery, ['ventacart_tab' => $tabKey])),
+            'current' => $ventaCartTab === $tabKey,
+        ];
+    }
 @endphp
-
-<div class="cc-page" id="ventacart-listings-page" data-store-name="{{ $storeName }}"
-     x-data="{
-        selected: [],
-        ids: {{ \Illuminate\Support\Js::from($products->pluck('product_id')->map(fn ($v) => (string) $v)->values()) }}
-     }">
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Products</h1>
-        <p class="x-page-sub">
-            @if($hasFilters)
-                {{ number_format($products->total()) }} {{ $products->total() === 1 ? 'product matches' : 'products match' }}@if($statusMenu['label'] ?? null): {{ $statusMenu['label'] }}@endif
-            @else
-                {{ number_format($products->total()) }} {{ $products->total() === 1 ? 'product' : 'products' }} on this store &middot; {{ number_format((int) ($onChannel ?? 0)) }} on {{ $storeName }}
-            @endif
-        </p>
-    </div>
+<x-channel.page title="Products" :line="$line">
     @if($canManage)
-        <div class="cc-head-actions">
-            <x-blotter.button type="button" variant="primary" data-add-panel-open>
-                <x-blotter.icon name="plus" size="14" /> Add products
-            </x-blotter.button>
-        </div>
+        <x-slot:actions>
+            <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+        </x-slot:actions>
     @endif
-</div>
+    @if(($liveTabError ?? null) !== null || ! $setting->enabled)
+        <x-slot:banners>
+            @if(($liveTabError ?? null) !== null)
+                <x-ui.banner state="warn">@include('partials.channel-answer', ['channel' => $storeName, 'raw' => $liveTabError, 'settingsRoute' => null, 'kit' => true])</x-ui.banner>
+            @endif
+            @if(! $setting->enabled)
+                <x-ui.banner state="warn" data-syncing-off>
+                    Syncing is off for {{ $storeName }}, so nothing is sent or checked from here.
+                    <x-slot:action><x-ui.button size="row" :href="route('ext.ventacart.settings.show', ['store' => $setting->id])">Settings</x-ui.button></x-slot:action>
+                </x-ui.banner>
+            @endif
+        </x-slot:banners>
+    @endif
+
+<div class="chp" id="ventacart-listings-page" data-store-name="{{ $storeName }}">
 
 @include('partials.channel-state-filter', [
     'bucket' => $troubleFilter ?? null,
@@ -58,154 +70,116 @@
     'clear' => route('ext.ventacart.listings.index', array_merge(['store' => $setting->id], request()->except(['state', 'page']))),
 ])
 
-@if(($liveTabError ?? null) !== null)
-    <div class="fm-note fm-note--warn" role="status">
-        <div class="fm-note__body">@include('partials.channel-answer', ['channel' => $storeName, 'raw' => $liveTabError, 'settingsRoute' => null])</div>
-    </div>
-@endif
-
-@if(! $setting->enabled)
-    <div class="fm-note fm-note--warn" role="status" data-syncing-off>
-        <div class="fm-note__body">Syncing is off for {{ $storeName }}, so nothing is sent or checked from here. <a href="{{ route('ext.ventacart.settings.show', ['store' => $setting->id]) }}">Settings</a></div>
-    </div>
-@endif
-
-<div class="x-segment-bar">
-    <div class="x-segment-groups">
-        <div class="x-segment-group">
-            <nav class="x-segment" aria-label="{{ $storeName }} listing status">
-                <a href="{{ $indexUrl($tabQuery) }}" class="x-segment__item {{ $ventaCartTab === 'all' ? 'is-active' : '' }}" @if($ventaCartTab === 'all') aria-current="true" @endif>
-                    <span>All</span>
-                    <span class="x-segment__count">{{ number_format((int) ($catalogTotal ?? $products->total())) }}</span>
-                </a>
-                @foreach($tabDefs as $tabKey => [$tabLabel, $tabStatus])
-                    @continue($tabKey === 'all')
-                    @php $isActive = $ventaCartTab === $tabKey; @endphp
-                    <a href="{{ $indexUrl(array_merge($tabQuery, ['ventacart_tab' => $tabKey])) }}" class="x-segment__item {{ $isActive ? 'is-active' : '' }}" @if($isActive) aria-current="true" @endif>
-                        <span>{{ $tabKey === 'missing' ? 'Missing' : $tabLabel }}</span>
-                        <span class="x-segment__count">{{ number_format((int) ($liveCounts[$tabKey] ?? 0)) }}</span>
-                    </a>
-                @endforeach
-            </nav>
-            <span class="x-segment-group__meta">
-                @if($liveCheckedAt ?? null)
-                    as of {{ $liveCheckedAt->format('H:i, M j') }}
-                @else
-                    not refreshed yet
-                @endif
-            </span>
-            @if($canManage && $setting->enabled)
-                <form method="POST" action="{{ route('ext.ventacart.listings.refresh_status', $setting->id) }}" class="x-segment-group__refresh" data-slow-action>
-                    @csrf
-                    <x-blotter.button type="submit"><x-blotter.icon name="refresh-cw" size="14" /> Refresh from {{ $storeName }}</x-blotter.button>
-                </form>
-            @endif
-        </div>
-    </div>
+<div class="ltools chp-scope">
+    <x-fulfillment.segments :links="$scopeLinks" :label="$storeName . ' listing status'" />
+    <span class="chp-scope__when">
+        @if($liveCheckedAt ?? null)
+            As of <span class="mono">{{ $liveCheckedAt->format('H:i, M j') }}</span>
+        @else
+            Not refreshed yet
+        @endif
+    </span>
+    @if($canManage && $setting->enabled)
+        <form method="POST" action="{{ route('ext.ventacart.listings.refresh_status', $setting->id) }}" class="chp-scope__refresh" data-slow-action>
+            @csrf
+            <x-ui.button type="submit">Refresh from {{ $storeName }}</x-ui.button>
+        </form>
+    @endif
 </div>
 
 <div class="lsm-layout">
 @include('partials.listing-status-menu', ['menu' => $statusMenu])
 <div class="lsm-layout__main">
 
-
-<form method="GET" action="{{ $indexUrl() }}" class="x-filters">
-    @if($ventaCartTab !== 'all')
-        <input type="hidden" name="ventacart_tab" value="{{ $ventaCartTab }}">
-    @endif
-    @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
-    <x-blotter.input type="search" name="q" class="x-filters__search" value="{{ $q }}" placeholder="Name or SKU" aria-label="Search listings" />
-    <div class="x-select-wrap x-filters__select x-filters__select--narrow">
-        <select name="catalog_status" class="x-input" data-autosubmit aria-label="Filter by Master Catalog status">
-            <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
-            <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
-            <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
-        </select>
-        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-    </div>
-    @if(!empty($orderVariations))
-        @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
-    @endif
-
-    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
+<div class="ltools chp-tools">
+    <form method="GET" action="{{ $indexUrl() }}" class="ltools__search ltools__search--wide" role="search" aria-label="{{ $storeName }} products">
+        @if($ventaCartTab !== 'all')
+            <input type="hidden" name="ventacart_tab" value="{{ $ventaCartTab }}">
+        @endif
+        @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
+        <label class="lsearch">
+            <span class="sr-only">Search listings</span>
+            <x-ui.icon name="search" />
+            <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Name or SKU" maxlength="200">
+        </label>
+        <label class="lfilter">
+            <span class="sr-only">Filter by Master Catalog status</span>
+            <select name="catalog_status" class="select" data-autosubmit>
+                <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
+                <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
+                <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
+            </select>
+        </label>
+        @if(!empty($orderVariations))
+            @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
+        @endif
+        <x-ui.button type="submit">Search</x-ui.button>
+    </form>
     @if($hasFilters)
-        <a class="x-filters__reset" href="{{ $indexUrl() }}">Clear</a>
+        <x-ui.button variant="ghost" class="ltools__clear" :href="$indexUrl()">Clear</x-ui.button>
     @endif
-</form>
-
-@if($canManage)
-@php
-    $bulk = [
-        'edit' => ['action' => route('ext.ventacart.listings.bulk_edit', ['store' => $setting->id]), 'matching' => $products->total(),
-            'selection' => $ventaCartTab === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
-        'push' => ['action' => route('ext.ventacart.listings.bulk_push', $setting->id), 'label' => 'Send to ' . $storeName,
-            'confirm' => "Send the selected products to {$storeName}? Each goes up on its own settings, and anything not ready is named rather than sent."],
-        'stock' => ['action' => route('ext.ventacart.listings.bulk_push_stock', $setting->id), 'confirm' => "Send the stock of the selected products to {$storeName}?"],
-        'price' => ['action' => route('ext.ventacart.listings.bulk_push_prices', $setting->id), 'confirm' => "Send the price of the selected products to {$storeName}?"],
-        'switch' => [
-            ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'unlist', 'codes' => 'active', 'label' => 'Unlist :n on ' . $storeName, 'button' => 'Unlist on ' . $storeName, 'fields' => ['action' => 'unlist'], 'confirm' => "Unlist the selected products on {$storeName}? Customers stop seeing them. They can be relisted at any time."],
-            ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'relist', 'codes' => 'inactive', 'label' => 'Relist :n on ' . $storeName, 'button' => 'Relist on ' . $storeName, 'fields' => ['action' => 'relist'], 'confirm' => "Relist the selected products on {$storeName}? Customers see them again at once."],
-        ],
-        'link' => ['action' => route('ext.ventacart.listings.check', $setting->id), 'label' => 'Link IDs'],
-        'delete' => ['action' => route('ext.ventacart.products.bulk_delete', $setting->id), 'label' => 'Delete from ' . $storeName, 'confirm' => "Delete the selected products from {$storeName}? They are removed at the storefront and this cannot be undone."],
-        'remove' => ['action' => route('ext.ventacart.products.bulk_remove_from_store', $setting->id), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
-    ];
-    if (! $setting->enabled) {
-        $bulk = ['edit' => $bulk['edit']];
-    }
-@endphp
-@include('partials.channel-bulk-bar', ['bulk' => $bulk])
-@endif
+</div>
 
 @if($products->count() === 0)
-    <x-blotter.empty title="{{ $hasFilters ? 'Nothing matches those filters' : 'Nothing on this store yet' }}">
-        <x-slot:action>
+    <section class="sheet" aria-label="{{ $storeName }} products">
+        <x-ui.empty :icon="$hasFilters ? 'search' : 'box'" :title="$hasFilters ? 'Nothing matches those filters' : 'Nothing on this store yet'">
             @if($hasFilters)
-                <x-blotter.button :href="$indexUrl()">Clear filters</x-blotter.button>
+                <x-ui.button :href="$indexUrl()">Clear filters</x-ui.button>
             @elseif($canManage)
-                <x-blotter.button variant="primary" type="button" data-add-panel-open>Add products</x-blotter.button>
+                <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
             @endif
-        </x-slot:action>
-    </x-blotter.empty>
+        </x-ui.empty>
+    </section>
 @else
-@php $colCount = 8 + ($canManage ? 1 : 0); @endphp
-<x-blotter.table id="ventacart-listings-table">
+@php
+    $colCount = 8 + ($canManage ? 1 : 0);
+    $marks = new \App\Channels\Listings\ListingMarks(
+        'ventacart', \App\Channels\Listings\ListingStore::id('ventacart'),
+        $products->pluck('product_id')->map(fn ($v) => (int) $v)->all(),
+        'ch_ventacart_listings', 'store_id'
+    );
+@endphp
+<x-ui.table :caption="'Products on ' . $storeName" class="chp-table" id="ventacart-listings-table">
+    @if($canManage)
+        <x-slot:bulk>
+            @php
+                $bulk = [
+                    'edit' => ['action' => route('ext.ventacart.listings.bulk_edit', ['store' => $setting->id]), 'matching' => $products->total(),
+                        'selection' => $ventaCartTab === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
+                    'push' => ['action' => route('ext.ventacart.listings.bulk_push', $setting->id), 'label' => 'Send to ' . $storeName,
+                        'confirm' => "Send the selected products to {$storeName}? Each goes up on its own settings, and anything not ready is named rather than sent."],
+                    'stock' => ['action' => route('ext.ventacart.listings.bulk_push_stock', $setting->id), 'confirm' => "Send the stock of the selected products to {$storeName}?"],
+                    'price' => ['action' => route('ext.ventacart.listings.bulk_push_prices', $setting->id), 'confirm' => "Send the price of the selected products to {$storeName}?"],
+                    'switch' => [
+                        ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'unlist', 'codes' => 'active', 'label' => 'Unlist :n on ' . $storeName, 'button' => 'Unlist on ' . $storeName, 'fields' => ['action' => 'unlist'], 'confirm' => "Unlist the selected products on {$storeName}? Customers stop seeing them. They can be relisted at any time."],
+                        ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'relist', 'codes' => 'inactive', 'label' => 'Relist :n on ' . $storeName, 'button' => 'Relist on ' . $storeName, 'fields' => ['action' => 'relist'], 'confirm' => "Relist the selected products on {$storeName}? Customers see them again at once."],
+                    ],
+                    'link' => ['action' => route('ext.ventacart.listings.check', $setting->id), 'label' => 'Link IDs'],
+                    'delete' => ['action' => route('ext.ventacart.products.bulk_delete', $setting->id), 'label' => 'Delete from ' . $storeName, 'confirm' => "Delete the selected products from {$storeName}? They are removed at the storefront and this cannot be undone."],
+                    'remove' => ['action' => route('ext.ventacart.products.bulk_remove_from_store', $setting->id), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
+                ];
+                if (! $setting->enabled) {
+                    $bulk = ['edit' => $bulk['edit']];
+                }
+            @endphp
+            @include('partials.channel-bulk-bar', ['bulk' => $bulk])
+        </x-slot:bulk>
+    @endif
     <x-slot:head>
         <tr>
             @if($canManage)
-            <th scope="col" class="cc-col-check">
-                <label class="cc-check-hit"><input type="checkbox" class="cc-check"
-                       :checked="ids.length > 0 && selected.length === ids.length"
-                       x-effect="$el.indeterminate = selected.length > 0 && selected.length < ids.length"
-                       @change="selected = $event.target.checked ? ids.slice() : []"
-                       aria-label="Select every product on this page"></label>
-            </th>
+                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
             @endif
-            <th scope="col" class="cc-col-id" @if($sort === 'id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('id') }}">ID @if($sort === 'id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort" href="{{ $sortUrl('product') }}">Product @if($sort === 'product')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">Stock @if($sort === 'quantity')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" class="cc-col-price x-td-num" @if($sort === 'price') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif><a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('price') }}">Price @if($sort === 'price')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a></th>
-            <th scope="col" class="cc-col-markup">Markup</th>
-            <th scope="col" class="cc-col-chanid">VentaCart ID</th>
-            <th scope="col" class="cc-col-sync">Listing</th>
-            <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
+            <th class="chp-id hide-phone" @if($sortMark('id')) aria-sort="{{ $sortMark('id') }}" @endif><a class="osort" href="{{ $sortUrl('id') }}">ID @if($sortMark('id'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="chp-prod" @if($sortMark('product')) aria-sort="{{ $sortMark('product') }}" @endif><a class="osort" href="{{ $sortUrl('product') }}">Product @if($sortMark('product'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="num chp-qty" @if($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if($sortMark('quantity'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="num chp-price hide-phone" @if($sortMark('price')) aria-sort="{{ $sortMark('price') }}" @endif><a class="osort" href="{{ $sortUrl('price') }}">Price @if($sortMark('price'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+            <th class="chp-markup hide-phone">Markup</th>
+            <th class="chp-chanid hide-phone">VentaCart ID</th>
+            <th class="chp-sync">Listing</th>
+            <th class="col-menu"><span class="sr-only">Actions</span></th>
         </tr>
     </x-slot:head>
-
-    @php
-
-        $marks = new \App\Channels\Listings\ListingMarks(
-
-            'ventacart', \App\Channels\Listings\ListingStore::id('ventacart'),
-
-            $products->pluck('product_id')->map(fn ($v) => (int) $v)->all(),
-
-            'ch_ventacart_listings', 'store_id'
-
-        );
-
-    @endphp
-
 
     @foreach($products as $p)
         @php
@@ -214,6 +188,7 @@
             $listing = $listingsByProductId->get($pid);
             $listed = (bool) ($link?->ventacart_product_id);
             $optRows = $variationRowsByProductId->get($pid);
+            $variationCount = $optRows ? count($optRows) : 0;
             $img = trim((string) ($p->image ?? ''));
             $thumbSrc = $marks->thumb((int) $p->product_id, $img) ?? '';
             $rowLiveStatus = $listed ? ($listing?->live_status) : null;
@@ -221,51 +196,55 @@
         @endphp
         @include('partials.channel-error-row', ['error' => $rowErrors[$pid] ?? null, 'cols' => $colCount])
         @include('partials.channel-ready-row', ['state' => ($listingStates ?? [])[(int) $p->product_id] ?? null, 'cols' => $colCount, 'productId' => (int) $p->product_id])
-        <tr>
+        <tr data-product="{{ $pid }}">
             @if($canManage)
-            <td class="cc-col-check">
-                <label class="cc-check-hit"><input type="checkbox" class="cc-check" data-row-check value="{{ (string) $pid }}" x-model="selected" aria-label="Select product {{ $pid }}"
-                       data-live="{{ $listed ? ($rowLiveStatus ?? '') : 'NOT_LISTED' }}"></label>
-            </td>
+                <td class="col-check">
+                    <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $pid }}" aria-label="Select product {{ $pid }}"
+                           data-live="{{ $listed ? ($rowLiveStatus ?? '') : 'NOT_LISTED' }}"></label>
+                </td>
             @endif
-            <td class="cc-col-id" data-label="ID"><span class="x-num">{{ $pid }}</span></td>
+            <td class="chp-id hide-phone" data-label="ID"><span class="mono">{{ $pid }}</span></td>
             <td data-label="Product">
-                <div class="co-item">
-                    <div class="cc-thumb">
-                        <span class="co-item__none">No image</span>
-                        @if($thumbSrc)<img src="{{ $thumbSrc }}" alt="" loading="lazy" decoding="async" data-thumb>@endif
-                    </div>
-                    <div class="co-item__body">
-                        <a class="x-row-link co-item__name" href="{{ $listingUrl }}">{{ ($rowTitles[(int) $p->product_id] ?? $p->name) ?: 'Unnamed product' }}</a>
-                        <div class="co-item__meta">
-                            <span class="co-item__sku">{{ $p->sku ?: 'No SKU' }}</span>
+                <div class="pname">
+                    @if($thumbSrc)
+                        <img class="thumb" src="{{ $thumbSrc }}" alt="" loading="lazy" decoding="async" width="36" height="36" data-thumb>
+                    @else
+                        <span class="thumb thumb--none" aria-hidden="true"><x-ui.icon name="image" /></span>
+                    @endif
+                    <span class="pname__text">
+                        <a class="pname__name rowlink" href="{{ $listingUrl }}">{{ ($rowTitles[(int) $p->product_id] ?? $p->name) ?: 'Unnamed product' }}</a>
+                        <span class="pname__sub">
+                            <span class="mono">{{ $p->sku ?: 'No SKU' }}</span>
                             @if($p->brand_name)<span>{{ $p->brand_name }}</span>@endif
-                        </div>
-                    </div>
+                            @if($variationCount > 0)<span class="pname__vars">{{ $variationCount === 1 ? '1 variation' : number_format($variationCount) . ' variations' }}</span>@endif
+                        </span>
+                    </span>
                 </div>
             </td>
-            <td class="cc-col-qty x-td-num" data-label="Stock"><span class="x-num">{{ (int) $p->quantity }}</span></td>
-            <td class="cc-col-price x-td-num" data-label="Price"><x-money :php="(float) $p->price" /></td>
+            <td class="num chp-qty" data-label="Stock"><span class="mono">{{ (int) $p->quantity }}</span></td>
+            <td class="num chp-price hide-phone" data-label="Price"><span class="mono"><x-money :php="(float) $p->price" /></span></td>
 
             @include('partials.listing-markup-cell', ['listing' => $listing])
-            <td class="cc-col-chanid" data-label="VentaCart ID">
+            <td class="chp-chanid hide-phone" data-label="VentaCart ID">
                 @if($listed)
-                    <span class="x-num">{{ $link->ventacart_product_id }}</span>
+                    <span class="mono">{{ $link->ventacart_product_id }}</span>
                 @else
-                    <span class="x-cell-muted">Not listed</span>
+                    <span class="ink-3">Not listed</span>
                 @endif
             </td>
-            <td class="cc-col-sync" data-label="Listing">
+            <td class="chp-sync" data-label="Listing">
                 @php $state = $listingStates[$pid] ?? null; @endphp
-                @if($state)
-                    @include('partials.channel-listing-state', ['state' => $state, 'listingUrl' => $listingUrl, 'canCompare' => $canManage])
-                @elseif($listed)
-                    <x-blotter.badge tone="neutral">Not checked yet</x-blotter.badge>
-                @else
-                    <x-blotter.badge tone="neutral">Not listed</x-blotter.badge>
-                @endif
+                <span class="chp-state">
+                    @if($state)
+                        @include('partials.channel-listing-state', ['state' => $state, 'listingUrl' => $listingUrl, 'canCompare' => $canManage])
+                    @elseif($listed)
+                        <x-ui.badge state="neutral">Not checked yet</x-ui.badge>
+                    @else
+                        <x-ui.badge state="neutral">Not listed</x-ui.badge>
+                    @endif
+                </span>
             </td>
-            <td class="x-td-actions">
+            <td class="col-menu">
                 @if($canManage || $canEditCatalog)
                 @php
                     $menu = [
@@ -300,33 +279,22 @@
                 @endif
             </td>
         </tr>
-        @if($optRows && count($optRows) > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-sync', 'x-td-actions']])
+        @if($variationCount > 0)
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-sync', 'col-menu']])
         @endif
     @endforeach
-</x-blotter.table>
+</x-ui.table>
 
-<x-blotter.pager :paginator="$products" />
+@include('partials.channel-pages', ['paginator' => $products])
 @endif
 
 </div>
 </div>
 
-<div id="ventacart-listings-progress" class="modal-backdrop">
-    <div class="modal co-modal co-modal--sm" role="dialog" aria-modal="true"
-         aria-labelledby="ventacart-listings-progress-title" aria-describedby="ventacart-listings-progress-note">
-        <div class="cc-progress" role="status" aria-live="polite">
-            <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>
-            <div>
-                <div class="cc-progress__title" id="ventacart-listings-progress-title" data-progress-title>Talking to {{ $storeName }}</div>
-                <div class="cc-progress__note" id="ventacart-listings-progress-note">Please keep this tab open.</div>
-            </div>
-        </div>
-    </div>
-</div>
+<x-channel.progress id="ventacart-listings-progress" :title="'Talking to ' . $storeName" />
 
 @if($canManage)
     <x-channel.add-panel id="ventacart-add-panel" :panel="$addPanel" />
 @endif
 </div>
-@endsection
+</x-channel.page>

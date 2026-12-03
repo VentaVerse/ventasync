@@ -8,12 +8,12 @@
         $wasSaved => [
             'Connected',
             'good',
-            'Lazada authorised this shop and the tokens are saved. There is nothing else to do here.',
+            'Lazada authorized this shop and the tokens are saved. There is nothing else to do here.',
         ],
         !$stateOk => [
             'Refused, the request did not match',
             'bad',
-            'The state value Lazada sent back is not the one this application issued. Nothing was saved. Start the authorisation again from the Lazada settings screen rather than re-using an old link.',
+            'The state value Lazada sent back is not the one this application issued. Nothing was saved. Start the authorization again from the Lazada settings screen rather than re-using an old link.',
         ],
         $tokenResult !== null => [
             'Lazada answered, but nothing was saved',
@@ -28,7 +28,7 @@
     };
     $settingsUrl = !empty($store) ? route('ext.lazada.index', ['store' => $store->id]) : route('ext.lazada.dashboard');
 @endphp
-<x-layouts::admin title="Lazada authorisation" :header="true" :styles="\App\Support\AdminShell::legacyStyles()">
+<x-layouts::admin title="Lazada authorization" :header="true" :styles="\App\Support\AdminShell::legacyStyles()">
     <x-slot:head>
         <meta name="csrf-token" content="{{ csrf_token() }}">
     </x-slot:head>
@@ -43,7 +43,7 @@
         @if(!empty($save_error))
             <x-ui.banner state="bad">
                 Lazada's answer could not be saved: {{ $save_error }}
-                If that mentions a column that does not exist, the database is behind the code. Run <code>php artisan migrate --force</code> and authorise again.
+                If that mentions a column that does not exist, the database is behind the code. Run <code>php artisan migrate --force</code> and authorize again.
             </x-ui.banner>
         @endif
     </x-slot:banners>
@@ -53,7 +53,7 @@
             <section class="sheet" aria-labelledby="lz-cb-back">
                 <div class="sheet__head"><h2 class="sheet__title" id="lz-cb-back">What came back</h2></div>
                 <div class="kvs">
-                    <div class="kv"><span class="ink-3">Authorisation code</span><span class="mono">{{ $code ?? '' ?: 'None sent' }}</span></div>
+                    <div class="kv"><span class="ink-3">Authorization code</span><span class="mono">{{ $code ?? '' ?: 'None sent' }}</span></div>
                     <div class="kv"><span class="ink-3">State</span><span class="mono">{{ $state ?? '' ?: 'None sent' }}</span></div>
                     <div class="kv"><span class="ink-3">State matched what we issued</span><span>{{ $stateOk ? 'Yes' : 'No' }}</span></div>
                     <div class="kv"><span class="ink-3">Tokens saved</span><span>{{ $wasSaved ? 'Yes' : 'No' }}</span></div>
@@ -84,7 +84,7 @@
                     @if($wasSaved)
                         Lazada's access token lasts about two days and is refreshed automatically. You only need to come back here if the settings screen says the connection has lapsed.
                     @else
-                        Start again from the Lazada settings screen. Authorisation links are single use, so re-opening this address will not help.
+                        Start again from the Lazada settings screen. Authorization links are single use, so re-opening this address will not help.
                     @endif
                 </p>
             </section>

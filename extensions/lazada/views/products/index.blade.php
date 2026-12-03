@@ -1,9 +1,3 @@
-@extends('layouts.channel')
-@section('breadcrumb', 'Products')
-
-@section('title', 'Lazada Products')
-
-@section('content')
 @php
     $canManageLazada = auth()->user()?->hasPermission('manage_lazada/product') ?? false;
     $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
@@ -18,52 +12,36 @@
         || $filters->railActive()
         || $catalogStatus !== 'all';
 
-    $toggleDir = function (string $col) use ($sort, $dir) {
-        if ($sort !== $col) return 'asc';
-        return $dir === 'asc' ? 'desc' : 'asc';
-    };
-    $sortUrl = function (string $col) use ($toggleDir) {
+    $sortUrl = function (string $col) use ($sort, $dir) {
         $qp = request()->query();
         $qp['sort'] = $col;
-        $qp['dir'] = $toggleDir($col);
+        $qp['dir'] = $sort === $col && $dir === 'asc' ? 'desc' : 'asc';
         unset($qp['page']);
         return url()->current() . '?' . http_build_query($qp);
     };
+    $sortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
+    $sortIcon = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'arrow-up' : 'arrow-down') : null;
 
+    $line = $hasFilters
+        ? number_format($paginator->total()) . ' ' . ($paginator->total() === 1 ? 'product matches' : 'products match') . (($statusMenu['label'] ?? null) ? ': ' . $statusMenu['label'] : '') . '.'
+        : number_format($catalogTotal) . ' ' . ($catalogTotal === 1 ? 'product' : 'products') . ' on this store, ' . number_format((int) ($onChannel ?? 0)) . ' on Lazada.';
+    $states = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
 @endphp
-
-<div class="cc-page"
-     x-data="{
-        selected: [],
-        ids: {{ \Illuminate\Support\Js::from(collect($products->items())->pluck('product_id')->map(fn ($v) => (string) $v)->values()) }}
-     }">
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Products</h1>
-        <p class="x-page-sub">
-            @if($hasFilters)
-                {{ number_format($paginator->total()) }} {{ $paginator->total() === 1 ? 'product matches' : 'products match' }}@if($statusMenu['label'] ?? null): {{ $statusMenu['label'] }}@endif
-            @else
-                {{ number_format($catalogTotal) }} {{ $catalogTotal === 1 ? 'product' : 'products' }} on this store
-                &middot; {{ number_format((int) ($onChannel ?? 0)) }} on Lazada
-            @endif
-        </p>
-    </div>
+<x-channel.page title="Products" :line="$line">
     @if($canManageLazada)
-        <div class="cc-head-actions">
-            <x-blotter.button type="button" variant="primary" data-add-panel-open>
-                <x-blotter.icon name="plus" size="14" /> Add products
-            </x-blotter.button>
-        </div>
+        <x-slot:actions>
+            <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+        </x-slot:actions>
     @endif
-</div>
+    @if(($liveTabError ?? null) !== null)
+        <x-slot:banners>
+            <x-ui.banner state="warn">@include('partials.channel-answer', ['channel' => 'Lazada', 'raw' => $liveTabError, 'settingsRoute' => 'ext.lazada.index', 'kit' => true])</x-ui.banner>
+        </x-slot:banners>
+    @endif
 
-@if(($liveTabError ?? null) !== null)
-    <div class="fm-note fm-note--warn" role="status">
-        <div class="fm-note__body">@include('partials.channel-answer', ['channel' => 'Lazada', 'raw' => $liveTabError, 'settingsRoute' => 'ext.lazada.index'])</div>
-    </div>
-@elseif(($liveCounts ?? null) !== null)
+<div class="chp" id="lazada-listings-page">
+
+@if(($liveTabError ?? null) === null && ($liveCounts ?? null) !== null)
     @php
         $liveTabDefs = [
             'active' => 'Active',
@@ -74,42 +52,36 @@
             'deleted' => 'Deleted',
         ];
         $tabQuery = request()->except('page', 'lazada_tab');
+        $scopeLinks = [[
+            'label' => 'All',
+            'count' => (int) ($catalogTotal ?? $products->total()),
+            'url' => route('ext.lazada.products.index', $tabQuery),
+            'current' => ($lazadaTab ?? 'all') === 'all',
+        ]];
+        foreach ($liveTabDefs as $tabKey => $tabLabel) {
+            $scopeLinks[] = [
+                'label' => $tabLabel,
+                'count' => (int) ($liveCounts[$tabKey] ?? 0),
+                'url' => route('ext.lazada.products.index', array_merge($tabQuery, ['lazada_tab' => $tabKey])),
+                'current' => ($lazadaTab ?? 'all') === $tabKey,
+            ];
+        }
     @endphp
-    <div class="x-segment-bar">
-        <div class="x-segment-groups">
-            <div class="x-segment-group">
-                <nav class="x-segment" aria-label="Lazada listing status">
-                    <a href="{{ route('ext.lazada.products.index', $tabQuery) }}"
-                       class="x-segment__item {{ ($lazadaTab ?? 'all') === 'all' ? 'is-active' : '' }}"
-                       @if(($lazadaTab ?? 'all') === 'all') aria-current="true" @endif>
-                        <span>All</span>
-                        <span class="x-segment__count">{{ number_format((int) ($catalogTotal ?? $products->total())) }}</span>
-                    </a>
-                    @foreach($liveTabDefs as $tabKey => $tabLabel)
-                        @php $isActive = ($lazadaTab ?? 'all') === $tabKey; @endphp
-                        <a href="{{ route('ext.lazada.products.index', array_merge($tabQuery, ['lazada_tab' => $tabKey])) }}"
-                           class="x-segment__item {{ $isActive ? 'is-active' : '' }}"
-                           @if($isActive) aria-current="true" @endif>
-                            <span>{{ $tabLabel }}</span>
-                            <span class="x-segment__count">{{ number_format((int) ($liveCounts[$tabKey] ?? 0)) }}</span>
-                        </a>
-                    @endforeach
-                </nav>
-                <span class="x-segment-group__meta">
-                    @if($liveCheckedAt ?? null)
-                        as of {{ $liveCheckedAt->format('H:i, M j') }}
-                    @else
-                        not refreshed yet
-                    @endif
-                </span>
-                @if($canManageLazada)
-                    <form method="POST" action="{{ route('ext.lazada.products.refresh_status') }}" class="x-segment-group__refresh" data-slow-action>
-                        @csrf
-                        <x-blotter.button type="submit"><x-blotter.icon name="refresh-cw" size="14" /> Refresh from Lazada</x-blotter.button>
-                    </form>
-                @endif
-            </div>
-        </div>
+    <div class="ltools chp-scope">
+        <x-fulfillment.segments :links="$scopeLinks" label="Lazada listing status" />
+        <span class="chp-scope__when">
+            @if($liveCheckedAt ?? null)
+                As of <span class="mono">{{ $liveCheckedAt->format('H:i, M j') }}</span>
+            @else
+                Not refreshed yet
+            @endif
+        </span>
+        @if($canManageLazada)
+            <form method="POST" action="{{ route('ext.lazada.products.refresh_status') }}" class="chp-scope__refresh" data-slow-action>
+                @csrf
+                <x-ui.button type="submit">Refresh from Lazada</x-ui.button>
+            </form>
+        @endif
     </div>
 @endif
 
@@ -123,136 +95,91 @@
 @include('partials.listing-status-menu', ['menu' => $statusMenu])
 <div class="lsm-layout__main">
 
-
-<form method="GET" action="{{ route('ext.lazada.products.index') }}" class="x-filters" id="lazada-listings-filter">
-    @if(($lazadaTab ?? 'all') !== 'all')
-        <input type="hidden" name="lazada_tab" value="{{ $lazadaTab }}">
-    @endif
-    @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
-    <x-blotter.input type="search" name="q" class="x-filters__search"
-                value="{{ $q }}" placeholder="Name, SKU or Lazada ID" aria-label="Search listings" />
-
-    <div class="x-select-wrap x-filters__select x-filters__select--narrow">
-        <select name="catalog_status" class="x-input" data-autosubmit aria-label="Filter by Master Catalog status">
-            <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
-            <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
-            <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
-        </select>
-        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-    </div>
-
-    @if(!empty($orderVariations))
-        @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
-    @endif
-
-    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
-
+<div class="ltools chp-tools">
+    <form method="GET" action="{{ route('ext.lazada.products.index') }}" class="ltools__search ltools__search--wide" id="lazada-listings-filter" role="search" aria-label="Lazada products">
+        @if(($lazadaTab ?? 'all') !== 'all')
+            <input type="hidden" name="lazada_tab" value="{{ $lazadaTab }}">
+        @endif
+        @include('partials.listing-filter-hidden', ['menu' => $statusMenu])
+        <label class="lsearch">
+            <span class="sr-only">Search listings</span>
+            <x-ui.icon name="search" />
+            <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Name, SKU or Lazada ID" maxlength="200">
+        </label>
+        <label class="lfilter">
+            <span class="sr-only">Filter by Master Catalog status</span>
+            <select name="catalog_status" class="select" data-autosubmit>
+                <option value="all" @selected($catalogStatus === 'all')>Any Master Catalog status</option>
+                <option value="enabled" @selected($catalogStatus === 'enabled')>Enabled</option>
+                <option value="disabled" @selected($catalogStatus === 'disabled')>Disabled</option>
+            </select>
+        </label>
+        @if(!empty($orderVariations))
+            @include('partials.listing-sort', ['options' => $orderVariations, 'chosen' => $order])
+        @endif
+        <x-ui.button type="submit">Search</x-ui.button>
+    </form>
     @if($hasFilters)
-        <a class="x-filters__reset" href="{{ route('ext.lazada.products.index') }}">Clear</a>
+        <x-ui.button variant="ghost" class="ltools__clear" :href="route('ext.lazada.products.index')">Clear</x-ui.button>
     @endif
-</form>
-
-@php
-    $bulkSyncQtyUrl = \Illuminate\Support\Facades\Route::has('ext.lazada.products.bulk_sync_quantity')
-        ? route('ext.lazada.products.bulk_sync_quantity')
-        : url('/channels/lazada/products/bulk/sync/quantity');
-    $bulkSyncPriceUrl = \Illuminate\Support\Facades\Route::has('ext.lazada.products.bulk_sync_price')
-        ? route('ext.lazada.products.bulk_sync_price')
-        : url('/channels/lazada/products/bulk/sync/price');
-    $bulkDeleteUrl = \Illuminate\Support\Facades\Route::has('ext.lazada.products.bulk_delete')
-        ? route('ext.lazada.products.bulk_delete')
-        : url('/channels/lazada/products/bulk/delete');
-@endphp
-
-@if($canManageLazada)
-@php
-    $bulk = [
-        'edit' => ['action' => route('ext.lazada.listings.bulk_edit'), 'matching' => $products->total(),
-            'selection' => ($lazadaTab ?? 'all') === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
-        'push' => ['action' => route('ext.lazada.products.bulk_push'), 'label' => 'Send to Lazada',
-            'confirm' => 'Send the selected products to Lazada? Each goes up on its own settings, and anything not ready is named rather than sent.'],
-        'stock' => ['action' => route('ext.lazada.products.bulk_sync_quantity'), 'confirm' => 'Send the stock of the selected products to Lazada?'],
-        'price' => ['action' => route('ext.lazada.products.bulk_sync_price'), 'confirm' => 'Send the price of the selected products to Lazada?'],
-        'switch' => [
-            ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'deactivate', 'codes' => 'active', 'label' => 'Deactivate :n on Lazada', 'button' => 'Deactivate on Lazada', 'fields' => ['action' => 'deactivate'], 'confirm' => 'Deactivate the selected items on Lazada? Customers stop seeing them. They stay here and can be activated again at any time.'],
-            ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'activate', 'codes' => 'inactive', 'label' => 'Activate :n on Lazada', 'button' => 'Activate on Lazada', 'fields' => ['action' => 'activate'], 'confirm' => 'Activate the selected items on Lazada? Customers see them again once Lazada applies it.'],
-        ],
-        'link' => ['action' => route('ext.lazada.products.check'), 'label' => 'Link IDs'],
-        'delete' => ['action' => route('ext.lazada.products.bulk_delete'), 'label' => 'Delete from Lazada', 'confirm' => 'Delete the selected listings from Lazada? The listings are removed at the marketplace and this cannot be undone.'],
-        'remove' => ['action' => route('ext.lazada.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on Lazada stays up until you delete it there.'],
-    ];
-@endphp
-@include('partials.channel-bulk-bar', ['bulk' => $bulk])
-@endif
+</div>
 
 @if($products->count() === 0)
-    <x-blotter.empty title="{{ $hasFilters ? 'Nothing matches those filters' : (($lazadaTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet') }}"
-                :description="$hasFilters
-                    ? 'Try clearing the search, or the filters on the left.'
-                    : ((($lazadaTab ?? 'all') !== 'all')
-                        ? 'No listing on this store holds this status right now.'
-                        : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to Lazada.')">
-        @if($hasFilters)
-        <x-slot:action>
-            <x-blotter.button :href="route('ext.lazada.products.index')">Clear filters</x-blotter.button>
-        </x-slot:action>
-        @elseif(($lazadaTab ?? 'all') !== 'all')
-        <x-slot:action>
-            <x-blotter.button :href="route('ext.lazada.products.index')">Show every status</x-blotter.button>
-        </x-slot:action>
-        @elseif($canManageLazada)
-        <x-slot:action>
-            <x-blotter.button variant="primary" type="button" data-add-panel-open>Add products</x-blotter.button>
-        </x-slot:action>
-        @endif
-    </x-blotter.empty>
+    <section class="sheet" aria-label="Lazada products">
+        <x-ui.empty :icon="$hasFilters ? 'search' : 'box'"
+            :title="$hasFilters ? 'Nothing matches those filters' : (($lazadaTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet')"
+            :line="$hasFilters
+                ? 'Try clearing the search, or the filters on the left.'
+                : ((($lazadaTab ?? 'all') !== 'all')
+                    ? 'No listing on this store holds this status right now.'
+                    : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to Lazada.')">
+            @if($hasFilters)
+                <x-ui.button :href="route('ext.lazada.products.index')">Clear filters</x-ui.button>
+            @elseif(($lazadaTab ?? 'all') !== 'all')
+                <x-ui.button :href="route('ext.lazada.products.index')">Show every status</x-ui.button>
+            @elseif($canManageLazada)
+                <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+            @endif
+        </x-ui.empty>
+    </section>
 @else
 @php $colCount = 8 + ($canManageLazada ? 1 : 0); @endphp
-<x-blotter.table id="lazada-listings-table">
+<x-ui.table caption="Products on this Lazada store" class="chp-table" id="lazada-listings-table">
+    @if($canManageLazada)
+        <x-slot:bulk>
+            @php
+                $bulk = [
+                    'edit' => ['action' => route('ext.lazada.listings.bulk_edit'), 'matching' => $products->total(),
+                        'selection' => ($lazadaTab ?? 'all') === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
+                    'push' => ['action' => route('ext.lazada.products.bulk_push'), 'label' => 'Send to Lazada',
+                        'confirm' => 'Send the selected products to Lazada? Each goes up on its own settings, and anything not ready is named rather than sent.'],
+                    'stock' => ['action' => route('ext.lazada.products.bulk_sync_quantity'), 'confirm' => 'Send the stock of the selected products to Lazada?'],
+                    'price' => ['action' => route('ext.lazada.products.bulk_sync_price'), 'confirm' => 'Send the price of the selected products to Lazada?'],
+                    'switch' => [
+                        ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'deactivate', 'codes' => 'active', 'label' => 'Deactivate :n on Lazada', 'button' => 'Deactivate on Lazada', 'fields' => ['action' => 'deactivate'], 'confirm' => 'Deactivate the selected items on Lazada? Customers stop seeing them. They stay here and can be activated again at any time.'],
+                        ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'activate', 'codes' => 'inactive', 'label' => 'Activate :n on Lazada', 'button' => 'Activate on Lazada', 'fields' => ['action' => 'activate'], 'confirm' => 'Activate the selected items on Lazada? Customers see them again once Lazada applies it.'],
+                    ],
+                    'link' => ['action' => route('ext.lazada.products.check'), 'label' => 'Link IDs'],
+                    'delete' => ['action' => route('ext.lazada.products.bulk_delete'), 'label' => 'Delete from Lazada', 'confirm' => 'Delete the selected listings from Lazada? The listings are removed at the marketplace and this cannot be undone.'],
+                    'remove' => ['action' => route('ext.lazada.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on Lazada stays up until you delete it there.'],
+                ];
+            @endphp
+            @include('partials.channel-bulk-bar', ['bulk' => $bulk])
+        </x-slot:bulk>
+    @endif
     <x-slot:head>
         <tr>
             @if($canManageLazada)
-            <th scope="col" class="cc-col-check">
-                <label class="cc-check-hit"><input type="checkbox" class="cc-check"
-                       :checked="ids.length > 0 && selected.length === ids.length"
-                       x-effect="$el.indeterminate = selected.length > 0 && selected.length < ids.length"
-                       @change="selected = $event.target.checked ? ids.slice() : []"
-                       aria-label="Select every listing on this page"></label>
-            </th>
+                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every listing on this page" data-all-check /></label></th>
             @endif
-            <th scope="col" class="cc-col-id" @if($sort === 'id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                <a class="x-th-sort" href="{{ $sortUrl('id') }}">
-                    ID
-                    @if($sort === 'id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
-                </a>
-            </th>
-            <th scope="col" @if($sort === 'product') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                <a class="x-th-sort" href="{{ $sortUrl('product') }}">
-                    Product
-                    @if($sort === 'product')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
-                </a>
-            </th>
-            <th scope="col" class="cc-col-qty x-td-num" @if($sort === 'quantity') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                <a class="x-th-sort x-th-sort--num" href="{{ $sortUrl('quantity') }}">
-                    Stock
-                    @if($sort === 'quantity')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
-                </a>
-            </th>
-            <th scope="col" class="cc-col-price x-td-num">Price</th>
-            <th scope="col" class="cc-col-markup">Markup</th>
-            <th scope="col" class="cc-col-chanid" @if($sort === 'lazada_item_id') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                <a class="x-th-sort" href="{{ $sortUrl('lazada_item_id') }}">
-                    Lazada ID
-                    @if($sort === 'lazada_item_id')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
-                </a>
-            </th>
-            <th scope="col" class="cc-col-sync" @if($sort === 'lazada_status') aria-sort="{{ $dir === 'asc' ? 'ascending' : 'descending' }}" @endif>
-                <a class="x-th-sort" href="{{ $sortUrl('lazada_status') }}">
-                    Listing
-                    @if($sort === 'lazada_status')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif
-                </a>
-            </th>
-            <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
+            <th class="chp-id hide-phone" @if($sortMark('id')) aria-sort="{{ $sortMark('id') }}" @endif><a class="osort" href="{{ $sortUrl('id') }}">ID @if($sortIcon('id'))<x-ui.icon :name="$sortIcon('id')" />@endif</a></th>
+            <th class="chp-prod" @if($sortMark('product')) aria-sort="{{ $sortMark('product') }}" @endif><a class="osort" href="{{ $sortUrl('product') }}">Product @if($sortIcon('product'))<x-ui.icon :name="$sortIcon('product')" />@endif</a></th>
+            <th class="num chp-qty" @if($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if($sortIcon('quantity'))<x-ui.icon :name="$sortIcon('quantity')" />@endif</a></th>
+            <th class="num chp-price hide-phone">Price</th>
+            <th class="chp-markup hide-phone">Markup</th>
+            <th class="chp-chanid hide-phone" @if($sortMark('lazada_item_id')) aria-sort="{{ $sortMark('lazada_item_id') }}" @endif><a class="osort" href="{{ $sortUrl('lazada_item_id') }}">Lazada ID @if($sortIcon('lazada_item_id'))<x-ui.icon :name="$sortIcon('lazada_item_id')" />@endif</a></th>
+            <th class="chp-sync" @if($sortMark('lazada_status')) aria-sort="{{ $sortMark('lazada_status') }}" @endif><a class="osort" href="{{ $sortUrl('lazada_status') }}">Listing @if($sortIcon('lazada_status'))<x-ui.icon :name="$sortIcon('lazada_status')" />@endif</a></th>
+            <th class="col-menu"><span class="sr-only">Actions</span></th>
         </tr>
     </x-slot:head>
 
@@ -286,91 +213,80 @@
         @endphp
         @include('partials.channel-error-row', ['error' => ($rowErrors ?? [])[(int) $pid] ?? null, 'cols' => $colCount])
         @include('partials.channel-ready-row', ['state' => $rowState, 'cols' => $colCount, 'productId' => (int) $pid])
-        <tr>
+        <tr data-product="{{ $pid }}">
             @if($canManageLazada)
-            <td class="cc-col-check">
-                @if($listing)
-                <label class="cc-check-hit"><input type="checkbox" class="cc-check" data-row-check value="{{ (string) $pid }}"
-                       data-live="{{ $hasItemId ? (string) ($listing->live_status ?? '') : 'NOT_LISTED' }}"
-                       x-model="selected" aria-label="Select {{ $rowLabel }}"></label>
-                @endif
-            </td>
+                <td class="col-check">
+                    @if($listing)
+                        <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $pid }}"
+                               data-live="{{ $hasItemId ? (string) ($listing->live_status ?? '') : 'NOT_LISTED' }}"
+                               aria-label="Select {{ $rowLabel }}"></label>
+                    @endif
+                </td>
             @endif
 
-            <td class="cc-col-id" data-label="ID">
-                <span class="x-num">{{ $pid }}</span>
-            </td>
+            <td class="chp-id hide-phone" data-label="ID"><span class="mono">{{ $pid }}</span></td>
 
             <td data-label="Product">
-                <div class="co-item">
-                    <div class="cc-thumb">
-                        <span class="co-item__none">No image</span>
-                        @if($thumbSrc)
-                            <img src="{{ $thumbSrc }}" alt="" loading="lazy" decoding="async" data-thumb>
-                        @endif
-                    </div>
-                    <div class="co-item__body">
+                <div class="pname">
+                    @if($thumbSrc)
+                        <img class="thumb" src="{{ $thumbSrc }}" alt="" loading="lazy" decoding="async" width="36" height="36" data-thumb>
+                    @else
+                        <span class="thumb thumb--none" aria-hidden="true"><x-ui.icon name="image" /></span>
+                    @endif
+                    <span class="pname__text">
                         @if($canManageLazada)
-                            <a class="x-row-link co-item__name" href="{{ $editUrl }}">{{ $pName ?: 'Unnamed product' }}</a>
+                            <a class="pname__name rowlink" href="{{ $editUrl }}">{{ $pName ?: 'Unnamed product' }}</a>
                         @else
-                            <span class="co-item__name">{{ $pName ?: 'Unnamed product' }}</span>
+                            <span class="pname__name">{{ $pName ?: 'Unnamed product' }}</span>
                         @endif
-                        <div class="co-item__meta">
-                            <x-blotter.badge :tone="$pStatus ? 'success' : 'neutral'">{{ $pStatus ? 'Enabled' : 'Disabled' }}</x-blotter.badge>
-                            <span class="co-item__sku">{{ $pSku ?: 'No SKU' }}</span>
-                            @if($pMfg !== '')
-                                <span>{{ $pMfg }}</span>
-                            @endif
-                            @if($isUnlinked)
-                                <span>Unlinked</span>
-                            @endif
-                        </div>
-
-                    </div>
+                        <span class="pname__sub">
+                            <x-ui.badge :state="$pStatus ? 'good' : 'neutral'">{{ $pStatus ? 'Enabled' : 'Disabled' }}</x-ui.badge>
+                            <span class="mono">{{ $pSku ?: 'No SKU' }}</span>
+                            @if($pMfg !== '')<span>{{ $pMfg }}</span>@endif
+                            @if($isUnlinked)<span>Unlinked</span>@endif
+                            @if($variationCount > 0)<span class="pname__vars">{{ $variationCount === 1 ? '1 variation' : number_format($variationCount) . ' variations' }}</span>@endif
+                        </span>
+                    </span>
                 </div>
             </td>
 
-            <td class="cc-col-qty x-td-num" data-label="Stock">
-                <span class="x-num">{{ $pQty }}</span>
-            </td>
+            <td class="num chp-qty" data-label="Stock"><span class="mono">{{ $pQty }}</span></td>
 
-            <td class="cc-col-price x-td-num" data-label="Price">
-                <x-money :php="(float) $row->price" />
-            </td>
+            <td class="num chp-price hide-phone" data-label="Price"><span class="mono"><x-money :php="(float) $row->price" /></span></td>
 
             @include('partials.listing-markup-cell', ['listing' => $listing])
 
-
-            <td class="cc-col-chanid" data-label="Lazada ID">
+            <td class="chp-chanid hide-phone" data-label="Lazada ID">
                 @if($hasItemId)
-                    <span class="x-num">{{ $row->lazada_item_id }}</span>
+                    <span class="mono">{{ $row->lazada_item_id }}</span>
                 @else
-                    <span class="x-cell-muted">Not listed</span>
+                    <span class="ink-3">Not listed</span>
                 @endif
             </td>
-            <td class="cc-col-sync" data-label="Listing">
-                @if($rowState === null)
-                    <x-blotter.badge tone="neutral">Not listed</x-blotter.badge>
-                @elseif($rowState->state === $stateClass::UNKNOWN && $hasItemId && ($liveCounts ?? null) === null)
-                    <x-blotter.badge tone="success">Listed</x-blotter.badge>
-                @elseif($rowState->state === $stateClass::UNKNOWN)
-                    <x-blotter.badge tone="neutral" title="Press Refresh from Lazada to read its status">{{ $rowState->label() }}</x-blotter.badge>
-                @elseif($rowState->state === $stateClass::NOT_LISTED)
-                    <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
-                @else
-                    <span @if($rowState->checkedAt) title="Checked {{ $rowState->checkedAt->diffForHumans() }}" @endif>
-                        <x-blotter.badge :tone="$rowState->tone()">{{ $rowState->label() }}</x-blotter.badge>
-                    </span>
-                    @if($rowState->reasons)
-                        <x-blotter.hint label="What Lazada says">{{ implode(' ', $rowState->reasons) }}</x-blotter.hint>
+
+            <td class="chp-sync" data-label="Listing">
+                <span class="chp-state">
+                    @if($rowState === null)
+                        <x-ui.badge state="neutral">Not listed</x-ui.badge>
+                    @elseif($rowState->state === $stateClass::UNKNOWN && $hasItemId && ($liveCounts ?? null) === null)
+                        <x-ui.badge state="good">Listed</x-ui.badge>
+                    @elseif($rowState->state === $stateClass::UNKNOWN)
+                        <x-ui.badge state="neutral" title="Press Refresh from Lazada to read its status">{{ $rowState->label() }}</x-ui.badge>
+                    @elseif($rowState->state === $stateClass::NOT_LISTED)
+                        <x-ui.badge :state="$states[$rowState->tone()] ?? 'neutral'">{{ $rowState->label() }}</x-ui.badge>
+                    @else
+                        <x-ui.badge :state="$states[$rowState->tone()] ?? 'neutral'" :title="$rowState->checkedAt ? 'Checked ' . $rowState->checkedAt->diffForHumans() : null">{{ $rowState->label() }}</x-ui.badge>
+                        @if($rowState->reasons)
+                            <x-channel.help label="What Lazada says">{{ implode(' ', $rowState->reasons) }}</x-channel.help>
+                        @endif
                     @endif
-                @endif
+                </span>
                 @if($rowState?->driftLabel() && $canManageLazada)
                     @include('partials.catalog-change-button', ['href' => $editUrl . (str_contains($editUrl, '?') ? '&' : '?') . 'compare=1'])
                 @endif
             </td>
 
-            <td class="x-td-actions">
+            <td class="col-menu">
                 @if($canManageLazada)
                 @php
                     $menu = [
@@ -412,34 +328,23 @@
             </td>
         </tr>
         @if($variationCount > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageLazada, 'trail' => ['cc-col-markup', 'cc-col-chanid', 'cc-col-sync', 'x-td-actions']])
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageLazada, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-sync', 'col-menu']])
         @endif
     @endforeach
-</x-blotter.table>
+</x-ui.table>
 
-<x-blotter.pager :paginator="$paginator" />
+@include('partials.channel-pages', ['paginator' => $paginator])
 
 @endif
 
 </div>
 </div>
 
-<div id="lazada-listings-progress" class="modal-backdrop">
-    <div class="modal co-modal co-modal--sm" role="dialog" aria-modal="true"
-         aria-labelledby="lazada-progress-title" aria-describedby="lazada-progress-note">
-        <div class="cc-progress" role="status" aria-live="polite">
-            <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>
-            <div>
-                <div class="cc-progress__title" id="lazada-progress-title" data-progress-title>Talking to Lazada</div>
-                <div class="cc-progress__note" id="lazada-progress-note">Please keep this tab open.</div>
-            </div>
-        </div>
-    </div>
-</div>
+<x-channel.progress id="lazada-listings-progress" title="Talking to Lazada" />
 
 @if($canManageLazada)
     @include('ext-lazada::products._add-panel')
 @endif
 
 </div>
-@endsection
+</x-channel.page>

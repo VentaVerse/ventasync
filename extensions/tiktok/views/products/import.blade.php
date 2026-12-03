@@ -1,157 +1,137 @@
-@extends('layouts.channel')
-@section('title', 'Import from TikTok Shop')
-@section('breadcrumb', 'Import')
-
-@section('content')
-
 @php
     $canManage = auth()->user()?->hasPermission('manage_tiktok/product') ?? false;
     $rows = $fetched['rows'] ?? [];
     $storeLabel = 'TikTok Shop';
+    $line = $fetched !== null
+        ? 'Read ' . number_format($fetched['found']) . ' ' . ($fetched['found'] === 1 ? 'item' : 'items') . ' on TikTok Shop just now; '
+            . (count($rows) === 0 ? 'all of them match your Master Catalog.' : number_format(count($rows)) . ' ' . (count($rows) === 1 ? 'is' : 'are') . ' not in your Master Catalog.')
+        : null;
 @endphp
-
-<div class="cc-page">
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Import from {{ $storeLabel }}</h1>
-        @if($fetched !== null)
-            <p class="x-page-sub">
-                Read {{ number_format($fetched['found']) }} {{ $fetched['found'] === 1 ? 'item' : 'items' }} on TikTok Shop just now; {{ count($rows) === 0 ? 'all of them match your Master Catalog.' : number_format(count($rows)) . ' ' . (count($rows) === 1 ? 'is' : 'are') . ' not in your Master Catalog.' }}
-            @if(!empty($fetched['truncated'])) The store holds more than that; only the first {{ number_format($fetched['found']) }} were read. Import or link some of these, then fetch again for the rest.@endif
-            </p>
-        @endif
-    </div>
+<x-channel.page :title="'Import from ' . $storeLabel" :line="$line">
     @if($canManage && ($fetched !== null || $fetchError))
-        <div class="cc-head-actions">
+        <x-slot:actions>
             <form method="GET" action="{{ route('ext.tiktok.products.import') }}" data-slow-action>
                 <input type="hidden" name="fetch" value="1">
-                <x-blotter.button type="submit" variant="secondary">Fetch again</x-blotter.button>
+                <x-ui.button type="submit">Fetch again</x-ui.button>
             </form>
-        </div>
+        </x-slot:actions>
     @endif
-</div>
+    @if($fetched !== null && !empty($fetched['truncated']))
+        <x-slot:banners>
+            <x-ui.banner state="info">The store holds more than that; only the first {{ number_format($fetched['found']) }} were read. Import or link some of these, then fetch again for the rest.</x-ui.banner>
+        </x-slot:banners>
+    @endif
 
+<div class="chp chp-import">
 @if($canManage)
-<section class="fm-section cc-unmatched">
-
     @if($fetchError)
-        <p class="fm-section__note fm-section__note--strong">{{ $fetchError }}</p>
+        <x-ui.banner state="bad">{{ $fetchError }}</x-ui.banner>
     @elseif($fetched === null)
-        <x-blotter.empty title="Nothing fetched yet"
-                    description="Read what is listed on TikTok Shop and bring anything missing into your Master Catalog.">
-            <x-slot:icon><x-blotter.icon name="download" size="22" /></x-slot:icon>
-            <x-slot:action>
+        <section class="sheet" aria-label="Import from {{ $storeLabel }}">
+            <x-ui.empty icon="upload" title="Nothing fetched yet" line="Read what is listed on TikTok Shop and bring anything missing into your Master Catalog.">
                 <form method="GET" action="{{ route('ext.tiktok.products.import') }}" data-slow-action>
                     <input type="hidden" name="fetch" value="1">
-                    <x-blotter.button type="submit" variant="primary">Fetch from {{ $storeLabel }}</x-blotter.button>
+                    <x-ui.button type="submit" variant="primary">Fetch from {{ $storeLabel }}</x-ui.button>
                 </form>
-            </x-slot:action>
-        </x-blotter.empty>
+            </x-ui.empty>
+        </section>
     @elseif(count($rows) === 0)
-        <x-blotter.empty title="Everything matches"
-                    description="Every item on TikTok Shop already maps to an SKU in your Master Catalog. Nothing to import." />
+        <section class="sheet" aria-label="Import from {{ $storeLabel }}">
+            <x-ui.empty icon="check-circle" title="Everything matches" line="Every item on TikTok Shop already maps to an SKU in your Master Catalog. Nothing to import." />
+        </section>
     @else
-        <p class="fm-section__note">These items exist on TikTok Shop but not in your Master Catalog. <x-blotter.hint label="How importing works">Import one, or tick several and import them together, to create the real product in your Master Catalog - details, variations and images included. Or link it to a Master Catalog product it already is.</x-blotter.hint></p>
+        <p class="note chp-import__lead">These items exist on TikTok Shop but not in your Master Catalog. <x-channel.help label="How importing works">Import one, or tick several and import them together, to create the real product in your Master Catalog, details, variations and images included. Or link it to a Master Catalog product it already is.</x-channel.help></p>
 
-        <div class="cc-bulkbar" data-import-bar hidden>
-            <span class="cc-bulkbar__count"><span data-import-count>0</span> selected</span>
-            <form id="cc-import-selected" method="POST" action="{{ route('ext.tiktok.products.import_selected') }}"
-                  class="cc-bulkbar__actions" data-slow-action
-              data-confirm="Import the selected items into your Master Catalog?"
-              data-confirm-one="Import the selected item into your Master Catalog? A real product is created there - name, price, stock, variations and images - and linked. Nothing changes on TikTok Shop."
-              data-confirm-many="Import the :n selected items into your Master Catalog? A real product is created there for each one - name, price, stock, variations and images - and linked. Nothing changes on TikTok Shop."
-              data-confirm-tone="primary" data-confirm-verb="Import">
-                @csrf
-                <x-blotter.button type="submit" size="sm" variant="primary" data-import-selected-button>Import selected</x-blotter.button>
-            </form>
-        </div>
-
-        <x-blotter.table>
+        <x-ui.table caption="TikTok Shop products not in your Master Catalog" :rows="false" class="chp-import__table">
+            <x-slot:bulk>
+                <div class="bulk" data-import-bar hidden role="region" aria-label="Selected items">
+                    <span class="bulk__count" aria-live="polite"><span data-import-count>0</span> selected</span>
+                    <form id="cc-import-selected" method="POST" action="{{ route('ext.tiktok.products.import_selected') }}" data-slow-action
+                          data-confirm="Import the selected items into your Master Catalog?"
+                          data-confirm-one="Import the selected item into your Master Catalog? A real product is created there, with name, price, stock, variations and images, and linked. Nothing changes on TikTok Shop."
+                          data-confirm-many="Import the :n selected items into your Master Catalog? A real product is created there for each one, with name, price, stock, variations and images, and linked. Nothing changes on TikTok Shop."
+                          data-confirm-label="Import">
+                        @csrf
+                        <x-ui.button type="submit" size="row" variant="primary" data-import-selected-button>Import selected</x-ui.button>
+                    </form>
+                </div>
+            </x-slot:bulk>
             <x-slot:head>
                 <tr>
-                    <th scope="col" class="cc-col-check"><input type="checkbox" class="cc-check" data-import-check-all aria-label="Select all for import"></th>
-                    <th scope="col">TikTok Shop product</th>
-                    <th scope="col" class="cc-col-sku">SKU</th>
-                    <th scope="col" class="cc-col-link">Master Catalog product</th>
-                    <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
+                    <th class="col-check"><label class="checkcell"><input type="checkbox" class="check" data-import-check-all aria-label="Select all for import"></label></th>
+                    <th>TikTok Shop product</th>
+                    <th class="chp-import__sku hide-phone">SKU</th>
+                    <th class="chp-import__link">Master Catalog product</th>
+                    <th class="chp-import__act"><span class="sr-only">Actions</span></th>
                 </tr>
             </x-slot:head>
 
             @foreach($rows as $row)
                 <tr data-import-row>
-                    <td class="cc-col-check" data-label="Select">
-                        <input type="checkbox" class="cc-check" form="cc-import-selected" name="refs[]" value="{{ $row['ref'] }}" data-import-check aria-label="Select {{ $row['name'] ?: $row['sku'] }} for import">
+                    <td class="col-check">
+                        <label class="checkcell"><input type="checkbox" class="check" form="cc-import-selected" name="refs[]" value="{{ $row['ref'] }}" data-import-check aria-label="Select {{ $row['name'] ?: $row['sku'] }} for import"></label>
                     </td>
                     <td data-label="TikTok Shop product">
-                        <div class="co-item">
-                            <div class="cc-thumb cc-thumb--sm">
-                                <x-blotter.icon name="image" size="15" class="co-item__ph" />
-                                @if($row['image_url'])
-                                    <img src="{{ $row['image_url'] }}" alt="" loading="lazy" decoding="async" data-thumb>
-                                @else
-                                    <img alt="" loading="lazy" decoding="async" data-thumb data-thumb-url="{{ route('ext.tiktok.products.thumb', ['ref' => $row['ref']]) }}" hidden>
-                                @endif
-                            </div>
-                            <div class="co-item__body">
-                                <span class="co-item__name">{{ $row['name'] ?: 'Unnamed item' }}</span>
+                        <div class="pname">
+                            @if($row['image_url'])
+                                <img class="thumb" src="{{ $row['image_url'] }}" alt="" loading="lazy" decoding="async" width="36" height="36" data-thumb>
+                            @else
+                                <img class="thumb" alt="" loading="lazy" decoding="async" width="36" height="36" data-thumb data-thumb-url="{{ route('ext.tiktok.products.thumb', ['ref' => $row['ref']]) }}" hidden>
+                            @endif
+                            <span class="pname__text">
+                                <span class="pname__name">{{ $row['name'] ?: 'Unnamed item' }}</span>
                                 @if(($row['variants'] ?? 0) > 0)
-                                    <span class="co-item__meta">{{ $row['variants'] }} {{ $row['variants'] === 1 ? 'variation' : 'variations' }}</span>
+                                    <span class="pname__sub">{{ $row['variants'] }} {{ $row['variants'] === 1 ? 'variation' : 'variations' }}</span>
                                 @endif
-                            </div>
+                            </span>
                         </div>
                     </td>
-                    <td class="cc-col-sku" data-label="SKU">
+                    <td class="chp-import__sku hide-phone" data-label="SKU">
                         @if($row['sku'])
-                            <span class="x-num">{{ $row['sku'] }}</span>
+                            <span class="mono">{{ $row['sku'] }}</span>
                         @else
-                            <span class="x-cell-muted">None</span>
+                            <span class="ink-3">None</span>
                         @endif
                     </td>
-                    <td class="cc-col-link" data-label="Master Catalog product">
+                    <td class="chp-import__link" data-label="Master Catalog product">
                         <form method="POST" action="{{ route('ext.tiktok.products.link_item') }}"
-                              class="cc-link"
+                              class="chp-link"
                               data-unmatched-link
                               data-item-name="{{ $row['name'] ?? '' }}"
                               data-item-skus="{{ implode('|', $row['skus'] ?? array_filter([$row['sku'] ?? ''])) }}"
                               data-search-url="{{ route('ext.tiktok.products.search_catalog') }}">
                             @csrf
                             <input type="hidden" name="ref" value="{{ $row['ref'] }}">
-                            <div class="fm-ta">
-                                <input type="text" class="x-input" data-unmatched-search
+                            <div class="chp-ta">
+                                <input type="text" class="input input--row" data-unmatched-search
                                        placeholder="Search name or SKU" autocomplete="off"
                                        aria-label="Search the Master Catalog for the product this TikTok Shop product is">
-                                <div class="fm-ta__list" data-unmatched-results role="listbox" aria-label="Master Catalog matches"></div>
+                                <div class="chp-ta__list" data-unmatched-results role="listbox" aria-label="Master Catalog matches"></div>
                             </div>
                             <input type="hidden" name="product_id" value="" data-unmatched-id>
-                            <x-blotter.button type="submit" size="sm" disabled data-unmatched-submit>Link</x-blotter.button>
+                            <x-ui.button type="submit" size="row" disabled data-unmatched-submit>Link</x-ui.button>
                         </form>
                     </td>
-                    <td class="x-td-actions">
-                        <div class="cc-rowact">
-                            <form method="POST" action="{{ route('ext.tiktok.products.import_one') }}" data-slow-action
-                                  data-confirm="Import this TikTok Shop product into your Master Catalog? A real product is created there - name, price, stock, variations and images - and linked to the TikTok Shop product. Nothing changes on TikTok Shop." data-confirm-tone="primary" data-confirm-verb="Import">
-                                @csrf
-                                <input type="hidden" name="ref" value="{{ $row['ref'] }}">
-                                <x-blotter.button type="submit" size="sm" variant="primary">Import</x-blotter.button>
-                            </form>
-                        </div>
+                    <td class="chp-import__act">
+                        <form method="POST" action="{{ route('ext.tiktok.products.import_one') }}" data-slow-action
+                              data-confirm="Import this TikTok Shop product into your Master Catalog? A real product is created there, with name, price, stock, variations and images, and linked to the TikTok Shop product. Nothing changes on TikTok Shop." data-confirm-label="Import">
+                            @csrf
+                            <input type="hidden" name="ref" value="{{ $row['ref'] }}">
+                            <x-ui.button type="submit" size="row" variant="primary">Import</x-ui.button>
+                        </form>
                     </td>
                 </tr>
             @endforeach
-        </x-blotter.table>
+        </x-ui.table>
 
         @include('partials.channel-import-pager')
     @endif
-
-</section>
 @else
-<section class="fm-section">
-    <p class="fm-section__note">Importing needs the TikTok Shop manage permission.</p>
-</section>
+    <section class="sheet" aria-label="Import from {{ $storeLabel }}">
+        <x-ui.empty icon="lock" title="Importing needs the TikTok Shop manage permission." />
+    </section>
 @endif
+</div>
 
 <x-channel.import-progress name="TikTok Shop" />
-
-</div>
-@endsection
+</x-channel.page>

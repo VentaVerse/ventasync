@@ -130,10 +130,10 @@
                             @endif
                         @elseif($hasTok && $expired)
                             <x-ui.badge state="bad">Token expired</x-ui.badge>
-                            @unless($sb)<span class="ink-3">Refresh it under Do it by hand, or authorise again.</span>@endunless
+                            @unless($sb)<span class="ink-3">Refresh it under Do it by hand, or authorize again.</span>@endunless
                         @else
                             <x-ui.badge state="warn">No token</x-ui.badge>
-                            <span class="ink-3">{{ $sb ? 'Save the sandbox keys, then authorise above.' : 'Authorise above.' }}</span>
+                            <span class="ink-3">{{ $sb ? 'Save the sandbox keys, then authorize above.' : 'Authorize above.' }}</span>
                         @endif
                         <span class="ink-3">{{ $csSetupState }}</span>
                     </span>
@@ -203,7 +203,7 @@
                         </form>
                     </x-ui.settings-sheet>
                 @else
-                    <p class="note">Authorising and refreshing tokens need the Lazada manage permission.</p>
+                    <p class="note">Authorizing and refreshing tokens need the Lazada manage permission.</p>
                 @endif
             </details>
 

@@ -54,41 +54,6 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
 }
-.gf-attr__value > .x-select-wrap { display: flex; width: 100%; }
-.gf-attr__value > .x-select-wrap > .x-input { width: 100%; }
-.gf-attr__mode {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--bl-space-2);
-    align-items: start;
-}
-@media (min-width: 561px) {
-.gf-attr__mode { grid-template-columns: minmax(0, 180px) minmax(0, 1fr); } }
-.gf-attr__value { min-width: 0; }
-.gf-attr__mode [hidden],
-.gf-attr__value [hidden] { display: none; }
-.gf-attr__mode > .gf-attr__resolved { grid-column: 1 / -1; }
-.gf-attr__resolved {
-    margin-top: var(--bl-space-2);
-    padding-left: var(--bl-space-3);
-    border-left: 2px solid var(--bl-rule);
-    color: var(--bl-ink-3);
-    font-size: 12px;
-    line-height: 1.5;
-    word-break: break-word;
-}
-.gf-attr__resolved[hidden] { display: none; }
-.gf-attr__resolved strong { color: var(--bl-ink); font-weight: 500; }
-.gf-attr__note {
-    margin: var(--bl-space-2) 0 0;
-    color: var(--bl-ink-3);
-    font-size: 12px;
-}
-.gf-attr__need {
-    margin-top: var(--bl-space-2);
-    color: var(--bl-attn);
-    font-size: 12px;
-}
 .lz-col-products { width: 29%; }
 .lz-col-qty      { width: 5%; }
 .lz-col-price    { width: 8%; }
@@ -237,53 +202,20 @@
 .lzd-trx__when { text-align: right; } }
 @media (min-width: 641px) and (max-width: 900px) {
 .lz-col-ship { display: none; } }
-.cl-summary {
-    display: flex;
-    align-items: center;
-    gap: var(--bl-space-3);
-    min-width: 0;
 }
-.cl-summary__thumb {
-    flex: none;
-    width: 56px;
-    height: 56px;
-    object-fit: cover;
-    border-radius: var(--bl-r-dot);
-    background: var(--bl-chrome);
-    border: 1px solid var(--bl-rule);
-}
-.cl-summary__none {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 56px;
-    height: 56px;
-    border-radius: var(--bl-r-dot);
-    background: var(--bl-chrome);
-    border: 1px solid var(--bl-rule);
-    color: var(--bl-ink-3);
-    font-size: 10px;
-    text-align: center;
-}
-.cl-summary__body { min-width: 0; }
-.cl-summary__name {
-    display: block;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--bl-ink);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.cl-summary__meta {
-    display: block;
-    margin-top: 2px;
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 11px;
-    color: var(--bl-ink-3);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-} }
+
+/* Kit pages: the Lazada listing editor's own parts, in the kit's tokens. */
+.lz-attr--wide { grid-column: 1 / -1; }
+.lz-attr__mode { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+@media (min-width: 561px) { .lz-attr__mode { grid-template-columns: minmax(0, 200px) minmax(0, 1fr); } }
+.lz-attr__value { min-width: 0; }
+.lz-attr__mode > .lz-attr__resolved { grid-column: 1 / -1; }
+.lz-attr__resolved { padding-left: var(--space-3); border-left: 2px solid var(--line); font-size: var(--text-small); overflow-wrap: anywhere; }
+.lz-attr__resolved strong { color: var(--ink); font-weight: var(--w-label); }
+.lz-attr__note { margin-top: var(--space-1); font-size: var(--text-small); }
+.lz-attr__need { margin: var(--space-1) 0 0; color: var(--warn); font-size: var(--text-small); }
+.lz-read { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; font-size: var(--text-small); }
+.lz-brand { display: flex; flex-direction: column; gap: 6px; }
+.lz-brand__id { font-size: var(--text-small); }
+.lz-brand__acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--text-small); }
+.lz-summary { margin-bottom: var(--space-3); }

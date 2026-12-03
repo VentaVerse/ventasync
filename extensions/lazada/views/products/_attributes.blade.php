@@ -1,4 +1,4 @@
-<div class="gf-attrs">
+<div class="chp-attrs">
     @foreach($attributes as $attribute)
         @php
             $key = (string) ($attribute['key'] ?? '');
@@ -37,9 +37,9 @@
                 ? mb_substr(strip_tags(html_entity_decode((string) $resolvedRaw, ENT_QUOTES | ENT_HTML5, 'UTF-8')), 0, 200)
                 : '';
         @endphp
-        <div class="gf-attr">
-            <div class="gf-attr__label">
-                <label class="gf-attr__name" for="{{ $controlId }}">
+        <div @class(['field', 'chp-attr', 'lz-attr--wide' => ! $isSelect])>
+            <span class="label">
+                <label for="{{ $controlId }}">
                     @php
                         $attrName = (string) $attribute['name'];
                         $attrWords = preg_match('/^[a-z0-9_]+$/i', $attrName) && str_contains($attrName, '_')
@@ -47,15 +47,14 @@
                             : $attrName;
                     @endphp
                     {{ $attrWords }}
-                    @if(!empty($attribute['required']))<span class="gf-attr__req" aria-hidden="true">*</span><span class="x-sr">(required)</span>@endif
-                </label>
-                <span class="gf-attr__key">{{ $key }}</span>
-            </div>
+</label>
+                @if(!empty($attribute['required']))<span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span>@endif
+                <span class="chp-attr__key">{{ $key }}</span>
+            </span>
 
-            <div class="gf-attr__control">
+            <div class="lz-attr__control">
                 @if($isSelect)
-                    <div class="x-select-wrap">
-                        <select id="{{ $controlId }}" name="attributes[{{ $key }}]" class="x-input">
+                    <select id="{{ $controlId }}" name="attributes[{{ $key }}]" class="select">
                             <option value="">Not set</option>
                             @foreach($options as $option)
                                 @php
@@ -66,51 +65,43 @@
                                 <option value="{{ $variationValue }}" @selected((string) $value === $variationValue)>{{ $variationValue }}</option>
                             @endforeach
                         </select>
-                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                    </div>
                 @else
-                    <div class="gf-attr__mode" data-attr-row>
-                        <div class="x-select-wrap">
-                            <select class="x-input" data-attr-mode aria-label="How {{ $attribute['name'] }} is filled in">
+                    <div class="lz-attr__mode" data-attr-row>
+                        <select class="select" data-attr-mode aria-label="How {{ $attribute['name'] }} is filled in">
                                 <option value="manual" @selected(!$isMapped)>Type a value</option>
                                 <option value="product_field" @selected($isMapped)>Read it off the product</option>
                             </select>
-                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                        </div>
 
-                        <div class="gf-attr__value">
-                            <input id="{{ $controlId }}" class="x-input" data-attr-manual data-attr-manual-box
+                        <div class="lz-attr__value">
+                            <input id="{{ $controlId }}" class="input" data-attr-manual data-attr-manual-box
                                    value="{{ $typedValue }}" placeholder="Not set"
                                    aria-label="{{ $attribute['name'] }}"
                                    @if($isMapped) hidden @endif>
 
-                            <div class="x-select-wrap" data-attr-field-box @unless($isMapped) hidden @endunless>
-                                <select class="x-input" data-attr-field aria-label="Which product field {{ $attribute['name'] }} is read from">
+                            <select data-attr-field-box @unless($isMapped) hidden @endunless class="select" data-attr-field aria-label="Which product field {{ $attribute['name'] }} is read from">
                                     <option value="">Pick a product field</option>
                                     @foreach($catalogSourceFields as $fieldKey => $fieldLabel)
                                         <option value="{{ $fieldKey }}" @selected($isMapped && $mappedField === $fieldKey)>{{ $fieldLabel }}</option>
                                     @endforeach
                                 </select>
-                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                            </div>
                         </div>
 
                         <input type="hidden" name="attributes[{{ $key }}]" data-attr-value value="{{ $isMapped ? $rawSaved : $value }}">
 
-                        <div class="gf-attr__resolved" data-attr-resolved @unless($isMapped) hidden @endunless>
+                        <div class="note lz-attr__resolved" data-attr-resolved @unless($isMapped) hidden @endunless>
                             Currently reads <strong data-attr-resolved-text>{{ $resolvedValue }}</strong>
                         </div>
                     </div>
                 @endif
 
                 @if(!$isSelect && !$isMapped && empty($saved[$key] ?? null) && empty(old('attributes.' . $key)) && !empty($suggestion))
-                    <p class="gf-attr__note">The Master Catalog suggests {{ $suggestion }}.</p>
+                    <p class="note lz-attr__note">The Master Catalog suggests {{ $suggestion }}.</p>
                 @endif
 
                 @if(isset($errors) && $errors->has('attributes.' . $key))
-                    <div class="gf-attr__error">{{ $errors->first('attributes.' . $key) }}</div>
+                    <p class="field__error"><x-ui.icon name="alert" />{{ $errors->first('attributes.' . $key) }}</p>
                 @elseif(!empty($attribute['required']) && trim((string) $value) === '' && trim((string) $rawSaved) === '')
-                    <div class="gf-attr__need">Required before a push.</div>
+                    <p class="lz-attr__need">Required before a push.</p>
                 @endif
             </div>
         </div>
