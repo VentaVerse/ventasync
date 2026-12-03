@@ -80,16 +80,5 @@
         display: grid;
         gap: 8px;
     }
-    .pc-col-kind { width: 96px; }
-    .pc-amt--in { color: var(--bl-good); }
-    .pc-amt--out { color: var(--bl-bad); }
-
-    .rp-choices {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 16px;
-    }
-
-    .rp-range__sep { color: var(--bl-ink-3); }
 
 }

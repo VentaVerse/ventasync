@@ -626,8 +626,6 @@
     .op-owing { color: var(--bl-attn); font-weight: 650; }
     .op-col-count { width: 92px; }
 
-    .rp-range { display: inline-flex; align-items: center; gap: 4px; }
-    .rp-filters { align-items: flex-end; }
 
     .x-hub {
         max-width: 1040px;
