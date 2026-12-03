@@ -1,171 +1,146 @@
-@extends('layouts.channel')
-@section('breadcrumb', 'Coupons')
-@section('title', 'TikTok Shop Coupons')
-
-@section('content')
 @php
     $canManage = auth()->user()?->hasPermission('manage_tiktok/coupon') ?? false;
     $statusMap = \Extensions\TikTok\Controllers\TikTokCouponController::STATUS_MAP;
+    $tones = ['success' => 'good', 'warning' => 'warn', 'danger' => 'bad', 'info' => 'info', 'neutral' => 'neutral'];
     $money = fn ($v) => is_numeric($v) ? number_format((float) $v, 2) : (string) $v;
+    $at = fn ($ts) => \Illuminate\Support\Carbon::createFromTimestamp((int) $ts, config('app.timezone'))->format('M j, Y H:i');
+    $line = $coupons === null
+        ? 'TikTok did not answer.'
+        : number_format($coupons->count()) . ' ' . ($coupons->count() === 1 ? 'coupon' : 'coupons') . ' on TikTok Shop right now, fetched as this page loaded.';
+    $segs = ['all' => 'All'];
+    foreach ($statusMap as $value => [$label, $tone]) {
+        $segs[strtolower($value)] = $label;
+    }
 @endphp
+<x-channel.page title="Coupons" :line="$line">
+    @if($canManage)
+        <x-slot:actions>
+            <x-ui.button variant="primary" icon="plus" data-open="coupon-new">New coupon</x-ui.button>
+        </x-slot:actions>
+    @endif
+    @if($coupons === null)
+        <x-slot:banners>
+            <x-ui.banner state="bad">@include('partials.channel-answer', ['channel' => 'TikTok Shop', 'raw' => $liveError, 'settingsRoute' => 'ext.tiktok.index', 'kit' => true])</x-ui.banner>
+        </x-slot:banners>
+    @endif
 
-<div class="cc-page">
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Coupons</h1>
-        <p class="x-page-sub">
-            {{ $coupons === null ? 'TikTok did not answer.' : number_format($coupons->count()) . ' ' . ($coupons->count() === 1 ? 'coupon' : 'coupons') . ' on TikTok Shop right now, fetched as this page loaded.' }}
-        </p>
-    </div>
-</div>
-
-<form method="GET" action="{{ route('ext.tiktok.coupons.index') }}" class="x-filters">
-    <div class="x-select-wrap x-filters__select">
-        <select name="status" class="x-input" data-autosubmit aria-label="Coupon status">
-            <option value="all" @selected($status === 'all')>All</option>
-            @foreach($statusMap as $value => [$label, $tone])
-                <option value="{{ strtolower($value) }}" @selected($status === strtolower($value))>{{ $label }}</option>
+    <div class="ltools">
+        <nav class="seg" aria-label="Coupon status">
+            @foreach($segs as $value => $label)
+                <a class="seg__opt" href="{{ route('ext.tiktok.coupons.index', $value === 'all' ? [] : ['status' => $value]) }}" @if($status === $value) aria-current="true" @endif>{{ $label }}</a>
             @endforeach
-        </select>
+        </nav>
     </div>
-    <noscript><x-blotter.button type="submit" variant="secondary">View</x-blotter.button></noscript>
-</form>
 
-@if($coupons === null)
-    <x-blotter.empty title="TikTok did not answer"
-                :description="'The coupon list could not be fetched. Nothing shown here is guessed; reload to ask again.'">
-        <x-slot:action>
-            <div class="fm-note__body">@include('partials.channel-answer', ['channel' => 'TikTok Shop', 'raw' => $liveError, 'settingsRoute' => 'ext.tiktok.index'])</div>
-        </x-slot:action>
-    </x-blotter.empty>
-@elseif($coupons->isEmpty())
-    <x-blotter.empty title="No coupons here"
-                :description="$status === 'all'
-                    ? 'The shop has no coupons yet.' . ($canManage ? ' Create the first one below.' : '')
-                    : 'No coupons in that state. Switch the filter to see the rest.'" />
-@else
-<x-blotter.table>
-    <x-slot:head>
-        <tr>
-            <th scope="col">Coupon</th>
-            <th scope="col">Reward</th>
-            <th scope="col" class="x-td-num">Min spend</th>
-            <th scope="col" class="x-td-num">Uses</th>
-            <th scope="col">Window</th>
-            <th scope="col">Status</th>
-            <th scope="col" class="x-td-actions"><span class="x-sr">Actions</span></th>
-        </tr>
-    </x-slot:head>
+    @if($coupons === null)
+        <section class="sheet" aria-label="Coupons">
+            <x-ui.empty icon="alert" title="TikTok did not answer" line="The coupon list could not be fetched. Nothing shown here is guessed; reload to ask again." />
+        </section>
+    @elseif($coupons->isEmpty())
+        <section class="sheet" aria-label="Coupons">
+            <x-ui.empty icon="receipt" title="No coupons here"
+                :line="$status === 'all'
+                    ? 'The shop has no coupons yet.' . ($canManage ? ' Click New coupon to create the first one.' : '')
+                    : 'No coupons in that state. Switch the filter to see the rest.'">
+                @if($status !== 'all')
+                    <x-ui.button :href="route('ext.tiktok.coupons.index')">Show all</x-ui.button>
+                @endif
+            </x-ui.empty>
+        </section>
+    @else
+        <x-ui.table caption="Coupons" phone="cards" :rows="false" class="ch-promo">
+            <x-slot:head>
+                <tr>
+                    <th scope="col">Coupon</th>
+                    <th scope="col">Reward</th>
+                    <th scope="col" class="num">Min spend</th>
+                    <th scope="col" class="num">Uses</th>
+                    <th scope="col">Window</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="ch-promo__act"><span class="sr-only">Actions</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach($coupons as $cp)
+                @php
+                    $state = (string) ($cp['status'] ?? '');
+                    [$stateLabel, $stateTone] = $statusMap[$state] ?? [$state ?: 'Unknown', 'neutral'];
+                    $discount = $cp['discount'] ?? [];
+                    $threshold = $cp['threshold'] ?? [];
+                    $limits = $cp['usage_limits'] ?? [];
+                    $window = $cp['redemption_duration'] ?? ($cp['claim_duration'] ?? []);
+                    $canStop = $canManage && in_array($state, ['NOT_START', 'ONGOING'], true);
+                    $notStarted = $state === 'NOT_START';
+                    $title = (string) ($cp['title'] ?? '');
+                @endphp
+                <tr>
+                    <td data-label="Coupon">
+                        <span class="ch-promo__name">{{ $title }}</span>
+                        <span class="rowsub">id <span class="mono">{{ $cp['id'] ?? '' }}</span></span>
+                    </td>
+                    <td data-label="Reward">
+                        @if(($discount['type'] ?? '') === 'PERCENTAGE_OFF')
+                            {{ (int) ($discount['percentage_off'] ?? 0) }}% off
+                            @if(!empty($discount['max_discount']))
+                                <span class="rowsub">up to <span class="mono">{{ $money($discount['max_discount']) }}</span></span>
+                            @endif
+                        @else
+                            <span class="mono">{{ $money($discount['money_off'] ?? 0) }}</span> off
+                        @endif
+                    </td>
+                    <td class="num" data-label="Min spend">
+                        @if(($threshold['type'] ?? '') === 'MIN_SPEND')
+                            <span class="mono">{{ $money($threshold['min_spend'] ?? 0) }}</span>
+                        @else
+                            <span class="ink-3">None</span>
+                        @endif
+                    </td>
+                    <td class="num" data-label="Uses"><span class="mono">{{ (int) ($cp['claimed_count'] ?? ($limits['claimed_count'] ?? 0)) }} of {{ (int) ($limits['total_claim_count'] ?? 0) }}</span></td>
+                    <td data-label="Window">
+                        @if(!empty($window['start_time']))
+                            <span class="mono">{{ $at($window['start_time']) }}</span> to <span class="mono">{{ $at($window['end_time'] ?? 0) }}</span>
+                        @else
+                            <span class="ink-3">Not set</span>
+                        @endif
+                    </td>
+                    <td data-label="Status"><x-ui.badge :state="$tones[$stateTone] ?? 'neutral'">{{ $stateLabel }}</x-ui.badge></td>
+                    <td class="ch-promo__act">
+                        @if($canStop)
+                            <x-ui.row-menu :label="'Actions for coupon '.$title">
+                                <form method="POST" action="{{ route('ext.tiktok.coupons.deactivate', $cp['id']) }}">
+                                    @csrf
+                                    <x-ui.menu-item type="submit" icon="x" :danger="$notStarted"
+                                        :data-confirm="$notStarted ? 'Cancel coupon '.$title.' before it starts?' : 'End coupon '.$title.' now?'"
+                                        :data-confirm-text="$notStarted ? 'Customers never see it, and it cannot be brought back.' : 'Customers can no longer claim or use it, and an ended coupon cannot restart.'"
+                                        :data-confirm-label="$notStarted ? 'Cancel coupon' : 'End coupon'">{{ $notStarted ? 'Cancel before it starts' : 'End now' }}</x-ui.menu-item>
+                                </form>
+                            </x-ui.row-menu>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+    @endif
 
-    @foreach($coupons as $cp)
-        @php
-            $state = (string) ($cp['status'] ?? '');
-            [$stateLabel, $stateTone] = $statusMap[$state] ?? [$state ?: 'Unknown', 'neutral'];
-            $discount = $cp['discount'] ?? [];
-            $threshold = $cp['threshold'] ?? [];
-            $limits = $cp['usage_limits'] ?? [];
-            $window = $cp['redemption_duration'] ?? ($cp['claim_duration'] ?? []);
-            $canStop = $canManage && in_array($state, ['NOT_START', 'ONGOING'], true);
-            $notStarted = $state === 'NOT_START';
-        @endphp
-        <tr>
-            <td data-label="Coupon">
-                <strong>{{ $cp['title'] ?? '' }}</strong>
-                <div class="x-cell-muted">id {{ $cp['id'] ?? '' }}</div>
-            </td>
-            <td data-label="Reward">
-                @if(($discount['type'] ?? '') === 'PERCENTAGE_OFF')
-                    {{ (int) ($discount['percentage_off'] ?? 0) }}% off
-                    @if(!empty($discount['max_discount']))
-                        <div class="x-cell-muted">up to {{ $money($discount['max_discount']) }}</div>
-                    @endif
-                @else
-                    {{ $money($discount['money_off'] ?? 0) }} off
-                @endif
-            </td>
-            <td class="x-td-num" data-label="Min spend">
-                @if(($threshold['type'] ?? '') === 'MIN_SPEND')
-                    {{ $money($threshold['min_spend'] ?? 0) }}
-                @else
-                    <span class="x-cell-muted">None</span>
-                @endif
-            </td>
-            <td class="x-td-num" data-label="Uses">
-                <span class="x-num">{{ (int) ($cp['claimed_count'] ?? ($limits['claimed_count'] ?? 0)) }} of {{ (int) ($limits['total_claim_count'] ?? 0) }}</span>
-            </td>
-            <td data-label="Window">
-                @if(!empty($window['start_time']))
-                    {{ \Illuminate\Support\Carbon::createFromTimestamp((int) $window['start_time'], config('app.timezone'))->format('M j, Y H:i') }}
-                    to {{ \Illuminate\Support\Carbon::createFromTimestamp((int) ($window['end_time'] ?? 0), config('app.timezone'))->format('M j, Y H:i') }}
-                @else
-                    <span class="x-cell-muted">Not set</span>
-                @endif
-            </td>
-            <td data-label="Status"><x-blotter.badge :tone="$stateTone">{{ $stateLabel }}</x-blotter.badge></td>
-            <td class="x-td-actions">
-                @if($canStop)
-                    <form method="POST" action="{{ route('ext.tiktok.coupons.deactivate', $cp['id']) }}"
-                          data-confirm="{{ $notStarted
-                              ? 'Cancel coupon ' . ($cp['title'] ?? '') . ' before it starts? Customers never see it, and it cannot be brought back.'
-                              : 'End coupon ' . ($cp['title'] ?? '') . ' now? Customers can no longer claim or use it, and an ended coupon cannot restart.' }}"
-                          data-confirm-verb="{{ $notStarted ? 'Cancel coupon' : 'End coupon' }}">
-                        @csrf
-                        <x-blotter.button type="submit">{{ $notStarted ? 'Cancel before it starts' : 'End now' }}</x-blotter.button>
-                    </form>
-                @endif
-            </td>
-        </tr>
-    @endforeach
-</x-blotter.table>
-@endif
-
-@if($canManage)
-<form method="POST" action="{{ route('ext.tiktok.coupons.store') }}" class="fm-page">
-    @csrf
-    <details class="fm-card fm-card--fold" @if($errors->any() || old('_token')) open @endif>
-        <summary class="fm-card__head fm-card__head--summary"><h2 class="fm-card__title">Create a coupon</h2><span class="fm-card__hint">Opens the form</span></summary>
-        <div class="fm-card__body">
-            <p class="fm-section__note">A shop coupon: customers claim it and spend it on anything in the shop. Give an amount off or a percent off, not both. TikTok wants the start in the future.</p>
-            <div class="fm-fields fm-fields--2">
-                <x-blotter.field label="Name (customers see this)" for="cp-title" name="title">
-                    <x-blotter.input id="cp-title" name="title" maxlength="50" :value="old('title')" />
-                </x-blotter.field>
-                <x-blotter.field label="How many customers can use it" for="cp-claims" name="total_claim_count">
-                    <x-blotter.input id="cp-claims" name="total_claim_count" type="number" step="1" min="1" :value="old('total_claim_count')" placeholder="100" />
-                </x-blotter.field>
-            </div>
-            <div class="fm-fields fm-fields--2">
-                <x-blotter.field label="Amount off" for="cp-amount" name="money_off">
-                    <x-blotter.input id="cp-amount" name="money_off" type="number" step="0.01" min="1" :value="old('money_off')" placeholder="50.00" />
-                </x-blotter.field>
-                <x-blotter.field label="Or percent off" for="cp-percent" name="percentage_off">
-                    <x-blotter.input id="cp-percent" name="percentage_off" type="number" step="1" min="1" max="99" :value="old('percentage_off')" placeholder="10" />
-                </x-blotter.field>
-            </div>
-            <div class="fm-fields fm-fields--2">
-                <x-blotter.field label="Cap (max amount a percent can take off)" for="cp-cap" name="max_discount">
-                    <x-blotter.input id="cp-cap" name="max_discount" type="number" step="0.01" min="1" :value="old('max_discount')" placeholder="100.00" />
-                </x-blotter.field>
-                <x-blotter.field label="Minimum spend" for="cp-min" name="min_spend">
-                    <x-blotter.input id="cp-min" name="min_spend" type="number" step="0.01" min="0" :value="old('min_spend')" placeholder="0" />
-                </x-blotter.field>
-            </div>
-            <div class="fm-fields fm-fields--2">
-                <x-blotter.field label="From" for="cp-from" name="starts_at">
-                    <x-blotter.input id="cp-from" name="starts_at" type="datetime-local" :value="old('starts_at')" />
-                </x-blotter.field>
-                <x-blotter.field label="To" for="cp-to" name="ends_at">
-                    <x-blotter.input id="cp-to" name="ends_at" type="datetime-local" :value="old('ends_at')" />
-                </x-blotter.field>
-            </div>
-            <div class="cc-head-actions">
-                <x-blotter.button type="submit" variant="primary">Create on TikTok Shop</x-blotter.button>
-            </div>
-        </div>
-    </details>
-</form>
-@endif
-
-</div>
-@endsection
+    @if($canManage)
+        <x-ui.modal id="coupon-new" title="Create a coupon" size="wide" :open="$errors->any()">
+            <form method="POST" action="{{ route('ext.tiktok.coupons.store') }}" id="coupon-new-form" class="stack">
+                @csrf
+                <p class="note">A shop coupon: customers claim it and spend it on anything in the shop. Give an amount off or a percent off, not both. TikTok wants the start in the future.</p>
+                <div class="grid grid--2">
+                    <x-ui.input name="title" id="cp-title" label="Name (customers see this)" maxlength="50" />
+                    <x-ui.input name="total_claim_count" id="cp-claims" type="number" label="How many customers can use it" step="1" min="1" placeholder="100" mono num />
+                    <x-ui.input name="money_off" id="cp-amount" type="number" label="Amount off" step="0.01" min="1" placeholder="50.00" mono num />
+                    <x-ui.input name="percentage_off" id="cp-percent" type="number" label="Or percent off" step="1" min="1" max="99" placeholder="10" mono num />
+                    <x-ui.input name="max_discount" id="cp-cap" type="number" label="Cap (max amount a percent can take off)" step="0.01" min="1" placeholder="100.00" mono num />
+                    <x-ui.input name="min_spend" id="cp-min" type="number" label="Minimum spend" step="0.01" min="0" placeholder="0" mono num />
+                    <x-ui.input name="starts_at" id="cp-from" type="datetime-local" label="From" mono />
+                    <x-ui.input name="ends_at" id="cp-to" type="datetime-local" label="To" mono />
+                </div>
+            </form>
+            <x-slot:foot>
+                <x-ui.button data-close>Cancel</x-ui.button>
+                <x-ui.button type="submit" variant="primary" form="coupon-new-form">Create on TikTok Shop</x-ui.button>
+            </x-slot:foot>
+        </x-ui.modal>
+    @endif
+</x-channel.page>

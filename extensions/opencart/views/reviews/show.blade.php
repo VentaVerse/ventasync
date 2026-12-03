@@ -1,20 +1,14 @@
-@extends('layouts.blotter')
-@section('title', 'Review ' . $review->channel_review_id)
-@section('breadcrumb', $review->channel_review_id)
-
-@section('content')
 @php
     use App\Support\ChannelStatusTone;
 
     $user = auth()->user();
     $canManage = $user?->hasPermission('manage_opencart/review') ?? false;
-    $canManageVenta = $user?->hasPermission('manage_opencart/review') ?? false;
 
     $openCartOpen = in_array($review->opencart_sync_status, ['pending', 'error'], true);
     $ventaCartStatus = $review->ventacart_sync_status ?? 'pending';
     $ventaCartOpen = in_array($ventaCartStatus, ['pending', 'error'], true)
         && Route::has('ext.ventacart.reviews.push')
-        && $canManageVenta;
+        && $canManage;
     $wcStatus = $review->woocommerce_sync_status ?? 'pending';
     $wcOpen = in_array($wcStatus, ['pending', 'error'], true)
         && Route::has('ext.woocommerce.reviews.push')
@@ -23,276 +17,162 @@
     $images = $review->images ?? [];
     $videos = $review->videos ?? [];
     $author = $review->author ?: 'Anonymous';
+    $result = session('review_result');
+    $tones = ['success' => 'good', 'warning' => 'warn', 'danger' => 'bad', 'info' => 'info', 'neutral' => 'neutral'];
+    $ocTone = $tones[ChannelStatusTone::toneFor('opencart.reviews', $review->opencart_sync_status)] ?? 'neutral';
+
+    $stamp = new \Illuminate\Support\HtmlString(
+        '<span>'.e(Str::headline($review->channel)).'</span><span aria-hidden="true">&middot;</span>'
+        .'<span>Reviewed <span class="mono">'.e($review->reviewed_at ? $review->reviewed_at->format('Y-m-d H:i') : 'Unknown').'</span></span>'
+        .'<span aria-hidden="true">&middot;</span><span>'.(int) $review->rating.' of 5</span>'
+    );
+
+    $targets = [
+        ['OpenCart', $review->opencart_sync_status, $review->opencart_review_id, $review->opencart_pushed_at, $review->opencart_push_error, 'opencart'],
+        ['VentaCart', $ventaCartStatus, $review->ventacart_review_id, $review->ventacart_pushed_at, $review->ventacart_push_error, 'ventacart'],
+    ];
+    if (Route::has('ext.woocommerce.reviews.push')) {
+        $targets[] = ['WooCommerce', $wcStatus, $review->woocommerce_review_id, $review->woocommerce_pushed_at, $review->woocommerce_push_error, 'woocommerce'];
+    }
 @endphp
-
-<div class="od-page rv-page">
-
-    @include('ext-opencart::reviews.partials.flash')
-
-    <a class="od-back" href="{{ route('ext.opencart.reviews.index') }}">
-        <x-blotter.icon name="chevron-left" size="14" />
-        Reviews
-    </a>
-
-    <header class="od-head">
-        <div class="od-head__id">
-            <h1 class="x-page-title">{{ $author }}</h1>
-            @include('ext-opencart::reviews.partials.stars', ['rating' => $review->rating, 'size' => 15])
-            <x-blotter.badge :tone="ChannelStatusTone::toneFor('opencart.reviews', $review->opencart_sync_status)">{{ ChannelStatusTone::labelFor('opencart.reviews', $review->opencart_sync_status) }}</x-blotter.badge>
-        </div>
-
-        <div class="od-head__actions">
+<x-blotter.page :title="$author" :header="true" :stamp="$stamp" :trail="[['Reviews', route('ext.opencart.reviews.index')]]" :legacy-confirm="false" :band="false">
+    @if($ventaCartOpen || $wcOpen || ($canManage && $openCartOpen))
+        <x-slot:actions>
             @if($ventaCartOpen)
-                <x-blotter.button type="submit" form="rv-ventacart">Push to VentaCart</x-blotter.button>
+                <x-ui.button type="submit" form="rv-ventacart">Push to VentaCart</x-ui.button>
             @endif
             @if($wcOpen)
-                <x-blotter.button type="submit" form="rv-woocommerce">Push to WooCommerce</x-blotter.button>
+                <x-ui.button type="submit" form="rv-woocommerce">Push to WooCommerce</x-ui.button>
             @endif
             @if($canManage && $openCartOpen)
-                <x-blotter.button type="submit" form="rv-skip">Skip this review</x-blotter.button>
+                <x-ui.button variant="primary" type="submit" form="rv-push">{{ $review->opencart_sync_status === 'error' ? 'Try the push again' : 'Push to OpenCart' }}</x-ui.button>
+                <x-ui.row-menu label="More actions for this review" id="rv-more">
+                    <x-ui.menu-item type="submit" form="rv-skip" icon="x">Skip this review</x-ui.menu-item>
+                </x-ui.row-menu>
             @endif
-            @if($canManage && $openCartOpen)
-                <x-blotter.button variant="primary" type="submit" form="rv-push">
-                    {{ $review->opencart_sync_status === 'error' ? 'Try the push again' : 'Push to OpenCart' }}
-                </x-blotter.button>
-            @endif
-        </div>
-    </header>
+        </x-slot:actions>
+    @endif
+    @if($result)
+        <x-slot:banners>
+            <x-ui.banner :state="($result['ok'] ?? false) ? 'good' : 'bad'">{{ $result['message'] ?? '' }}</x-ui.banner>
+        </x-slot:banners>
+    @endif
 
-    <div class="od-stamps">
-        <span class="od-stamp">
-            <span class="od-stamp__k">Channel</span>
-            <span class="od-stamp__v">{{ Str::headline($review->channel) }}</span>
-        </span>
-        <span class="od-stamp">
-            <span class="od-stamp__k">Reviewed</span>
-            <span class="od-stamp__v">{{ $review->reviewed_at ? $review->reviewed_at->format('Y-m-d H:i') : 'Unknown' }}</span>
-        </span>
-        <span class="od-stamp">
-            <span class="od-stamp__k">Rating</span>
-            <span class="od-stamp__v">{{ (int) $review->rating }} of 5</span>
-        </span>
-        <span class="od-stamp">
-            <span class="od-stamp__k">Product</span>
-            <span class="od-stamp__v">{{ $review->product_name ?? 'Not matched to a product' }}</span>
-        </span>
-    </div>
-
-    <div class="od-body">
-        <div class="od-col od-col--main">
-
-            <section class="od-section">
-                <div class="od-section__head">
-                    <h2 class="od-section__title">What they wrote</h2>
+    <div class="pform pform--record pform--main-first ch-review">
+        <div class="pform__main">
+            <section class="sheet" aria-labelledby="rv-said-title">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="rv-said-title">What they wrote</h2>
+                    <div class="sheet__tools">@include('ext-opencart::reviews.partials.stars', ['rating' => $review->rating])</div>
                 </div>
-                {{-- Customer-written text: keep it escaped, never raw. --}}
-                <p class="rv-quote @unless($review->comment) rv-quote--empty @endunless">{{ $review->comment ?: 'They left a rating but no words.' }}</p>
+                <p @class(['ch-review__quote', 'ink-3' => ! $review->comment])>{{ $review->comment ?: 'They left a rating but no words.' }}</p>
             </section>
 
             @if(!empty($images))
-            <section class="od-section">
-                <div class="od-section__head">
-                    <h2 class="od-section__title">
-                        Photos
-                        <span class="od-section__count">{{ count($images) }}</span>
-                    </h2>
-                </div>
-                <div class="rv-gallery">
-                    @foreach($images as $image)
-                        <a class="rv-gallery__item" href="{{ $image }}" target="_blank" rel="noopener noreferrer">
-                            <img src="{{ $image }}" alt="Photo {{ $loop->iteration }} from this review" loading="lazy" referrerpolicy="no-referrer">
-                        </a>
-                    @endforeach
-                </div>
-            </section>
+                <section class="sheet" aria-labelledby="rv-photos-title">
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="rv-photos-title">Photos</h2>
+                        <span class="sheet__meta mono">{{ count($images) }}</span>
+                    </div>
+                    <div class="ch-review__gallery">
+                        @foreach($images as $image)
+                            <a class="ch-review__photo" href="{{ $image }}" target="_blank" rel="noopener noreferrer">
+                                <img src="{{ $image }}" alt="Photo {{ $loop->iteration }} from this review" loading="lazy" referrerpolicy="no-referrer">
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
             @endif
 
             @if(!empty($videos))
-            <section class="od-section">
-                <div class="od-section__head">
-                    <h2 class="od-section__title">
-                        Videos
-                        <span class="od-section__count">{{ count($videos) }}</span>
-                    </h2>
-                </div>
-                <div class="rv-videos">
-                    @foreach($videos as $video)
-                        <x-blotter.button size="sm" :href="$video" target="_blank" rel="noopener noreferrer">
-                            Video {{ $loop->iteration }} <x-blotter.icon name="external-link" size="12" />
-                        </x-blotter.button>
-                    @endforeach
-                </div>
-            </section>
+                <section class="sheet" aria-labelledby="rv-videos-title">
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="rv-videos-title">Videos</h2>
+                        <span class="sheet__meta mono">{{ count($videos) }}</span>
+                    </div>
+                    <div class="btns">
+                        @foreach($videos as $video)
+                            <x-ui.button size="row" icon="video" :href="$video" target="_blank" rel="noopener noreferrer">Video {{ $loop->iteration }}</x-ui.button>
+                        @endforeach
+                    </div>
+                </section>
             @endif
 
             @if($review->reply)
-            <section class="od-section">
-                <div class="od-section__head">
-                    <h2 class="od-section__title">Your reply</h2>
-                </div>
-                <p class="rv-reply">{{ $review->reply }}@if($review->replied_at)<span class="rv-reply__when">Sent {{ $review->replied_at->format('Y-m-d H:i') }}</span>@endif</p>
-            </section>
+                <section class="sheet" aria-labelledby="rv-reply-title">
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="rv-reply-title">Your reply</h2>
+                        @if($review->replied_at)<span class="sheet__meta">Sent <span class="mono">{{ $review->replied_at->format('Y-m-d H:i') }}</span></span>@endif
+                    </div>
+                    <p class="prewrap">{{ $review->reply }}</p>
+                </section>
             @endif
 
             @if($review->raw)
-            <section class="od-section">
-                <div class="od-section__head">
-                    <h2 class="od-section__title">What the channel sent</h2>
-                </div>
-                <details class="od-disclose">
-                    <summary>Show the raw response</summary>
-                    <pre class="rv-raw">{{ json_encode($review->raw, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
-                </details>
-            </section>
+                <section class="sheet" aria-labelledby="rv-raw-title">
+                    <div class="sheet__head"><h2 class="sheet__title" id="rv-raw-title">What the channel sent</h2></div>
+                    <details class="ch-fold">
+                        <summary>Show the raw response</summary>
+                        <pre class="ch-pre">{{ json_encode($review->raw, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+                    </details>
+                </section>
             @endif
         </div>
 
-        <div class="od-col od-col--side">
-            <section class="od-card">
-                <div class="od-card__head">
-                    <h2 class="od-card__title">OpenCart</h2>
-                </div>
-                <div class="od-card__body od-card__body--tight">
-                    <div class="od-fact">
-                        <span class="od-fact__k">State</span>
-                        <span class="od-fact__v">{{ ChannelStatusTone::labelFor('opencart.reviews', $review->opencart_sync_status) }}</span>
+        <aside class="pform__side" aria-label="Where this review went">
+            @foreach($targets as [$tName, $tState, $tId, $tPushed, $tError, $tKey])
+                <section class="sheet card" aria-labelledby="rv-{{ $tKey }}-title">
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="rv-{{ $tKey }}-title">{{ $tName }}</h2>
+                        @if($tKey === 'opencart')
+                            <x-ui.badge :state="$ocTone">{{ ChannelStatusTone::labelFor('opencart.reviews', $tState) }}</x-ui.badge>
+                        @endif
                     </div>
-                    @if($review->store_id)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Store</span>
-                            <span class="od-fact__v od-fact__v--mono">{{ $review->store_id }}</span>
-                        </div>
+                    <div class="kvs">
+                        <div class="kv"><span>State</span><span>{{ ChannelStatusTone::labelFor('opencart.reviews', $tState) }}</span></div>
+                        @if($review->store_id)
+                            <div class="kv"><span>Store</span><span class="mono">{{ $review->store_id }}</span></div>
+                        @endif
+                        @if($tId)
+                            <div class="kv"><span>Review ID there</span><span class="mono">{{ $tId }}</span></div>
+                        @endif
+                        @if($tPushed)
+                            <div class="kv"><span>Pushed</span><span class="mono">{{ $tPushed->format('Y-m-d H:i') }}</span></div>
+                        @endif
+                    </div>
+                    @if($tError)
+                        <p class="note note--warn note--after"><x-ui.icon name="alert" /><span>{{ $tError }}</span></p>
                     @endif
-                    @if($review->opencart_review_id)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Review ID there</span>
-                            <span class="od-fact__v od-fact__v--mono">{{ $review->opencart_review_id }}</span>
-                        </div>
-                    @endif
-                    @if($review->opencart_pushed_at)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Pushed</span>
-                            <span class="od-fact__v">{{ $review->opencart_pushed_at->format('Y-m-d H:i') }}</span>
-                        </div>
-                    @endif
-                    @if($review->opencart_push_error)
-                        <hr class="od-divider">
-                        <p class="od-note od-note--fail"><span class="od-note__body">{{ $review->opencart_push_error }}</span></p>
-                    @endif
-                </div>
-            </section>
+                </section>
+            @endforeach
 
-            <section class="od-card">
-                <div class="od-card__head">
-                    <h2 class="od-card__title">VentaCart</h2>
-                </div>
-                <div class="od-card__body od-card__body--tight">
-                    <div class="od-fact">
-                        <span class="od-fact__k">State</span>
-                        <span class="od-fact__v">{{ ChannelStatusTone::labelFor('opencart.reviews', $ventaCartStatus) }}</span>
-                    </div>
-                    @if($review->store_id)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Store</span>
-                            <span class="od-fact__v od-fact__v--mono">{{ $review->store_id }}</span>
-                        </div>
-                    @endif
-                    @if($review->ventacart_review_id)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Review ID there</span>
-                            <span class="od-fact__v od-fact__v--mono">{{ $review->ventacart_review_id }}</span>
-                        </div>
-                    @endif
-                    @if($review->ventacart_pushed_at)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Pushed</span>
-                            <span class="od-fact__v">{{ $review->ventacart_pushed_at->format('Y-m-d H:i') }}</span>
-                        </div>
-                    @endif
-                    @if($review->ventacart_push_error)
-                        <hr class="od-divider">
-                        <p class="od-note od-note--fail"><span class="od-note__body">{{ $review->ventacart_push_error }}</span></p>
-                    @endif
-                </div>
-            </section>
-
-            @if(Route::has('ext.woocommerce.reviews.push'))
-            <section class="od-card">
-                <div class="od-card__head">
-                    <h2 class="od-card__title">WooCommerce</h2>
-                </div>
-                <div class="od-card__body od-card__body--tight">
-                    <div class="od-fact">
-                        <span class="od-fact__k">State</span>
-                        <span class="od-fact__v">{{ ChannelStatusTone::labelFor('opencart.reviews', $wcStatus) }}</span>
-                    </div>
-                    @if($review->store_id)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Store</span>
-                            <span class="od-fact__v od-fact__v--mono">{{ $review->store_id }}</span>
-                        </div>
-                    @endif
-                    @if($review->woocommerce_review_id)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Review ID there</span>
-                            <span class="od-fact__v od-fact__v--mono">{{ $review->woocommerce_review_id }}</span>
-                        </div>
-                    @endif
-                    @if($review->woocommerce_pushed_at)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Pushed</span>
-                            <span class="od-fact__v">{{ $review->woocommerce_pushed_at->format('Y-m-d H:i') }}</span>
-                        </div>
-                    @endif
-                    @if($review->woocommerce_push_error)
-                        <hr class="od-divider">
-                        <p class="od-note od-note--fail"><span class="od-note__body">{{ $review->woocommerce_push_error }}</span></p>
-                    @endif
-                </div>
-            </section>
-            @endif
-
-            <section class="od-card">
-                <div class="od-card__head">
-                    <h2 class="od-card__title">Where it came from</h2>
-                </div>
-                <div class="od-card__body od-card__body--tight">
-                    <div class="od-fact">
-                        <span class="od-fact__k">Review</span>
-                        <span class="od-fact__v od-fact__v--mono">{{ $review->channel_review_id }}</span>
-                    </div>
+            <section class="sheet card" aria-labelledby="rv-source-title">
+                <div class="sheet__head"><h2 class="sheet__title" id="rv-source-title">Where it came from</h2></div>
+                <div class="kvs">
+                    <div class="kv"><span>Review</span><span class="mono">{{ $review->channel_review_id }}</span></div>
                     @if($review->channel_item_id)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Listing</span>
-                            <span class="od-fact__v od-fact__v--mono">{{ $review->channel_item_id }}</span>
-                        </div>
+                        <div class="kv"><span>Listing</span><span class="mono">{{ $review->channel_item_id }}</span></div>
                     @endif
                     @if($review->channel_order_id)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Order</span>
-                            <span class="od-fact__v od-fact__v--mono">{{ $review->channel_order_id }}</span>
-                        </div>
+                        <div class="kv"><span>Order</span><span class="mono">{{ $review->channel_order_id }}</span></div>
                     @endif
+                    <div class="kv"><span>Product</span><span>{{ $review->product_name ?? 'Not matched to a product' }}</span></div>
                     @if($review->product_id)
-                        <div class="od-fact">
-                            <span class="od-fact__k">Master Catalog product</span>
-                            <span class="od-fact__v od-fact__v--mono">{{ $review->product_id }}</span>
-                        </div>
+                        <div class="kv"><span>Master Catalog product</span><span class="mono">{{ $review->product_id }}</span></div>
                     @endif
                 </div>
             </section>
-        </div>
+        </aside>
     </div>
 
     @if($canManage && $openCartOpen)
-        <form id="rv-push" method="POST" action="{{ route('ext.opencart.reviews.push', $review->id) }}" class="x-sr">@csrf</form>
-        <form id="rv-skip" method="POST" action="{{ route('ext.opencart.reviews.skip', $review->id) }}" class="x-sr">@csrf</form>
+        <form id="rv-push" method="POST" action="{{ route('ext.opencart.reviews.push', $review->id) }}" hidden>@csrf</form>
+        <form id="rv-skip" method="POST" action="{{ route('ext.opencart.reviews.skip', $review->id) }}" hidden>@csrf</form>
     @endif
     @if($ventaCartOpen)
-        <form id="rv-ventacart" method="POST" action="{{ route('ext.ventacart.reviews.push', $review->id) }}" class="x-sr">@csrf</form>
+        <form id="rv-ventacart" method="POST" action="{{ route('ext.ventacart.reviews.push', $review->id) }}" hidden>@csrf</form>
     @endif
     @if($wcOpen)
-        <form id="rv-woocommerce" method="POST" action="{{ route('ext.woocommerce.reviews.push', $review->id) }}" class="x-sr">@csrf</form>
+        <form id="rv-woocommerce" method="POST" action="{{ route('ext.woocommerce.reviews.push', $review->id) }}" hidden>@csrf</form>
     @endif
-</div>
-@endsection
+</x-blotter.page>

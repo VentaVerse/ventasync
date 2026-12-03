@@ -43,7 +43,6 @@ import './pages/channel-listing-form';
 import './pages/channel-import';
 import './pages/channel-add';
 import './pages/channel-add-panel';
-import './pages/reviews';
 import './pages/settings';
 import './pages/dashboard';
 import './pages/order-form';
