@@ -63,28 +63,28 @@ function initTabs(root) {
 }
 
 function initEnvironment(root) {
-    const form = root.querySelector('[data-cs-env-form]');
+    const form = root.querySelector('[data-ch-env-form]');
     if (!form) return;
 
-    const hidden = form.querySelector('[data-cs-env-input]');
-    const options = Array.from(root.querySelectorAll('[data-cs-env-option]'));
+    const hidden = form.querySelector('[data-ch-env-input]');
+    const options = Array.from(root.querySelectorAll('[data-ch-env-option]'));
     if (!hidden || !options.length) return;
 
     options.forEach((option) => {
         option.addEventListener('click', function () {
-            const mode = option.getAttribute('data-cs-env-option');
+            const mode = option.getAttribute('data-ch-env-option');
             if (!mode || hidden.value === mode) return;
 
             hidden.value = mode;
 
             options.forEach((o) => {
-                const on = o.getAttribute('data-cs-env-option') === mode;
+                const on = o.getAttribute('data-ch-env-option') === mode;
                 o.setAttribute('aria-selected', on ? 'true' : 'false');
                 if (on) o.setAttribute('aria-current', 'true'); else o.removeAttribute('aria-current');
             });
 
-            root.querySelectorAll('[data-cs-env-panel]').forEach((panel) => {
-                panel.hidden = panel.getAttribute('data-cs-env-panel') !== mode;
+            root.querySelectorAll('[data-ch-env-panel]').forEach((panel) => {
+                panel.hidden = panel.getAttribute('data-ch-env-panel') !== mode;
             });
 
             if (form.requestSubmit) form.requestSubmit();
@@ -128,23 +128,23 @@ function safeParse(text) {
 }
 
 function initExplorer(root) {
-    const panel = root.querySelector('[data-cs-explorer]');
+    const panel = root.querySelector('[data-ch-explorer]');
     if (!panel) return;
 
-    const methodSel = panel.querySelector('[data-cs-ex-method]');
-    const authBox = panel.querySelector('[data-cs-ex-auth]');
-    const shopBox = panel.querySelector('[data-cs-ex-shop]');
-    const pathInput = panel.querySelector('[data-cs-ex-path]');
-    const paramsBox = panel.querySelector('[data-cs-ex-params]');
-    const hiddenParams = panel.querySelector('[data-cs-ex-hidden]');
-    const kvBody = panel.querySelector('[data-cs-ex-kv]');
-    const nameEl = panel.querySelector('[data-cs-ex-name]');
-    const descEl = panel.querySelector('[data-cs-ex-desc]');
-    const search = panel.querySelector('[data-cs-ex-search]');
-    const addRow = panel.querySelector('[data-cs-ex-add]');
-    const syncBtn = panel.querySelector('[data-cs-ex-sync]');
-    const sampleBtn = panel.querySelector('[data-cs-ex-sample]');
-    const form = panel.querySelector('[data-cs-ex-form]');
+    const methodSel = panel.querySelector('[data-ch-ex-method]');
+    const authBox = panel.querySelector('[data-ch-ex-auth]');
+    const shopBox = panel.querySelector('[data-ch-ex-shop]');
+    const pathInput = panel.querySelector('[data-ch-ex-path]');
+    const paramsBox = panel.querySelector('[data-ch-ex-params]');
+    const hiddenParams = panel.querySelector('[data-ch-ex-hidden]');
+    const kvBody = panel.querySelector('[data-ch-ex-kv]');
+    const nameEl = panel.querySelector('[data-ch-ex-name]');
+    const descEl = panel.querySelector('[data-ch-ex-desc]');
+    const search = panel.querySelector('[data-ch-ex-search]');
+    const addRow = panel.querySelector('[data-ch-ex-add]');
+    const syncBtn = panel.querySelector('[data-ch-ex-sync]');
+    const sampleBtn = panel.querySelector('[data-ch-ex-sample]');
+    const form = panel.querySelector('[data-ch-ex-form]');
     const endpoints = Array.from(panel.querySelectorAll('[data-ep]'));
 
     if (!kvBody || !paramsBox) return;
@@ -156,8 +156,8 @@ function initExplorer(root) {
     function tableToObject() {
         const out = {};
         Array.from(kvBody.querySelectorAll('tr')).forEach((tr) => {
-            const keyEl = tr.querySelector('[data-cs-ex-key]');
-            const valEl = tr.querySelector('[data-cs-ex-val]');
+            const keyEl = tr.querySelector('[data-ch-ex-key]');
+            const valEl = tr.querySelector('[data-ch-ex-val]');
             const key = keyEl ? String(keyEl.value || '').trim() : '';
             if (!key) return;
             const raw = valEl ? valEl.value : '';
@@ -180,7 +180,7 @@ function initExplorer(root) {
         keyInput.className = 'input input--row mono';
         keyInput.placeholder = 'name';
         keyInput.setAttribute('aria-label', 'Parameter name');
-        keyInput.setAttribute('data-cs-ex-key', '');
+        keyInput.setAttribute('data-ch-ex-key', '');
         keyInput.value = key || '';
         tdKey.appendChild(keyInput);
 
@@ -189,7 +189,7 @@ function initExplorer(root) {
         valInput.className = 'input input--row mono';
         valInput.placeholder = 'value';
         valInput.setAttribute('aria-label', 'Parameter value');
-        valInput.setAttribute('data-cs-ex-val', '');
+        valInput.setAttribute('data-ch-ex-val', '');
         valInput.value = (value === null || typeof value === 'undefined') ? '' : String(value);
         tdVal.appendChild(valInput);
 

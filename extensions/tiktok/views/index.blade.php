@@ -90,9 +90,9 @@
 
 <div id="tt-tab-connection" class="ch-set__panel" @if($csSection !== 'connection') hidden @endif>
     @if($canManageTiktok)
-        <form method="POST" action="{{ route('ext.tiktok.toggle_mode') }}" data-cs-env-form hidden>
+        <form method="POST" action="{{ route('ext.tiktok.toggle_mode') }}" data-ch-env-form hidden>
             @csrf
-            <input type="hidden" name="mode" value="{{ $currentMode }}" data-cs-env-input>
+            <input type="hidden" name="mode" value="{{ $currentMode }}" data-ch-env-input>
         </form>
     @endif
 
@@ -104,15 +104,15 @@
             $expired = $sb ? $sandboxTokenExpired : $tokenExpired;
             $expiresAt = $sb ? ($setting->sandbox_expires_at ?? null) : ($setting->expires_at ?? null);
         @endphp
-        <div class="ch-env" data-cs-env-panel="{{ $env }}" @if($isSandbox !== $sb) hidden @endif>
+        <div class="ch-env" data-ch-env-panel="{{ $env }}" @if($isSandbox !== $sb) hidden @endif>
             <x-ui.settings-sheet title="Keys and token" :id="'tt-keys-'.$env">
                 <x-slot:tools>
                     @if($canManageTiktok)
                         <div class="seg" role="tablist" aria-label="TikTok Shop environment">
                             <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}" @if($isSandbox) aria-current="true" @endif
-                                    data-cs-env-option="sandbox">Sandbox</button>
+                                    data-ch-env-option="sandbox">Sandbox</button>
                             <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}" @unless($isSandbox) aria-current="true" @endunless
-                                    data-cs-env-option="live">Production</button>
+                                    data-ch-env-option="live">Production</button>
                         </div>
                     @else
                         <x-ui.badge state="neutral">{{ $isSandbox ? 'Sandbox' : 'Production' }}</x-ui.badge>
@@ -162,13 +162,13 @@
                     @if($sb)
                         <x-ui.input name="sandbox_app_key" id="tt-sb-app-key" label="Sandbox App Key" autocomplete="off" mono :disabled="!$canManageTiktok"
                             :value="$setting->sandbox_app_key ?? ''" />
-                        <x-blotter.credential name="sandbox_app_secret" id="tt-sb-app-secret" label="Sandbox App Secret" channel="tiktok"
+                        <x-channel.credential name="sandbox_app_secret" id="tt-sb-app-secret" label="Sandbox App Secret" channel="tiktok"
                             hint="Stored encrypted. Read-only until you choose to edit it."
                             :length="\App\Support\Credentials::length($setting->sandbox_app_secret ?? null)" :can-reveal="$canManageTiktok" :disabled="!$canManageTiktok" />
                     @else
                         <x-ui.input name="app_key" id="tt-app-key" label="App Key" autocomplete="off" mono :disabled="!$canManageTiktok"
                             :value="$setting->app_key ?? ''" help="The app identifier from TikTok Shop Partner Center. Not a secret, so it is shown in full." />
-                        <x-blotter.credential name="app_secret" id="tt-app-secret" label="App Secret" channel="tiktok"
+                        <x-channel.credential name="app_secret" id="tt-app-secret" label="App Secret" channel="tiktok"
                             hint="Stored encrypted. Read-only until you choose to edit it."
                             :length="\App\Support\Credentials::length($setting->app_secret ?? null)" :can-reveal="$canManageTiktok" :disabled="!$canManageTiktok" />
                     @endif
@@ -280,12 +280,12 @@
     <x-ui.settings-sheet title="API explorer" id="tt-explorer"
         line="Calls the TikTok Shop API directly with this shop's credentials. The signing fields (app key, timestamp, signature and shop cipher) are generated for you. Anything you run here is recorded in the API log.">
         <div class="set-sheet__pad">
-        <div class="api-explorer" data-cs-explorer>
+        <div class="api-explorer" data-ch-explorer>
             <div class="api-panel">
                 <label class="lsearch api-search">
                     <span class="sr-only">Search endpoints</span>
                     <x-ui.icon name="search" />
-                    <input class="input" type="search" id="api-endpoint-search" data-cs-ex-search placeholder="Search endpoints">
+                    <input class="input" type="search" id="api-endpoint-search" data-ch-ex-search placeholder="Search endpoints">
                 </label>
 
                 <div class="api-list" id="api-endpoint-list">
@@ -322,8 +322,8 @@
                 <div class="api-split">
                     <div>
                         <span class="ch-ex__label">Selected endpoint</span>
-                        <div class="api-mini" data-cs-ex-name>None selected</div>
-                        <div class="api-hint" data-cs-ex-desc></div>
+                        <div class="api-mini" data-ch-ex-name>None selected</div>
+                        <div class="api-hint" data-ch-ex-desc></div>
                     </div>
                     <div>
                         <span class="ch-ex__label">If a call comes back wrong</span>
@@ -338,21 +338,21 @@
                 @if($result && $resultTab === 'explorer')
                     @include('partials.channel-last-result', ['result' => $result, 'channel' => 'TikTok Shop'])
                 @endif
-                <form method="POST" action="{{ route('ext.tiktok.explorer_run') }}" data-cs-ex-form class="ch-ex__form" novalidate>
+                <form method="POST" action="{{ route('ext.tiktok.explorer_run') }}" data-ch-ex-form class="ch-ex__form" novalidate>
                     @csrf
                     <div class="grid grid--2">
                         <x-ui.field for="api-explorer-method" label="Method">
-                            <select id="api-explorer-method" name="method" class="select" data-cs-ex-method>
+                            <select id="api-explorer-method" name="method" class="select" data-ch-ex-method>
                                 <option value="GET" @selected(old('method', 'GET') === 'GET')>GET</option>
                                 <option value="POST" @selected(old('method') === 'POST')>POST</option>
                             </select>
                         </x-ui.field>
                         <div class="field">
                             <span class="label">Send with the request <button type="button" class="help" data-tip="Needed for every shop-level endpoint: products, orders, logistics, finance and fulfillment." aria-label="About the access token: Needed for every shop-level endpoint: products, orders, logistics, finance and fulfillment.">?</button></span>
-                            <x-ui.checkbox name="auth_required" label="Access token" :checked="(bool) old('auth_required')" data-cs-ex-auth />
+                            <x-ui.checkbox name="auth_required" label="Access token" :checked="(bool) old('auth_required')" data-ch-ex-auth />
                         </div>
                     </div>
-                    <x-ui.input name="api_path" id="api-explorer-path" label="API path" mono data-cs-ex-path :value="old('api_path', '/authorization/202309/shops')" placeholder="/authorization/202309/shops" help="A leading slash is added for you." />
+                    <x-ui.input name="api_path" id="api-explorer-path" label="API path" mono data-ch-ex-path :value="old('api_path', '/authorization/202309/shops')" placeholder="/authorization/202309/shops" help="A leading slash is added for you." />
                     <div class="field">
                         <span class="label">Parameters</span>
                         <p class="note ch-ex__note">Fill the table and the JSON below is written for you. A value that parses as JSON is sent as JSON.</p>
@@ -366,18 +366,18 @@
                                         <th class="col-menu"><span class="sr-only">Remove</span></th>
                                     </tr>
                                 </thead>
-                                <tbody data-cs-ex-kv></tbody>
+                                <tbody data-ch-ex-kv></tbody>
                             </table>
                         </div>
                         <div class="api-row-actions">
-                            <x-ui.button size="row" icon="plus" data-cs-ex-add>Add parameter</x-ui.button>
-                            <x-ui.button size="row" data-cs-ex-sync>Read from JSON</x-ui.button>
+                            <x-ui.button size="row" icon="plus" data-ch-ex-add>Add parameter</x-ui.button>
+                            <x-ui.button size="row" data-ch-ex-sync>Read from JSON</x-ui.button>
                         </div>
                     </div>
                     <x-ui.field for="api-explorer-params" label="Parameters as JSON" help="Edit here or in the table above, whichever is easier.">
-                        <textarea id="api-explorer-params" name="params_json_pretty" rows="8" class="input textarea mono" data-cs-ex-params placeholder='{"page_size": 10}'>{{ old('params_json_pretty', '{}') }}</textarea>
+                        <textarea id="api-explorer-params" name="params_json_pretty" rows="8" class="input textarea mono" data-ch-ex-params placeholder='{"page_size": 10}'>{{ old('params_json_pretty', '{}') }}</textarea>
                     </x-ui.field>
-                    <input type="hidden" name="params_json" data-cs-ex-hidden value="{{ old('params_json', '{}') }}">
+                    <input type="hidden" name="params_json" data-ch-ex-hidden value="{{ old('params_json', '{}') }}">
                     <div class="form-acts ch-ex__acts">
                         <span class="note">The response lands on the API log tab.</span>
                         <x-ui.button type="submit" variant="primary">Run request</x-ui.button>

@@ -89,9 +89,9 @@
 
 <div id="sp-tab-connection" class="ch-set__panel" @if($csSection !== 'connection') hidden @endif>
     @if($canManageShopee)
-        <form method="POST" action="{{ route('ext.shopee.toggle_mode') }}" data-cs-env-form hidden>
+        <form method="POST" action="{{ route('ext.shopee.toggle_mode') }}" data-ch-env-form hidden>
             @csrf
-            <input type="hidden" name="mode" value="{{ $currentMode }}" data-cs-env-input>
+            <input type="hidden" name="mode" value="{{ $currentMode }}" data-ch-env-input>
         </form>
     @endif
 
@@ -103,15 +103,15 @@
             $expired = $sb ? $__sandboxTokenExpired : $__tokenExpired;
             $expiresAt = $sb ? ($setting->sandbox_expires_at ?? null) : ($setting->expires_at ?? null);
         @endphp
-        <div class="ch-env" data-cs-env-panel="{{ $env }}" @if($isSandbox !== $sb) hidden @endif>
+        <div class="ch-env" data-ch-env-panel="{{ $env }}" @if($isSandbox !== $sb) hidden @endif>
             <x-ui.settings-sheet title="Keys and token" :id="'sp-keys-'.$env">
                 <x-slot:tools>
                     @if($canManageShopee)
                         <div class="seg" role="tablist" aria-label="Shopee environment">
                             <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}" @if($isSandbox) aria-current="true" @endif
-                                    data-cs-env-option="sandbox">Sandbox</button>
+                                    data-ch-env-option="sandbox">Sandbox</button>
                             <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}" @unless($isSandbox) aria-current="true" @endunless
-                                    data-cs-env-option="live">Production</button>
+                                    data-ch-env-option="live">Production</button>
                         </div>
                     @else
                         <x-ui.badge state="neutral">{{ $csOffer }}</x-ui.badge>
@@ -166,28 +166,28 @@
                     @if($sb)
                         <x-ui.input name="sandbox_partner_id" id="sp-sb-partner-id" label="Sandbox Partner ID" autocomplete="off" mono :disabled="!$canManageShopee"
                             :value="$setting->sandbox_partner_id ?? ''" />
-                        <x-blotter.credential name="sandbox_partner_key" id="sp-sb-partner-key" label="Sandbox Partner Key" channel="shopee"
+                        <x-channel.credential name="sandbox_partner_key" id="sp-sb-partner-key" label="Sandbox Partner Key" channel="shopee"
                             hint="Stored encrypted. Read-only until you choose to edit it."
                             :length="\App\Support\Credentials::length($setting->sandbox_partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
                         <x-ui.input name="sandbox_shop_id" id="sp-sb-shop-id" label="Sandbox Shop ID" autocomplete="off" mono :disabled="!$canManageShopee"
                             :value="$setting->sandbox_shop_id ?? ''" help="The sandbox shop this connects to. Not a secret, so it is shown in full." />
-                        <x-blotter.credential name="sandbox_access_token" id="sp-sb-access-token" label="Sandbox Access Token" channel="shopee"
+                        <x-channel.credential name="sandbox_access_token" id="sp-sb-access-token" label="Sandbox Access Token" channel="shopee"
                             hint="Stored encrypted."
                             :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
-                        <x-blotter.credential name="sandbox_push_partner_key" id="sp-sb-push-partner-key" label="Sandbox Push Partner Key" channel="shopee"
+                        <x-channel.credential name="sandbox_push_partner_key" id="sp-sb-push-partner-key" label="Sandbox Push Partner Key" channel="shopee"
                             :length="\App\Support\Credentials::length($setting->sandbox_push_partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
                     @else
                         <x-ui.input name="partner_id" id="sp-partner-id" label="Partner ID" autocomplete="off" mono :disabled="!$canManageShopee"
                             :value="$setting->partner_id ?? ''" help="The numeric app identifier from your Shopee Open Platform app. Not a secret, so it is shown in full." />
-                        <x-blotter.credential name="partner_key" id="sp-partner-key" label="Partner Key" channel="shopee"
+                        <x-channel.credential name="partner_key" id="sp-partner-key" label="Partner Key" channel="shopee"
                             hint="Stored encrypted. Read-only until you choose to edit it."
                             :length="\App\Support\Credentials::length($setting->partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
                         <x-ui.input name="shop_id" id="sp-shop-id" label="Shop ID" autocomplete="off" mono :disabled="!$canManageShopee"
                             :value="$setting->shop_id ?? ''" />
-                        <x-blotter.credential name="access_token" id="sp-access-token" label="Access Token" channel="shopee"
+                        <x-channel.credential name="access_token" id="sp-access-token" label="Access Token" channel="shopee"
                             hint="Stored encrypted. Normally filled in for you by the authorisation steps beside this."
                             :length="\App\Support\Credentials::length($setting->access_token ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
-                        <x-blotter.credential name="push_partner_key" id="sp-push-partner-key" label="Push Partner Key" channel="shopee"
+                        <x-channel.credential name="push_partner_key" id="sp-push-partner-key" label="Push Partner Key" channel="shopee"
                             :length="\App\Support\Credentials::length($setting->push_partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
                     @endif
                     <x-channel.readout :id="$p.'redirect'" label="Redirect URL Domain" :value="$redirectDomain" data-select-on-click
@@ -274,12 +274,12 @@
     <x-ui.settings-sheet title="API explorer" id="sp-explorer"
         line="Calls the Shopee API directly with this shop's credentials. Signing and timestamps are generated for you. Anything you run here is recorded in the API log.">
         <div class="set-sheet__pad">
-        <div class="api-explorer" data-cs-explorer>
+        <div class="api-explorer" data-ch-explorer>
             <div class="api-panel">
                 <label class="lsearch api-search">
                     <span class="sr-only">Search endpoints</span>
                     <x-ui.icon name="search" />
-                    <input class="input" type="search" id="api-endpoint-search" data-cs-ex-search placeholder="Search endpoints">
+                    <input class="input" type="search" id="api-endpoint-search" data-ch-ex-search placeholder="Search endpoints">
                 </label>
 
                 <div class="api-list" id="api-endpoint-list">
@@ -330,8 +330,8 @@
                 <div class="api-split">
                     <div>
                         <span class="ch-ex__label">Selected endpoint</span>
-                        <div class="api-mini" data-cs-ex-name>None selected</div>
-                        <div class="api-hint" data-cs-ex-desc></div>
+                        <div class="api-mini" data-ch-ex-name>None selected</div>
+                        <div class="api-hint" data-ch-ex-desc></div>
                     </div>
                     <div>
                         <span class="ch-ex__label">Run a preset</span>
@@ -347,22 +347,22 @@
                     </div>
                 </div>
 
-                <form method="POST" action="{{ route('ext.shopee.explorer_run') }}" data-cs-ex-form class="ch-ex__form" novalidate>
+                <form method="POST" action="{{ route('ext.shopee.explorer_run') }}" data-ch-ex-form class="ch-ex__form" novalidate>
                     @csrf
                     <div class="grid grid--2">
                         <x-ui.field for="api-explorer-method" label="Method">
-                            <select id="api-explorer-method" name="method" class="select" data-cs-ex-method>
+                            <select id="api-explorer-method" name="method" class="select" data-ch-ex-method>
                                 <option value="GET">GET</option>
                                 <option value="POST">POST</option>
                             </select>
                         </x-ui.field>
                         <div class="field">
                             <span class="label">Send with the request</span>
-                            <x-ui.checkbox name="use_access_token" label="Access token" checked data-cs-ex-auth />
-                            <x-ui.checkbox name="use_shop_id" label="Shop ID" checked data-cs-ex-shop />
+                            <x-ui.checkbox name="use_access_token" label="Access token" checked data-ch-ex-auth />
+                            <x-ui.checkbox name="use_shop_id" label="Shop ID" checked data-ch-ex-shop />
                         </div>
                     </div>
-                    <x-ui.input name="api_path" id="api-explorer-path" label="API path" mono data-cs-ex-path value="/api/v2/shop/get_shop_info" placeholder="/api/v2/shop/get_shop_info" />
+                    <x-ui.input name="api_path" id="api-explorer-path" label="API path" mono data-ch-ex-path value="/api/v2/shop/get_shop_info" placeholder="/api/v2/shop/get_shop_info" />
                     <div class="field">
                         <span class="label">Parameters</span>
                         <p class="note ch-ex__note">Fill the table and the JSON below is written for you. A value that parses as JSON is sent as JSON.</p>
@@ -376,17 +376,17 @@
                                         <th class="col-menu"><span class="sr-only">Remove</span></th>
                                     </tr>
                                 </thead>
-                                <tbody data-cs-ex-kv></tbody>
+                                <tbody data-ch-ex-kv></tbody>
                             </table>
                         </div>
                         <div class="api-row-actions">
-                            <x-ui.button size="row" icon="plus" data-cs-ex-add>Add parameter</x-ui.button>
-                            <x-ui.button size="row" data-cs-ex-sync>Read from JSON</x-ui.button>
-                            <x-ui.button size="row" data-cs-ex-sample>Fill sample values</x-ui.button>
+                            <x-ui.button size="row" icon="plus" data-ch-ex-add>Add parameter</x-ui.button>
+                            <x-ui.button size="row" data-ch-ex-sync>Read from JSON</x-ui.button>
+                            <x-ui.button size="row" data-ch-ex-sample>Fill sample values</x-ui.button>
                         </div>
                     </div>
                     <x-ui.field for="api-explorer-params" label="Parameters as JSON">
-                        <textarea id="api-explorer-params" name="params_json" rows="6" class="input textarea mono" data-cs-ex-params placeholder='{"page_size":10}'>{}</textarea>
+                        <textarea id="api-explorer-params" name="params_json" rows="6" class="input textarea mono" data-ch-ex-params placeholder='{"page_size":10}'>{}</textarea>
                     </x-ui.field>
                     <div class="form-acts ch-ex__acts">
                         <span class="note">The response lands on the API log tab.</span>

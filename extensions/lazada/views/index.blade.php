@@ -90,9 +90,9 @@
 
 <div id="lz-tab-connection" class="ch-set__panel" @if($csSection !== 'connection') hidden @endif>
     @if($canManageLazada)
-        <form method="POST" action="{{ route('ext.lazada.toggle_mode') }}" data-cs-env-form hidden>
+        <form method="POST" action="{{ route('ext.lazada.toggle_mode') }}" data-ch-env-form hidden>
             @csrf
-            <input type="hidden" name="mode" value="{{ $currentMode }}" data-cs-env-input>
+            <input type="hidden" name="mode" value="{{ $currentMode }}" data-ch-env-input>
         </form>
     @endif
 
@@ -104,15 +104,15 @@
             $expired = $sb ? $__sandboxTokenExpired : $__tokenExpired;
             $expiresAt = $sb ? ($setting->sandbox_expires_at ?? null) : ($setting->expires_at ?? null);
         @endphp
-        <div class="ch-env" data-cs-env-panel="{{ $env }}" @if($isSandbox !== $sb) hidden @endif>
+        <div class="ch-env" data-ch-env-panel="{{ $env }}" @if($isSandbox !== $sb) hidden @endif>
             <x-ui.settings-sheet title="Keys and token" :id="'lz-keys-'.$env">
                 <x-slot:tools>
                     @if($canManageLazada)
                         <div class="seg" role="tablist" aria-label="Lazada environment">
                             <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}" @if($isSandbox) aria-current="true" @endif
-                                    data-cs-env-option="sandbox">Sandbox</button>
+                                    data-ch-env-option="sandbox">Sandbox</button>
                             <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}" @unless($isSandbox) aria-current="true" @endunless
-                                    data-cs-env-option="live">Production</button>
+                                    data-ch-env-option="live">Production</button>
                         </div>
                     @else
                         <x-ui.badge state="neutral">{{ $isSandbox ? 'Sandbox' : 'Production' }}</x-ui.badge>
@@ -165,13 +165,13 @@
                     @if($sb)
                         <x-ui.input name="sandbox_app_key" id="lz-sb-app-key" label="Sandbox App Key" autocomplete="off" mono :disabled="!$canManageLazada"
                             :value="$setting->sandbox_app_key ?? ''" />
-                        <x-blotter.credential name="sandbox_app_secret" id="lz-sb-app-secret" label="Sandbox App Secret" channel="lazada"
+                        <x-channel.credential name="sandbox_app_secret" id="lz-sb-app-secret" label="Sandbox App Secret" channel="lazada"
                             hint="Stored encrypted."
                             :length="\App\Support\Credentials::length($setting->sandbox_app_secret ?? null)" :can-reveal="$canManageLazada" :disabled="!$canManageLazada" />
                     @else
                         <x-ui.input name="app_key" id="lz-app-key" label="App Key" autocomplete="off" mono :disabled="!$canManageLazada"
                             :value="$setting->app_key ?? ''" help="The app identifier from your Lazada Open Platform app. Not a secret, so it is shown in full." />
-                        <x-blotter.credential name="app_secret" id="lz-app-secret" label="App Secret" channel="lazada"
+                        <x-channel.credential name="app_secret" id="lz-app-secret" label="App Secret" channel="lazada"
                             hint="Stored encrypted. Read-only until you choose to edit it."
                             :length="\App\Support\Credentials::length($setting->app_secret ?? null)" :can-reveal="$canManageLazada" :disabled="!$canManageLazada" />
                     @endif
@@ -212,7 +212,7 @@
                     @csrf
                     <x-ui.settings-sheet title="Paste a token instead" id="lz-paste-token"
                         line="If you cannot sign in as the sandbox test seller, Lazada Open Platform's own API Explorer has a Get Token button that hands you a sandbox access token directly. Paste it here and the OAuth steps above can be skipped entirely. Saving switches the shop to sandbox.">
-                        <x-blotter.credential name="sandbox_access_token" id="lz-sb-paste-token" label="Sandbox access token" channel="lazada"
+                        <x-channel.credential name="sandbox_access_token" id="lz-sb-paste-token" label="Sandbox access token" channel="lazada"
                             :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)" :can-reveal="$canManageLazada"
                             placeholder="Paste the token from the Get Token button" required />
                         <x-ui.input name="expires_in_days" id="lz-sb-expires" label="Good for" type="number" value="7" min="1" max="365" mono num suffix="days"

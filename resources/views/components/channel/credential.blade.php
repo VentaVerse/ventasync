@@ -1,3 +1,6 @@
+{{-- A stored secret in the kit's field frame. Masked by default and read-only until the operator
+     chooses View and edit, which fetches the value through channels.credential.reveal; the page
+     never prints the secret itself, only its length. Keep the x-data payload on one line. --}}
 @props([
     'name',
     'id' => null,
@@ -11,9 +14,8 @@
     'required' => false,
     'placeholder' => null,
 ])
-
 @php
-    $id = $id ?? 'cred-' . str_replace('_', '-', $name);
+    $id = $id ?? 'cred-'.str_replace('_', '-', $name);
     $stored = (int) $length > 0;
     $dots = str_repeat('•', min((int) $length, 48));
     $error = ($errors ?? new \Illuminate\Support\ViewErrorBag)->first($name) ?: null;
@@ -21,16 +23,7 @@
         ? json_encode(['channel' => $channel, 'store' => $store, 'field' => $name, 'mask' => $dots])
         : null;
 @endphp
-
-{{-- Keep the x-data payload on one line; newlines break Blade's component tokenizer. --}}
-<div class="field ch-cred" @if($bind) x-data="credentialField({{ $bind }})" @endif>
-    @if($label !== null)
-        <span class="label">
-            <label for="{{ $id }}">{{ $label }}</label>
-            @if($required)<span class="req" aria-hidden="true">*</span>@endif
-            @if($hint)<button type="button" class="help" data-tip="{{ $hint }}" aria-label="About {{ $label }}: {{ $hint }}">?</button>@endif
-        </span>
-    @endif
+<x-channel.field :label="$label" :for="$id" :name="$name" :required="$required" :hint="$hint" class="ch-cred" :x-data="$bind ? 'credentialField('.$bind.')' : null">
     <div class="ch-cred__box">
         <input
             id="{{ $id }}"
@@ -73,7 +66,4 @@
             @endif
         </p>
     @endif
-    @if($error)
-        <p class="field__error" id="{{ $id }}-error"><x-ui.icon name="alert" />{{ $error }}</p>
-    @endif
-</div>
+</x-channel.field>

@@ -39,9 +39,9 @@ class ConfirmDialogTest extends TestCase
 
     public function test_the_dialog_announces_itself(): void
     {
-        $blade = $this->source('resources/views/partials/confirm-modal.blade.php');
+        $blade = $this->source('resources/views/components/ui/confirm.blade.php');
 
-        foreach (['role="dialog"', 'aria-modal="true"', 'aria-labelledby="x-confirm-modal-title"'] as $attr)
+        foreach (['role="alertdialog"', 'aria-modal="true"', 'aria-labelledby="admin-confirm-title"'] as $attr)
         {
             $this->assertStringContainsString($attr, $blade,
                 "The confirm dialog is missing {$attr}, so assistive technology is not told a dialog opened.");

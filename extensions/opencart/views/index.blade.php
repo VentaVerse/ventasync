@@ -94,7 +94,7 @@
                 help="What this store is called in VentaSync. It is never sent to the store itself." />
             <x-ui.input name="base_url" id="oc-base-url" label="Base URL" :required="true" :value="$store->base_url" placeholder="https://store.example.com" :disabled="!$canManageOpencart"
                 help="The storefront's address, with no trailing slash." />
-            <x-blotter.credential name="api_key" id="oc-api-key" label="API key" channel="opencart" :store="$store->id"
+            <x-channel.credential name="api_key" id="oc-api-key" label="API key" channel="opencart" :store="$store->id"
                 hint="Stored encrypted. Read-only until you choose to edit it."
                 :length="\App\Support\Credentials::length($store->api_key ?? null)" :can-reveal="$canManageOpencart" :disabled="!$canManageOpencart" />
             <x-ui.field for="oc-brand-color" label="Color" help="Used wherever this store appears in a chart or a report.">

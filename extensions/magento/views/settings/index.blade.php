@@ -105,7 +105,7 @@
             <x-ui.input name="store_code" id="wc-store-code" label="Store view code" mono :value="$store->store_code ?: 'default'"
                 placeholder="default" :disabled="!$canManage"
                 help="Which Magento store view VentaSync reads and pushes to. Most stores have one, called default." />
-            <x-blotter.credential
+            <x-channel.credential
                 name="consumer_key"
                 id="wc-consumer-key"
                 label="Consumer key"
@@ -115,7 +115,7 @@
                 :length="\App\Support\Credentials::length($store->consumer_key ?: null)"
                 :can-reveal="$canManage"
                 :disabled="!$canManage" />
-            <x-blotter.credential
+            <x-channel.credential
                 name="consumer_secret"
                 id="wc-consumer-secret"
                 label="Consumer secret"
@@ -125,7 +125,7 @@
                 :length="\App\Support\Credentials::length($store->consumer_secret ?: null)"
                 :can-reveal="$canManage"
                 :disabled="!$canManage" />
-            <x-blotter.credential
+            <x-channel.credential
                 name="access_token"
                 id="wc-access-token"
                 label="Access token"
@@ -135,7 +135,7 @@
                 :length="\App\Support\Credentials::length($store->access_token ?: null)"
                 :can-reveal="$canManage"
                 :disabled="!$canManage" />
-            <x-blotter.credential
+            <x-channel.credential
                 name="access_token_secret"
                 id="wc-access-token-secret"
                 label="Access token secret"

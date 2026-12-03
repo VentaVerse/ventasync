@@ -78,6 +78,7 @@
     }
 
     .x-chnav__chev {
+        --icon: 11px;
         opacity: .55;
         transition: transform var(--bl-motion-fast, .12s);
     }

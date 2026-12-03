@@ -106,9 +106,7 @@
             @endif
 
             @if(! empty($channelPayoutCard))
-                <div class="bl-legacy ch-ws__legacy">
-                    @include('payouts.partials.money-panel', ['card' => $channelPayoutCard, 'compact' => true])
-                </div>
+                @include('payouts.partials.money-panel', ['card' => $channelPayoutCard])
             @endif
 
             <section class="sheet" aria-labelledby="ws-health-title">

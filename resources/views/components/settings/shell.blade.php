@@ -6,8 +6,8 @@
        shows the list alone.
      trail: a page under an item (a user, a new currency), [[label, url]]: the pane's header
        carries a back link to it, which on a phone takes the place of the link to the list.
-     kit false: a page still drawn with the earlier styles. It sits in their wrapper with their
-       own confirm, and draws its own head.
+     kit false: a page still drawn with the earlier styles. It sits in their wrapper and draws
+       its own head; its data-confirm goes to the kit's confirm.
      wide: the pane drops its reading width, for a wide table. --}}
 @props([
     'active' => null,
@@ -33,7 +33,6 @@
         @unless ($kit)
             <div class="x-progress" id="x-progress" aria-hidden="true"></div>
             @stack('forms')
-            @include('partials.confirm-modal')
         @endunless
         <x-blotter.palette />
     </div>
@@ -74,7 +73,7 @@
         @if ($kit)
             {{ $slot }}
         @else
-            <div class="bl-app bl-legacy x-content set-legacy" data-confirm-own>
+            <div class="bl-app bl-legacy x-content set-legacy">
                 {{ $slot }}
             </div>
         @endif

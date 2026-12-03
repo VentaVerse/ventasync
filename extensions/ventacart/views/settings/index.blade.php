@@ -133,7 +133,7 @@
             <x-ui.input name="base_url" id="vt-base-url" label="Base URL" :required="true" mono :value="$store->base_url"
                 placeholder="https://store.example.com" :disabled="!$canManageVenta"
                 help="The store's address, with no trailing slash." />
-            <x-blotter.credential
+            <x-channel.credential
                 name="api_token"
                 id="vt-api-token"
                 label="API token"

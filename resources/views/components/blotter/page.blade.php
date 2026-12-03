@@ -3,15 +3,12 @@
      gives a legacy page. config('media.layout') names it for the Media library page.
      header draws the kit's page header with title, line and the actions slot; banners go under it.
      trail, stamp and the savebar slot go to the kit layout as they are.
-     legacyConfirm false leaves every data-confirm on the page to the kit's own confirm.
+     legacyConfirm is kept for the pages that still pass it; every data-confirm goes to the kit's confirm.
      band false draws no breadcrumb band, as the kit's own pages have none.
      styles adds the page's own Vite entries after the shell's. --}}
 @props(['title' => config('app.name', 'VentaSync'), 'header' => false, 'line' => null, 'trail' => [], 'stamp' => null, 'styles' => [], 'legacyConfirm' => true, 'band' => true])
 @push('admin-scripts')
     <div class="bl-legacy bl-legacy--overlays" data-confirm-own>
-        @if ($legacyConfirm)
-            @include('partials.confirm-modal')
-        @endif
         <x-blotter.palette />
     </div>
 @endpush

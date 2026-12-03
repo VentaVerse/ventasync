@@ -7,7 +7,6 @@
     <div class="bl-legacy bl-legacy--overlays" data-confirm-own>
         <div class="x-progress" id="x-progress" aria-hidden="true"></div>
         @stack('forms')
-        @include('partials.confirm-modal')
         <x-blotter.palette />
     </div>
     @stack('scripts')
@@ -28,7 +27,7 @@
         </div>
     </x-slot:band>
     <x-slot:banners>@yield('shell-banners')</x-slot:banners>
-    <div class="{{ $blClasses }}" data-confirm-own {!! $blAttrs !!}>
+    <div class="{{ $blClasses }}" {!! $blAttrs !!}>
         @yield('main-prelude')
         @yield('content')
     </div>

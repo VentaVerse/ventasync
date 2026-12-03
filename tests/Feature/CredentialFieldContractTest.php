@@ -68,7 +68,7 @@ class CredentialFieldContractTest extends TestCase
 
     public function test_a_stored_credential_renders_read_only(): void
     {
-        $component = file_get_contents(base_path('resources/views/components/blotter/credential.blade.php'));
+        $component = file_get_contents(base_path('resources/views/components/channel/credential.blade.php'));
 
         $this->assertStringContainsString('@readonly($stored)', $component,
             'A stored credential is typeable without the operator asking, so it can be destroyed by accident.');
@@ -76,7 +76,7 @@ class CredentialFieldContractTest extends TestCase
 
     public function test_the_control_says_it_also_edits(): void
     {
-        $component = file_get_contents(base_path('resources/views/components/blotter/credential.blade.php'));
+        $component = file_get_contents(base_path('resources/views/components/channel/credential.blade.php'));
 
         $this->assertStringContainsString('View and edit', $component,
             'The control still says only "View", so nothing tells the operator how to change the value.');
@@ -110,14 +110,14 @@ class CredentialFieldContractTest extends TestCase
             'The blur listener is registered per reveal again, so the first blur consumes it whether or not it acted.');
 
         $this->assertStringContainsString('x-ref="toggle"',
-            file_get_contents(base_path('resources/views/components/blotter/credential.blade.php')),
+            file_get_contents(base_path('resources/views/components/channel/credential.blade.php')),
             'The control is not addressable, so the blur guard cannot recognize it.');
     }
 
     public function test_an_edited_field_cannot_be_clobbered_by_revealing_again(): void
     {
         $js = file_get_contents(base_path('resources/js/credential-field.js'));
-        $component = file_get_contents(base_path('resources/views/components/blotter/credential.blade.php'));
+        $component = file_get_contents(base_path('resources/views/components/channel/credential.blade.php'));
 
         $this->assertMatchesRegularExpression('/if \(this->edited\) \{\s*\n\s*return;/',
             str_replace('this.edited', 'this->edited', $js),
@@ -129,7 +129,7 @@ class CredentialFieldContractTest extends TestCase
 
     public function test_the_caption_shares_the_components_scope(): void
     {
-        $component = file_get_contents(base_path('resources/views/components/blotter/credential.blade.php'));
+        $component = file_get_contents(base_path('resources/views/components/channel/credential.blade.php'));
 
         $this->assertSame(1, substr_count($component, 'x-data='),
             'More than one scope in this component: a nested x-data shadows the outer one.');
@@ -197,7 +197,7 @@ class CredentialFieldContractTest extends TestCase
 
             $this->fail(
                 str_replace(base_path().'/', '', $path)
-                .' still hand-rolls a credential mask instead of using <x-blotter.credential>.'
+                .' still hand-rolls a credential mask instead of using <x-channel.credential>.'
             );
         }
 
