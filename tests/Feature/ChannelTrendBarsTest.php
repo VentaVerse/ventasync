@@ -2,34 +2,29 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
 class ChannelTrendBarsTest extends TestCase
 {
-    use RefreshDatabase;
-
-    public function test_each_day_gets_a_revenue_and_an_orders_bar_side_by_side(): void
+    public function test_the_overview_draws_revenue_and_orders_as_kit_bar_charts(): void
     {
-        $html = view('partials._trend-bars', [
-            'labels' => ['Nov 1', 'Nov 2', 'Nov 3'],
-            'revenue' => [1200, 0, 600],
-            'orders' => [2, 0, 1],
-        ])->render();
+        $view = file_get_contents(resource_path('views/channels/workspace.blade.php'));
+        $this->assertNotFalse($view);
 
-        $this->assertSame(1, substr_count($html, '<svg class="cw-bars__svg'), 'one chart');
-        $this->assertSame(2, substr_count($html, 'cw-bars__bar--money" data-i='));
-        $this->assertSame(2, substr_count($html, 'cw-bars__bar--count" data-i='), 'a day with nothing draws no bar');
-        $this->assertStringContainsString('peak ' . \App\Support\Money::base(1200), $html);
-        $this->assertStringContainsString('peak 2', $html);
-        $this->assertStringContainsString('data-bars-readout', $html);
-        $this->assertStringNotContainsString('bl-trace', $html);
+        $this->assertSame(2, preg_match_all('/<x-ui\.chart type="bar" caption="(Revenue|Orders), last 30 days"/', $view));
+        $this->assertStringNotContainsString('_trend-bars', $view);
     }
 
-    public function test_an_empty_period_draws_no_chart(): void
+    public function test_a_period_with_sales_draws_a_bar_chart_and_an_empty_one_draws_none(): void
     {
-        $html = view('partials._trend-bars', ['labels' => ['Nov 1', 'Nov 2'], 'revenue' => [0, 0], 'orders' => [0, 0]])->render();
+        $chart = '<x-ui.chart type="bar" caption="Revenue" :labels="$labels" :series="[[\'label\' => \'Revenue\', \'values\' => $values]]" />';
 
-        $this->assertStringNotContainsString('cw-bars', $html);
+        $drawn = Blade::render($chart, ['labels' => ['Nov 1', 'Nov 2', 'Nov 3'], 'values' => [1200, 0, 600]]);
+        $this->assertStringContainsString('chart--bar', $drawn);
+        $this->assertStringContainsString('data-chart', $drawn);
+
+        $empty = Blade::render($chart, ['labels' => [], 'values' => []]);
+        $this->assertStringNotContainsString('data-chart=', $empty);
     }
 }
