@@ -2,8 +2,6 @@ function initOrderThumbPreview() {
     if (document.querySelector('.order-img-preview')) return;
     if (!document.querySelector('.order-img-wrap')) return;
 
-    if (document.querySelector('.od-page')) return;
-
     var preview = document.createElement('div');
     preview.className = 'order-img-preview';
 

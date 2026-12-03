@@ -38,17 +38,6 @@
 @endphp
 
 
-@if($panelOwnsHead ?? false)
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Returns and refunds</h1>
-        <p class="x-page-sub">
-            {{ number_format($orders->total()) }} {{ $orders->total() === 1 ? 'return' : 'returns' }}@if($active_tab !== 'ALL' && isset($tabs[$active_tab])) in {{ $tabs[$active_tab] }}@endif
-        </p>
-    </div>
-</div>
-@endif
-
 @php
     $fqStates = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
     $lzrTabLinks = [];
