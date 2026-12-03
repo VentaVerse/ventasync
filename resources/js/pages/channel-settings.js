@@ -79,8 +79,8 @@ function initEnvironment(root) {
 
             options.forEach((o) => {
                 const on = o.getAttribute('data-cs-env-option') === mode;
-                o.classList.toggle('is-active', on);
                 o.setAttribute('aria-selected', on ? 'true' : 'false');
+                if (on) o.setAttribute('aria-current', 'true'); else o.removeAttribute('aria-current');
             });
 
             root.querySelectorAll('[data-cs-env-panel]').forEach((panel) => {
@@ -177,7 +177,7 @@ function initExplorer(root) {
 
         const tdKey = document.createElement('td');
         const keyInput = document.createElement('input');
-        keyInput.className = 'x-input';
+        keyInput.className = 'input input--row mono';
         keyInput.placeholder = 'name';
         keyInput.setAttribute('aria-label', 'Parameter name');
         keyInput.setAttribute('data-cs-ex-key', '');
@@ -186,7 +186,7 @@ function initExplorer(root) {
 
         const tdVal = document.createElement('td');
         const valInput = document.createElement('input');
-        valInput.className = 'x-input';
+        valInput.className = 'input input--row mono';
         valInput.placeholder = 'value';
         valInput.setAttribute('aria-label', 'Parameter value');
         valInput.setAttribute('data-cs-ex-val', '');
@@ -196,7 +196,7 @@ function initExplorer(root) {
         const tdAct = document.createElement('td');
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'x-btn x-btn--ghost x-btn--sm';
+        remove.className = 'btn btn--ghost btn--row';
         remove.textContent = 'Remove';
         remove.addEventListener('click', function () {
             tr.remove();

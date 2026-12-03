@@ -3,138 +3,107 @@
     $ro = ! $nlCanManage;
     $hasKey = fn (string $k) => in_array($k, $nlKeys, true);
     $old = fn (string $name, $value) => old($name, $value);
+    $nlFormId = 'nl-form-' . $nlChannel;
+    $nlOptions = fn (array $rows) => collect($rows)->mapWithKeys(fn ($o) => [(string) $o['id'] => $o['name']])->all();
 @endphp
-<div class="nl-tab">
+<div class="ch-nl">
     @if($nlOffer)
-        <form method="POST" action="{{ $nlApplyUrl }}" class="nl-offer" role="status"
-              data-confirm="Change {{ number_format($nlOffer['total']) }} {{ $nlOffer['total'] === 1 ? 'listing' : 'listings' }} to the new values?"
-              data-confirm-verb="Apply" data-confirm-tone="primary">
+        <form method="POST" action="{{ $nlApplyUrl }}" class="sheet ch-nl__offer" id="nl-offer-{{ $nlChannel }}" novalidate>
             @csrf
-            <p class="nl-offer__text">
+            <p class="ch-nl__lead">
                 <strong>{{ number_format($nlOffer['total']) }} {{ $nlOffer['total'] === 1 ? 'listing still has' : 'listings still have' }} the old value.</strong>
                 Nothing changes on {{ $nlOffer['total'] === 1 ? 'it' : 'them' }} unless you apply it.
             </p>
-            <ul class="nl-offer__list">
+            <ul class="ch-nl__rows">
                 @foreach($nlOffer['rows'] as $row)
                     <li>
-                        <label class="nl-offer__row">
-                            <input type="checkbox" class="cc-check" name="keys[]" value="{{ $row['key'] }}" checked @disabled($ro)>
-                            <span class="nl-offer__key">{{ $row['label'] }}</span>
-                            <span class="nl-offer__change">{{ $row['old'] }} <span aria-hidden="true">&rarr;</span><span class="x-sr">to</span> {{ $row['new'] }}</span>
-                            <span class="nl-offer__count">{{ number_format($row['count']) }} {{ $row['count'] === 1 ? 'listing' : 'listings' }}</span>
+                        <label class="checkline ch-nl__row">
+                            <input type="checkbox" class="check" name="keys[]" value="{{ $row['key'] }}" checked @disabled($ro)>
+                            <span class="ch-nl__key">{{ $row['label'] }}</span>
+                            <span class="ch-nl__change">{{ $row['old'] }} <span aria-hidden="true">&rarr;</span><span class="sr-only">to</span> {{ $row['new'] }}</span>
+                            <span class="ch-nl__count mono">{{ number_format($row['count']) }} {{ $row['count'] === 1 ? 'listing' : 'listings' }}</span>
                         </label>
                     </li>
                 @endforeach
             </ul>
-            @error('keys')<div class="fm-error">{{ $message }}</div>@enderror
+            @error('keys')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
             @if(! $ro)
-                <div class="nl-offer__foot">
-                    <x-blotter.button type="submit" variant="primary" size="sm">Apply to the {{ number_format($nlOffer['total']) }} {{ $nlOffer['total'] === 1 ? 'listing' : 'listings' }}</x-blotter.button>
+                <div class="form-acts">
+                    <x-ui.button type="submit" variant="secondary"
+                        :data-confirm="'Change '.number_format($nlOffer['total']).' '.($nlOffer['total'] === 1 ? 'listing' : 'listings').' to the new values?'"
+                        data-confirm-label="Apply">Apply to the {{ number_format($nlOffer['total']) }} {{ $nlOffer['total'] === 1 ? 'listing' : 'listings' }}</x-ui.button>
                 </div>
             @endif
         </form>
     @endif
 
-    <form method="POST" action="{{ $nlSaveUrl }}" class="nl-form" id="nl-form-{{ $nlChannel }}">
+    <form method="POST" action="{{ $nlSaveUrl }}" id="{{ $nlFormId }}" novalidate
+          @unless($ro) data-save-mode="page" @endunless @if($errors->any()) data-start-dirty @endif>
         @csrf
-        <div class="cs-stack">
-            <section class="fm-section" aria-labelledby="nl-title-{{ $nlChannel }}">
-                <div class="fm-section__head">
-                    <h2 class="fm-section__title" id="nl-title-{{ $nlChannel }}">New listings start with</h2>
-                </div>
+        <fieldset class="pform-lock" @disabled($ro)>
+            <legend class="sr-only">New listings start with</legend>
 
-                <fieldset class="nl-group" @disabled($ro)>
-                    <legend class="fm-sub__title">Markup</legend>
-                    <div class="fm-fields fm-fields--2">
-                        <div class="fm-field">
-                            <div class="fm-label-row"><label class="fm-label" for="nl-pct-{{ $nlChannel }}">Percent added</label></div>
-                            <input type="number" class="x-input fm-input--num" id="nl-pct-{{ $nlChannel }}" name="markup_percent" min="0" max="1000" step="0.01" inputmode="decimal" value="{{ $old('markup_percent', $nlValues['markup_percent']) }}">
-                            @error('markup_percent')<div class="fm-error">{{ $message }}</div>@enderror
-                        </div>
-                        <div class="fm-field">
-                            <div class="fm-label-row"><label class="fm-label" for="nl-fix-{{ $nlChannel }}">Fixed amount added ({{ $nlCurrency }})</label></div>
-                            <input type="number" class="x-input fm-input--num" id="nl-fix-{{ $nlChannel }}" name="markup_fixed" min="0" max="1000000" step="0.01" inputmode="decimal" value="{{ $old('markup_fixed', $nlValues['markup_fixed']) }}">
-                            @error('markup_fixed')<div class="fm-error">{{ $message }}</div>@enderror
-                        </div>
-                    </div>
-                    @error('markup')<div class="fm-error">{{ $message }}</div>@enderror
-                </fieldset>
+            <x-ui.settings-sheet title="Markup" id="nl-markup-{{ $nlChannel }}">
+                <x-ui.input name="markup_percent" id="nl-pct-{{ $nlChannel }}" label="Percent added" type="number" min="0" max="1000" step="0.01" inputmode="decimal" mono num
+                    :value="$nlValues['markup_percent']" />
+                <x-ui.input name="markup_fixed" id="nl-fix-{{ $nlChannel }}" :label="'Fixed amount added ('.$nlCurrency.')'" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" mono num
+                    :value="$nlValues['markup_fixed']" />
+                @error('markup')<div class="set-sheet__pad"><p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p></div>@enderror
+            </x-ui.settings-sheet>
 
-                @if($hasKey('couriers'))
-                    <fieldset class="nl-group" @disabled($ro)>
-                        <legend class="fm-sub__title">Couriers</legend>
+            @if($hasKey('couriers'))
+                <x-ui.settings-sheet title="Couriers" id="nl-couriers-{{ $nlChannel }}">
+                    <div class="set-sheet__pad">
                         @if($nlCouriers === [])
-                            <p class="nl-none">No couriers yet. Run the store setup to read them from the channel.</p>
+                            <p class="note">No couriers yet. Run the store setup to read them from the channel.</p>
                         @else
                             @php $picked = array_map('intval', (array) $old('couriers', $nlValues['couriers'])); @endphp
-                            <div class="gf-checks">
+                            <div class="ch-nl__checks">
                                 @foreach($nlCouriers as $c)
-                                    <label class="gf-check">
-                                        <input type="checkbox" class="cc-check" name="couriers[]" value="{{ $c['id'] }}" @checked(in_array((int) $c['id'], $picked, true))>
-                                        <span class="gf-check__name">{{ $c['name'] }}</span>
-                                        <span class="gf-check__id">{{ $c['id'] }}</span>
+                                    <label class="checkline">
+                                        <input type="checkbox" class="check" name="couriers[]" value="{{ $c['id'] }}" @checked(in_array((int) $c['id'], $picked, true))>
+                                        <span>{{ $c['name'] }} <span class="mono ink-3">{{ $c['id'] }}</span></span>
                                     </label>
                                 @endforeach
                             </div>
                         @endif
-                        @error('couriers')<div class="fm-error">{{ $message }}</div>@enderror
-                    </fieldset>
-                @endif
-
-                <fieldset class="nl-group" @disabled($ro)>
-                    <legend class="fm-sub__title">Pictures and description</legend>
-                    <div class="fm-fields fm-fields--2 nl-picks">
-                        @foreach([
-                            ['watermark', 'Watermark', $nlWatermarks],
-                            ['description_prefix', 'Description prefix', $nlTemplates],
-                            ['description_suffix', 'Description suffix', $nlTemplates],
-                        ] as [$key, $label, $options])
-                            @if($hasKey($key))
-                                <div class="fm-field">
-                                    <div class="fm-label-row"><label class="fm-label" for="nl-{{ $key }}-{{ $nlChannel }}">{{ $label }}</label></div>
-                                    <div class="x-select-wrap">
-                                        <select class="x-input" id="nl-{{ $key }}-{{ $nlChannel }}" name="{{ $key }}">
-                                            <option value="">None</option>
-                                            @foreach($options as $option)
-                                                <option value="{{ $option['id'] }}" @selected((int) $old($key, $nlValues[$key]) === $option['id'])>{{ $option['name'] }}</option>
-                                            @endforeach
-                                        </select>
-                                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                                    </div>
-                                    @error($key)<div class="fm-error">{{ $message }}</div>@enderror
-                                </div>
-                            @endif
-                        @endforeach
+                        @error('couriers')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
                     </div>
-                </fieldset>
+                </x-ui.settings-sheet>
+            @endif
 
-                <fieldset class="nl-group" @disabled($ro)>
-                    <legend class="fm-sub__title">Parcel</legend>
-                    <div class="fm-fields nl-parcel">
-                        @foreach([
-                            ['weight', 'Weight (kg)', '0.01', '99999.999', '0.001'],
-                            ['package_length', 'Length (cm)', '0.01', '1000000', '0.01'],
-                            ['package_width', 'Width (cm)', '0.01', '1000000', '0.01'],
-                            ['package_height', 'Height (cm)', '0.01', '1000000', '0.01'],
-                        ] as [$name, $label, $min, $max, $step])
-                            <div class="fm-field">
-                                <div class="fm-label-row"><label class="fm-label" for="nl-{{ $name }}-{{ $nlChannel }}">{{ $label }}</label></div>
-                                <input type="number" class="x-input fm-input--num" id="nl-{{ $name }}-{{ $nlChannel }}" name="{{ $name }}" min="{{ $min }}" max="{{ $max }}" step="{{ $step }}" inputmode="decimal" value="{{ $old($name, $nlValues[$name]) }}">
-                                @error($name)<div class="fm-error">{{ $message }}</div>@enderror
-                            </div>
-                        @endforeach
-                    </div>
-                    @error('parcel')<div class="fm-error">{{ $message }}</div>@enderror
-                </fieldset>
-                @error('category')<div class="fm-error">{{ $message }}</div>@enderror
-                @error('brand')<div class="fm-error">{{ $message }}</div>@enderror
-            </section>
-        </div>
-        @if(! $ro)
-            <x-blotter.form-bar>
-                <x-blotter.button type="submit" variant="primary">Save</x-blotter.button>
-            </x-blotter.form-bar>
-        @endif
+            @if($hasKey('watermark') || $hasKey('description_prefix') || $hasKey('description_suffix'))
+                <x-ui.settings-sheet title="Pictures and description" id="nl-pictures-{{ $nlChannel }}">
+                    @foreach([
+                        ['watermark', 'Watermark', $nlWatermarks],
+                        ['description_prefix', 'Description prefix', $nlTemplates],
+                        ['description_suffix', 'Description suffix', $nlTemplates],
+                    ] as [$key, $label, $options])
+                        @if($hasKey($key))
+                            <x-ui.select :name="$key" :id="'nl-'.$key.'-'.$nlChannel" :label="$label" placeholder="None"
+                                :options="$nlOptions($options)" :value="(string) ($nlValues[$key] ?? '')" />
+                        @endif
+                    @endforeach
+                </x-ui.settings-sheet>
+            @endif
+
+            <x-ui.settings-sheet title="Parcel" id="nl-parcel-{{ $nlChannel }}">
+                @foreach([
+                    ['weight', 'Weight (kg)', '0.01', '99999.999', '0.001'],
+                    ['package_length', 'Length (cm)', '0.01', '1000000', '0.01'],
+                    ['package_width', 'Width (cm)', '0.01', '1000000', '0.01'],
+                    ['package_height', 'Height (cm)', '0.01', '1000000', '0.01'],
+                ] as [$name, $label, $min, $max, $step])
+                    <x-ui.input :name="$name" :id="'nl-'.$name.'-'.$nlChannel" :label="$label" type="number" :min="$min" :max="$max" :step="$step" inputmode="decimal" mono num
+                        :value="$nlValues[$name]" />
+                @endforeach
+                @error('parcel')<div class="set-sheet__pad"><p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p></div>@enderror
+            </x-ui.settings-sheet>
+
+            @if($errors->has('category') || $errors->has('brand'))
+                <x-ui.banner state="bad">{{ $errors->first('category') ?: $errors->first('brand') }}</x-ui.banner>
+            @endif
+        </fieldset>
     </form>
 </div>
 @endif

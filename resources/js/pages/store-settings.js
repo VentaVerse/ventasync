@@ -98,7 +98,7 @@ function initTest(root, config) {
         const restore = busy(button, 'Testing');
         if (result) {
             result.textContent = 'Talking to ' + config.label + '.';
-            result.classList.remove('cs-actions__note--ok', 'cs-actions__note--fail');
+            result.classList.remove('is-ok', 'is-fail');
         }
 
         const payload = { store_id: config.storeId };
@@ -128,7 +128,7 @@ function initTest(root, config) {
                     result.textContent = data.message
                         ? String(data.message)
                         : (parts.length ? 'Connected to ' + parts.join(', ') + '.' : 'Connected.');
-                    result.classList.add('cs-actions__note--ok');
+                    result.classList.add('is-ok');
 
                     const step = root.querySelector('[data-flow-step="connected"]');
                     const state = root.querySelector('[data-flow-state="connected"]');
@@ -141,7 +141,7 @@ function initTest(root, config) {
                 } else {
                     const reason = data.message || (data.body && data.body.error) || data.error || 'no reason given';
                     result.textContent = data.message ? String(data.message) : 'Could not connect: ' + reason;
-                    result.classList.add('cs-actions__note--fail');
+                    result.classList.add('is-fail');
 
                     const failedStep = root.querySelector('[data-flow-step="connected"]');
                     const failedState = root.querySelector('[data-flow-state="connected"]');
@@ -153,18 +153,15 @@ function initTest(root, config) {
                 restore();
                 if (result) {
                     result.textContent = 'Could not reach the server: ' + error.message;
-                    result.classList.add('cs-actions__note--fail');
+                    result.classList.add('is-fail');
                 }
             });
     });
 }
 
 function buildMapSelect(row, config, salesOrderStatuses) {
-    const wrap = document.createElement('div');
-    wrap.className = 'x-select-wrap cs-map-select';
-
     const select = document.createElement('select');
-    select.className = 'x-input';
+    select.className = 'select select--row ch-map-select';
     select.setAttribute('data-map-select', '');
     select.setAttribute('data-map-id', String(row.id));
     select.setAttribute('data-map-name', row.name);
@@ -194,22 +191,20 @@ function buildMapSelect(row, config, salesOrderStatuses) {
         select.appendChild(option);
     });
 
-    wrap.appendChild(select);
-    return wrap;
+    return select;
 }
 
 function buildMapTable(rows, config, salesOrderStatuses) {
     const wrap = document.createElement('div');
-    wrap.className = 'x-table-wrap';
+    wrap.className = 'tscroll';
 
     const table = document.createElement('table');
-    table.className = 'x-table';
+    table.className = 'table table--phone-cards';
 
     const thead = document.createElement('thead');
     const headRow = document.createElement('tr');
     [config.sourceHeading, 'Sales order status'].forEach(function (text, index) {
         const th = document.createElement('th');
-        if (index === 0) th.className = 'cs-col-src';
         th.textContent = text;
         headRow.appendChild(th);
     });
@@ -221,14 +216,13 @@ function buildMapTable(rows, config, salesOrderStatuses) {
         const tr = document.createElement('tr');
 
         const source = document.createElement('td');
-        source.className = 'cs-col-src';
         source.setAttribute('data-label', config.sourceHeading);
         const code = document.createElement('span');
-        code.className = 'cs-code';
+        code.className = 'mono ch-code';
         code.textContent = String(row.id);
         source.appendChild(code);
         const label = document.createElement('span');
-        label.className = 'cs-map-label';
+        label.className = 'rowsub';
         label.textContent = row.name;
         source.appendChild(label);
         tr.appendChild(source);

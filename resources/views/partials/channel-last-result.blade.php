@@ -9,34 +9,34 @@
     }
 @endphp
 @if($mode === 'note')
-    <div class="fm-note {{ $ok ? 'fm-note--ok' : 'fm-note--fail' }} cs-result-note" role="status">
-        <div class="fm-note__body">
-            @if($ok)
-                <strong>{{ $title }} succeeded.</strong>
+    <x-ui.banner :state="$ok ? 'good' : 'bad'" class="ch-result-note">
+        @if($ok)
+            <strong>{{ $title }} succeeded.</strong>
+        @else
+            <strong>{{ $title }} did not go through.</strong>
+            @include('partials.channel-answer', ['channel' => $channel, 'raw' => $answerText, 'settingsRoute' => null])
+        @endif
+        @unless($ok)
+            <x-slot:action>
+                <x-ui.button size="row" :href="request()->fullUrlWithQuery(['tab' => 'logs'])">See the API log</x-ui.button>
+            </x-slot:action>
+        @endunless
+    </x-ui.banner>
+@else
+    <x-ui.settings-sheet title="Last result" :line="$title" id="api-last-result">
+        <x-slot:tools>
+            <x-ui.badge :state="$ok ? 'good' : 'bad'">{{ $ok ? 'Succeeded' : 'Failed' }}</x-ui.badge>
+        </x-slot:tools>
+        <div class="set-sheet__pad">
+            @if(!$ok)
+                <div class="note">@include('partials.channel-answer', ['channel' => $channel, 'raw' => $answerText, 'settingsRoute' => null])</div>
+                <details class="ch-fold">
+                    <summary>Full response</summary>
+                    <pre class="ch-pre">{{ json_encode($result['data'] ?? $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
+                </details>
             @else
-                <strong>{{ $title }} did not go through.</strong>
-                @include('partials.channel-answer', ['channel' => $channel, 'raw' => $answerText, 'settingsRoute' => null])
-                <a class="cs-result-note__log" href="{{ request()->fullUrlWithQuery(['tab' => 'logs']) }}">See the API log</a>
+                <pre class="ch-pre">{{ json_encode($result['data'] ?? $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
             @endif
         </div>
-    </div>
-@else
-    <section class="fm-section cs-result">
-        <div class="fm-section__head">
-            <h2 class="fm-section__title">Last result</h2>
-            <div class="fm-section__aside">
-                <x-blotter.badge :tone="$ok ? 'success' : 'danger'">{{ $ok ? 'Succeeded' : 'Failed' }}</x-blotter.badge>
-            </div>
-        </div>
-        <p class="fm-section__note">{{ $title }}</p>
-        @if(!$ok)
-            <p class="fm-section__note fm-section__note--strong">@include('partials.channel-answer', ['channel' => $channel, 'raw' => $answerText, 'settingsRoute' => null])</p>
-            <details class="fm-note__more">
-                <summary>Full response</summary>
-                <pre class="cs-pre">{{ json_encode($result['data'] ?? $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
-            </details>
-        @else
-            <pre class="cs-pre">{{ json_encode($result['data'] ?? $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
-        @endif
-    </section>
+    </x-ui.settings-sheet>
 @endif

@@ -8,14 +8,15 @@ export function initChannelSetup() {
     const token = tokenInput ? tokenInput.value : '';
     const fill = root.querySelector('[data-setup-fill]');
     const bar = root.querySelector('[data-setup-bar]');
-    const rows = Array.from(root.querySelectorAll('.cs-setup__step'));
+    const overlay = root.closest('.overlay');
+    const rows = Array.from(root.querySelectorAll('[data-setup-step]'));
     const status = root.querySelector('[data-setup-status]');
-    const done = root.querySelector('[data-setup-done]');
+    const done = (overlay || root).querySelector('[data-setup-done]');
     let running = false;
     let ranOnce = false;
 
     function setProgress(pct) {
-        fill.style.setProperty('--cs-setup-p', String(pct / 100));
+        fill.style.setProperty('--ch-setup-p', String(pct / 100));
         bar.setAttribute('aria-valuenow', String(pct));
     }
 
@@ -31,7 +32,6 @@ export function initChannelSetup() {
         done.hidden = true;
         rows.forEach(function (row) { mark(row, 'waiting', 'Waiting', ''); });
         setProgress(0);
-        root.classList.add('active');
         status.textContent = '';
 
         let allOk = true;
@@ -69,14 +69,13 @@ export function initChannelSetup() {
         done.focus();
     }
 
-    function close() {
-        root.classList.remove('active');
-        if (ranOnce) window.location.reload();
+    if (overlay) {
+        new MutationObserver(function () {
+            if (overlay.hidden && ranOnce && !running) window.location.reload();
+        }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
     }
-
-    done.addEventListener('click', close);
-    root.addEventListener('click', function (e) { if (e.target === root && !running) close(); });
     document.querySelectorAll('[data-setup-open]').forEach(function (btn) {
+        if (overlay && !btn.hasAttribute('data-open')) btn.setAttribute('data-open', overlay.id);
         btn.addEventListener('click', run);
     });
     if (root.dataset.setupRun === '1') run();
@@ -86,37 +85,24 @@ export function initChannelDelete() {
     const root = document.querySelector('[data-channel-delete]');
     if (!root) return;
 
+    const overlay = root.closest('.overlay');
     const name = root.querySelector('[data-delete-name]');
-    const submit = root.querySelector('[data-delete-submit]');
+    const submit = (overlay || root).querySelector('[data-delete-submit]');
     const expect = name ? (name.dataset.expect || '') : '';
 
     function check() {
-        submit.disabled = expect === '' || name.value !== expect;
-    }
-
-    function open() {
-        root.classList.add('active');
-        check();
-        if (name) name.focus();
-    }
-
-    function close() {
-        root.classList.remove('active');
+        if (submit) submit.disabled = expect === '' || !name || name.value !== expect;
     }
 
     if (name) name.addEventListener('input', check);
     document.querySelectorAll('[data-delete-open]').forEach(function (btn) {
-        btn.addEventListener('click', open);
+        if (overlay && !btn.hasAttribute('data-open')) btn.setAttribute('data-open', overlay.id);
+        btn.addEventListener('click', check);
     });
-    root.querySelectorAll('[data-delete-close]').forEach(function (btn) {
-        btn.addEventListener('click', close);
-    });
-    root.addEventListener('click', function (e) { if (e.target === root) close(); });
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && root.classList.contains('active')) close();
+    root.addEventListener('submit', function (e) {
+        if (!name || name.value !== expect) e.preventDefault();
     });
     check();
-    if (root.dataset.deleteOpenOnLoad === '1') open();
 }
 
 document.addEventListener('DOMContentLoaded', function () {

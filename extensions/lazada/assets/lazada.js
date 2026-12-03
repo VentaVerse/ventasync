@@ -465,7 +465,7 @@ function initLazadaExplorer(root) {
 
         const tdKey = document.createElement('td');
         const keyInput = document.createElement('input');
-        keyInput.className = 'x-input';
+        keyInput.className = 'input input--row mono';
         keyInput.placeholder = 'name';
         keyInput.setAttribute('aria-label', 'Parameter name');
         keyInput.setAttribute('data-lz-ex-key', '');
@@ -476,13 +476,13 @@ function initLazadaExplorer(root) {
         let valInput;
         if (String(key || '').toLowerCase() === 'payload') {
             valInput = document.createElement('textarea');
-            valInput.className = 'x-input api-code';
+            valInput.className = 'input textarea mono';
             valInput.rows = 6;
             valInput.placeholder = 'payload, a JSON or XML string';
             valInput.value = isObject(value) ? JSON.stringify(value, null, 2) : (value || '');
         } else {
             valInput = document.createElement('input');
-            valInput.className = 'x-input';
+            valInput.className = 'input input--row mono';
             valInput.placeholder = 'value';
             valInput.value = (value === null || typeof value === 'undefined') ? '' : String(value);
         }
@@ -493,7 +493,7 @@ function initLazadaExplorer(root) {
         const tdAct = document.createElement('td');
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'x-btn x-btn--ghost x-btn--sm';
+        remove.className = 'btn btn--ghost btn--row';
         remove.textContent = 'Remove';
         remove.addEventListener('click', function () {
             tr.remove();

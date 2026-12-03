@@ -1,9 +1,3 @@
-@extends('layouts.channel')
-@section('breadcrumb', 'Settings')
-
-@section('title', 'Shopee Settings')
-
-@section('content')
 @php
     $canManageShopee = auth()->user()?->hasPermission('manage_shopee/settings') ?? false;
 
@@ -17,53 +11,64 @@
     $__hasSandboxToken = !empty($setting->sandbox_access_token ?? '');
     $__sandboxTokenExpired = $__hasSandboxToken && ($setting->sandbox_expires_at ?? null) && \Carbon\Carbon::parse($setting->sandbox_expires_at)->lt(now());
 
-
-
     $regions = [
         'sg' => 'Singapore', 'my' => 'Malaysia', 'th' => 'Thailand', 'vn' => 'Vietnam',
         'id' => 'Indonesia', 'ph' => 'Philippines', 'tw' => 'Taiwan', 'br' => 'Brazil',
         'mx' => 'Mexico', 'co' => 'Colombia', 'cl' => 'Chile', 'pl' => 'Poland',
     ];
-@endphp
+    $regionOptions = collect($regions)->mapWithKeys(fn ($name, $code) => [$code => $name . ' (' . strtoupper($code) . ')'])->all();
 
-@php
     $csKnown = ['connection', 'status', 'logs', 'newlistings'];
     if ($canManageShopee) { $csKnown[] = 'explorer'; $csKnown[] = 'automations'; }
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : 'connection';
     $resultTab = in_array(session('settings_tab'), $csKnown, true) ? session('settings_tab') : 'connection';
+
+    $csCategories = \Extensions\Shopee\Models\ShopeeCategory::query()->count();
+    $csCouriers = \Extensions\Shopee\Models\ShopeeLogistic::query()->count();
+    $csSetUp = $csCategories > 0 && $csCouriers > 0;
+    $csSetupState = $csSetUp || $csCategories > 0 || $csCouriers > 0
+        ? number_format($csCategories) . ' ' . \Illuminate\Support\Str::plural('category', $csCategories) . ' and ' . number_format($csCouriers) . ' ' . \Illuminate\Support\Str::plural('courier', $csCouriers) . ' on file'
+        : 'Nothing fetched yet';
+
+    $csSaveForm = match (true) {
+        ! $canManageShopee => null,
+        $csSection === 'connection' => $isSandbox ? 'sp-save-sandbox' : 'sp-save-live',
+        $csSection === 'newlistings' => 'nl-form-shopee',
+        default => null,
+    };
+    $csSaveLabel = $csSection === 'connection' ? 'Save connection' : 'Save';
+    $csLine = (($setting->store_name ?? '') !== '' ? $setting->store_name : 'This store') . ' on Shopee, ' . ($isSandbox ? 'sandbox' : 'production') . '.';
+    $csOffer = $isSandbox ? 'Sandbox' : 'Production';
 @endphp
-<div class="cs-page"
-     data-channel-settings
-     data-tab-prefix="sp-tab-"
-     data-tab-storage-key="sp-active-tab"
-     data-default-tab="">
-
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Settings</h1>
-        <p class="x-page-sub">{{ ($setting->store_name ?? '') !== '' ? $setting->store_name : 'This store' }} on Shopee, {{ $isSandbox ? 'sandbox' : 'production' }}.</p>
-    </div>
-    <div class="cs-head-state">
+<x-channel.settings :section="$csSection" :line="$csLine">
+    <x-slot:actions>
         @if($setting->enabled ?? true)
-            <x-blotter.badge tone="success">Active</x-blotter.badge>
+            <x-ui.badge state="good">Active</x-ui.badge>
         @else
-            <x-blotter.badge tone="neutral">Paused</x-blotter.badge>
+            <x-ui.badge state="neutral">Paused</x-ui.badge>
         @endif
-    </div>
-</div>
+        @if($canManageShopee)
+            <x-ui.row-menu label="More for this store" id="sp-store-more">
+                <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
+            </x-ui.row-menu>
+        @endif
+        @if($csSaveForm)
+            <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
+        @endif
+    </x-slot:actions>
+    @if($csSaveForm)
+        <x-slot:savebar><x-ui.savebar :form="$csSaveForm" :save-label="$csSaveLabel" /></x-slot:savebar>
+    @endif
+    <x-slot:banners>
+        @unless($canManageShopee)
+            <x-ui.banner state="info"><strong>You can look, not change.</strong> Settings, status mapping and the API record are readable with the Shopee view permission. Editing credentials, running syncs and clearing logs need the manage tier.</x-ui.banner>
+        @endunless
+        @if($result && $resultTab !== 'explorer')
+            @include('partials.channel-last-result', ['result' => $result, 'channel' => 'Shopee', 'mode' => 'note'])
+        @endif
+    </x-slot:banners>
 
-@unless($canManageShopee)
-<div class="cs-readonly">
-    <div>
-        <strong>You can look, not change.</strong>
-        Settings, status mapping and the API record are readable with the Shopee view permission. Editing credentials, running syncs and clearing logs need the manage tier.
-    </div>
-</div>
-@endunless
-
-@if($result && $resultTab !== 'explorer')
-    @include('partials.channel-last-result', ['result' => $result, 'channel' => 'Shopee', 'mode' => 'note'])
-@endif
+<div class="ch-set__body" data-channel-settings data-tab-prefix="sp-tab-" data-tab-storage-key="sp-active-tab" data-default-tab="">
 
 @if($canManageShopee)
     @include('partials.channel-setup', [
@@ -82,10 +87,7 @@
     ])
 @endif
 
-<div id="sp-tab-connection" class="cs-panel" @if($csSection !== 'connection') hidden @endif>
-
-
-
+<div id="sp-tab-connection" class="ch-set__panel" @if($csSection !== 'connection') hidden @endif>
     @if($canManageShopee)
         <form method="POST" action="{{ route('ext.shopee.toggle_mode') }}" data-cs-env-form hidden>
             @csrf
@@ -93,497 +95,192 @@
         </form>
     @endif
 
-    @php
-        $csCategories = \Extensions\Shopee\Models\ShopeeCategory::query()->count();
-        $csCouriers = \Extensions\Shopee\Models\ShopeeLogistic::query()->count();
-        $csSetUp = $csCategories > 0 && $csCouriers > 0;
-        $csSetupState = $csSetUp || $csCategories > 0 || $csCouriers > 0
-            ? number_format($csCategories) . ' ' . \Illuminate\Support\Str::plural('category', $csCategories) . ' and ' . number_format($csCouriers) . ' ' . \Illuminate\Support\Str::plural('courier', $csCouriers) . ' on file'
-            : 'Nothing fetched yet';
-        $csLiveKeys = ($setting->partner_id ?? '') !== '' && ($setting->partner_key ?? '') !== '';
-    @endphp
-    <div class="cs-env-panel" data-cs-env-panel="live" @if($isSandbox) hidden @endif>
-    <div class="cs-stack">
-
-        <section class="fm-section">
-            <div class="fm-section__head">
-                <div>
-                    <h2 class="fm-section__title">Keys and token</h2>
+    @foreach(['live', 'sandbox'] as $env)
+        @php
+            $sb = $env === 'sandbox';
+            $p = $sb ? 'sp-sb-' : 'sp-';
+            $hasTok = $sb ? $__hasSandboxToken : $__hasToken;
+            $expired = $sb ? $__sandboxTokenExpired : $__tokenExpired;
+            $expiresAt = $sb ? ($setting->sandbox_expires_at ?? null) : ($setting->expires_at ?? null);
+        @endphp
+        <div class="ch-env" data-cs-env-panel="{{ $env }}" @if($isSandbox !== $sb) hidden @endif>
+            <x-ui.settings-sheet title="Keys and token" :id="'sp-keys-'.$env">
+                <x-slot:tools>
+                    @if($canManageShopee)
+                        <div class="seg" role="tablist" aria-label="Shopee environment">
+                            <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}" @if($isSandbox) aria-current="true" @endif
+                                    data-cs-env-option="sandbox">Sandbox</button>
+                            <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}" @unless($isSandbox) aria-current="true" @endunless
+                                    data-cs-env-option="live">Production</button>
+                        </div>
+                    @else
+                        <x-ui.badge state="neutral">{{ $csOffer }}</x-ui.badge>
+                    @endif
+                </x-slot:tools>
+                <div class="set-sheet__pad">
                     <x-channel.key-source keys="Partner ID and Partner Key" portal="https://open.shopee.com" portal-name="Shopee Open Platform" />
                 </div>
-                @if($canManageShopee)
-                    <div class="x-segment cs-envseg" role="tablist" aria-label="Shopee environment">
-                        <button type="button" class="x-segment__item {{ $isSandbox ? 'is-active' : '' }}"
-                                role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}"
-                                data-cs-env-option="sandbox">Sandbox</button>
-                        <button type="button" class="x-segment__item {{ $isSandbox ? '' : 'is-active' }}"
-                                role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}"
-                                data-cs-env-option="live">Production</button>
-                    </div>
-                @else
-                    <span class="cs-env__label">{{ $isSandbox ? 'Sandbox' : 'Production' }}</span>
-                @endif
-            </div>
-
-            <form method="POST" action="{{ route('ext.shopee.save') }}" id="sp-save-live">
-                @csrf
-                <input type="hidden" name="env" value="live">
-
-                <div class="fm-fields">
-                    <x-blotter.field label="Store name" for="sp-store-name" name="store_name" :required="true" wide
-                                hint="How this store is named across VentaSync - the sidebar, the fulfillment tabs, the channels board.">
-                        <x-blotter.input id="sp-store-name" name="store_name" type="text" autocomplete="off" :disabled="!$canManageShopee"
-                                    value="{{ old('store_name', $setting->store_name ?? '') }}" />
-                    </x-blotter.field>
-
-                    <x-blotter.field label="Active" for="sp-enabled" name="enabled" wide
-                                hint="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything.">
-                        <input type="hidden" name="enabled" value="0">
-                        <label class="fm-switch cs-store-switch">
-                            <input type="checkbox" class="fm-switch__input" id="sp-enabled" name="enabled" value="1" @checked((bool) ($setting->enabled ?? true)) @disabled(!$canManageShopee)>
-                            <span class="fm-switch__track" aria-hidden="true"></span>
-                        </label>
-                    </x-blotter.field>
-
-                    <x-blotter.field label="Region" for="sp-region" name="region" wide
-                                hint="Which Shopee country site this shop trades on.">
-                        <div class="x-select-wrap">
-                            <select id="sp-region" name="region" class="x-input" @disabled(!$canManageShopee)>
-                                <option value="">Not set</option>
-                                @foreach($regions as $code => $name)
-                                    <option value="{{ $code }}" @selected(strtolower((string) ($setting->region ?? '')) === $code)>{{ $name }} ({{ strtoupper($code) }})</option>
-                                @endforeach
-                            </select>
-                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                        </div>
-                    </x-blotter.field>
-
-                    <x-blotter.field label="Partner ID" for="sp-partner-id" name="partner_id" wide
-                                hint="The numeric app identifier from your Shopee Open Platform app. Not a secret, so it is shown in full.">
-                        <x-blotter.input id="sp-partner-id" name="partner_id" class="fm-input--num" type="text" autocomplete="off" :disabled="!$canManageShopee"
-                                    value="{{ $setting->partner_id ?? '' }}" />
-                    </x-blotter.field>
-
-                    <x-blotter.credential
-                        name="partner_key"
-                        id="sp-partner-key"
-                        label="Partner Key"
-                        channel="shopee"
-                        hint="Stored encrypted. Read-only until you choose to edit it."
-                        :length="\App\Support\Credentials::length($setting->partner_key ?? null)"
-                        :can-reveal="$canManageShopee"
-                        :disabled="!$canManageShopee" />
-
-                    <x-blotter.field label="Shop ID" for="sp-shop-id" name="shop_id" wide>
-                        <x-blotter.input id="sp-shop-id" name="shop_id" class="fm-input--num" type="text" autocomplete="off" :disabled="!$canManageShopee"
-                                    value="{{ $setting->shop_id ?? '' }}" />
-                    </x-blotter.field>
-
-                    <x-blotter.credential
-                        name="access_token"
-                        id="sp-access-token"
-                        label="Access Token"
-                        channel="shopee"
-                        hint="Stored encrypted. Normally filled in for you by the authorisation steps beside this."
-                        :length="\App\Support\Credentials::length($setting->access_token ?? null)"
-                        :can-reveal="$canManageShopee"
-                        :disabled="!$canManageShopee" />
-
-                    <x-blotter.field label="Redirect URL Domain" for="sp-redirect" wide
-                                hint="Enter this as the app's Live Redirect URL Domain on Shopee Open Platform. It comes from APP_URL in the environment file.">
-                        <x-blotter.input id="sp-redirect" type="text" readonly value="{{ $redirectDomain }}" data-select-on-click />
-                    </x-blotter.field>
-
-                    <x-blotter.field label="Webhook URL" for="sp-webhook" wide>
-                        <x-blotter.input id="sp-webhook" type="text" readonly value="{{ $webhookUrl }}" data-select-on-click />
-                    </x-blotter.field>
-
-                    <x-blotter.credential
-                        name="push_partner_key"
-                        id="sp-push-partner-key"
-                        label="Push Partner Key"
-                        channel="shopee"
-                        :length="\App\Support\Credentials::length($setting->push_partner_key ?? null)"
-                        :can-reveal="$canManageShopee"
-                        :disabled="!$canManageShopee" />
-
-                    <x-blotter.field label="Apply order pushes" for="sp-apply-pushes" name="apply_order_pushes" wide
-                                hint="One switch for this store in either mode. On: a new order, a status change, a tracking number or a return reaches VentaSync the moment Shopee sends its push, by the same path as the order sync, stock included. Off: pushes are only recorded and the order sync brings every change in.">
-                        <input type="hidden" name="apply_order_pushes" value="0">
-                        <label class="fm-switch cs-store-switch">
-                            <input type="checkbox" class="fm-switch__input" id="sp-apply-pushes" name="apply_order_pushes" value="1" @checked((bool) ($setting->apply_order_pushes ?? false)) @disabled(!$canManageShopee)>
-                            <span class="fm-switch__track" aria-hidden="true"></span>
-                        </label>
-                    </x-blotter.field>
-
-                </div>
-
-                <div class="cs-connect__foot">
-                    <div class="cs-state">
-                        @if($__hasToken && !$__tokenExpired)
-                            <x-blotter.badge tone="success">Token active</x-blotter.badge>
-                            @if($setting->expires_at ?? null)
-                                <span class="cs-state__when">Expires {{ \Carbon\Carbon::parse($setting->expires_at)->diffForHumans() }}</span>
+                <div class="set-sheet__row ch-tokenrow">
+                    <span class="ch-tokenrow__state">
+                        @if($hasTok && !$expired)
+                            <x-ui.badge state="good">Token active</x-ui.badge>
+                            @if($expiresAt)
+                                <span class="ink-3">Expires {{ \Carbon\Carbon::parse($expiresAt)->diffForHumans() }}</span>
                             @endif
-                        @elseif($__hasToken && $__tokenExpired)
-                            <x-blotter.badge tone="danger">Token expired</x-blotter.badge>
-                            <span class="cs-state__note">Refresh it under Do it by hand to renew it without authorising again.</span>
+                        @elseif($hasTok && $expired)
+                            <x-ui.badge state="bad">Token expired</x-ui.badge>
+                            @unless($sb)<span class="ink-3">Refresh it under Do it by hand to renew it without authorising again.</span>@endunless
                         @else
-                            <x-blotter.badge tone="warning">No token</x-blotter.badge>
-                            <span class="cs-state__note">Save the keys, then authorise.</span>
+                            <x-ui.badge state="warn">No token</x-ui.badge>
+                            <span class="ink-3">Save the keys, then authorise.</span>
                         @endif
-                        <span class="cs-state__fact">{{ $csSetupState }}</span>
-                    </div>
+                        <span class="ink-3">{{ $csSetupState }}</span>
+                    </span>
                     @if($canManageShopee)
-                    <div class="cs-connect__acts">
-                        <x-blotter.button type="button" variant="secondary" size="sm" data-setup-open>Set up store</x-blotter.button>
-                        <x-blotter.button variant="secondary" :href="route('ext.shopee.authorize', ['store' => $setting->id ?? null])" target="_blank" rel="noopener">Authorize shop</x-blotter.button>
-                        <x-blotter.button type="submit" variant="primary">Save connection</x-blotter.button>
-                    </div>
+                        <span class="ch-tokenrow__acts">
+                            <x-ui.button size="row" data-setup-open data-open="channel-setup">Set up store</x-ui.button>
+                            <x-ui.button size="row" :href="route('ext.shopee.authorize', ['store' => $setting->id ?? null])" target="_blank" rel="noopener">Authorize shop</x-ui.button>
+                        </span>
                     @endif
                 </div>
-            </form>
+            </x-ui.settings-sheet>
 
-        <details class="cs-hand">
-            <summary>Do it by hand</summary>
-
-
-            @if($canManageShopee)
-            <div class="cs-steps">
-                <div class="cs-step">
-                    <div class="cs-step__body">
-                        <span class="cs-step__title">Exchange an auth code by hand <x-blotter.hint label="About this step">Only needed when the automatic exchange did not run, for example if you copied the redirect URL out of the address bar.</x-blotter.hint></span>
-                        <form method="POST" action="{{ route('ext.shopee.token_get') }}" class="cs-exchange">
-                            @csrf
-                            <x-blotter.field label="Auth code" for="sp-code" name="code">
-                                <x-blotter.input id="sp-code" name="code" value="{{ old('code', '') }}" placeholder="Paste the code= value here" />
-                            </x-blotter.field>
-                            <x-blotter.button type="submit" size="sm">Exchange</x-blotter.button>
-                        </form>
-                    </div>
-                </div>
-
-                <div class="cs-step">
-                    <div class="cs-step__body">
-                        <span class="cs-step__title">Refresh an expired token <x-blotter.hint label="About this step">Shopee access tokens last about four hours. The scheduled job renews them every two hours, so this is here for when that job has not run.</x-blotter.hint></span>
-                        <form method="POST" action="{{ route('ext.shopee.token_refresh') }}">
-                            @csrf
-                            <x-blotter.button type="submit" size="sm">Refresh access token</x-blotter.button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-
-            <div class="cs-danger">
-                <div>
-                    <span class="cs-danger__title">Remove this store <x-blotter.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, links, groups, couriers, Shopee orders and returns, and its API log. Sales already imported stay under its name. There is no undo.</x-blotter.hint></span>
-                </div>
-                <x-blotter.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-blotter.button>
-            </div>
-            @else
-            <p class="cs-step__note">Authorising and refreshing tokens need the Shopee manage permission.</p>
-            @endif
-        </details>
-        </section>
-    </div>
-    </div>
-
-    <div class="cs-env-panel" data-cs-env-panel="sandbox" @unless($isSandbox) hidden @endunless>
-    <div class="cs-stack">
-
-        <section class="fm-section">
-            <div class="fm-section__head">
-                <div>
-                    <h2 class="fm-section__title">Keys and token</h2>
-                    <x-channel.key-source keys="Partner ID and Partner Key" portal="https://open.shopee.com" portal-name="Shopee Open Platform" />
-                </div>
-                @if($canManageShopee)
-                    <div class="x-segment cs-envseg" role="tablist" aria-label="Shopee environment">
-                        <button type="button" class="x-segment__item {{ $isSandbox ? 'is-active' : '' }}"
-                                role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}"
-                                data-cs-env-option="sandbox">Sandbox</button>
-                        <button type="button" class="x-segment__item {{ $isSandbox ? '' : 'is-active' }}"
-                                role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}"
-                                data-cs-env-option="live">Production</button>
-                    </div>
-                @else
-                    <span class="cs-env__label">{{ $isSandbox ? 'Sandbox' : 'Production' }}</span>
-                @endif
-            </div>
-
-            <form method="POST" action="{{ route('ext.shopee.save') }}" id="sp-save-sandbox">
+            <form method="POST" action="{{ route('ext.shopee.save') }}" id="sp-save-{{ $env }}" novalidate
+                  @if($canManageShopee && $isSandbox === $sb) data-save-mode="page" @endif>
                 @csrf
-                <input type="hidden" name="env" value="sandbox">
+                <input type="hidden" name="env" value="{{ $env }}">
+                <x-ui.settings-sheet title="This store" :id="'sp-store-'.$env">
+                    <x-ui.input name="store_name" :id="$p.'store-name'" label="Store name" :required="true" autocomplete="off" :disabled="!$canManageShopee"
+                        :value="$setting->store_name ?? ''"
+                        help="How this store is named across VentaSync: the sidebar, the fulfillment tabs, the channels board." />
+                    <x-channel.switch-field name="enabled" :id="$p.'enabled'" label="Active" :checked="(bool) ($setting->enabled ?? true)" :disabled="!$canManageShopee"
+                        help="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything." />
+                    <x-ui.select :name="$sb ? 'sandbox_region' : 'region'" :id="$p.'region'" label="Region" placeholder="Not set" :options="$regionOptions"
+                        :value="strtolower((string) ($sb ? ($setting->sandbox_region ?? '') : ($setting->region ?? '')))" :disabled="!$canManageShopee"
+                        :help="$sb ? 'Which Shopee country site this sandbox shop trades on.' : 'Which Shopee country site this shop trades on.'" />
+                    <x-channel.switch-field name="apply_order_pushes" :id="$p.'apply-pushes'" label="Apply order pushes" :checked="(bool) ($setting->apply_order_pushes ?? false)" :disabled="!$canManageShopee"
+                        help="One switch for this store in either mode. On: a new order, a status change, a tracking number or a return reaches VentaSync the moment Shopee sends its push, by the same path as the order sync, stock included. Off: pushes are only recorded and the order sync brings every change in." />
+                </x-ui.settings-sheet>
 
-                <div class="fm-fields">
-                    <x-blotter.field label="Store name" for="sp-sb-store-name" name="store_name" :required="true" wide
-                                hint="How this store is named across VentaSync - the sidebar, the fulfillment tabs, the channels board.">
-                        <x-blotter.input id="sp-sb-store-name" name="store_name" type="text" autocomplete="off" :disabled="!$canManageShopee"
-                                    value="{{ old('store_name', $setting->store_name ?? '') }}" />
-                    </x-blotter.field>
-
-                    <x-blotter.field label="Active" for="sp-sb-enabled" name="enabled" wide
-                                hint="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything.">
-                        <input type="hidden" name="enabled" value="0">
-                        <label class="fm-switch cs-store-switch">
-                            <input type="checkbox" class="fm-switch__input" id="sp-sb-enabled" name="enabled" value="1" @checked((bool) ($setting->enabled ?? true)) @disabled(!$canManageShopee)>
-                            <span class="fm-switch__track" aria-hidden="true"></span>
-                        </label>
-                    </x-blotter.field>
-
-                    <x-blotter.field label="Region" for="sp-sb-region" name="sandbox_region" wide
-                                hint="Which Shopee country site this sandbox shop trades on.">
-                        <div class="x-select-wrap">
-                            <select id="sp-sb-region" name="sandbox_region" class="x-input" @disabled(!$canManageShopee)>
-                                <option value="">Not set</option>
-                                @foreach($regions as $code => $name)
-                                    <option value="{{ $code }}" @selected(strtolower((string) ($setting->sandbox_region ?? '')) === $code)>{{ $name }} ({{ strtoupper($code) }})</option>
-                                @endforeach
-                            </select>
-                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                        </div>
-                    </x-blotter.field>
-
-                    <x-blotter.field label="Sandbox Partner ID" for="sp-sb-partner-id" name="sandbox_partner_id" wide>
-                        <x-blotter.input id="sp-sb-partner-id" name="sandbox_partner_id" class="fm-input--num" type="text" autocomplete="off" :disabled="!$canManageShopee"
-                                    value="{{ $setting->sandbox_partner_id ?? '' }}" />
-                    </x-blotter.field>
-
-                    <x-blotter.credential
-                        name="sandbox_partner_key"
-                        id="sp-sb-partner-key"
-                        label="Sandbox Partner Key"
-                        channel="shopee"
-                        hint="Stored encrypted. Read-only until you choose to edit it."
-                        :length="\App\Support\Credentials::length($setting->sandbox_partner_key ?? null)"
-                        :can-reveal="$canManageShopee"
-                        :disabled="!$canManageShopee" />
-
-                    <x-blotter.field label="Sandbox Shop ID" for="sp-sb-shop-id" name="sandbox_shop_id" wide
-                                hint="The sandbox shop this connects to. Not a secret, so it is shown in full.">
-                        <x-blotter.input id="sp-sb-shop-id" name="sandbox_shop_id" class="fm-input--num" type="text" autocomplete="off" :disabled="!$canManageShopee"
-                                    value="{{ $setting->sandbox_shop_id ?? '' }}" />
-                    </x-blotter.field>
-
-                    <x-blotter.credential
-                        name="sandbox_access_token"
-                        id="sp-sb-access-token"
-                        label="Sandbox Access Token"
-                        channel="shopee"
-                        hint="Stored encrypted."
-                        :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)"
-                        :can-reveal="$canManageShopee"
-                        :disabled="!$canManageShopee" />
-
-                    <x-blotter.field label="Redirect URL Domain" for="sp-sb-redirect" wide
-                                hint="Enter this as the app's Test Redirect URL Domain on Shopee Open Platform. It comes from APP_URL in the environment file.">
-                        <x-blotter.input id="sp-sb-redirect" type="text" readonly value="{{ $redirectDomain }}" data-select-on-click />
-                    </x-blotter.field>
-
-                    <x-blotter.field label="Webhook URL" for="sp-sb-webhook" wide>
-                        <x-blotter.input id="sp-sb-webhook" type="text" readonly value="{{ $webhookUrl }}" data-select-on-click />
-                    </x-blotter.field>
-
-                    <x-blotter.credential
-                        name="sandbox_push_partner_key"
-                        id="sp-sb-push-partner-key"
-                        label="Sandbox Push Partner Key"
-                        channel="shopee"
-                        :length="\App\Support\Credentials::length($setting->sandbox_push_partner_key ?? null)"
-                        :can-reveal="$canManageShopee"
-                        :disabled="!$canManageShopee" />
-
-                    <x-blotter.field label="Apply order pushes" for="sp-sb-apply-pushes" name="apply_order_pushes" wide
-                                hint="One switch for this store in either mode. On: a new order, a status change, a tracking number or a return reaches VentaSync the moment Shopee sends its push, by the same path as the order sync, stock included. Off: pushes are only recorded and the order sync brings every change in.">
-                        <input type="hidden" name="apply_order_pushes" value="0">
-                        <label class="fm-switch cs-store-switch">
-                            <input type="checkbox" class="fm-switch__input" id="sp-sb-apply-pushes" name="apply_order_pushes" value="1" @checked((bool) ($setting->apply_order_pushes ?? false)) @disabled(!$canManageShopee)>
-                            <span class="fm-switch__track" aria-hidden="true"></span>
-                        </label>
-                    </x-blotter.field>
-
-                </div>
-
-                <div class="cs-connect__foot">
-                    <div class="cs-state">
-                        @if($__hasSandboxToken && !$__sandboxTokenExpired)
-                            <x-blotter.badge tone="success">Token active</x-blotter.badge>
-                            @if($setting->sandbox_expires_at ?? null)
-                                <span class="cs-state__when">Expires {{ \Carbon\Carbon::parse($setting->sandbox_expires_at)->diffForHumans() }}</span>
-                            @endif
-                        @elseif($__hasSandboxToken && $__sandboxTokenExpired)
-                            <x-blotter.badge tone="danger">Token expired</x-blotter.badge>
-                        @else
-                            <x-blotter.badge tone="warning">No token</x-blotter.badge>
-                            <span class="cs-state__note">Save the keys, then authorise.</span>
-                        @endif
-                        <span class="cs-state__fact">{{ $csSetupState }}</span>
-                    </div>
-                    @if($canManageShopee)
-                    <div class="cs-connect__acts">
-                        <x-blotter.button type="button" variant="secondary" size="sm" data-setup-open>Set up store</x-blotter.button>
-                        <x-blotter.button variant="secondary" :href="route('ext.shopee.authorize', ['store' => $setting->id ?? null])" target="_blank" rel="noopener">Authorize shop</x-blotter.button>
-                        <x-blotter.button type="submit" variant="primary">Save connection</x-blotter.button>
-                    </div>
+                <x-ui.settings-sheet :title="$sb ? 'Sandbox keys' : 'Keys'" :id="'sp-creds-'.$env">
+                    @if($sb)
+                        <x-ui.input name="sandbox_partner_id" id="sp-sb-partner-id" label="Sandbox Partner ID" autocomplete="off" mono :disabled="!$canManageShopee"
+                            :value="$setting->sandbox_partner_id ?? ''" />
+                        <x-blotter.credential name="sandbox_partner_key" id="sp-sb-partner-key" label="Sandbox Partner Key" channel="shopee"
+                            hint="Stored encrypted. Read-only until you choose to edit it."
+                            :length="\App\Support\Credentials::length($setting->sandbox_partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
+                        <x-ui.input name="sandbox_shop_id" id="sp-sb-shop-id" label="Sandbox Shop ID" autocomplete="off" mono :disabled="!$canManageShopee"
+                            :value="$setting->sandbox_shop_id ?? ''" help="The sandbox shop this connects to. Not a secret, so it is shown in full." />
+                        <x-blotter.credential name="sandbox_access_token" id="sp-sb-access-token" label="Sandbox Access Token" channel="shopee"
+                            hint="Stored encrypted."
+                            :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
+                        <x-blotter.credential name="sandbox_push_partner_key" id="sp-sb-push-partner-key" label="Sandbox Push Partner Key" channel="shopee"
+                            :length="\App\Support\Credentials::length($setting->sandbox_push_partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
+                    @else
+                        <x-ui.input name="partner_id" id="sp-partner-id" label="Partner ID" autocomplete="off" mono :disabled="!$canManageShopee"
+                            :value="$setting->partner_id ?? ''" help="The numeric app identifier from your Shopee Open Platform app. Not a secret, so it is shown in full." />
+                        <x-blotter.credential name="partner_key" id="sp-partner-key" label="Partner Key" channel="shopee"
+                            hint="Stored encrypted. Read-only until you choose to edit it."
+                            :length="\App\Support\Credentials::length($setting->partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
+                        <x-ui.input name="shop_id" id="sp-shop-id" label="Shop ID" autocomplete="off" mono :disabled="!$canManageShopee"
+                            :value="$setting->shop_id ?? ''" />
+                        <x-blotter.credential name="access_token" id="sp-access-token" label="Access Token" channel="shopee"
+                            hint="Stored encrypted. Normally filled in for you by the authorisation steps beside this."
+                            :length="\App\Support\Credentials::length($setting->access_token ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
+                        <x-blotter.credential name="push_partner_key" id="sp-push-partner-key" label="Push Partner Key" channel="shopee"
+                            :length="\App\Support\Credentials::length($setting->push_partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
                     @endif
-                </div>
+                    <x-channel.readout :id="$p.'redirect'" label="Redirect URL Domain" :value="$redirectDomain" data-select-on-click
+                        :help="'Enter this as the app\'s '.($sb ? 'Test' : 'Live').' Redirect URL Domain on Shopee Open Platform. It comes from APP_URL in the environment file.'" />
+                    <x-channel.readout :id="$p.'webhook'" label="Webhook URL" :value="$webhookUrl" data-select-on-click />
+                </x-ui.settings-sheet>
             </form>
 
-        <details class="cs-hand">
-            <summary>Do it by hand</summary>
-
-
-            @if($canManageShopee)
-            <div class="cs-steps">
-                <div class="cs-step">
-                    <div class="cs-step__body">
-                        <span class="cs-step__title">Exchange an auth code by hand</span>
-                        <form method="POST" action="{{ route('ext.shopee.token_get') }}" class="cs-exchange">
+            <details class="ch-hand">
+                <summary>Do it by hand</summary>
+                @if($canManageShopee)
+                    <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'sp-exchange-'.$env"
+                        :line="$sb ? null : 'Only needed when the automatic exchange did not run, for example if you copied the redirect URL out of the address bar.'">
+                        <form method="POST" action="{{ route('ext.shopee.token_get') }}" class="set-sheet__row ch-inline-form" novalidate>
                             @csrf
-                            <x-blotter.field label="Auth code" for="sp-sb-code" name="code">
-                                <x-blotter.input id="sp-sb-code" name="code" value="{{ old('code', '') }}" placeholder="Paste the sandbox code here" />
-                            </x-blotter.field>
-                            <x-blotter.button type="submit" size="sm">Exchange</x-blotter.button>
+                            <x-ui.input name="code" :id="$p.'code'" label="Auth code" :placeholder="$sb ? 'Paste the sandbox code here' : 'Paste the code= value here'" />
+                            <x-ui.button type="submit" size="row">Exchange</x-ui.button>
                         </form>
-                    </div>
-                </div>
-
-                <div class="cs-step">
-                    <div class="cs-step__body">
-                        <span class="cs-step__title">Refresh an expired token</span>
-                        <form method="POST" action="{{ route('ext.shopee.token_refresh') }}">
+                    </x-ui.settings-sheet>
+                    <x-ui.settings-sheet title="Refresh an expired token" :id="'sp-refresh-'.$env"
+                        :line="$sb ? null : 'Shopee access tokens last about four hours. The scheduled job renews them every two hours, so this is here for when that job has not run.'">
+                        <form method="POST" action="{{ route('ext.shopee.token_refresh') }}" class="set-sheet__row">
                             @csrf
-                            <x-blotter.button type="submit" size="sm">Refresh sandbox token</x-blotter.button>
+                            <x-ui.button type="submit" size="row">{{ $sb ? 'Refresh sandbox token' : 'Refresh access token' }}</x-ui.button>
                         </form>
-                    </div>
-                </div>
-            </div>
-
-            <div class="cs-danger">
-                <div>
-                    <span class="cs-danger__title">Remove this store <x-blotter.hint label="What removal does">Everything this store holds in VentaSync goes with it: listings, links, groups, couriers, Shopee orders and returns, and its API log. Sales already imported stay under its name. There is no undo.</x-blotter.hint></span>
-                </div>
-                <x-blotter.button type="button" variant="danger" size="sm" data-delete-open>Delete this store</x-blotter.button>
-            </div>
-            @else
-            <p class="cs-step__note">Authorising and refreshing tokens need the Shopee manage permission.</p>
-            @endif
-        </details>
-        </section>
-    </div>
-    </div>
-
+                    </x-ui.settings-sheet>
+                @else
+                    <p class="note">Authorising and refreshing tokens need the Shopee manage permission.</p>
+                @endif
+            </details>
+        </div>
+    @endforeach
 </div>
 
-<div id="sp-tab-newlistings" class="cs-panel" @if($csSection !== 'newlistings') hidden @endif>
+<div id="sp-tab-newlistings" class="ch-set__panel" @if($csSection !== 'newlistings') hidden @endif>
     @include('channels.settings.new-listings', ['channel' => 'shopee'])
 </div>
 
-<div id="sp-tab-status" class="cs-panel" @if($csSection !== 'status') hidden @endif>
-
-    <section class="fm-section">
-        <div class="fm-section__head">
-            <h2 class="fm-section__title">Order status mapping</h2>
-        </div>
-        <p class="fm-section__note">When a Shopee order is synced, its Shopee status becomes the sales order status chosen here.</p>
-
-        <form method="POST" action="{{ route('ext.shopee.order_status_map') }}">
+<div id="sp-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
+    @foreach([
+        ['order', 'Order status mapping', 'When a Shopee order is synced, its Shopee status becomes the sales order status chosen here.', route('ext.shopee.order_status_map'), 'Shopee status', collect($shopeeStatuses)->mapWithKeys(fn ($k) => [$k => $k])->all(), $orderStatusMap, 'Save order mapping'],
+        ['return', 'Return status mapping', 'When a Shopee return is synced, its status becomes the sales order status chosen here. Leave a row unmapped to make it change nothing.', route('ext.shopee.return_status_map'), 'Shopee return status', $shopeeReturnStatuses, $returnStatusMap, 'Save return mapping'],
+    ] as [$mapKind, $mapTitle, $mapLine, $mapAction, $mapHead, $mapRows, $mapCurrent, $mapSave])
+        <form method="POST" action="{{ $mapAction }}" novalidate @if($canManageShopee) data-save-mode="beside" @endif>
             @csrf
-            <x-blotter.table>
-                <x-slot:head>
-                    <tr>
-                        <th scope="col" class="cs-col-src">Shopee status</th>
-                        <th scope="col">Sales order status</th>
-                    </tr>
-                </x-slot:head>
-                @foreach($shopeeStatuses as $key)
-                    <tr>
-                        <td class="cs-col-src" data-label="Shopee status">
-                            <span class="cs-code">{{ $key }}</span>
-                        </td>
-                        <td data-label="Sales order status">
-                            <div class="x-select-wrap cs-map-select">
-                                <select name="map[{{ $key }}]" class="x-input" aria-label="Sales order status for {{ $key }}" @disabled(!$canManageShopee)>
-                                    <option value="" @selected(! isset($orderStatusMap[$key]))>Not mapped</option>
-                                    @foreach($salesOrderStatuses as $os)
-                                        <option value="{{ $os->order_status_id }}" @selected((int) ($orderStatusMap[$key] ?? 0) === (int) $os->order_status_id)>{{ $os->name }}</option>
-                                    @endforeach
-                                </select>
-                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                            </div>
-                        </td>
-                    </tr>
-                @endforeach
-            </x-blotter.table>
-
+            <x-ui.settings-sheet :title="$mapTitle" :line="$mapLine" :id="'sp-map-'.$mapKind">
+                <div class="tscroll">
+                    <table class="table table--phone-cards">
+                        <caption class="sr-only">{{ $mapTitle }}</caption>
+                        <thead><tr><th>{{ $mapHead }}</th><th>Sales order status</th></tr></thead>
+                        <tbody>
+                            @foreach($mapRows as $key => $label)
+                                <tr>
+                                    <td data-label="{{ $mapHead }}"><span class="mono ch-code">{{ $key }}</span></td>
+                                    <td data-label="Sales order status">
+                                        <select name="map[{{ $key }}]" class="select select--row ch-map-select" aria-label="Sales order status for {{ $key }}" @disabled(!$canManageShopee)>
+                                            <option value="" @selected(! isset($mapCurrent[$key]))>Not mapped</option>
+                                            @foreach($salesOrderStatuses as $os)
+                                                <option value="{{ $os->order_status_id }}" @selected((int) ($mapCurrent[$key] ?? 0) === (int) $os->order_status_id)>{{ $os->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </x-ui.settings-sheet>
             @if($canManageShopee)
-            <div class="cs-actions">
-                <x-blotter.button type="submit" variant="primary">Save order mapping</x-blotter.button>
-            </div>
+                <div class="form-acts">
+                    <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
+                    <x-ui.button type="submit" variant="primary">{{ $mapSave }}</x-ui.button>
+                </div>
             @endif
         </form>
-    </section>
-
-    <section class="fm-section">
-        <div class="fm-section__head">
-            <h2 class="fm-section__title">Return status mapping</h2>
-        </div>
-        <p class="fm-section__note">When a Shopee return is synced, its status becomes the sales order status chosen here. Leave a row unmapped to make it change nothing.</p>
-
-        <form method="POST" action="{{ route('ext.shopee.return_status_map') }}">
-            @csrf
-            <x-blotter.table>
-                <x-slot:head>
-                    <tr>
-                        <th scope="col" class="cs-col-src">Shopee return status</th>
-                        <th scope="col">Sales order status</th>
-                    </tr>
-                </x-slot:head>
-                @foreach($shopeeReturnStatuses as $key => $label)
-                    <tr>
-                        <td class="cs-col-src" data-label="Shopee return status">
-                            <span class="cs-code">{{ $key }}</span>
-                        </td>
-                        <td data-label="Sales order status">
-                            <div class="x-select-wrap cs-map-select">
-                                <select name="map[{{ $key }}]" class="x-input" aria-label="Sales order status for {{ $key }}" @disabled(!$canManageShopee)>
-                                    <option value="">Not mapped</option>
-                                    @foreach($salesOrderStatuses as $os)
-                                        <option value="{{ $os->order_status_id }}" @selected((int) ($returnStatusMap[$key] ?? 0) === (int) $os->order_status_id)>{{ $os->name }}</option>
-                                    @endforeach
-                                </select>
-                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                            </div>
-                        </td>
-                    </tr>
-                @endforeach
-            </x-blotter.table>
-
-            @if($canManageShopee)
-            <div class="cs-actions">
-                <x-blotter.button type="submit" variant="primary">Save return mapping</x-blotter.button>
-            </div>
-            @endif
-        </form>
-    </section>
+    @endforeach
 </div>
 
 @if($canManageShopee)
-<div id="sp-tab-explorer" class="cs-panel" @if($csSection !== 'explorer') hidden @endif>
+<div id="sp-tab-explorer" class="ch-set__panel" @if($csSection !== 'explorer') hidden @endif>
     @if($result && $resultTab === 'explorer')
         @include('partials.channel-last-result', ['result' => $result, 'channel' => 'Shopee'])
     @endif
-    <section class="fm-section">
-        <div class="fm-section__head">
-            <h2 class="fm-section__title">API explorer</h2>
-        </div>
-        <p class="fm-section__note">Calls the Shopee API directly with this shop's credentials. Signing and timestamps are generated for you. Anything you run here is recorded in the API log.</p>
-
+    <x-ui.settings-sheet title="API explorer" id="sp-explorer"
+        line="Calls the Shopee API directly with this shop's credentials. Signing and timestamps are generated for you. Anything you run here is recorded in the API log.">
+        <div class="set-sheet__pad">
         <div class="api-explorer" data-cs-explorer>
             <div class="api-panel">
-                <div class="api-search">
-                    <x-blotter.input id="api-endpoint-search" data-cs-ex-search placeholder="Search endpoints" aria-label="Search endpoints" />
-                </div>
+                <label class="lsearch api-search">
+                    <span class="sr-only">Search endpoints</span>
+                    <x-ui.icon name="search" />
+                    <input class="input" type="search" id="api-endpoint-search" data-cs-ex-search placeholder="Search endpoints">
+                </label>
 
                 <div class="api-list" id="api-endpoint-list">
                     <div class="api-cat">Shop</div>
@@ -632,95 +329,78 @@
             <div class="api-panel">
                 <div class="api-split">
                     <div>
-                        <span class="fm-label">Selected endpoint</span>
+                        <span class="ch-ex__label">Selected endpoint</span>
                         <div class="api-mini" data-cs-ex-name>None selected</div>
                         <div class="api-hint" data-cs-ex-desc></div>
                     </div>
                     <div>
-                        <span class="fm-label">Run a preset</span>
+                        <span class="ch-ex__label">Run a preset</span>
                         <div class="api-row-actions">
                             @foreach(['shop_info' => 'Shop info', 'catalog' => 'Catalog', 'orders' => 'Orders', 'logistics' => 'Logistics', 'full' => 'Everything'] as $pack => $packLabel)
                                 <form method="POST" action="{{ route('ext.shopee.packs_run') }}">
                                     @csrf
                                     <input type="hidden" name="pack" value="{{ $pack }}">
-                                    <x-blotter.button type="submit" size="sm">{{ $packLabel }}</x-blotter.button>
+                                    <x-ui.button type="submit" size="row">{{ $packLabel }}</x-ui.button>
                                 </form>
                             @endforeach
                         </div>
                     </div>
                 </div>
 
-                <form method="POST" action="{{ route('ext.shopee.explorer_run') }}" data-cs-ex-form>
+                <form method="POST" action="{{ route('ext.shopee.explorer_run') }}" data-cs-ex-form class="ch-ex__form" novalidate>
                     @csrf
-
-                    <div class="fm-fields fm-fields--2">
-                        <x-blotter.field label="Method" for="api-explorer-method" name="method">
-                            <div class="x-select-wrap">
-                                <select id="api-explorer-method" name="method" class="x-input" data-cs-ex-method>
-                                    <option value="GET">GET</option>
-                                    <option value="POST">POST</option>
-                                </select>
-                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                            </div>
-                        </x-blotter.field>
-
-                        <div class="fm-field">
-                            <span class="fm-label">Send with the request</span>
-                            <label class="cs-check">
-                                <input type="checkbox" name="use_access_token" value="1" checked data-cs-ex-auth>
-                                Access token
-                            </label>
-                            <label class="cs-check">
-                                <input type="checkbox" name="use_shop_id" value="1" checked data-cs-ex-shop>
-                                Shop ID
-                            </label>
+                    <div class="grid grid--2">
+                        <x-ui.field for="api-explorer-method" label="Method">
+                            <select id="api-explorer-method" name="method" class="select" data-cs-ex-method>
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                            </select>
+                        </x-ui.field>
+                        <div class="field">
+                            <span class="label">Send with the request</span>
+                            <x-ui.checkbox name="use_access_token" label="Access token" checked data-cs-ex-auth />
+                            <x-ui.checkbox name="use_shop_id" label="Shop ID" checked data-cs-ex-shop />
                         </div>
-
-                        <x-blotter.field label="API path" for="api-explorer-path" name="api_path" wide>
-                            <x-blotter.input id="api-explorer-path" name="api_path" class="api-code" data-cs-ex-path
-                                        value="/api/v2/shop/get_shop_info" placeholder="/api/v2/shop/get_shop_info" />
-                        </x-blotter.field>
-
-                        <div class="fm-field fm-field--wide">
-                            <span class="fm-label">Parameters</span>
-                            <div class="api-mini">Fill the table and the JSON below is written for you. A value that parses as JSON is sent as JSON.</div>
-                            <table class="api-kv">
+                    </div>
+                    <x-ui.input name="api_path" id="api-explorer-path" label="API path" mono data-cs-ex-path value="/api/v2/shop/get_shop_info" placeholder="/api/v2/shop/get_shop_info" />
+                    <div class="field">
+                        <span class="label">Parameters</span>
+                        <p class="note ch-ex__note">Fill the table and the JSON below is written for you. A value that parses as JSON is sent as JSON.</p>
+                        <div class="tscroll">
+                            <table class="table api-kv">
+                                <caption class="sr-only">Parameters</caption>
                                 <thead>
                                     <tr>
-                                        <th scope="col" class="cs-kv-name">Name</th>
-                                        <th scope="col">Value</th>
-                                        <th scope="col" class="cs-kv-act"><span class="x-sr">Remove</span></th>
+                                        <th class="ch-kv-name">Name</th>
+                                        <th>Value</th>
+                                        <th class="col-menu"><span class="sr-only">Remove</span></th>
                                     </tr>
                                 </thead>
                                 <tbody data-cs-ex-kv></tbody>
                             </table>
-                            <div class="api-row-actions">
-                                <x-blotter.button type="button" size="sm" data-cs-ex-add>Add parameter</x-blotter.button>
-                                <x-blotter.button type="button" size="sm" data-cs-ex-sync>Read from JSON</x-blotter.button>
-                                <x-blotter.button type="button" size="sm" data-cs-ex-sample>Fill sample values</x-blotter.button>
-                            </div>
                         </div>
-
-                        <x-blotter.field label="Parameters as JSON" for="api-explorer-params" name="params_json" wide>
-                            <x-blotter.textarea id="api-explorer-params" name="params_json" rows="6" class="api-code" data-cs-ex-params placeholder='{"page_size":10}'>{}</x-blotter.textarea>
-                        </x-blotter.field>
+                        <div class="api-row-actions">
+                            <x-ui.button size="row" icon="plus" data-cs-ex-add>Add parameter</x-ui.button>
+                            <x-ui.button size="row" data-cs-ex-sync>Read from JSON</x-ui.button>
+                            <x-ui.button size="row" data-cs-ex-sample>Fill sample values</x-ui.button>
+                        </div>
                     </div>
-
-                    <div class="cs-actions">
-                        <x-blotter.button type="submit" variant="primary">Run request</x-blotter.button>
-                        <span class="cs-actions__note">The response lands on the API log tab.</span>
+                    <x-ui.field for="api-explorer-params" label="Parameters as JSON">
+                        <textarea id="api-explorer-params" name="params_json" rows="6" class="input textarea mono" data-cs-ex-params placeholder='{"page_size":10}'>{}</textarea>
+                    </x-ui.field>
+                    <div class="form-acts ch-ex__acts">
+                        <span class="note">The response lands on the API log tab.</span>
+                        <x-ui.button type="submit" variant="primary">Run request</x-ui.button>
                     </div>
                 </form>
             </div>
         </div>
-    </section>
+        </div>
+    </x-ui.settings-sheet>
 </div>
 @endif
 
-<div id="sp-tab-logs" class="cs-panel" @if($csSection !== 'logs') hidden @endif>
-
-
-
+<div id="sp-tab-logs" class="ch-set__panel" @if($csSection !== 'logs') hidden @endif>
     @include('partials.channel-api-log', [
         'logChannel' => 'Shopee',
         'canManage' => $canManageShopee,
@@ -738,44 +418,25 @@
     ])
 
     @if($canManageShopee)
-    <section class="fm-section">
-        <div class="fm-section__head">
-            <h2 class="fm-section__title">Free up space</h2>
-            <x-blotter.hint label="What clearing does">Every synced Shopee order and return keeps the full API response it came from. Clearing those payloads on older rows frees database space and changes nothing about the orders themselves.</x-blotter.hint>
-        </div>
-
-        <form method="POST" action="{{ route('ext.shopee.purge_raw') }}"
-              data-confirm="Clear the stored API payloads on Shopee rows older than the number of days given? The orders and returns stay, only the raw payloads go, and this cannot be undone.">
-            @csrf
-            <div class="fm-field">
-                <div class="fm-label-row">
-                    <label class="fm-label" for="sp-purge-days">Clear payloads older than</label>
-                    <x-blotter.hint class="fm-label__hint" bubble-id="sp-purge-hint" label="About the days">Anything from 1 to 3650 days.</x-blotter.hint>
-                </div>
-                <div class="cs-inline">
-                    <x-blotter.input id="sp-purge-days" name="days" type="number" value="30" min="1" max="3650" required
-                                class="fm-input--num cs-days" aria-describedby="sp-purge-hint" />
-                    <span class="cs-inline__unit">days</span>
-                    <x-blotter.button type="submit" variant="danger">Clear stored payloads</x-blotter.button>
-                </div>
-                @error('days')<div class="fm-error">{{ $message }}</div>@enderror
-            </div>
-        </form>
-    </section>
+        <x-ui.settings-sheet title="Free up space" id="sp-purge"
+            line="Every synced Shopee order and return keeps the full API response it came from. Clearing those payloads on older rows frees database space and changes nothing about the orders themselves.">
+            <form method="POST" action="{{ route('ext.shopee.purge_raw') }}" class="set-sheet__row ch-inline-form" novalidate>
+                @csrf
+                <x-ui.input name="days" id="sp-purge-days" label="Clear payloads older than" type="number" value="30" min="1" max="3650" required mono num suffix="days" help="Anything from 1 to 3650 days." />
+                <x-ui.button type="submit" variant="danger" size="row"
+                    data-confirm="Clear the stored API payloads on Shopee rows older than the number of days given?"
+                    data-confirm-text="The orders and returns stay, only the raw payloads go, and this cannot be undone."
+                    data-confirm-label="Clear stored payloads">Clear stored payloads</x-ui.button>
+            </form>
+        </x-ui.settings-sheet>
     @endif
 </div>
 
 @if($canManageShopee)
-<div id="sp-tab-automations" class="cs-panel" @if($csSection !== 'automations') hidden @endif>
-    <section class="fm-section">
-        <div class="fm-section__head">
-            <h2 class="fm-section__title">Scheduled jobs</h2>
-            <x-blotter.hint label="About the scheduled jobs">How often each Shopee sync runs, and how far back it looks. Changes here take effect the next time the scheduler wakes up.</x-blotter.hint>
-        </div>
-        @include('partials._automations_tab', ['extension' => 'shopee', 'storeId' => null])
-    </section>
+<div id="sp-tab-automations" class="ch-set__panel" @if($csSection !== 'automations') hidden @endif>
+    @include('partials._automations_tab', ['extension' => 'shopee', 'storeId' => null])
 </div>
 @endif
 
 </div>
-@endsection
+</x-channel.settings>

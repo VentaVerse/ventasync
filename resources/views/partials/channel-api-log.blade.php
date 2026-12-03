@@ -6,117 +6,112 @@
     $filtered = $showErrors || $logQ !== '';
 @endphp
 
-<section class="fm-section">
-    <div class="fm-section__head">
-        <h2 class="fm-section__title">Recording</h2>
-        <x-blotter.hint label="What each recording mode keeps">Everything keeps a copy of each request sent to {{ $logChannel }} and the answer that came back. Errors only keeps just the failed calls, so the every-minute order fetches stay out of the log while the rows that explain a problem stay in. Either way, rows older than {{ $keepDays }} days are removed nightly.</x-blotter.hint>
-    </div>
-    @if($canManage)
-        <form method="POST" action="{{ $modeUrl }}" class="x-segment cs-modeseg" role="group" aria-label="What the API log records">
-            @csrf
-            @foreach($modeLabels as $mode => $label)
-                <button type="submit" name="mode" value="{{ $mode }}"
-                        class="x-segment__item {{ $logMode === $mode ? 'is-active' : '' }}"
-                        aria-pressed="{{ $logMode === $mode ? 'true' : 'false' }}"><span>{{ $label }}</span></button>
-            @endforeach
-        </form>
-    @else
-        <x-blotter.badge :tone="$logMode === \App\Support\ApiLogMode::OFF ? 'neutral' : 'success'">{{ $modeLabels[$logMode] ?? 'Everything' }}</x-blotter.badge>
-    @endif
-</section>
-
-<section class="fm-section">
-    <div class="fm-section__head">
-        <h2 class="fm-section__title">Recent calls</h2>
-        <div class="fm-section__aside cs-logtools">
-            <nav class="x-segment" aria-label="Which calls to show">
-                <a class="x-segment__item {{ $showErrors ? '' : 'is-active' }}"
-                   href="{{ request()->fullUrlWithQuery(['log_show' => null, 'logPage' => null]) }}"
-                   @if(!$showErrors) aria-current="true" @endif><span>All</span></a>
-                <a class="x-segment__item {{ $showErrors ? 'is-active' : '' }}"
-                   href="{{ request()->fullUrlWithQuery(['log_show' => 'errors', 'logPage' => null]) }}"
-                   @if($showErrors) aria-current="true" @endif><span>Errors</span></a>
-            </nav>
-            <form method="GET" action="{{ request()->url() }}" class="cs-logsearch">
-                <input type="hidden" name="tab" value="logs">
-                @if($showErrors)<input type="hidden" name="log_show" value="errors">@endif
-                <x-blotter.input name="log_q" value="{{ $logQ }}" placeholder="Filter by path"
-                            class="cs-logsearch__q" aria-label="Show only calls whose path contains this" />
-                <x-blotter.button type="submit" size="sm" variant="secondary">Filter</x-blotter.button>
+<x-ui.settings-sheet title="Recording" id="api-log-recording"
+    :line="'Everything keeps each request sent to '.$logChannel.' and the answer. Errors only keeps the failed calls. Rows older than '.$keepDays.' days are removed nightly.'">
+    <div class="set-sheet__row">
+        @if($canManage)
+            <form method="POST" action="{{ $modeUrl }}" class="seg" role="group" aria-label="What the API log records">
+                @csrf
+                @foreach($modeLabels as $mode => $label)
+                    <button type="submit" name="mode" value="{{ $mode }}" class="seg__opt"
+                            aria-pressed="{{ $logMode === $mode ? 'true' : 'false' }}"
+                            @if($logMode === $mode) aria-current="true" @endif>{{ $label }}</button>
+                @endforeach
             </form>
-            <a class="cc-iconbtn" href="{{ request()->fullUrl() }}"
-               title="Refresh this list (keeps the filters and this tab)" aria-label="Refresh the call list">
-                <x-blotter.icon name="refresh-cw" size="13" />
-            </a>
-            @if($canManage && $clearUrl && $logs->total() > 0)
-                <form method="POST" action="{{ $clearUrl }}"
-                      data-confirm="Delete every recorded {{ $logChannel }} API call? This cannot be undone.">
-                    @csrf
-                    @method('DELETE')
-                    <x-blotter.button type="submit" variant="danger" size="sm">Delete all</x-blotter.button>
-                </form>
-            @endif
-        </div>
+        @else
+            <x-ui.badge :state="$logMode === \App\Support\ApiLogMode::OFF ? 'neutral' : 'good'">{{ $modeLabels[$logMode] ?? 'Everything' }}</x-ui.badge>
+        @endif
+    </div>
+</x-ui.settings-sheet>
+
+<section class="ch-log" aria-labelledby="api-log-calls">
+    <div class="ch-log__head">
+        <h2 class="set-sheet__title" id="api-log-calls">Recent calls</h2>
+        @if($canManage && $clearUrl && $logs->total() > 0)
+            <form method="POST" action="{{ $clearUrl }}">
+                @csrf
+                @method('DELETE')
+                <x-ui.button type="submit" variant="danger" size="row" icon="trash"
+                    :data-confirm="'Delete every recorded '.$logChannel.' API call?'"
+                    data-confirm-text="This cannot be undone."
+                    data-confirm-label="Delete all">Delete all</x-ui.button>
+            </form>
+        @endif
+    </div>
+    <div class="ltools">
+        <nav class="seg" aria-label="Which calls to show">
+            <a class="seg__opt" href="{{ request()->fullUrlWithQuery(['log_show' => null, 'logPage' => null]) }}"
+               @if(!$showErrors) aria-current="true" @endif>All</a>
+            <a class="seg__opt" href="{{ request()->fullUrlWithQuery(['log_show' => 'errors', 'logPage' => null]) }}"
+               @if($showErrors) aria-current="true" @endif>Errors</a>
+        </nav>
+        <form method="GET" action="{{ request()->url() }}" class="ltools__search" role="search" aria-label="API calls">
+            <input type="hidden" name="tab" value="logs">
+            @if($showErrors)<input type="hidden" name="log_show" value="errors">@endif
+            <label class="lsearch">
+                <span class="sr-only">Show only calls whose path contains this</span>
+                <x-ui.icon name="search" />
+                <input class="input" type="search" name="log_q" value="{{ $logQ }}" placeholder="Filter by path" maxlength="200">
+            </label>
+        </form>
+        <x-ui.button variant="ghost" :href="request()->fullUrl()" icon="history" label="Refresh the call list" title="Refresh this list (keeps the filters and this tab)" />
     </div>
 
     @if($logs->total() === 0)
-        @if($filtered)
-            <x-blotter.empty title="Nothing matches"
-                        description="No recorded call fits the current filter. Clear it to see everything that was kept." />
-        @else
-            <x-blotter.empty title="Nothing recorded yet"
-                        description="Calls appear here as soon as a sync runs, provided recording is on." />
-        @endif
+        <section class="sheet" aria-label="Recent calls">
+            @if($filtered)
+                <x-ui.empty icon="search" title="Nothing matches" line="No recorded call fits the current filter. Clear it to see everything that was kept.">
+                    <x-ui.button :href="request()->fullUrlWithQuery(['log_show' => null, 'log_q' => null, 'logPage' => null])">Clear filters</x-ui.button>
+                </x-ui.empty>
+            @else
+                <x-ui.empty icon="file" title="Nothing recorded yet" line="Calls appear here as soon as a sync runs, provided recording is on." />
+            @endif
+        </section>
     @else
-        <x-blotter.table>
+        <x-ui.table caption="Recent API calls" phone="cards" :rows="false" class="ch-log__table">
             <x-slot:head>
                 <tr>
-                    <th scope="col" class="cs-col-when">When</th>
-                    <th scope="col" class="cs-col-method">Method</th>
-                    <th scope="col">Path</th>
-                    @if($map['signed'] ?? null)<th scope="col" class="cs-col-auth">Signed</th>@endif
-                    <th scope="col" class="cs-col-status x-td-num">Status</th>
-                    @if($map['ms'] ?? null)<th scope="col" class="cs-col-ms x-td-num">Time</th>@endif
+                    <th class="ch-col-when">When</th>
+                    <th class="ch-col-method">Method</th>
+                    <th>Path</th>
+                    @if($map['signed'] ?? null)<th class="ch-col-auth">Signed</th>@endif
+                    <th class="num">Status</th>
+                    @if($map['ms'] ?? null)<th class="num">Time</th>@endif
                 </tr>
             </x-slot:head>
-
             @foreach($logs as $log)
                 @php $rowOk = (bool) ($map['okFn'])($log); @endphp
                 <tr>
-                    <td class="cs-col-when" data-label="When">{{ $log->created_at?->format('M d, H:i:s') }}</td>
-                    <td class="cs-col-method" data-label="Method">
-                        <x-blotter.badge :tone="$rowOk ? 'success' : 'danger'">{{ $log->method }}</x-blotter.badge>
+                    <td class="ch-col-when" data-label="When"><span class="mono">{{ $log->created_at?->format('M d, H:i:s') }}</span></td>
+                    <td class="ch-col-method" data-label="Method">
+                        <x-ui.badge :state="$rowOk ? 'good' : 'bad'">{{ $log->method }}</x-ui.badge>
                     </td>
                     <td data-label="Path">
                         @if(($map['pack'] ?? null) && !empty($log->{$map['pack']}))
-                            <span class="cs-map-label">{{ $log->{$map['pack']} }}</span>
+                            <span class="rowsub">{{ $log->{$map['pack']} }}</span>
                         @endif
-                        <div class="cs-code">{{ $log->{$map['path']} }}</div>
+                        <span class="mono ch-code">{{ $log->{$map['path']} }}</span>
                         @if(!$rowOk && $log->{$map['response']})
-                            <span class="cc-err">{{ \Illuminate\Support\Str::limit(json_encode($log->{$map['response']}), 120) }}</span>
+                            <span class="ch-err">{{ \Illuminate\Support\Str::limit(json_encode($log->{$map['response']}), 120) }}</span>
                         @endif
-
-                        <details class="cs-disclosure">
+                        <details class="ch-fold">
                             <summary>Request and response</summary>
-                            <div class="cs-disclosure__body">
-                                <span class="cs-disclosure__label">{{ $map['requestLabel'] }}</span>
-                                <pre class="cs-pre">{{ $log->{$map['request']} ? json_encode($log->{$map['request']}, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : 'Nothing sent (a GET request)' }}</pre>
-                                <span class="cs-disclosure__label">Response</span>
-                                <pre class="cs-pre">{{ $log->{$map['response']} ? json_encode($log->{$map['response']}, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : 'Empty response' }}</pre>
-                            </div>
+                            <span class="ch-fold__label">{{ $map['requestLabel'] }}</span>
+                            <pre class="ch-pre">{{ $log->{$map['request']} ? json_encode($log->{$map['request']}, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : 'Nothing sent (a GET request)' }}</pre>
+                            <span class="ch-fold__label">Response</span>
+                            <pre class="ch-pre">{{ $log->{$map['response']} ? json_encode($log->{$map['response']}, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : 'Empty response' }}</pre>
                         </details>
                     </td>
                     @if($map['signed'] ?? null)
-                        <td class="cs-col-auth" data-label="Signed">{{ $log->{$map['signed']} ? 'Yes' : 'No' }}</td>
+                        <td class="ch-col-auth" data-label="Signed">{{ $log->{$map['signed']} ? 'Yes' : 'No' }}</td>
                     @endif
-                    <td class="cs-col-status x-td-num" data-label="Status">{{ $log->{$map['status']} ?? '-' }}</td>
+                    <td class="num" data-label="Status"><span class="mono">{{ $log->{$map['status']} ?? '-' }}</span></td>
                     @if($map['ms'] ?? null)
-                        <td class="cs-col-ms x-td-num" data-label="Time">{{ $log->{$map['ms']} !== null ? $log->{$map['ms']} . ' ms' : '-' }}</td>
+                        <td class="num" data-label="Time"><span class="mono">{{ $log->{$map['ms']} !== null ? $log->{$map['ms']} . ' ms' : '-' }}</span></td>
                     @endif
                 </tr>
             @endforeach
-        </x-blotter.table>
-
-        <x-blotter.pager :paginator="$logs" />
+        </x-ui.table>
+        @include('partials.channel-pages', ['paginator' => $logs])
     @endif
 </section>

@@ -70,7 +70,7 @@ class CredentialFieldContractTest extends TestCase
     {
         $component = file_get_contents(base_path('resources/views/components/blotter/credential.blade.php'));
 
-        $this->assertStringContainsString(':readonly="$stored"', $component,
+        $this->assertStringContainsString('@readonly($stored)', $component,
             'A stored credential is typeable without the operator asking, so it can be destroyed by accident.');
     }
 
@@ -135,7 +135,7 @@ class CredentialFieldContractTest extends TestCase
             'More than one scope in this component: a nested x-data shadows the outer one.');
 
         $dataAt = strpos($component, 'x-data=');
-        $metaAt = strpos($component, 'x-cred__meta');
+        $metaAt = strpos($component, 'ch-cred__meta');
 
         $this->assertNotFalse($metaAt);
         $this->assertLessThan($metaAt, $dataAt,
