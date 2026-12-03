@@ -288,6 +288,10 @@
         <x-ui.chart type="bar" title="Units in and out" :caption="'Units received and sold, '.$p"
             :labels="['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']"
             :series="[['label' => 'Received', 'values' => [120, 0, 80, 40, 0, 200, 0]], ['label' => 'Sold', 'values' => [64, 71, 58, 90, 112, 140, 98]]]" :height="200" />
+        <x-ui.chart type="bar" title="Revenue, cost and profit" :caption="'Revenue, cost and profit by month, '.$p"
+            :labels="['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']"
+            :series="[['label' => 'Revenue', 'values' => [182400, 196300, 171850, 214900, 248300, 231600]], ['label' => 'Cost', 'values' => [121900, 130400, 118200, 139700, 158100, 149300]], ['label' => 'Profit', 'values' => [60500, 65900, 53650, 75200, 90200, 82300]]]"
+            :prefix="$currency" :decimals="2" :height="240" />
         <x-ui.chart title="Loading" :caption="'Loading chart, '.$p" loading :height="160" />
         <x-ui.chart title="No data" :caption="'Empty chart, '.$p" :height="160" />
     </div>

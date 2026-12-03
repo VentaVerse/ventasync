@@ -1,6 +1,7 @@
 /*
  * Charts: each figure[data-chart] holds its numbers as JSON in script[data-chart-data]:
- * { type: 'line' or 'bar', labels: [...], series: [{ label, values }], prefix, suffix, decimals }.
+ * { labels: [...], series: [{ label, values }], prefix, suffix, decimals }. Every chart is a bar
+ * chart; two or three series stand side by side in each label's group.
  * uPlot arrives as its own chunk, only on a page that has a chart. Colors and type are read
  * from the kit tokens, so a chart follows the theme and the app's accent. The table in the
  * figure carries the same numbers for screen readers and for a browser without this script.
@@ -42,12 +43,26 @@ function compact(value) {
     return String(Math.round(value * 100) / 100);
 }
 
+/**
+ * Where each series' bar sits in a label's group, in x units (one label is one unit): the bar's
+ * width and each series' left edge from the label's center. A bar is at most maxPx wide.
+ */
+export function barSlots(count, unitPx, maxPx) {
+    var n = Math.max(1, count | 0);
+    var group = n === 1 ? 0.6 : Math.min(0.84, 0.36 * n);
+    var slot = group / n;
+    if (unitPx > 0 && maxPx > 0) slot = Math.min(slot, maxPx / unitPx);
+    var size = n === 1 ? slot : slot * 0.88;
+    var starts = [];
+    for (var i = 0; i < n; i++) starts.push(-(n * slot) / 2 + i * slot + (slot - size) / 2);
+    return { size: size, starts: starts };
+}
+
 function draw(uPlot, figure, data) {
     var host = figure.querySelector('[data-chart-plot]');
     var readout = figure.querySelector('[data-chart-readout]');
     if (!host) return null;
 
-    var bar = data.type === 'bar';
     var format = formatter(data);
     var ink3 = token(figure, '--ink-3', '#5A6781');
     var line = token(figure, '--line', '#E4E9F1');
@@ -59,16 +74,18 @@ function draw(uPlot, figure, data) {
     var xs = data.labels.map(function (_, i) { return i; });
     var count = data.series.length;
 
+    function slots(u) { return barSlots(count, u.valToPos(1, 'x') - u.valToPos(0, 'x'), 48); }
+
     var series = [{}];
     data.series.forEach(function (one, i) {
         var color = colors[i % colors.length];
-        var entry = { label: String(one.label || ''), stroke: color, width: bar ? 0 : 2, points: { show: false } };
-        if (bar) {
-            var grouped = count === 2;
-            entry.fill = color;
-            entry.paths = uPlot.paths.bars({ size: [grouped ? 0.36 : 0.6, 48], align: grouped ? (i === 0 ? -1 : 1) : 0 });
-        }
-        series.push(entry);
+        series.push({
+            label: String(one.label || ''), stroke: color, fill: color, width: 0, points: { show: false },
+            paths: uPlot.paths.bars({ disp: {
+                x0: { unit: 1, values: function (u) { var at = slots(u).starts[i]; return xs.map(function (x) { return x + at; }); } },
+                size: { unit: 1, values: function (u) { return [slots(u).size]; } },
+            } }),
+        });
     });
 
     var axisFont = '400 ' + size + ' ' + mono;
@@ -83,7 +100,7 @@ function draw(uPlot, figure, data) {
             drag: { x: false, y: false },
         },
         scales: {
-            x: { time: false, range: function (u, min, max) { return bar ? [min - 0.5, max + 0.5] : [min, max]; } },
+            x: { time: false, range: function (u, min, max) { return [min - 0.5, max + 0.5]; } },
             y: { range: function (u, min, max) { return [Math.min(0, min), max > 0 ? max * 1.08 : 1]; } },
         },
         axes: [

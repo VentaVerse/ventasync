@@ -1,4 +1,5 @@
-{{-- A chart in the one kit look: a line or bar chart of one to three series over labels. The
+{{-- A chart in the one kit look: a bar chart of one to three series over labels, two or three
+     series standing side by side in each label's group. type is bar, the only kind kept. The
      plot is drawn by the admin script; the same numbers sit in a table under it, read out to
      screen readers and shown when the script cannot run. labels: the x values as text; series:
      each ['label' => ..., 'values' => [...]] in label order. prefix and suffix wrap each value
@@ -10,7 +11,7 @@
     'caption',
     'labels' => [],
     'series' => [],
-    'type' => 'line',
+    'type' => 'bar',
     'title' => null,
     'prefix' => '',
     'suffix' => '',
@@ -20,8 +21,8 @@
     'empty' => 'No data for this period',
 ])
 @php
-    if (! in_array($type, ['line', 'bar'], true)) {
-        throw new InvalidArgumentException("A chart is a line or a bar chart, not {$type}.");
+    if ($type !== 'bar') {
+        throw new InvalidArgumentException("A chart is a bar chart, not {$type}.");
     }
     $labels = array_values(array_map('strval', (array) $labels));
     $series = array_values(array_slice(array_map(fn ($one) => [
@@ -54,7 +55,7 @@
     @else
         <div class="chart__plot chart__plot--h{{ $band }}" data-chart-plot data-height="{{ $height }}" aria-hidden="true"></div>
         <p class="chart__readout mono" data-chart-readout aria-hidden="true" hidden></p>
-        <script type="application/json" data-chart-data>{!! json_encode(['type' => $type, 'labels' => $labels, 'series' => $series, 'prefix' => (string) $prefix, 'suffix' => (string) $suffix, 'decimals' => $decimals], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
+        <script type="application/json" data-chart-data>{!! json_encode(['labels' => $labels, 'series' => $series, 'prefix' => (string) $prefix, 'suffix' => (string) $suffix, 'decimals' => $decimals], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
         <div class="chart__table">
             <table class="table">
                 <caption>{{ $caption }}</caption>
