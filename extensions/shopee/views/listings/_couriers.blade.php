@@ -17,7 +17,7 @@
     @if($errors->has('logistic_ids'))
         <p class="field__error"><x-ui.icon name="alert" />{{ $errors->first('logistic_ids') }}</p>
     @endif
-    <div class="chp-checks" data-courier-list @if($required) data-must-pick="Pick at least one courier." @endif @if(empty($logistics)) hidden @endif>
+    <div class="chp-checks" data-courier-list data-savebar-part="couriers" @if($required) data-must-pick="Pick at least one courier." @endif @if(empty($logistics)) hidden @endif>
         @foreach($logistics as $l)
             <label class="checkline chp-check">
                 <input type="checkbox" class="check" name="logistic_ids[]" value="{{ $l['logistic_id'] }}"

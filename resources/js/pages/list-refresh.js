@@ -17,6 +17,7 @@ function rebuildCouriers(box, items) {
     });
     list.hidden = items.length === 0;
     if (empty) empty.hidden = items.length !== 0;
+    list.dispatchEvent(new CustomEvent('ui:form-ready', { bubbles: true }));
 }
 
 document.addEventListener('click', function (e) {

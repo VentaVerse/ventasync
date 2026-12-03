@@ -148,7 +148,7 @@
                          aria-labelledby="lz-attributes-title"
                          @if(!$template && $listing->primary_category_id) data-attributes-autoload @endif>
                     <div class="sheet__head"><h2 class="sheet__title" id="lz-attributes-title">Category attributes</h2></div>
-                    <div data-attributes-target>
+                    <div data-attributes-target data-savebar-part="attributes">
                         @if(empty($listing->primary_category_id))
                             <p class="note chp-note">Pick a Lazada category above and its attributes appear here.</p>
                         @elseif(!$template)

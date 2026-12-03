@@ -392,7 +392,7 @@ function initAttributeFetch(root) {
         target.appendChild(note);
     }
 
-    function load(categoryId, forceReread) {
+    function load(categoryId, forceReread, onLoad) {
         if (!categoryId) {
             if (emptyText) {
                 say(emptyText);
@@ -429,6 +429,7 @@ function initAttributeFetch(root) {
                     target.innerHTML = data.html;
                     bindAttributeRows();
                     root.dispatchEvent(new CustomEvent('attributes:loaded', { bubbles: true }));
+                    if (onLoad) target.dispatchEvent(new CustomEvent('ui:form-ready', { bubbles: true }));
                     if (readAt) readAt.textContent = data.fetched_at ? 'Attributes read from Lazada ' + data.fetched_at + '.' : '';
                     return;
                 }
@@ -452,7 +453,7 @@ function initAttributeFetch(root) {
     }
 
     if (root.hasAttribute('data-attributes-autoload') && source.value) {
-        load(source.value, false);
+        load(source.value, false, true);
     }
 }
 

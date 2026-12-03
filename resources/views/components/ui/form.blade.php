@@ -13,7 +13,13 @@
      saveVariant: the form's own Save, primary by default; secondary where the page header
      already holds the page's one primary.
      return: the list the admin came from (a same-site path the page has checked), carried in a
-     hidden _return field, so Save and exit can go back to it. --}}
+     hidden _return field, so Save and exit can go back to it.
+     Dirty means a named field differs from the picture taken once the page has drawn (after its
+     scripts' load work and Alpine's start). A field marked data-savebar-ignore, or inside an
+     element so marked (a search box), never counts. A page that draws fields later dispatches
+     ui:form-ready: on the form to take the whole picture again, or on an element inside a
+     data-savebar-part="key" to take only that part again. A button joined with form="id" and
+     marked data-when-dirty shows only while that form is dirty. --}}
 @props([
     'id',
     'mode' => 'page',

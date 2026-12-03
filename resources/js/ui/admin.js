@@ -9,6 +9,7 @@ import './rich-text.js';
 import './settings.js';
 import { mountCharts } from './chart.js';
 import { mountSortables } from './sortable.js';
+import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './save-state.js';
 
 (function () {
     'use strict';
@@ -415,17 +416,6 @@ import { mountSortables } from './sortable.js';
     // leave warning does not fire for it; cleared again when the page turns out to stay.
     var released = false;
 
-    function entries(form) {
-        var parts = [];
-        new FormData(form).forEach(function (value, name) {
-            if (name === '_token' || name === '_method') return;
-            parts.push(name + '=' + (typeof value === 'string' ? value : value.name + ':' + value.size));
-        });
-        return parts;
-    }
-
-    function snapshot(form) { return entries(form).join('&'); }
-
     function guarded(form) { return form.getAttribute('data-save-mode') !== 'unguarded'; }
 
     /** Whether a guarded form other than the one given still holds unsaved edits. */
@@ -450,37 +440,62 @@ import { mountSortables } from './sortable.js';
         body.classList.toggle('is-dirty', dirty);
     }
 
+    var pictures = new Map();
+
     forms.forEach(function (form) {
-        var loadedParts = entries(form);
-        var loaded = loadedParts.join('&');
+        var loaded = fieldEntries(form);
         var forced = form.hasAttribute('data-start-dirty');
+        // Whether the admin has changed a field yet. Until then the picture of the loaded form is
+        // taken again once the page has drawn its own rows and fields.
+        var touched = false;
 
         function check() {
-            var dirty = forced || snapshot(form) !== loaded;
+            var dirty = forced || !samePicture(fieldEntries(form), loaded);
             form.classList.toggle('is-dirty', dirty);
+            if (form.id) all('[form="' + form.id + '"][data-when-dirty]').forEach(function (el) { el.hidden = !dirty; });
             syncPage();
         }
 
-        form.addEventListener('input', function () { released = false; check(); });
+        function note(ev) {
+            var t = ev.target;
+            if (ev.isTrusted && t && t.name && !(t.closest && t.closest('[data-savebar-ignore]'))) touched = true;
+        }
+
+        function edited(ev) {
+            note(ev);
+            released = false;
+            check();
+        }
+
+        function retake() {
+            loaded = fieldEntries(form);
+            check();
+        }
+
+        form.addEventListener('input', edited);
+        form.addEventListener('change', function (ev) { note(ev); check(); });
         // A field that rewrites its own value once it has loaded (the description editor) asks
-        // for that value to count as loaded. Only that field's entries change; every other field
-        // keeps the value the page loaded with.
+        // for that value to count as loaded. Only that field's entries change.
         form.addEventListener('ui:rebase', function (ev) {
             var name = ev.detail && ev.detail.name;
             if (!name) return;
-            var prefix = name + '=';
-            var now = entries(form).filter(function (p) { return p.indexOf(prefix) === 0; });
-            var k = 0;
-            loadedParts = loadedParts.map(function (p) { return p.indexOf(prefix) === 0 && k < now.length ? now[k++] : p; });
-            loaded = loadedParts.join('&');
+            loaded = retakeName(loaded, fieldEntries(form), name);
             check();
         });
-        form.addEventListener('change', check);
+        pictures.set(form, { retake: function (target) {
+            var holder = target && target !== form && target.closest ? target.closest('[data-savebar-part]') : null;
+            if (holder) {
+                loaded = retakePart(loaded, fieldEntries(form), String(holder.getAttribute('data-savebar-part') || ''));
+                check();
+            } else {
+                retake();
+            }
+        }, settle: function () { if (!touched) retake(); } });
         // A control placed outside the form element (a table cell) and joined with form="id"
         // does not bubble to the form, so it is listened to directly.
         if (form.id) all('[form="' + form.id + '"]').forEach(function (el) {
-            el.addEventListener('input', function () { released = false; check(); });
-            el.addEventListener('change', check);
+            el.addEventListener('input', edited);
+            el.addEventListener('change', function (ev) { note(ev); check(); });
         });
         form.addEventListener('reset', function () { forced = false; window.setTimeout(check, 0); });
         // A control that fails the browser's own check stops the submit before it is sent.
@@ -505,6 +520,19 @@ import { mountSortables } from './sortable.js';
         });
         check();
     });
+
+    // The picture of each form is taken again once the page has drawn (its scripts' load work,
+    // Alpine's start), unless the admin has already changed a field. A page that draws fields
+    // later (rows fetched after load, a list refreshed) dispatches ui:form-ready when done: on
+    // the form, for the whole form; on an element inside a data-savebar-part, for that part.
+    function settleAll() { pictures.forEach(function (p) { p.settle(); }); }
+    whenDrawn(doc, window, settleAll);
+    doc.addEventListener('alpine:initialized', function () { whenDrawn(doc, window, settleAll); });
+    doc.addEventListener('ui:form-ready', function (ev) {
+        var t = ev.target;
+        var form = t && (t.matches && t.matches('form[data-save-mode]') ? t : (t.form || (t.closest && t.closest('form[data-save-mode]'))));
+        if (form && pictures.has(form)) pictures.get(form).retake(t);
+    }, true);
 
     doc.addEventListener('click', function (ev) {
         var discard = ev.target.closest('[data-discard]');
