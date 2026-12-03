@@ -159,10 +159,10 @@ class LazadaOrderDetailTest extends TestCase
         $response->assertSee('data-nav', false);
         $response->assertDontSee('All marketplaces');
 
-        $response->assertSee('class="od-page"', false);
+        $response->assertSee('class="pform pform--record pform--main-first pform--order oview cho"', false);
         $response->assertDontSee('x-content x-legacy', false);
 
-        $response->assertSee('<span class="x-crumb__part x-crumb__part--current">'.$order->order_id.'</span>', false);
+        $response->assertSee('<h1 class="phead__title">'.$order->order_id.'</h1>', false);
     }
 
     public function test_the_page_carries_every_order_figure(): void
