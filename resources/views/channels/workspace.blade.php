@@ -1,160 +1,130 @@
-@extends('layouts.channel')
+@php
+    $wsSymbol = \App\Support\Money::symbolFor(\App\Support\Money::defaultCode());
+    $wsDelta = function (float $now, float $before): ?array {
+        if ($before <= 0) {
+            return null;
+        }
+        $pct = (int) round((($now - $before) / $before) * 100);
 
-@section('title', \App\Support\StoreLabel::of($channelCard->name, $channelStoreLabel ?? null))
+        return [($pct > 0 ? '+' : '') . $pct . '%', $pct < 0 ? 'down' : 'up', $pct < 0 ? 'bad' : 'good'];
+    };
+@endphp
+<x-channel.page :title="\App\Support\StoreLabel::of($channelCard->name, $channelStoreLabel ?? null)" :line="$channelCard->tagline">
+    @if($channelAction)
+        <x-slot:actions>
+            @if($channelState === 'setup')
+                <x-ui.button variant="primary" :href="$channelAction['url']" target="_blank" rel="noopener">{{ $channelAction['label'] }}</x-ui.button>
+            @else
+                <x-ui.button :href="$channelAction['url']">{{ $channelAction['label'] }}</x-ui.button>
+            @endif
+        </x-slot:actions>
+    @endif
 
-@section('content')
-    <div class="x-overview-head">
-        <div>
-            <h1 class="x-page-title">{{ $channelStoreLabel ?? $channelCard->name }}</h1>
-            <p class="x-page-sub">{{ $channelCard->tagline }}</p>
-        </div>
-
-        @if($channelAction && $channelState === 'setup')
-            <x-blotter.button variant="primary" size="sm" :href="$channelAction['url']" target="_blank" rel="noopener">
-                {{ $channelAction['label'] }}
-            </x-blotter.button>
-        @elseif($channelAction)
-            <x-blotter.button variant="secondary" size="sm" :href="$channelAction['url']">
-                {{ $channelAction['label'] }}
-            </x-blotter.button>
-        @endif
-    </div>
-
-    <div class="cw-body">
-        <div class="cw-col">
+    <div class="ch-ws">
+        <div class="ch-ws__main">
             @if($channelTrend)
                 @php
                     $tr = $channelTrend;
-                    $revDelta = $tr['prevRevenue'] > 0
-                        ? round((($tr['totalRevenue'] - $tr['prevRevenue']) / $tr['prevRevenue']) * 100)
-                        : null;
-                    $ordDelta = $tr['prevOrders'] > 0
-                        ? round((($tr['totalOrders'] - $tr['prevOrders']) / $tr['prevOrders']) * 100)
-                        : null;
+                    $revDelta = $wsDelta((float) $tr['totalRevenue'], (float) $tr['prevRevenue']);
+                    $ordDelta = $wsDelta((float) $tr['totalOrders'], (float) $tr['prevOrders']);
                 @endphp
+                <div class="stats ch-ws__stats">
+                    <x-ui.stat-tile label="Revenue" :value="\App\Support\Money::base($tr['totalRevenue'])"
+                        :delta="$revDelta[0] ?? null" :direction="$revDelta[1] ?? null" :tone="$revDelta[2] ?? 'neutral'"
+                        :note="$revDelta ? 'vs the 30 days before' : 'no prior sales'" />
+                    <x-ui.stat-tile label="Orders" :value="number_format($tr['totalOrders'])"
+                        :delta="$ordDelta[0] ?? null" :direction="$ordDelta[1] ?? null" :tone="$ordDelta[2] ?? 'neutral'"
+                        :note="$ordDelta ? 'vs the 30 days before' : 'no prior orders'" />
+                </div>
 
-                <section class="cw-section">
-                    <div class="cw-section__head">
-                        <h2 class="cw-section__title">Last 30 days</h2>
-                        <p class="cw-section__note">Compared with the 30 days before</p>
+                <section class="sheet" aria-labelledby="ws-trend-title">
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="ws-trend-title">Last 30 days</h2>
+                        <div class="sheet__tools"><span class="sheet__meta">Compared with the 30 days before</span></div>
                     </div>
-
-                    <div class="cw-figures">
-                        <div class="cw-figure">
-                            <span class="cw-figure__k">Revenue</span>
-                            <span class="cw-figure__v">{{ \App\Support\Money::base($tr['totalRevenue']) }}</span>
-                            @if($revDelta !== null)
-                                <span class="cw-figure__d {{ $revDelta < 0 ? 'is-down' : 'is-up' }}">
-                                    {{ $revDelta > 0 ? '+' : '' }}{{ $revDelta }}%
-                                </span>
-                            @else
-                                <span class="cw-figure__d is-flat">no prior sales</span>
-                            @endif
-                        </div>
-
-                        <div class="cw-figure">
-                            <span class="cw-figure__k">Orders</span>
-                            <span class="cw-figure__v">{{ number_format($tr['totalOrders']) }}</span>
-                            @if($ordDelta !== null)
-                                <span class="cw-figure__d {{ $ordDelta < 0 ? 'is-down' : 'is-up' }}">
-                                    {{ $ordDelta > 0 ? '+' : '' }}{{ $ordDelta }}%
-                                </span>
-                            @else
-                                <span class="cw-figure__d is-flat">no prior orders</span>
-                            @endif
-                        </div>
-                    </div>
-
-                    @include('partials._trend-bars', [
-                        'labels' => $tr['labels'],
-                        'revenue' => $tr['revenue'],
-                        'orders' => $tr['orders'],
-                    ])
+                    <x-ui.chart caption="Revenue, last 30 days" :labels="$tr['labels']" :series="[['label' => 'Revenue', 'values' => $tr['revenue']]]" :prefix="$wsSymbol" :decimals="2" :height="200" />
+                    <x-ui.chart type="bar" caption="Orders, last 30 days" :labels="$tr['labels']" :series="[['label' => 'Orders', 'values' => $tr['orders']]]" :height="120" />
                 </section>
             @endif
 
             @if($channelBestSellers)
-                <section class="cw-section">
-                    <div class="cw-section__head">
-                        <h2 class="cw-section__title">Best sellers here</h2>
-                        <p class="cw-section__note">By revenue, last 30 days</p>
+                <section class="sheet sheet--flush" aria-labelledby="ws-top-title">
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="ws-top-title">Best sellers here</h2>
+                        <div class="sheet__tools"><span class="sheet__meta">By revenue, last 30 days</span></div>
                     </div>
-
-                    <ol class="cw-top">
-                        @foreach($channelBestSellers as $i => $product)
-                            <li class="cw-top__row">
-                                <span class="cw-top__rank" aria-hidden="true">{{ $i + 1 }}</span>
-
-                                <span class="cw-top__name">
-                                    {{ $product['name'] }}
-                                    @if($product['sku'])
-                                        <span class="cw-top__sku">{{ $product['sku'] }}</span>
-                                    @endif
-                                </span>
-
-                                <span class="cw-top__units">{{ number_format($product['units']) }} sold</span>
-                                <span class="cw-top__rev">{{ \App\Support\Money::base($product['revenue']) }}</span>
-                            </li>
-                        @endforeach
-                    </ol>
+                    <div class="tscroll">
+                        <table class="table table--phone-columns">
+                            <caption class="sr-only">Best sellers here</caption>
+                            <thead>
+                                <tr>
+                                    <th class="ch-ws__rank"><span class="sr-only">Rank</span></th>
+                                    <th>Product</th>
+                                    <th class="num hide-phone">Sold</th>
+                                    <th class="num">Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($channelBestSellers as $i => $product)
+                                    <tr>
+                                        <td class="ch-ws__rank"><span class="mono ink-3">{{ $i + 1 }}</span></td>
+                                        <td>
+                                            {{ $product['name'] }}
+                                            @if($product['sku'])<span class="rowsub mono">{{ $product['sku'] }}</span>@endif
+                                        </td>
+                                        <td class="num hide-phone"><span class="mono">{{ number_format($product['units']) }}</span></td>
+                                        <td class="num"><span class="mono">{{ \App\Support\Money::base($product['revenue']) }}</span></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
             @endif
 
             @unless($channelTrend || $channelBestSellers)
-                <section class="cw-section cw-section--empty">
-                    <p class="cw-empty__title">No sales recorded here yet</p>
-                    <p class="cw-empty__body">
-                        Revenue, orders and best sellers appear once this channel has
-                        imported its first orders. Syncing runs on a schedule, so a
-                        channel connected in the last few hours may still be catching up.
-                    </p>
+                <section class="sheet" aria-label="Sales">
+                    <x-ui.empty icon="chart" title="No sales recorded here yet"
+                        line="Revenue, orders and best sellers appear once this channel has imported its first orders. Syncing runs on a schedule, so a channel connected in the last few hours may still be catching up." />
                 </section>
             @endunless
         </div>
 
-        <aside class="cw-col cw-col--side">
+        <aside class="ch-ws__side">
             @if($channelWaiting)
-                <section class="cw-section cw-section--rail">
-                    <div class="cw-section__head">
-                        <h2 class="cw-section__title">Waiting on you</h2>
-                    </div>
-
-                    <dl class="cw-rows">
+                <section class="sheet" aria-labelledby="ws-waiting-title">
+                    <div class="sheet__head"><h2 class="sheet__title" id="ws-waiting-title">Waiting on you</h2></div>
+                    <div class="kvs">
                         @foreach($channelWaiting as $row)
-                            <div class="cw-row">
-                                <dt class="cw-row__label">{{ $row['label'] }}</dt>
-                                <dd class="cw-row__value {{ $row['value'] === null ? 'is-untracked' : '' }}">
-                                    {{ $row['value'] ?? 'Not tracked' }}
-                                </dd>
+                            <div class="kv">
+                                <span>{{ $row['label'] }}</span>
+                                <span @class(['mono' => $row['value'] !== null, 'ink-3' => $row['value'] === null])>{{ $row['value'] ?? 'Not tracked' }}</span>
                             </div>
                         @endforeach
-                    </dl>
+                    </div>
                 </section>
             @endif
 
             @if(! empty($channelPayoutCard))
-                @include('payouts.partials.money-panel', ['card' => $channelPayoutCard, 'compact' => true])
+                <div class="bl-legacy ch-ws__legacy">
+                    @include('payouts.partials.money-panel', ['card' => $channelPayoutCard, 'compact' => true])
+                </div>
             @endif
 
-            <section class="cw-section cw-section--rail">
-                <div class="cw-section__head">
-                    <h2 class="cw-section__title">Connection</h2>
-                </div>
-
-                <dl class="cw-rows">
+            <section class="sheet" aria-labelledby="ws-health-title">
+                <div class="sheet__head"><h2 class="sheet__title" id="ws-health-title">Connection</h2></div>
+                <div class="kvs">
                     @foreach($channelHealth as $row)
-                        <div class="cw-row {{ ($row['tone'] ?? null) ? 'is-'.$row['tone'] : '' }}">
-                            <dt class="cw-row__label">{{ $row['label'] }}</dt>
-                            <dd class="cw-row__value {{ $row['value'] === null ? 'is-untracked' : '' }}">
-                                {{ $row['value'] ?? 'Not tracked' }}
-                                @if($row['note'] ?? null)
-                                    <span class="cw-row__note">{{ $row['note'] }}</span>
-                                @endif
-                            </dd>
+                        <div @class(['kv', 'ch-ws__kv--'.$row['tone'] => $row['tone'] ?? null])>
+                            <span>{{ $row['label'] }}</span>
+                            <span>
+                                @if($row['value'] === null)<span class="ink-3">Not tracked</span>@else{{ $row['value'] }}@endif
+                                @if($row['note'] ?? null)<small>{{ $row['note'] }}</small>@endif
+                            </span>
                         </div>
                     @endforeach
-                </dl>
+                </div>
             </section>
         </aside>
     </div>
-@endsection
+</x-channel.page>

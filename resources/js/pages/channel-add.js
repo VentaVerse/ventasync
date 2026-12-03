@@ -8,17 +8,8 @@ document.addEventListener('DOMContentLoaded', function () {
     function showChannelStep() {
         channelStep.hidden = false;
         forms.forEach(function (f) { f.hidden = true; });
-    }
-
-    function open() {
-        showChannelStep();
-        modal.classList.add('active');
         var first = channelStep.querySelector('[data-add-pick]');
-        if (first) first.focus();
-    }
-
-    function close() {
-        modal.classList.remove('active');
+        if (first) window.setTimeout(function () { first.focus(); }, 0);
     }
 
     function pick(id) {
@@ -33,15 +24,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    if (modal.hasAttribute('data-add-store-auto')) {
-        open();
-    }
-
     document.querySelectorAll('[data-add-store-open]').forEach(function (btn) {
-        btn.addEventListener('click', open);
-    });
-    modal.querySelectorAll('[data-add-store-close]').forEach(function (btn) {
-        btn.addEventListener('click', close);
+        if (!btn.hasAttribute('data-open')) btn.setAttribute('data-open', 'add-store-modal');
+        btn.addEventListener('click', showChannelStep);
     });
     modal.querySelectorAll('[data-add-pick]').forEach(function (tile) {
         tile.addEventListener('click', function () { pick(tile.getAttribute('data-add-pick')); });
@@ -50,15 +35,8 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.addEventListener('click', showChannelStep);
     });
 
-    modal.addEventListener('click', function (e) {
-        if (e.target === modal) close();
-    });
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && modal.classList.contains('active')) close();
-    });
-
     modal.querySelectorAll('[data-ch-logo]').forEach(function (img) {
-        img.addEventListener('error', function () { img.style.display = 'none'; });
-        if (img.complete && img.naturalWidth === 0) img.style.display = 'none';
+        img.addEventListener('error', function () { img.hidden = true; });
+        if (img.complete && img.naturalWidth === 0) img.hidden = true;
     });
 });

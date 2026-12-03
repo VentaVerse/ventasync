@@ -1,71 +1,90 @@
-@extends('layouts.blotter')
-@section('title', 'Channels')
-
-@section('content')
-<div class="x-list-head">
-    <div>
-        <h1 class="x-page-title">Channels</h1>
-        <p class="x-page-sub">Connection health across every sales channel.</p>
-    </div>
-    @if(!empty($addable))
-        <div class="cc-head-actions">
-            <x-blotter.button variant="primary" data-add-store-open>
-                <x-blotter.icon name="plus" size="14" /> Add store
-            </x-blotter.button>
-        </div>
+@php
+    $states = ['success' => 'good', 'warning' => 'warn', 'danger' => 'bad', 'info' => 'info', 'neutral' => 'neutral'];
+    $count = count($channels);
+    $line = $count === 0 ? null : ($count === 1 ? '1 store, connection health across every sales channel.' : number_format($count).' stores, connection health across every sales channel.');
+@endphp
+<x-blotter.page title="Channels" :header="true" :line="$line ?? 'Connection health across every sales channel.'" :legacy-confirm="false" :band="false">
+    @if(!empty($addable) && $channels !== [])
+        <x-slot:actions>
+            <x-ui.button variant="primary" icon="plus" data-add-store-open data-open="add-store-modal">Add store</x-ui.button>
+        </x-slot:actions>
     @endif
-</div>
 
-@if(empty($channels))
-        <x-blotter.empty
-            title="No stores yet"
-            :description="! empty($addable)
-                ? 'Press Add store to connect the first one. A channel appears here once it has a store.'
-                : 'Enable a channel on the Extensions page, then add its first store here.'">
-            @if(!empty($addable))
-                <x-slot:action>
-                    <x-blotter.button variant="primary" data-add-store-open><x-blotter.icon name="plus" size="14" /> Add store</x-blotter.button>
-                </x-slot:action>
-            @endif
-        </x-blotter.empty>
-@else
-<div class="x-board">
-    @foreach($channels as $c)
-        <article class="x-board__card">
-            <header class="x-board__head">
-                @php $cMark = \App\Extensions\ExtensionImages::has(strtok((string) $c['key'], ':'), 'logo.png'); @endphp
-                @if($cMark)
-                    <img class="x-board__mark" src="{{ \App\Extensions\ExtensionImages::url(strtok((string) $c['key'], ':'), 'logo.png') }}" alt="">
+    @if(empty($channels))
+        <section class="sheet" aria-label="Channels">
+            <x-ui.empty icon="plug" title="No stores yet"
+                :line="! empty($addable)
+                    ? 'Press Add store to connect the first one. A channel appears here once it has a store.'
+                    : 'Enable a channel on the Extensions page, then add its first store here.'">
+                @if(!empty($addable))
+                    <x-ui.button variant="primary" icon="plus" data-add-store-open data-open="add-store-modal">Add store</x-ui.button>
                 @endif
-                <div>
-                    <p class="x-board__name">{{ $c['label'] }}</p>
-                    @if($c['store'])<p class="x-board__store">{{ $c['store'] }}</p>@endif
-                </div>
-                @php($badge = \App\Support\ChannelWorkspace::badge($c['state'], $c['stateReason'] ?? null))
-                <x-blotter.badge :tone="$badge['tone']">{{ $badge['label'] }}</x-blotter.badge>
-            </header>
+            </x-ui.empty>
+        </section>
+    @else
+        <x-ui.table caption="Stores" phone="cards" class="ch-board">
+            <x-slot:head>
+                <tr>
+                    <th>Store</th>
+                    <th class="col-status">State</th>
+                    <th class="hide-phone">Last sync</th>
+                    <th class="hide-phone">Token</th>
+                    <th class="num hide-phone">Errors, 24h</th>
+                    <th class="col-menu"><span class="sr-only">Actions</span></th>
+                </tr>
+            </x-slot:head>
+            @foreach($channels as $c)
+                @php
+                    $cId = strtok((string) $c['key'], ':');
+                    $cMark = \App\Extensions\ExtensionImages::has(strtok((string) $c['key'], ':'), 'logo.png');
+                    $badge = \App\Support\ChannelWorkspace::badge($c['state'], $c['stateReason'] ?? null);
+                    $cName = $c['store'] ? \App\Support\StoreLabel::of($c['label'], $c['store']) : $c['label'];
+                @endphp
+                <tr data-channel-card="{{ $c['key'] }}">
+                    <td data-label="Store">
+                        <span class="ch-board__store">
+                            @if($cMark)
+                                <span class="store__mark ch-board__mark" aria-hidden="true"><img src="{{ \App\Extensions\ExtensionImages::url($cId, 'logo.png') }}" alt=""></span>
+                            @else
+                                <span class="store__mark" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($c['label'], 0, 1)) }}</span>
+                            @endif
+                            <span>
+                                <a class="rowlink" href="{{ $c['enterUrl'] }}">{{ $c['store'] ?: $c['label'] }}</a>
+                                <span class="rowsub ch-board__channel">{{ $c['label'] }}</span>
+                            </span>
+                        </span>
+                    </td>
+                    <td class="col-status" data-label="State"><x-ui.badge :state="$states[$badge['tone']] ?? 'neutral'">{{ $badge['label'] }}</x-ui.badge></td>
+                    <td class="hide-phone" data-label="Last sync">
+                        @if($c['lastSync'] !== null)<span class="mono">{{ $c['lastSync'] }}</span>@else<span class="ink-3">not tracked</span>@endif
+                    </td>
+                    <td class="hide-phone" data-label="Token">
+                        @if($c['tokenExpiry'] !== null)
+                            <span @class(['mono', 'ch-board__expired' => $c['tokenExpired'] ?? false])>{{ ($c['tokenExpired'] ?? false) ? 'Token expired' : 'Token expires' }} {{ $c['tokenExpiry'] }}</span>
+                        @else
+                            <span class="ink-3">not tracked</span>
+                        @endif
+                    </td>
+                    <td class="num hide-phone" data-label="Errors, 24h">
+                        @if($c['errors24h'] !== null)<span @class(['mono', 'ch-board__errors' => $c['errors24h'] > 0])>{{ number_format($c['errors24h']) }}</span>@else<span class="ink-3">not tracked</span>@endif
+                    </td>
+                    <td class="col-menu">
+                        <x-ui.row-menu :label="'Actions for '.$cName" :id="'board-menu-'.$loop->index">
+                            <x-ui.menu-item icon="chevron-right" :href="$c['enterUrl']">Open</x-ui.menu-item>
+                            @if($c['productsUrl'] ?? null)
+                                <x-ui.menu-item icon="box" :href="$c['productsUrl']">Products</x-ui.menu-item>
+                            @endif
+                            @if($c['actionUrl'])
+                                <x-ui.menu-item icon="receipt" :href="$c['actionUrl']">{{ $c['actionLabel'] }}</x-ui.menu-item>
+                            @endif
+                        </x-ui.row-menu>
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+    @endif
 
-            <dl class="x-board__health">
-                <div><dt>Last sync</dt><dd class="x-num @if(is_null($c['lastSync'])) x-board__health-value--empty @endif">{{ $c['lastSync'] ?? 'not tracked' }}</dd></div>
-                <div><dt>{{ ($c['tokenExpired'] ?? false) ? 'Token expired' : 'Token expires' }}</dt><dd class="x-num @if(is_null($c['tokenExpiry'])) x-board__health-value--empty @endif">{{ $c['tokenExpiry'] ?? 'not tracked' }}</dd></div>
-                <div><dt>Errors, 24h</dt><dd class="x-num @if(is_null($c['errors24h'])) x-board__health-value--empty @endif">{{ $c['errors24h'] ?? 'not tracked' }}</dd></div>
-            </dl>
-
-            <footer class="x-board__foot">
-                <x-blotter.button variant="secondary" size="sm" :href="$c['enterUrl']">Open</x-blotter.button>
-                @if($c['productsUrl'] ?? null)
-                    <x-blotter.button variant="ghost" size="sm" :href="$c['productsUrl']">Products</x-blotter.button>
-                @endif
-                @if($c['actionUrl'])
-                    <x-blotter.button variant="ghost" size="sm" :href="$c['actionUrl']">{{ $c['actionLabel'] }}</x-blotter.button>
-                @endif
-            </footer>
-        </article>
-    @endforeach
-</div>
-@endif
-
-@if(!empty($addable))
-    @include('channels._add-store-modal')
-@endif
-@endsection
+    @if(!empty($addable))
+        @include('channels._add-store-modal')
+    @endif
+</x-blotter.page>

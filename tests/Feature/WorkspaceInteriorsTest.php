@@ -39,7 +39,7 @@ class WorkspaceInteriorsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const CHANNEL_BODY = '/<div class="bl-app bl-legacy x-content x-app x-app--channel[^"]*"[^>]*>/';
+    private const CHANNEL_BODY = '/<div class="(?:bl-app bl-legacy x-content x-app x-app--channel[^"]*|ch-page)"[^>]*>/';
 
     protected function setUp(): void
     {

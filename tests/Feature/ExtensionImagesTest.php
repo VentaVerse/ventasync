@@ -80,7 +80,7 @@ class ExtensionImagesTest extends TestCase
         $this->assertStringContainsString("\$fhMark && ! empty(\$fhCard['store']) ? \$fhCard['store'] : \$fhCard['label']", $fulfillment, 'with the mark the cap carries the store alone, else the full label');
 
         $board = File::get(resource_path('views/channels/board.blade.php'));
-        $this->assertStringContainsString('x-board__mark', $board);
+        $this->assertStringContainsString('ch-board__mark', $board);
         $this->assertStringContainsString("ExtensionImages::has(strtok((string) \$c['key'], ':'), 'logo.png')", $board);
     }
 

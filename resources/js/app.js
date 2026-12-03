@@ -8,7 +8,6 @@ import './busy-overlay';
 import './channel-order-fetch';
 import './automation-run';
 import './thumb-fallback';
-import './bar-readout';
 import './list-filters';
 import './nav-progress';
 import './order-selection';
