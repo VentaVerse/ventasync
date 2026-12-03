@@ -1,7 +1,0 @@
-@media (min-width: 641px) and (max-width: 820px) {
-    #opencart-orders-page .x-table td[data-label="Price"] { display: none; }
-}
-
-@media (max-width: 700px) {
-    #opencart-orders-page .x-table tbody td.x-td-num { text-align: left; }
-}

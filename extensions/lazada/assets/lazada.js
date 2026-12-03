@@ -21,8 +21,23 @@ document.addEventListener('DOMContentLoaded', function () {
         initFetchReturnsOverlay();
     }
 
-    function showModal(el) { if (el) el.classList.add('active'); }
-    function hideModal(el) { if (el) el.classList.remove('active'); }
+    function isKit(el) { return el.classList.contains('overlay'); }
+    function isOpen(el) { return isKit(el) ? !el.hidden : el.classList.contains('active'); }
+    function showModal(el) {
+        if (!el) return;
+        if (isKit(el)) {
+            el.hidden = false;
+            var focus = el.querySelector('[data-close]');
+            if (focus) focus.focus();
+        } else {
+            el.classList.add('active');
+        }
+    }
+    function hideModal(el) {
+        if (!el) return;
+        if (isKit(el)) el.hidden = true;
+        else el.classList.remove('active');
+    }
 
     function clear(el) {
         while (el && el.firstChild) el.removeChild(el.firstChild);
@@ -37,14 +52,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function bindModalDismiss(modal, buttons) {
         if (!modal) return;
-        (buttons || []).forEach(function (btn) {
+        var closers = (buttons || []).slice();
+        Array.prototype.forEach.call(modal.querySelectorAll('[data-close]'), function (btn) {
+            if (closers.indexOf(btn) === -1) closers.push(btn);
+        });
+        closers.forEach(function (btn) {
             if (btn) btn.addEventListener('click', function () { hideModal(modal); });
         });
         modal.addEventListener('click', function (e) {
             if (e.target === modal) hideModal(modal);
         });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && modal.classList.contains('active')) hideModal(modal);
+            if (e.key === 'Escape' && isOpen(modal)) hideModal(modal);
         });
     }
 

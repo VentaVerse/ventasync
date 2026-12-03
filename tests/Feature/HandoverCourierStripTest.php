@@ -94,7 +94,7 @@ class HandoverCourierStripTest extends TestCase
         $this->assertStringContainsString('All couriers', $html);
         $this->assertStringContainsString('>J&amp;T Express<', $html);
         $this->assertStringContainsString('>Flash Express<', $html);
-        preg_match('/<nav class="x-segment x-segment--sub x-segment--courier".*?<\/nav>/s', $html, $strip);
+        preg_match('/<nav class="seg fq-seg" aria-label="Courier">.*?<\/nav>/s', $html, $strip);
         $this->assertNotEmpty($strip);
         $this->assertStringNotContainsString('Pickup:', $strip[0]);
         $this->assertStringNotContainsString(' PH<', $strip[0]);
@@ -114,7 +114,7 @@ class HandoverCourierStripTest extends TestCase
         $this->assertStringContainsString('FL-1', $html);
         $this->assertStringNotContainsString('JT-1', $html);
 
-        $this->assertMatchesRegularExpression('/is-active"[^>]*aria-current="true"[^>]*>\s*<span>Flash Express<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/class="seg__opt"[^>]*aria-current="true"[^>]*>\s*<span>Flash Express<\/span>/', $html);
         $this->assertStringContainsString('>J&amp;T Express<', $html);
     }
 

@@ -69,7 +69,7 @@ class VentaCartOrdersPanelTest extends TestCase
 
     private function strip(string $html): string
     {
-        $this->assertSame(1, preg_match('/<nav class="x-segment" aria-label="Order status">(.*?)<\/nav>/s', $html, $m),
+        $this->assertSame(1, preg_match('/<nav class="seg fq-seg" aria-label="Order status">(.*?)<\/nav>/s', $html, $m),
             'No status strip rendered.');
 
         return $m[1];
@@ -88,7 +88,7 @@ class VentaCartOrdersPanelTest extends TestCase
             $this->assertStringContainsString('<span>' . $label . '</span>', $strip, $label . ' is missing from the strip');
         }
 
-        $this->assertSame(7, substr_count($strip, '<span class="x-segment__count">0</span>'));
+        $this->assertSame(7, substr_count($strip, '<span class="fq-count">0</span>'));
         $this->assertSame(7, substr_count($strip, 'href="'));
 
         $this->assertStringNotContainsString('<span>Other</span>', $strip);
@@ -122,9 +122,9 @@ class VentaCartOrdersPanelTest extends TestCase
         $response->assertOk();
         $html = $response->getContent();
 
-        $this->assertMatchesRegularExpression('/class="x-segment__item is-active"\s+aria-current="true"\s*>\s*<span>To Ship<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/class="seg__opt"\s+aria-current="true"\s*>\s*<span>To Ship<\/span>/', $html);
         $this->assertStringContainsString('aria-label="To Ship step"', $html);
-        $this->assertMatchesRegularExpression('/class="x-segment__item is-active"\s+aria-current="step"\s*>\s*<span>To Pack<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/class="seg__opt"\s+aria-current="true"\s*>\s*<span>To Pack<\/span>/', $html);
 
         $this->assertStringContainsString('Bench Buyer', $html);
         $this->assertStringNotContainsString('Shelf Buyer', $html);
@@ -146,12 +146,12 @@ class VentaCartOrdersPanelTest extends TestCase
         $response = $this->actingAs($this->viewer())->get(route('ext.ventacart.orders.index', $store->id));
         $html = $response->getContent();
 
-        $this->assertMatchesRegularExpression('/<span>To Ship<\/span>\s*<span class="x-segment__count">3<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>To Pack<\/span>\s*<span class="x-segment__count">2<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>To Handover<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>Unpaid<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>Delivered<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="x-segment__count">5<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>To Ship<\/span>\s*<span class="fq-count">3<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>To Pack<\/span>\s*<span class="fq-count">2<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>To Handover<\/span>\s*<span class="fq-count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Unpaid<\/span>\s*<span class="fq-count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Delivered<\/span>\s*<span class="fq-count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="fq-count">5<\/span>/', $html);
 
         $steps = VentaCartExtension::stepCounts($store->id);
         $this->assertSame(2, $steps['to_pack']);
@@ -171,7 +171,7 @@ class VentaCartOrdersPanelTest extends TestCase
 
         $this->assertStringContainsString('Shelf Buyer', $html);
         $this->assertStringNotContainsString('Bench Buyer', $html);
-        $this->assertMatchesRegularExpression('/class="x-segment__item is-active"\s+aria-current="step"\s*>\s*<span>To Handover<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/class="seg__opt"\s+aria-current="true"\s*>\s*<span>To Handover<\/span>/', $html);
     }
 
     public function test_a_status_link_still_filters_and_opens_its_own_tab(): void
@@ -188,7 +188,7 @@ class VentaCartOrdersPanelTest extends TestCase
 
         $this->assertStringContainsString('Done Buyer', $delivered);
         $this->assertStringNotContainsString('Bench Buyer', $delivered);
-        $this->assertMatchesRegularExpression('/class="x-segment__item is-active"\s+aria-current="true"\s*>\s*<span>Delivered<\/span>/', $delivered);
+        $this->assertMatchesRegularExpression('/class="seg__opt"\s+aria-current="true"\s*>\s*<span>Delivered<\/span>/', $delivered);
 
         $shelf = $this->actingAs($viewer)
             ->get(route('ext.ventacart.orders.index', ['store' => $store->id, 'status' => 'Start Pickup']))
@@ -196,7 +196,7 @@ class VentaCartOrdersPanelTest extends TestCase
 
         $this->assertStringContainsString('Shelf Buyer', $shelf);
         $this->assertStringNotContainsString('Bench Buyer', $shelf);
-        $this->assertMatchesRegularExpression('/class="x-segment__item is-active"\s+aria-current="step"\s*>\s*<span>To Handover<\/span>/', $shelf);
+        $this->assertMatchesRegularExpression('/class="seg__opt"\s+aria-current="true"\s*>\s*<span>To Handover<\/span>/', $shelf);
     }
 
     public function test_a_status_the_map_does_not_place_shows_up_under_other(): void
@@ -208,7 +208,7 @@ class VentaCartOrdersPanelTest extends TestCase
             ->get(route('ext.ventacart.orders.index', ['store' => $store->id, 'tab' => 'OTHER']))
             ->getContent();
 
-        $this->assertMatchesRegularExpression('/<span>Other<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Other<\/span>\s*<span class="fq-count">1<\/span>/', $html);
         $this->assertStringContainsString('Odd Buyer', $html);
     }
 

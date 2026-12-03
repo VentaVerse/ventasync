@@ -504,7 +504,7 @@ class TikTokWorkspaceTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(
-            '<a class="co-sn" href="' . e(route('ext.tiktok.orders.show', $ids['COMPLETED'])) . '">',
+            '<a class="rowlink mono" href="' . e(route('ext.tiktok.orders.show', $ids['COMPLETED'])) . '">',
             false
         );
         $response->assertDontSee('target="_blank" rel="noopener">' . $ids['COMPLETED'], false);

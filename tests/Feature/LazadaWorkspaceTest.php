@@ -317,7 +317,7 @@ class LazadaWorkspaceTest extends TestCase
         $response = $this->actingAs($this->lazadaOrdersOnlyOperator())->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=ALL');
 
         $response->assertOk();
-        $response->assertDontSee('x-cmdbar', false);
+        $response->assertDontSee('Sync orders');
         $response->assertDontSee('Pack and print');
         $response->assertDontSee('Arrange shipment');
         $response->assertDontSee('Recreate package');
@@ -405,7 +405,7 @@ class LazadaWorkspaceTest extends TestCase
         $this->assertStringNotContainsString('lost_by_3pl', $html);
 
         preg_match_all(
-            '/x-badge--([a-z]+)"[^>]*>.*?<span class="x-badge__label">(.*?)<\/span>/s',
+            '/<span class="badge badge--([a-z]+)">(.*?)<\/span>/s',
             $html,
             $badges,
             PREG_SET_ORDER
@@ -419,15 +419,15 @@ class LazadaWorkspaceTest extends TestCase
         ksort($toneOf);
 
         $expected = [
-            'Unpaid' => 'warning',
-            'Pending' => 'warning',
-            'Repacked' => 'warning',
-            'Packed' => 'warning',
+            'Unpaid' => 'warn',
+            'Pending' => 'warn',
+            'Repacked' => 'warn',
+            'Packed' => 'warn',
             'Ready to ship' => 'info',
             'Shipped' => 'info',
-            'Delivered' => 'success',
-            'Canceled' => 'danger',
-            'Failed delivery' => 'danger',
+            'Delivered' => 'good',
+            'Canceled' => 'bad',
+            'Failed delivery' => 'bad',
         ];
         ksort($expected);
 

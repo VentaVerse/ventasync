@@ -123,12 +123,12 @@ class LazadaBulkPackTest extends TestCase
         $panel = file_get_contents(base_path('extensions/lazada/views/orders/_panel.blade.php'));
 
         $this->assertStringContainsString(
-            'name="ids[]" value="{{ $o->id }}"',
+            'name="ids[]" :value="$o->id"',
             $panel,
             'the selection must post the local row id, so the marketplace id is resolved server-side'
         );
         $this->assertStringNotContainsString(
-            'name="ids[]" value="{{ $orderId }}"',
+            'name="ids[]" :value="$orderId"',
             $panel
         );
     }

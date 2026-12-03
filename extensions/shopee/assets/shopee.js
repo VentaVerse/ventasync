@@ -94,6 +94,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var shipStep2Content = document.getElementById('shipStep2Content');
         var btnShipConfirm = document.getElementById('btnShipConfirm');
         var btnShipBack = document.getElementById('btnShipBack');
+        var shipFoot = document.getElementById('shipStep2Foot');
         if (!shipModal) return;
 
         var currentShipOrderSn = '';
@@ -101,6 +102,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function hide(el) { el.classList.add('sp-hidden'); }
         function show(el) { el.classList.remove('sp-hidden'); }
+        function stepTwo(on) {
+            (on ? show : hide)(shipStep2);
+            if (shipFoot) (on ? show : hide)(shipFoot);
+        }
 
         function clearContent() {
             while (shipStep2Content.firstChild) {
@@ -118,7 +123,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function shipResetModal() {
             show(shipStep1);
-            hide(shipStep2);
+            stepTwo(false);
             show(shipStep2Loading);
             hide(shipStep2Content);
             clearContent();
@@ -236,7 +241,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 shipForm.action = ordersBase + '/' + encodeURIComponent(currentShipOrderSn) + '/ship';
                 shipResetModal();
                 fillParcel(document.getElementById('spShipParcel'), currentShipOrderSn, 'sp-hidden');
-                shipModal.style.display = 'flex';
+                shipModal.hidden = false;
+                var firstChoice = shipModal.querySelector('.btnShipChoice');
+                if (firstChoice) firstChoice.focus();
             });
         });
 
@@ -245,7 +252,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 currentShipType = el.getAttribute('data-type');
                 shipTypeInput.value = currentShipType;
                 hide(shipStep1);
-                show(shipStep2);
+                stepTwo(true);
                 show(shipStep2Loading);
                 hide(shipStep2Content);
 
@@ -290,12 +297,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
         btnShipBack.addEventListener('click', function () {
             show(shipStep1);
-            hide(shipStep2);
+            stepTwo(false);
         });
 
         btnShipConfirm.addEventListener('click', function () {
             btnShipConfirm.disabled = true;
-            shipModal.style.display = 'none';
+            shipModal.hidden = true;
 
             if (overlay) {
                 overlay.style.display = 'flex';
@@ -367,10 +374,13 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
 
-        var closeShip = function () { shipModal.style.display = 'none'; };
+        var closeShip = function () { shipModal.hidden = true; };
         var btnCloseShip = document.getElementById('btnCloseShip');
         if (btnCloseShip) btnCloseShip.addEventListener('click', closeShip);
         shipModal.addEventListener('click', function (e) { if (e.target === shipModal) closeShip(); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !shipModal.hidden) closeShip();
+        });
     }
 
     // Fails closed: offer a solution only when the server says eligibility is true.
@@ -445,12 +455,15 @@ document.addEventListener('DOMContentLoaded', function () {
         var trackingBody = document.getElementById('spTrackingBody');
         if (!trackingModal) return;
 
-        var closeTracking = function () { trackingModal.classList.remove('active'); };
+        var closeTracking = function () { trackingModal.hidden = true; };
         var btnCloseTracking = document.getElementById('btnCloseTracking');
         var btnTrackingClose2 = document.getElementById('btnTrackingClose2');
         if (btnCloseTracking) btnCloseTracking.addEventListener('click', closeTracking);
         if (btnTrackingClose2) btnTrackingClose2.addEventListener('click', closeTracking);
         trackingModal.addEventListener('click', function (e) { if (e.target === trackingModal) closeTracking(); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !trackingModal.hidden) closeTracking();
+        });
 
         document.addEventListener('click', function (e) {
             var btn = e.target.closest('.btnShopeeTracking');
@@ -458,7 +471,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var url = btn.getAttribute('data-url');
             if (!url) return;
             trackingBody.textContent = 'Loading…';
-            trackingModal.classList.add('active');
+            trackingModal.hidden = false;
 
             fetch(url, { headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.json(); })

@@ -29,23 +29,23 @@ class FulfillmentBuyerNoteTest extends TestCase
         return (int) DB::table('orders')->insertGetId($row);
     }
 
-    public function test_the_note_row_shows_the_buyers_note_escaped(): void
+    public function test_the_note_line_shows_the_buyers_note_escaped(): void
     {
         $id = $this->order('Gift wrap <b>please</b>');
 
-        $html = Blade::render('<table><x-fulfillment.buyer-note :order="$id" :colspan="7" /></table>', ['id' => $id]);
+        $html = Blade::render('<x-fulfillment.buyer-note :order="$id" />', ['id' => $id]);
 
         $this->assertStringContainsString('Buyer note', $html);
-        $this->assertStringContainsString('colspan="7"', $html);
+        $this->assertStringContainsString('class="fq-note"', $html);
         $this->assertStringContainsString('Gift wrap &lt;b&gt;please&lt;/b&gt;', $html);
     }
 
-    public function test_no_note_draws_no_row(): void
+    public function test_no_note_draws_no_line(): void
     {
         $id = $this->order('   ');
 
-        $this->assertStringNotContainsString('co-note', Blade::render('<x-fulfillment.buyer-note :order="$id" />', ['id' => $id]));
-        $this->assertStringNotContainsString('co-note', Blade::render('<x-fulfillment.buyer-note :order="null" />'));
+        $this->assertStringNotContainsString('fq-note', Blade::render('<x-fulfillment.buyer-note :order="$id" />', ['id' => $id]));
+        $this->assertStringNotContainsString('fq-note', Blade::render('<x-fulfillment.buyer-note :order="null" />'));
     }
 
     public function test_the_packing_dialog_repeats_the_note(): void
@@ -69,7 +69,7 @@ class FulfillmentBuyerNoteTest extends TestCase
         $this->assertCount(1, DB::getQueryLog());
     }
 
-    public function test_every_order_panel_draws_the_note_row(): void
+    public function test_every_order_panel_draws_the_note_line(): void
     {
         foreach (['shopee', 'lazada', 'tiktok', 'ventacart', 'woocommerce', 'opencart', 'shopify', 'magento'] as $channel) {
             if (! is_dir(base_path('extensions/' . $channel))) {

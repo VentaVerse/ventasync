@@ -19,6 +19,7 @@ document.addEventListener('change', function (e) {
     if (!select || !select.form) return;
     var option = select.options[select.selectedIndex];
     var text = option ? option.getAttribute('data-confirm-text') : null;
-    if (text) select.form.setAttribute('data-confirm', text);
+    var submit = select.form.querySelector('[data-magento-status-submit]');
+    if (text && submit) submit.setAttribute('data-confirm', text);
 });
 }

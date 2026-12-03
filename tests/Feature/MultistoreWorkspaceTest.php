@@ -657,9 +657,9 @@ class MultistoreWorkspaceTest extends TestCase
 
             $response->assertOk();
             $response->assertSee('id="'.$channel.'-orders-page"', false);
-            $response->assertSee(
-                '<form method="GET" action="'.e(route('ext.'.$channel.'.orders.index', ['store' => $storeId])).'" class="x-filters" data-desk-tool id="orders-filter">',
-                false
+            $this->assertMatchesRegularExpression(
+                '/<form class="ltools__search[^"]*" method="GET" action="'.preg_quote(e(route('ext.'.$channel.'.orders.index', ['store' => $storeId])), '/').'"[^>]*id="orders-filter">/',
+                $response->getContent()
             );
             $response->assertDontSee('<input type="hidden" name="channel"', false);
         }
@@ -765,13 +765,13 @@ class MultistoreWorkspaceTest extends TestCase
 
         $managerView = $this->actingAs($manager)->get('/channels/opencart/'.$first.'/orders');
         $managerView->assertOk();
-        $managerView->assertDontSee('x-cmdbar', false);
+        $managerView->assertDontSee('Sync orders');
         $managerView->assertSee('href="'.e(route('orders.edit', $orderId)).'"', false);
         $managerView->assertSee('data-confirm=', false);
 
         $viewerView = $this->actingAs($viewer)->get('/channels/opencart/'.$first.'/orders');
         $viewerView->assertOk();
-        $viewerView->assertDontSee('x-cmdbar', false);
+        $viewerView->assertDontSee('Sync orders');
         $viewerView->assertDontSee('href="'.e(route('orders.edit', $orderId)).'"', false);
     }
 

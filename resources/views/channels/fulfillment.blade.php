@@ -1,18 +1,8 @@
-@extends('layouts.blotter')
-@section('title', trim(($selectedChannelLabel ? $selectedChannelLabel . ' ' : '')
-    . (($selectedView ?? 'orders') === 'returns'
-        ? ($selectedChannelLabel ? 'returns and refunds' : 'Returns and refunds')
-        : ($selectedChannelLabel ? 'fulfillment' : 'Fulfillment'))))
-
-@if($selectedChannelLabel)
-    @section('breadcrumb', $selectedChannelLabel)
-@endif
-
-@section('content')
 @php
     $fh = $summary ?? [];
     $fhChannels = $fh['channels'] ?? [];
     $fhStalled = $fh['stalled'] ?? [];
+    $fhIsReturns = ($selectedView ?? 'orders') === 'returns';
 
     $fhOpen = $selectedChannel
         ? collect($fhChannels)->firstWhere('id', $selectedChannel)
@@ -48,358 +38,246 @@
             : $fhList . (count($fhStalled) === 1 ? ' is not syncing' : ' are not syncing');
     }
 
+    $fhTitle = $selectedChannelLabel
+        ? ($fhIsReturns ? $selectedChannelLabel . ' returns and refunds' : $selectedChannelLabel)
+        : ($fhIsReturns ? 'Returns and refunds' : 'Fulfillment');
+
+    if ($fhIsReturns) {
+        $fhReturnsN = (int) ($fhReturnsTotal ?? 0);
+        $fhLine = number_format($fhReturnsN) . ' ' . ($fhReturnsN === 1 ? 'return' : 'returns')
+            . ((($active_tab ?? 'ALL') !== 'ALL' && isset($tabs[$active_tab])) ? ' in ' . $tabs[$active_tab] : '') . '.';
+    } elseif ($fhWork) {
+        $fhLine = $fhWork . ', ' . $fhLink . '.';
+    } else {
+        $fhLine = 'Work orders across every channel.';
+    }
+
+    $fhStates = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
+    $fhPanels = [
+        'shopee' => ['ext-shopee::orders._panel', 'ext-shopee::orders._returns_panel'],
+        'lazada' => ['ext-lazada::orders._panel', 'ext-lazada::orders._returns_panel'],
+        'tiktok' => ['ext-tiktok::orders._panel', 'ext-tiktok::orders._returns_panel'],
+        'ventacart' => ['ext-ventacart::orders._panel', null],
+        'woocommerce' => ['ext-woocommerce::orders._panel', null],
+        'magento' => ['ext-magento::orders._panel', null],
+        'opencart' => ['ext-opencart::orders._panel', null],
+        'shopify' => ['ext-shopify::orders._panel', null],
+        'pedallion' => ['ext-pedallion::orders._panel', null],
+    ];
+    $fhPanel = $fhPanels[$selectedChannelBase ?? ''] ?? null;
+    $fhPanelId = match (true) {
+        $fhPanel === null => null,
+        $fhIsReturns && in_array($selectedChannelBase, ['shopee', 'tiktok'], true) => $selectedChannelBase . '-returns-page',
+        default => $selectedChannelBase . '-orders-page',
+    };
 @endphp
-
-<div class="fh-scope"
-     @if($fhOpen) style="--ch: {{ \App\Support\ChannelAccent::raw($fhOpen['accent']) }}; --ch-deep: {{ \App\Support\ChannelAccent::deep($fhOpen['accent']) }}; --ch-lift: {{ \App\Support\ChannelAccent::onDark($fhOpen['accent']) }};" @endif>
-
-@include('partials.channel-banners', ['bannerOnly' => $selectedChannel ?? null])
-
-<div class="fh-head">
-    @if($selectedChannel)
-        <a class="fh-head__back" href="{{ route('channels.fulfillment') }}">
-            <x-blotter.icon name="chevron-left" size="12" />
-            All channels
-        </a>
+<x-blotter.page :title="$fhTitle" :header="true" :line="$fhLine" :legacy-confirm="false" :band="false"
+    :trail="$selectedChannel ? [['Fulfillment', route('channels.fulfillment')]] : []">
+    @if(\App\Support\Fulfillment\PackingCheck::enabled())
+        @push('admin-head')
+            <meta name="packing-check" content="{{ url('/channels/fulfillment/packing-check') }}">
+        @endpush
     @endif
+    <x-slot:banners>
+        @include('partials.channel-banners', ['bannerOnly' => $selectedChannel ?? null])
+    </x-slot:banners>
 
-    @php $fhIsReturns = ($selectedView ?? 'orders') === 'returns'; @endphp
-    <h1 class="x-page-title">
-        {{ $selectedChannelLabel ?? 'Fulfillment' }}@if($fhIsReturns) returns and refunds @endif
-    </h1>
-    @if($fhIsReturns)
-        <p class="x-page-sub">
-            {{ number_format($fhReturnsTotal ?? 0) }} {{ ($fhReturnsTotal ?? 0) === 1 ? 'return' : 'returns' }}@if(($active_tab ?? 'ALL') !== 'ALL' && isset($tabs[$active_tab])) in {{ $tabs[$active_tab] }}@endif
-        </p>
-    @elseif($fhWork)
-        <p class="fh-head__state">
-            <span class="{{ $fhWaiting > 0 ? 'fh-head__work is-live' : 'fh-head__work' }}">{{ $fhWork }}</span>
-            <span class="fh-head__sep" aria-hidden="true">&middot;</span>
-            <span class="{{ ($fhOpen !== null ? !($fhOpen['stalled'] ?? false) : $fhStalled === []) ? 'fh-head__link' : 'fh-head__link is-bad' }}">{{ $fhLink }}</span>
-        </p>
+    @if(empty($hasOrderTabs))
+        <section class="sheet" aria-label="Fulfillment">
+            <x-ui.empty icon="truck" title="No channel orders available" line="Add a store, or ask for the orders permission for a channel that is already connected.">
+                @if(\App\Support\Navigation::allows('extensions.index'))
+                    <x-ui.button :href="route('extensions.index')">Open Extensions</x-ui.button>
+                @endif
+            </x-ui.empty>
+        </section>
     @else
-        <p class="x-page-sub">Work orders across every channel</p>
-    @endif
-</div>
-
-@if(empty($hasOrderTabs))
-    <x-blotter.empty
-        title="No channel orders available"
-        description="Add a store, or ask for the orders permission for a channel that is already connected.">
-        @if(\App\Support\Navigation::allows('extensions.index'))
-            <x-slot:action>
-                <x-blotter.button variant="secondary" :href="route('extensions.index')">Open Extensions</x-blotter.button>
-            </x-slot:action>
-        @endif
-    </x-blotter.empty>
-@else
-    @php $fhIsReturnsViewNav = ($selectedView ?? 'orders') === 'returns'; @endphp
-    @if($fhOpen !== null)
-        <div class="fh-band" style="--ch-deep: {{ \App\Support\ChannelAccent::deep($fhOpen['accent']) }}" aria-hidden="true">
-            <span class="fh-band__k">Open</span>
-            <span class="fh-band__name">{{ $fhOpen['label'] }}</span>
-            @if($fhWork)<span class="fh-band__r">{{ $fhWork }}</span>@endif
-        </div>
-    @endif
-    <nav class="fh-grid" aria-label="Fulfillment surfaces">
-        @foreach($fhChannels as $fhCard)
-            @php
-                $fhCardUrl = $fhIsReturnsViewNav && str_contains($fhCard['url'], '/channels/fulfillment')
-                    ? $fhCard['url'] . (str_contains($fhCard['url'], '?') ? '&' : '?') . 'view=returns'
-                    : $fhCard['url'];
-            @endphp
-            <a href="{{ $fhCardUrl }}"
-               class="fh-card {{ $selectedChannel === $fhCard['id'] ? 'is-open' : '' }} {{ $fhCard['stalled'] ? 'is-stalled' : '' }}"
-               style="--ch: {{ \App\Support\ChannelAccent::raw($fhCard['accent']) }}; --ch-deep: {{ \App\Support\ChannelAccent::deep($fhCard['accent']) }}; --ch-lift: {{ \App\Support\ChannelAccent::onDark($fhCard['accent']) }};"
-               @if($selectedChannel === $fhCard['id']) aria-current="true" @endif>
-
-                @php
-                    $fhChannelId = strtok((string) $fhCard['id'], ':');
-                    $fhMark = \App\Extensions\ExtensionImages::has($fhChannelId, 'logo.png');
-                @endphp
-                <span class="fh-card__top">
-                    @if($fhMark)
-                        <span class="fh-card__mark"><img src="{{ \App\Extensions\ExtensionImages::url($fhChannelId, 'logo.png') }}" alt=""></span>
-                    @endif
-                    <span class="fh-card__name">{{ $fhMark && ! empty($fhCard['store']) ? $fhCard['store'] : $fhCard['label'] }}</span>
-                </span>
-
-                @php
-                    $fhOrphanCount = $fhCard['stalled']
-                        && $fhCard['state'] === 'setup'
-                        && $fhCard['waiting'] !== null
-                        && (int) $fhCard['waiting'] > 0;
-                @endphp
-                @php
-                    $fhIsReturnsView = ($selectedView ?? 'orders') === 'returns';
-                    $fhCardReturns = $fhIsReturnsView
-                        ? ($fhReturnsCounts[$fhCard['id']] ?? null)
-                        : null;
-                    $fhStages = !$fhIsReturnsView && !empty($fhCard['stages']) ? $fhCard['stages'] : null;
-                @endphp
-                @if($fhIsReturnsView)
-                    @if($fhCardReturns === null)
-                        <span class="fh-card__lead is-untracked">No returns list</span>
-                    @else
-                        <span class="fh-card__lead x-num {{ $fhCardReturns === 0 ? 'is-clear' : '' }}">{{ number_format($fhCardReturns) }}</span>
-                    @endif
-                @elseif($fhCard['waiting'] === null)
-                    <span class="fh-card__lead is-untracked">Not tracked</span>
-                @elseif($fhStages)
+        <nav class="sheet sheet--flush fq-stores fq-stores--{{ min(count($fhChannels), 4) }}" aria-label="Channels">
+            <div class="stores">
+                @foreach($fhChannels as $fhCard)
                     @php
-                        $fhFirst = $fhStages[0];
-                        $fhLast = count($fhStages) > 1 ? $fhStages[count($fhStages) - 1] : null;
-                        $fhMiddle = count($fhStages) > 2 ? array_slice($fhStages, 1, -1) : [];
+                        $fhCardUrl = $fhIsReturns && str_contains($fhCard['url'], '/channels/fulfillment')
+                            ? $fhCard['url'] . (str_contains($fhCard['url'], '?') ? '&' : '?') . 'view=returns'
+                            : $fhCard['url'];
+                        $fhChannelId = strtok((string) $fhCard['id'], ':');
+                        $fhMark = \App\Extensions\ExtensionImages::has($fhChannelId, 'logo.png');
+                        $fhCardName = $fhMark && ! empty($fhCard['store']) ? $fhCard['store'] : $fhCard['label'];
+                        $fhIsOpen = $selectedChannel === $fhCard['id'];
+                        $fhOrphan = $fhCard['stalled'] && $fhCard['state'] === 'setup' && $fhCard['waiting'] !== null && (int) $fhCard['waiting'] > 0;
+                        $fhCardReturns = $fhIsReturns ? ($fhReturnsCounts[$fhCard['id']] ?? null) : null;
+                        $fhStages = ! $fhIsReturns && ! empty($fhCard['stages']) ? $fhCard['stages'] : null;
+
+                        if ($fhCard['stalled']) {
+                            $fhBadge = [$fhCard['state'] === 'setup' ? 'bad' : 'warn', $fhOrphan ? 'Not connected, last known' : ($fhCard['state'] === 'setup' ? 'Not connected' : 'Not syncing')];
+                        } else {
+                            $fhBadge = ['good', 'Syncing'];
+                        }
+
+                        if ($fhIsReturns) {
+                            $fhLead = $fhCardReturns === null ? null : [$fhCardReturns, $fhCardReturns === 1 ? 'return' : 'returns'];
+                            $fhMore = $fhCardReturns === null ? ['No returns list'] : [];
+                        } elseif ($fhCard['waiting'] === null) {
+                            $fhLead = null;
+                            $fhMore = ['Not tracked'];
+                        } elseif ($fhStages) {
+                            $fhLead = [$fhStages[0]['count'], $fhStages[0]['count'] === 0 ? 'nothing to pack' : $fhStages[0]['label']];
+                            $fhMore = array_map(fn ($s) => number_format($s['count']) . ' ' . $s['label'], array_slice($fhStages, 1));
+                        } else {
+                            $fhLead = [(int) $fhCard['waiting'], $fhCard['waiting'] === 0 ? 'clear' : 'waiting'];
+                            $fhMore = [];
+                        }
+
+                        if (! $fhIsReturns && $fhCard['todayOrders'] !== null) {
+                            $fhMore[] = number_format($fhCard['todayOrders']) . ' today'
+                                . ($fhCard['todayRevenue'] !== null ? ', ' . \App\Support\Money::base((float) $fhCard['todayRevenue']) : '');
+                        }
                     @endphp
-                    <span class="fh-card__figures">
-                        <span class="fh-card__fig">
-                            <span class="fh-card__fig-l">{{ $fhFirst['count'] === 0 ? 'nothing to pack' : $fhFirst['label'] }}</span>
-                            <span class="fh-card__fig-n x-num {{ $fhFirst['count'] === 0 ? 'is-clear' : '' }}{{ $fhOrphanCount ? ' is-stale' : '' }}">{{ number_format($fhFirst['count']) }}</span>
-                        </span>
-                        @if($fhLast)
-                            <span class="fh-card__fig fh-card__fig--end">
-                                <span class="fh-card__fig-l">{{ $fhLast['label'] }}</span>
-                                <span class="fh-card__fig-n x-num {{ $fhLast['count'] === 0 ? 'is-clear' : '' }}">{{ number_format($fhLast['count']) }}</span>
-                            </span>
-                        @endif
-                    </span>
-                    @foreach($fhMiddle as $fhStage)
-                        <span class="fh-card__fig-mid"><span class="fh-card__fig-mid-n x-num {{ $fhStage['count'] === 0 ? 'is-clear' : '' }}">{{ number_format($fhStage['count']) }}</span> {{ $fhStage['label'] }}</span>
-                    @endforeach
-                @else
-                    <span class="fh-card__lead x-num {{ $fhCard['waiting'] === 0 ? 'is-clear' : '' }}{{ $fhOrphanCount ? ' is-stale' : '' }}">{{ number_format($fhCard['waiting']) }}</span>
-                @endif
-
-                @if($fhCard['stalled'])
-                    <span class="fh-card__label {{ $fhCard['state'] === 'setup' ? 'is-bad' : 'is-attn' }}">
-                        @if($fhOrphanCount)
-                            not connected &middot; last known
+                    <a href="{{ $fhCardUrl }}" @class(['store', 'fq-store', 'is-open' => $fhIsOpen, 'is-stalled' => $fhCard['stalled']]) data-channel-card="{{ $fhCard['id'] }}" @if($fhIsOpen) aria-current="page" @endif>
+                        @if($fhMark)
+                            <span class="store__mark fq-store__logo" aria-hidden="true"><img src="{{ \App\Extensions\ExtensionImages::url($fhChannelId, 'logo.png') }}" alt=""></span>
                         @else
-                            {{ $fhCard['state'] === 'setup' ? 'not connected' : 'not syncing' }}
+                            <span class="store__mark" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($fhCard['label'], 0, 1)) }}</span>
                         @endif
-                    </span>
-                @elseif($fhIsReturnsView)
-                    <span class="fh-card__label">{{ $fhCardReturns === null ? 'not offered here' : ($fhCardReturns === 1 ? 'return' : 'returns') }}</span>
-                @elseif($fhCard['waiting'] === null)
-                    <span class="fh-card__label">orders waiting</span>
-                @elseif($fhStages)
-                @else
-                    <span class="fh-card__label">{{ $fhCard['waiting'] === 0 ? 'clear' : 'waiting' }}</span>
-                @endif
-
-                @if(! $fhIsReturnsView && $fhCard['todayOrders'] !== null)
-                    <span class="fh-card__today">
-                        <span class="fh-card__count"><span class="x-num">{{ number_format($fhCard['todayOrders']) }}</span> today</span>
-                        @if($fhCard['todayRevenue'] !== null)
-                            <span class="fh-card__money x-num">{{ \App\Support\Money::base((float) $fhCard['todayRevenue']) }}</span>
+                        <span class="store__body">
+                            <span class="store__name">{{ $fhCardName }}</span>
+                            <x-ui.badge :state="$fhBadge[0]">{{ $fhBadge[1] }}</x-ui.badge>
+                            @foreach($fhMore as $fhLine2)
+                                <span class="store__more">{{ $fhLine2 }}</span>
+                            @endforeach
+                        </span>
+                        @if($fhLead !== null)
+                            <span class="store__wait"><span @class(['mono', 'fq-store__n', 'is-clear' => $fhLead[0] === 0, 'is-due' => $fhLead[0] > 0 && ! $fhIsReturns, 'is-stale' => $fhOrphan])>{{ number_format($fhLead[0]) }}</span>{{ $fhLead[1] }}</span>
                         @endif
-                    </span>
-                @endif
-            </a>
-        @endforeach
-    </nav>
+                    </a>
+                @endforeach
+            </div>
+        </nav>
 
-    @if($selectedChannelBase === 'shopee')
-        <div class="x-fh-panel co-page" data-desk-scope id="{{ ($selectedView ?? 'orders') === 'returns' ? 'shopee-returns-page' : 'shopee-orders-page' }}">
-            @if(($selectedView ?? 'orders') === 'returns')
-                @include('ext-shopee::orders._returns_panel', [
+        @if($fhPanel !== null)
+            @php
+                $fhPanelView = $fhIsReturns && $fhPanel[1] !== null ? $fhPanel[1] : $fhPanel[0];
+                $fhPanelArgs = [
+                    'panelInHub' => true,
                     'panelBaseUrl' => route('channels.fulfillment'),
-                    'panelHiddenParams' => ['channel' => $selectedChannel, 'view' => 'returns'],
-                    'panelOrdersUrl' => route('channels.fulfillment', ['channel' => $selectedChannel]),
-                ])
-            @else
-                @include('ext-shopee::orders._panel', [
-                    'panelBaseUrl' => route('channels.fulfillment'),
-                    'panelHiddenParams' => ['channel' => $selectedChannel],
-                    'panelReturnsUrl' => route('channels.fulfillment', ['channel' => $selectedChannel, 'view' => 'returns']),
-                ])
-            @endif
-        </div>
-    @elseif($selectedChannelBase === 'lazada')
-        <div class="x-fh-panel co-page" data-desk-scope id="lazada-orders-page"
-             data-awb-url="{{ session('lazada_awb_url') }}"
-             data-pack-print-order="{{ session('open_pack_print_modal_order_id') }}"
-             data-awb-template="{{ route('ext.lazada.orders.awb', ['orderId' => '__OID__']) }}"
-             data-ship-print-template="{{ route('ext.lazada.orders.ship_print_post', ['orderId' => '__OID__']) }}"
-             data-recreate-template="{{ route('ext.lazada.orders.recreate_package', ['orderId' => '__OID__']) }}">
-            @if(($selectedView ?? 'orders') === 'returns')
-                @include('ext-lazada::orders._returns_panel', [
-                    'panelBaseUrl' => route('channels.fulfillment'),
-                    'panelHiddenParams' => ['channel' => $selectedChannel, 'view' => 'returns'],
-                    'panelOrdersUrl' => route('channels.fulfillment', ['channel' => $selectedChannel]),
-                ])
-            @else
-                @include('ext-lazada::orders._panel', [
-                    'panelBaseUrl' => route('channels.fulfillment'),
-                    'panelHiddenParams' => ['channel' => $selectedChannel],
-                    'panelReturnsUrl' => route('channels.fulfillment', ['channel' => $selectedChannel, 'view' => 'returns']),
-                ])
-            @endif
-        </div>
-    @elseif($selectedChannelBase === 'tiktok')
-        <div class="x-fh-panel co-page" data-desk-scope id="{{ ($selectedView ?? 'orders') === 'returns' ? 'tiktok-returns-page' : 'tiktok-orders-page' }}"
-             data-awb-url="{{ $last_result['awb_url'] ?? '' }}">
-            @if(($selectedView ?? 'orders') === 'returns')
-                @include('ext-tiktok::orders._returns_panel', [
-                    'panelBaseUrl' => route('channels.fulfillment'),
-                    'panelHiddenParams' => ['channel' => $selectedChannel, 'view' => 'returns'],
-                    'panelOrdersUrl' => route('channels.fulfillment', ['channel' => $selectedChannel]),
-                ])
-            @else
-                @include('ext-tiktok::orders._panel', [
-                    'panelBaseUrl' => route('channels.fulfillment'),
-                    'panelHiddenParams' => ['channel' => $selectedChannel],
-                    'panelReturnsUrl' => route('channels.fulfillment', ['channel' => $selectedChannel, 'view' => 'returns']),
-                ])
-            @endif
-        </div>
-    @elseif($selectedChannelBase === 'ventacart')
-        <div class="x-fh-panel co-page" data-desk-scope id="ventacart-orders-page">
-            @include('ext-ventacart::orders._panel', [
-                'panelBaseUrl' => route('channels.fulfillment'),
-                'panelHiddenParams' => ['channel' => $selectedChannel],
-            ])
-        </div>
-    @elseif($selectedChannelBase === 'woocommerce')
-        <div class="x-fh-panel co-page" data-desk-scope id="woocommerce-orders-page">
-            @include('ext-woocommerce::orders._panel', [
-                'panelBaseUrl' => route('channels.fulfillment'),
-                'panelHiddenParams' => ['channel' => $selectedChannel],
-            ])
-        </div>
-    @elseif($selectedChannelBase === 'magento')
-        <div class="x-fh-panel co-page" data-desk-scope id="magento-orders-page">
-            @include('ext-magento::orders._panel', [
-                'panelBaseUrl' => route('channels.fulfillment'),
-                'panelHiddenParams' => ['channel' => $selectedChannel],
-            ])
-        </div>
-    @elseif($selectedChannelBase === 'opencart')
-        <div class="x-fh-panel co-page" data-desk-scope id="opencart-orders-page">
-            @include('ext-opencart::orders._panel', [
-                'panelBaseUrl' => route('channels.fulfillment'),
-                'panelHiddenParams' => ['channel' => $selectedChannel],
-            ])
-        </div>
-    @elseif($selectedChannelBase === 'shopify')
-        <div class="x-fh-panel co-page" data-desk-scope id="shopify-orders-page">
-            @include('ext-shopify::orders._panel', [
-                'panelBaseUrl' => route('channels.fulfillment'),
-                'panelHiddenParams' => ['channel' => $selectedChannel],
-            ])
-        </div>
-    @elseif($selectedChannelBase === 'pedallion')
-        <div class="x-fh-panel co-page" data-desk-scope id="pedallion-orders-page">
-            @include('ext-pedallion::orders._panel', [
-                'panelBaseUrl' => route('channels.fulfillment'),
-                'panelHiddenParams' => ['channel' => $selectedChannel],
-            ])
-        </div>
-    @else
-        <div class="fh-today">
-            <span class="fh-today__k">Today</span>
-
-            @if(($fh['todayOrders'] ?? 0) > 0)
-                <span class="fh-today__v">
-                    <span class="x-num">{{ number_format($fh['todayOrders']) }}</span>
-                    {{ $fh['todayOrders'] === 1 ? 'order' : 'orders' }}
-                </span>
-                <span class="fh-today__sep" aria-hidden="true">&middot;</span>
-                <span class="fh-today__v x-num">{{ \App\Support\Money::base((float) ($fh['todayRevenue'] ?? 0)) }}</span>
-                @if(($fh['todayTracked'] ?? 0) < count($fhChannels))
-                    <span class="fh-today__sep" aria-hidden="true">&middot;</span>
-                    <span class="fh-today__note">
-                        from {{ $fh['todayTracked'] }} of {{ count($fhChannels) }} channels
-                    </span>
-                @endif
-            @else
-                <span class="fh-today__v is-quiet">No orders yet</span>
-                @if($fh['lastOrderAt'] ?? null)
-                    <span class="fh-today__sep" aria-hidden="true">&middot;</span>
-                    <span class="fh-today__note">
-                        last order {{ \Illuminate\Support\Carbon::instance($fh['lastOrderAt'])->diffForHumans() }}
-                    </span>
-                @endif
-            @endif
-        </div>
-
-        <div class="fh-body">
-            <section class="fh-sec">
-                <header class="fh-sec__head">
-                    <h2 class="fh-sec__title">Today's orders</h2>
-                    @if(! empty($fh['feed']))
-                        <a class="fh-sec__more" href="{{ route('orders.index') }}">View all orders</a>
+                    'panelHiddenParams' => $fhIsReturns ? ['channel' => $selectedChannel, 'view' => 'returns'] : ['channel' => $selectedChannel],
+                ];
+                if ($fhPanel[1] !== null) {
+                    $fhPanelArgs[$fhIsReturns ? 'panelOrdersUrl' : 'panelReturnsUrl'] = $fhIsReturns
+                        ? route('channels.fulfillment', ['channel' => $selectedChannel])
+                        : route('channels.fulfillment', ['channel' => $selectedChannel, 'view' => 'returns']);
+                }
+            @endphp
+            <div class="fq-panel" id="{{ $fhPanelId }}"
+                @if($selectedChannelBase === 'lazada')
+                    data-awb-url="{{ session('lazada_awb_url') }}"
+                    data-pack-print-order="{{ session('open_pack_print_modal_order_id') }}"
+                    data-awb-template="{{ route('ext.lazada.orders.awb', ['orderId' => '__OID__']) }}"
+                    data-ship-print-template="{{ route('ext.lazada.orders.ship_print_post', ['orderId' => '__OID__']) }}"
+                    data-recreate-template="{{ route('ext.lazada.orders.recreate_package', ['orderId' => '__OID__']) }}"
+                @elseif($selectedChannelBase === 'tiktok')
+                    data-awb-url="{{ $last_result['awb_url'] ?? '' }}"
+                @endif>
+                @include($fhPanelView, $fhPanelArgs)
+            </div>
+            <x-slot:actions>@stack('fq-actions')</x-slot:actions>
+        @else
+            <div class="fq-split">
+                <section class="sheet sheet--flush" aria-labelledby="fq-today-title">
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="fq-today-title">Today's orders</h2>
+                        <div class="sheet__tools">
+                            <span class="sheet__meta">
+                                @if(($fh['todayOrders'] ?? 0) > 0)
+                                    {{ number_format($fh['todayOrders']) }} {{ $fh['todayOrders'] === 1 ? 'order' : 'orders' }}, <span class="mono">{{ \App\Support\Money::base((float) ($fh['todayRevenue'] ?? 0)) }}</span>@if(($fh['todayTracked'] ?? 0) < count($fhChannels)) from {{ $fh['todayTracked'] }} of {{ count($fhChannels) }} channels @endif
+                                @elseif($fh['lastOrderAt'] ?? null)
+                                    Last order {{ \Illuminate\Support\Carbon::instance($fh['lastOrderAt'])->diffForHumans() }}
+                                @endif
+                            </span>
+                            @if(! empty($fh['feed']))
+                                <a class="link" href="{{ route('orders.index') }}">View all orders</a>
+                            @endif
+                        </div>
+                    </div>
+                    @if(empty($fh['feed']))
+                        <x-ui.empty class="empty--flush" icon="inbox" title="No orders yet today" line="Nothing has come in yet today." />
+                    @else
+                        <div class="tscroll">
+                            <table class="table fq-feed">
+                                <caption class="sr-only">Today's orders</caption>
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Channel</th>
+                                        <th>Order</th>
+                                        <th class="hide-phone">Customer</th>
+                                        <th class="num">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($fh['feed'] as $fhRow)
+                                        @php($fhOrder = $fhRow['order'])
+                                        @php($fhTab = $fhRow['tab'])
+                                        <tr>
+                                            <td><span class="mono">{{ $fhOrder->orderedAt ? \Illuminate\Support\Carbon::instance($fhOrder->orderedAt)->format('H:i') : '' }}</span></td>
+                                            <td class="fq-feed__chan">{{ $fhTab->label }}</td>
+                                            <td>
+                                                @if($fhOrder->url)
+                                                    <a class="rowlink mono" href="{{ $fhOrder->url }}">{{ $fhOrder->reference }}</a>
+                                                @else
+                                                    <span class="mono">{{ $fhOrder->reference }}</span>
+                                                @endif
+                                            </td>
+                                            <td class="hide-phone">{{ $fhOrder->customerName ?: 'Not provided' }}</td>
+                                            <td class="num"><span class="mono">{{ \App\Support\Money::base((float) $fhOrder->total) }}</span></td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     @endif
-                </header>
+                </section>
 
-                @if(empty($fh['feed']))
-                    <p class="fh-empty">Nothing has come in yet today.</p>
-                @else
-                    <ul class="fh-feed">
-                        @foreach($fh['feed'] as $fhRow)
-                            @php($fhOrder = $fhRow['order'])
-                            @php($fhTab = $fhRow['tab'])
-                            <li class="fh-feed__row">
-                                <span class="fh-feed__time x-num">
-                                    {{ $fhOrder->orderedAt ? \Illuminate\Support\Carbon::instance($fhOrder->orderedAt)->format('H:i') : '' }}
-                                </span>
-
-                                <span class="fh-feed__chan">
-                                    <svg class="fh-feed__mark" width="7" height="7" viewBox="0 0 7 7"
-                                         aria-hidden="true" focusable="false">
-                                        <rect width="7" height="7" rx="2" fill="{{ $fhTab->accent }}"></rect>
-                                    </svg>
-                                    {{ $fhTab->label }}
-                                </span>
-
-                                <span class="fh-feed__ref x-num">
-                                    @if($fhOrder->url)
-                                        <a href="{{ $fhOrder->url }}">{{ $fhOrder->reference }}</a>
-                                    @else
-                                        {{ $fhOrder->reference }}
-                                    @endif
-                                </span>
-
-                                <span class="fh-feed__who">{{ $fhOrder->customerName ?: 'Not provided' }}</span>
-                                <span class="fh-feed__total x-num">{{ \App\Support\Money::base((float) $fhOrder->total) }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-            </section>
-
-            <section class="fh-sec">
-                <header class="fh-sec__head">
-                    <h2 class="fh-sec__title">Top products today</h2>
-                </header>
-
-                @if(empty($fh['topProducts']))
-                    <p class="fh-empty">Nothing sold yet today.</p>
-                @else
-                    <ol class="fh-top">
-                        @foreach($fh['topProducts'] as $fhIndex => $fhProduct)
-                            <li class="fh-top__row">
-                                <span class="fh-top__rank x-num" aria-hidden="true">{{ $fhIndex + 1 }}</span>
-                                <span class="fh-top__name">
-                                    {{ $fhProduct['name'] }}
-                                    <span class="fh-top__meta">
-                                        <x-fulfillment.variation :sku="$fhProduct['sku']" :fallback="$fhProduct['variation'] ?? null" />
-                                        <span class="fh-top__sku">{{ $fhProduct['sku'] }}</span>
-                                    </span>
-                                </span>
-                                <span class="fh-top__qty x-num">{{ number_format($fhProduct['qtySold']) }}</span>
-                                <span class="fh-top__rev x-num">{{ \App\Support\Money::base((float) $fhProduct['revenue']) }}</span>
-                            </li>
-                        @endforeach
-                    </ol>
-                    @if(($fh['topProductsMore'] ?? 0) > 0)
-                        <p class="fh-top__more">and <span class="x-num">{{ number_format($fh['topProductsMore']) }}</span> more {{ $fh['topProductsMore'] === 1 ? 'product' : 'products' }} sold today</p>
+                <section class="sheet sheet--flush" aria-labelledby="fq-top-title">
+                    <div class="sheet__head">
+                        <h2 class="sheet__title" id="fq-top-title">Top products today</h2>
+                    </div>
+                    @if(empty($fh['topProducts']))
+                        <x-ui.empty class="empty--flush" icon="box" title="Nothing sold yet today" />
+                    @else
+                        <div class="tscroll">
+                            <table class="table fq-top">
+                                <caption class="sr-only">Top products today</caption>
+                                <thead>
+                                    <tr>
+                                        <th><span class="sr-only">Rank</span></th>
+                                        <th>Product</th>
+                                        <th class="num">Sold</th>
+                                        <th class="num">Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($fh['topProducts'] as $fhIndex => $fhProduct)
+                                        <tr>
+                                            <td class="fq-top__rank"><span class="mono">{{ $fhIndex + 1 }}</span></td>
+                                            <td>
+                                                {{ $fhProduct['name'] }}
+                                                <span class="rowsub fq-top__meta">
+                                                    <x-fulfillment.variation :sku="$fhProduct['sku']" :fallback="$fhProduct['variation'] ?? null" />
+                                                    <span class="mono fq-top__sku">{{ $fhProduct['sku'] }}</span>
+                                                </span>
+                                            </td>
+                                            <td class="num"><span class="mono">{{ number_format($fhProduct['qtySold']) }}</span></td>
+                                            <td class="num"><span class="mono">{{ \App\Support\Money::base((float) $fhProduct['revenue']) }}</span></td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        @if(($fh['topProductsMore'] ?? 0) > 0)
+                            <p class="note fq-top__more">and <span class="mono">{{ number_format($fh['topProductsMore']) }}</span> more {{ $fh['topProductsMore'] === 1 ? 'product' : 'products' }} sold today</p>
+                        @endif
                     @endif
-                @endif
-            </section>
-        </div>
+                </section>
+            </div>
+        @endif
     @endif
-@endif
-
-</div>
-@endsection
+</x-blotter.page>

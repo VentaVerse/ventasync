@@ -1,102 +1,83 @@
+<div class="bl-kit">
 @if($canManageVentaOrders)
-<div id="vtBookModal" class="modal-backdrop">
-    <div class="modal co-modal">
-        <div class="modal-header co-modal__head">
-            <h3 class="co-modal__title">Book a courier</h3>
-            <button type="button" id="btnCloseVtBook" class="modal-close co-modal__close" aria-label="Close">&times;</button>
+<div class="overlay" id="vtBookModal" hidden>
+    <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="vtBookModal-title">
+        <div class="modal__head">
+            <h2 class="modal__title" id="vtBookModal-title">Book a courier</h2>
+            <x-ui.button variant="ghost" icon="x" label="Close" id="btnCloseVtBook" data-close />
         </div>
-        <div class="co-modal__meta">Order <strong id="vtBookOrderNo"></strong></div>
+        <div class="modal__body">
+            <p class="note">Order <strong id="vtBookOrderNo"></strong></p>
 
-        <div id="vtBookParcelSummary" class="vt-hidden"></div>
+            <div id="vtBookParcelSummary" class="vt-hidden"></div>
 
-        <div id="vtBookStep1">
-            <p class="co-modal__prompt">Who will carry this parcel?</p>
-            <div id="vtBookCouriersLoading" class="co-modal__loading">
-                <span class="co-spinner" aria-hidden="true"></span>
-                <span>Asking the couriers</span>
+            <div id="vtBookStep1">
+                <p class="note">Who will carry this parcel?</p>
+                <div id="vtBookCouriersLoading" class="co-modal__loading">
+                    <span class="co-spinner" aria-hidden="true"></span>
+                    <span>Asking the couriers</span>
+                </div>
+                <div id="vtBookCouriers" class="co-modal__choices vt-hidden"></div>
             </div>
-            <div id="vtBookCouriers" class="co-modal__choices vt-hidden"></div>
-        </div>
 
-        <div id="vtBookManual" class="vt-hidden">
-            <div class="co-modal__meta vt-book__courier">Recorded by hand, no waybill</div>
-            <div class="co-modal__body">
+            <div id="vtBookManual" class="vt-hidden">
+                <p class="note vt-book__courier">Recorded by hand, no waybill</p>
                 <div class="vt-book__field">
                     <label for="vtManualCourier" class="vt-book__label">Courier</label>
-                    <div class="x-select-wrap">
-                        <select id="vtManualCourier" class="x-input">
-                            <option value="">Loading the store's couriers</option>
-                        </select>
-                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                    </div>
+                    <select id="vtManualCourier" class="select">
+                        <option value="">Loading the store's couriers</option>
+                    </select>
                 </div>
                 <div class="vt-book__grid vt-book__grid--2">
                     <div class="vt-book__field">
                         <label for="vtManualTracking" class="vt-book__label">Tracking</label>
-                        <input type="text" id="vtManualTracking" class="x-input" maxlength="190" placeholder="Optional">
+                        <input type="text" id="vtManualTracking" class="input" maxlength="190" placeholder="Optional">
                     </div>
                     <div class="vt-book__field">
                         <label for="vtManualComment" class="vt-book__label">Note</label>
-                        <input type="text" id="vtManualComment" class="x-input" maxlength="500" placeholder="Optional, kept on the order">
+                        <input type="text" id="vtManualComment" class="input" maxlength="500" placeholder="Optional, kept on the order">
                     </div>
                 </div>
                 <p id="vtManualError" class="vt-book__error vt-hidden" role="alert"></p>
+                <div class="modal__foot">
+                    <button type="button" id="btnVtManualBack" class="btn btn--secondary">Back</button>
+                    <button type="button" id="btnVtManualConfirm" class="btn btn--primary">Record the shipment</button>
+                </div>
             </div>
-            <div class="co-modal__foot">
-                <button type="button" id="btnVtManualBack" class="x-btn x-btn--ghost">Back</button>
-                <button type="button" id="btnVtManualConfirm" class="x-btn x-btn--primary">Record the shipment</button>
-            </div>
-        </div>
 
-        <div id="vtBookStep2" class="vt-hidden">
-            <div class="co-modal__meta vt-book__courier">Courier <strong id="vtBookCourierName"></strong></div>
-            <div class="co-modal__body">
+            <div id="vtBookStep2" class="vt-hidden">
+                <p class="note vt-book__courier">Courier <strong id="vtBookCourierName"></strong></p>
                 <div id="vtBookAddressWrap" class="vt-book__field vt-hidden">
                     <label for="vtBookAddress" class="vt-book__label">Ships from</label>
-                    <div class="x-select-wrap">
-                        <select id="vtBookAddress" class="x-input"></select>
-                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                    </div>
+                    <select id="vtBookAddress" class="select"></select>
                 </div>
 
                 <div class="vt-book__grid vt-book__grid--2">
                     <div id="vtBookServiceWrap" class="vt-book__field vt-hidden">
                         <label for="vtBookService" class="vt-book__label">Schedule</label>
-                        <div class="x-select-wrap">
-                            <select id="vtBookService" class="x-input"></select>
-                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                        </div>
+                        <select id="vtBookService" class="select"></select>
                     </div>
                     <div id="vtBookParcelWrap" class="vt-book__field vt-hidden">
                         <label for="vtBookParcel" class="vt-book__label">Parcel</label>
-                        <div class="x-select-wrap">
-                            <select id="vtBookParcel" class="x-input"></select>
-                            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                        </div>
+                        <select id="vtBookParcel" class="select"></select>
                     </div>
                 </div>
 
                 <div id="vtBookSlotWrap" class="vt-book__field vt-hidden">
                     <label for="vtBookSlot" class="vt-book__label">Pickup</label>
-                    <div class="x-select-wrap">
-                        <select id="vtBookSlot" class="x-input">
-                            <option value="">Drop off myself</option>
-                        </select>
-                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                    </div>
+                    <select id="vtBookSlot" class="select">
+                        <option value="">Drop off myself</option>
+                    </select>
                 </div>
 
-                <label class="vt-book__check">
-                    <input type="checkbox" id="vtBookInsure" value="1">
+                <label class="checkline vt-book__check">
+                    <input type="checkbox" id="vtBookInsure" class="check" value="1">
                     <span>Insure this parcel</span>
                 </label>
 
                 <div id="vtBookPaymentWrap" class="vt-book__field vt-hidden">
                     <label for="vtBookPayment" class="vt-book__label">You pay shipping</label>
-                    <div class="x-select-wrap">
-                        <select id="vtBookPayment" class="x-input"></select>
-                        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                    </div>
+                    <select id="vtBookPayment" class="select"></select>
                 </div>
 
                 <dl id="vtBookQuote" class="vt-quote" aria-live="polite">
@@ -106,36 +87,40 @@
                 </dl>
                 <p id="vtBookQuoteNote" class="vt-book__quote-note vt-hidden">
                     <span id="vtBookQuoteNoteText"></span>
-                    <button type="button" id="btnVtEstimate" class="x-btn x-btn--ghost x-btn--sm">Ask again</button>
+                    <button type="button" id="btnVtEstimate" class="btn btn--ghost btn--row">Ask again</button>
                 </p>
 
                 <p id="vtBookError" class="vt-book__error vt-hidden" role="alert"></p>
-            </div>
-            <div class="co-modal__foot">
-                <button type="button" id="btnVtBookBack" class="x-btn x-btn--ghost">Back</button>
-                <button type="button" id="btnVtBookConfirm" class="x-btn x-btn--primary">Book and print the waybill</button>
+                <div class="modal__foot">
+                    <button type="button" id="btnVtBookBack" class="btn btn--secondary">Back</button>
+                    <button type="button" id="btnVtBookConfirm" class="btn btn--primary">Book and print the waybill</button>
+                </div>
             </div>
         </div>
     </div>
 </div>
 @endif
 
-<div id="vtTrackingModal" class="modal-backdrop">
-    <div class="modal co-modal co-modal--md">
-        <div class="modal-header co-modal__head">
-            <h3 class="co-modal__title">Tracking</h3>
-            <button type="button" id="btnCloseVtTracking" class="modal-close co-modal__close" aria-label="Close">&times;</button>
+<div class="overlay overlay--drawer" id="vtTrackingModal" hidden>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="vtTrackingModal-title">
+        <div class="drawer__head">
+            <h2 class="drawer__title" id="vtTrackingModal-title">Tracking</h2>
+            <x-ui.button variant="ghost" icon="x" label="Close" id="btnCloseVtTracking" data-close />
         </div>
-        <div id="vtTrackingSub" class="co-modal__meta"></div>
-        <div id="vtTrackingBody" class="co-modal__body">
-            <div class="text-secondary">Loading</div>
+        <div class="drawer__body">
+            <p id="vtTrackingSub" class="rowsub"></p>
+            <div id="vtTrackingBody">
+                <p class="note">Loading</p>
+            </div>
         </div>
-        <div class="co-modal__foot co-modal__foot--end">
-            <button type="button" id="btnCloseVtTracking2" class="x-btn x-btn--secondary">Close</button>
+        <div class="drawer__foot">
+            <button type="button" id="btnCloseVtTracking2" class="btn btn--secondary">Close</button>
         </div>
-    </div>
+    </aside>
+</div>
 </div>
 
+<div class="bl-legacy fq-legacy">
 <div id="vtLoadingOverlay" class="modal-backdrop" data-busy-overlay>
     <div class="modal co-modal co-modal--sm">
         <div class="co-progress">
@@ -146,4 +131,5 @@
             </div>
         </div>
     </div>
+</div>
 </div>

@@ -605,7 +605,7 @@ class VentaCartFulfillmentTest extends TestCase
             ->get(route('ext.ventacart.orders.index', [$store->id, 'tab' => 'TO_SHIP', 'pending_sub' => 'to_handover']))
             ->assertOk()->getContent();
         $this->assertStringContainsString('700001', $html);
-        $this->assertMatchesRegularExpression('/<span>To Handover<\/span>\s*<span class="x-segment__count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>To Handover<\/span>\s*<span class="fq-count">1<\/span>/', $html);
     }
 
     public function test_a_status_the_store_places_elsewhere_is_named_as_such_after_booking(): void

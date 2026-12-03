@@ -28,7 +28,16 @@
     ];
     $statusMap = \Extensions\TikTok\Services\TikTokReturnsPanel::STATUS_MAP;
     $typeMap = \Extensions\TikTok\Services\TikTokReturnsPanel::TYPE_MAP;
-    $activeFilters = (int) ($openedFromFilter !== '') + (int) ($openedToFilter !== '') + (int) (($sort ?? 'updated_desc') !== 'updated_desc') + (int) ($perPage !== 10);
+    $fqStates = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
+    $rtTabLinks = [];
+    foreach ($tabs as $key => $label) {
+        $rtTabLinks[] = [
+            'label' => $label,
+            'count' => $tab_counts[$key] ?? null,
+            'url' => $panelSelfUrl(['tab' => $key], ['page']),
+            'current' => $active_tab === strtoupper((string) $key),
+        ];
+    }
 @endphp
 
 @if($panelOwnsHead ?? false)
@@ -42,228 +51,185 @@
 </div>
 @endif
 
+<div class="bl-kit fq-queue">
 @if($last_result)
-    <div class="co-notice {{ $last_result['ok'] ? 'co-notice--ok' : 'co-notice--fail' }}" role="status" aria-live="polite">
-        <span class="co-notice__title">{{ $last_result['ok'] ? 'Done' : 'Failed' }}</span>
-        @if(!empty($last_result['message']))
-            <span class="co-notice__body">{{ $last_result['message'] }}</span>
-        @endif
-    </div>
+    <x-ui.banner :state="$last_result['ok'] ? 'good' : 'bad'">
+        <strong>{{ $last_result['ok'] ? 'Done' : 'Failed' }}</strong>@if(!empty($last_result['message'])) {{ $last_result['message'] }}@endif
+    </x-ui.banner>
 @endif
 
-<button type="button" class="x-desk-toggle" data-desk-toggle aria-expanded="true">
-    <span data-desk-label>Find, dates and sync</span>
-    <span class="x-desk-toggle__mark" aria-hidden="true">&#9662;</span>
-</button>
+@push('fq-actions')
+    <x-ui.button icon="chevron-left" :href="$panelOrdersUrl">All orders</x-ui.button>
+    @if($canManage)
+        <x-ui.button variant="primary" data-open="tiktok-returns-sync">Sync returns</x-ui.button>
+    @endif
+@endpush
 
-<div class="x-segment-bar">
-    <nav class="x-segment" aria-label="Return status">
-        @foreach($tabs as $key => $label)
-            @php $isActive = $active_tab === strtoupper((string) $key); $count = $tab_counts[$key] ?? null; @endphp
-            <a href="{{ $panelSelfUrl(['tab' => $key], ['page']) }}" class="x-segment__item {{ $isActive ? 'is-active' : '' }}" @if($isActive) aria-current="true" @endif>
-                <span>{{ $label }}</span>
-                @if($count !== null)<span class="x-segment__count">{{ number_format($count) }}</span>@endif
-            </a>
-        @endforeach
-    </nav>
-    <a class="x-segment-bar__aside" href="{{ $panelOrdersUrl }}">
-        <x-blotter.icon name="chevron-left" size="12" />
-        All orders
-    </a>
+<div class="ltools fq-tools">
+    <x-fulfillment.segments :links="$rtTabLinks" label="Return status" />
+    @unless($panelInHub ?? false)
+        <div class="fq-tools__end">@stack('fq-actions')</div>
+    @endunless
 </div>
 
-<div class="x-toolbar">
-<form method="GET" action="{{ $panelBaseUrl }}" class="x-filters" data-desk-tool id="orders-filter">
-@foreach($panelHiddenParams as $k => $v)    <input type="hidden" name="{{ $k }}" value="{{ $v }}">
-@endforeach
-    <input type="hidden" name="tab" value="{{ $active_tab }}">
-    <x-blotter.input type="search" name="q" class="x-filters__find" value="{{ $findFilter }}"
-                placeholder="Return no, order no or product" aria-label="Find a return by return number, order number or product" />
-    <x-blotter.foldout label="Filters" :count="$activeFilters ?: null">
-        <span class="x-filters__group">
-            <span class="x-filters__group-label">Opened</span>
-            <x-blotter.input type="date" name="opened_from" class="x-filters__date" value="{{ $openedFromFilter }}" aria-label="Opened on or after" title="Opened on or after" />
-            <x-blotter.input type="date" name="opened_to" class="x-filters__date" value="{{ $openedToFilter }}" aria-label="Opened on or before" title="Opened on or before" />
-        </span>
-        <div class="x-select-wrap x-filters__select x-filters__select--wide">
-            <select name="sort" class="x-input" data-autosubmit aria-label="Sort returns">
+<div class="ltools fq-tools">
+    <form class="ltools__search ltools__search--wide" method="GET" action="{{ $panelBaseUrl }}" role="search" aria-label="TikTok Shop returns" id="orders-filter">
+        @foreach($panelHiddenParams as $k => $v)
+            <input type="hidden" name="{{ $k }}" value="{{ $v }}">
+        @endforeach
+        <input type="hidden" name="tab" value="{{ $active_tab }}">
+        @if($perPage !== 10)
+            <input type="hidden" name="per_page" value="{{ $perPage }}">
+        @endif
+        <label class="lsearch">
+            <span class="sr-only">Find a return by return number, order number or product</span>
+            <x-ui.icon name="search" />
+            <input class="input" type="search" name="q" value="{{ $findFilter }}" placeholder="Return no, order no or product" maxlength="200">
+        </label>
+        <label class="lfilter fq-date">
+            <span class="fq-date__label">Opened from</span>
+            <input class="input mono" type="date" name="opened_from" value="{{ $openedFromFilter }}">
+        </label>
+        <label class="lfilter fq-date">
+            <span class="fq-date__label">to</span>
+            <input class="input mono" type="date" name="opened_to" value="{{ $openedToFilter }}">
+        </label>
+        <label class="lfilter">
+            <span class="sr-only">Sort returns</span>
+            <select class="select" name="sort">
                 @foreach($sortLabels as $value => $label)
                     <option value="{{ $value }}" @selected(($sort ?? 'updated_desc') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-        </div>
-        <div class="x-select-wrap x-filters__select x-filters__select--narrow">
-            <select name="per_page" class="x-input" data-autosubmit aria-label="Returns per page">
-                @foreach([10, 20, 50, 100] as $n)
-                    <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }} per page</option>
-                @endforeach
-            </select>
-            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-        </div>
-    </x-blotter.foldout>
-    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
+        </label>
+        <x-ui.button type="submit">Search</x-ui.button>
+    </form>
     @if($hasSearch)
-        <a class="x-filters__reset" href="{{ $panelUrl(['tab' => $active_tab, 'per_page' => $perPage]) }}">Reset</a>
+        <x-ui.button variant="ghost" class="ltools__clear" :href="$panelUrl(['tab' => $active_tab, 'per_page' => $perPage])">Clear search</x-ui.button>
     @endif
-</form>
-
-@if($canManage)
-    <x-blotter.foldout label="Sync" class="x-toolbar__sync" hint="Pulls returns from TikTok Shop opened between the dates below.">
-        <div class="x-cmdbar x-cmdbar--folded">
-            <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}" class="x-cmdbar__row"
-                  data-confirm="Fetch the returns and refunds TikTok Shop has on file for these dates?" data-confirm-tone="primary" data-confirm-verb="Fetch returns">
-                @csrf
-                <div class="x-cmdbar__field">
-                    <label class="x-cmdbar__label" for="ttReturnFrom">Pull returns from</label>
-                    <x-blotter.input type="date" id="ttReturnFrom" name="date_from" class="x-cmdbar__date" value="{{ old('date_from', request('date_from', now()->subDays(15)->format('Y-m-d'))) }}" />
-                </div>
-                <div class="x-cmdbar__field">
-                    <label class="x-cmdbar__label" for="ttReturnTo">Pull returns to</label>
-                    <x-blotter.input type="date" id="ttReturnTo" name="date_to" class="x-cmdbar__date" value="{{ old('date_to', request('date_to', now()->format('Y-m-d'))) }}" />
-                </div>
-                <div class="x-cmdbar__spacer"></div>
-                <div class="x-cmdbar__actions">
-                    <x-blotter.button type="submit" variant="primary">Fetch returns</x-blotter.button>
-                </div>
-            </form>
-            <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}"
-                  data-confirm="Re-read every return TikTok Shop has on file, ignoring the dates? This refreshes statuses for returns the customer may have canceled." data-confirm-tone="primary" data-confirm-verb="Update statuses">
-                @csrf
-                <x-blotter.button type="submit" variant="secondary">Update statuses</x-blotter.button>
-            </form>
-        </div>
-    </x-blotter.foldout>
-@endif
 </div>
 
 @if($orders->count() === 0)
     @php
         $emptyDesc = $hasSearch ? 'Nothing matches that search. Clear it to see the full list.'
             : ($active_tab !== 'ALL' ? 'No returns in ' . ($tabs[$active_tab] ?? $active_tab) . ' right now.'
-            : ($canManage ? 'Nothing has been synced yet. Use the button above to pull returns from TikTok Shop.'
+            : ($canManage ? 'Nothing has been synced yet. Sync returns to pull them from TikTok Shop.'
                 : 'Nothing has been synced yet. Someone with permission to sync returns needs to pull them from TikTok Shop first.'));
         $emptyFiltered = $active_tab !== 'ALL' || $hasSearch;
     @endphp
-    <x-blotter.empty title="No returns here" :description="$emptyDesc">
-        @if($emptyFiltered)
-            <x-slot:action>
-                <x-blotter.button variant="secondary" :href="$panelUrl(['tab' => 'ALL'])">Show all returns</x-blotter.button>
-            </x-slot:action>
-        @endif
-    </x-blotter.empty>
+    <section class="sheet" aria-label="TikTok Shop returns">
+        <x-ui.empty :icon="$hasSearch ? 'search' : 'inbox'" title="No returns here" :line="$emptyDesc">
+            @if($emptyFiltered)
+                <x-ui.button :href="$panelUrl(['tab' => 'ALL'])">Show all returns</x-ui.button>
+            @endif
+        </x-ui.empty>
+    </section>
 @else
-<x-blotter.table caption="{{ 'TikTok Shop returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '') }}" class="x-table--stack">
-    <x-slot:head>
-        <tr>
-            <th scope="col" class="lz-col-rproducts">Returned products</th>
-            <th scope="col" class="lz-col-rqty">Qty</th>
-            <th scope="col" class="lz-col-refund x-td-num">Refund</th>
-            <th scope="col" class="lz-col-rtotal x-td-num">Total</th>
-            <th scope="col" class="lz-col-rtrack">Return tracking</th>
-            <th scope="col" class="lz-col-rstatus">Status</th>
-            <th scope="col" class="lz-col-ract"><span class="x-sr">Actions</span></th>
-        </tr>
-    </x-slot:head>
-    @foreach($orders as $ret)
-        @php
-            $currencyCode = (string) ($ret->currency ?? '');
-            $items = is_array($ret->items) && count($ret->items) ? $ret->items : [[]];
-            $lineCount = count($items);
-            $salesOrderId = $salesOrderMap[$ret->order_id] ?? null;
-            [$statusLabel, $tone] = $statusMap[(string) $ret->return_status] ?? [str_replace('_', ' ', ucfirst(strtolower((string) $ret->return_status))), 'neutral'];
-            $orderShowUrl = $ret->order_id ? route('ext.tiktok.orders.show', ['id' => $ret->order_id]) : null;
-            $updated = $ret->return_updated_at?->format('Y-m-d H:i');
-        @endphp
-        <tr class="co-band">
-            <td colspan="7">
-                <div class="co-band__row">
-                    <div class="co-band__left">
-                        <span class="co-band__label">Return</span>
-                        <span class="co-band__value co-band__value--mono">{{ $ret->return_id }}</span>
-                        <span class="co-band__label">Order</span>
-                        @if($orderShowUrl)
-                            <a class="co-sn" href="{{ $orderShowUrl }}">{{ $ret->order_id }}</a>
-                        @else
-                            <span class="co-empty-mark">No order number</span>
-                        @endif
-                        @if($ret->return_type)
-                            <span class="co-band__muted">{{ $typeMap[$ret->return_type] ?? $ret->return_type }}</span>
-                        @endif
-                        @if($salesOrderId)
-                            <a class="co-ref" href="{{ url('/sales/orders/' . $salesOrderId) }}">Sales order {{ $salesOrderId }}</a>
-                        @endif
-                    </div>
-                    <div class="co-band__right">
-                        @if($updated)
-                            <span class="co-band__label">Updated</span>
-                            <span class="co-band__value co-band__value--mono">{{ $updated }}</span>
-                        @endif
-                    </div>
-                </div>
-            </td>
-        </tr>
-        @foreach($items as $idx => $it)
+    <x-ui.table :caption="'TikTok Shop returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table">
+        <x-slot:head>
+            <tr>
+                <th class="fq-col-order">Return</th>
+                <th class="fq-col-items">Returned products</th>
+                <th class="num fq-col-total">Refund</th>
+                <th class="fq-col-courier">Return tracking</th>
+                <th class="fq-col-status">Status</th>
+                <th class="fq-col-act"><span class="sr-only">Actions</span></th>
+            </tr>
+        </x-slot:head>
+        @foreach($orders as $ret)
             @php
-                $sku = (string) ($it['seller_sku'] ?? '');
-                $name = (string) ($it['product_name'] ?? '');
-                $img = (string) ($it['image'] ?? '');
-                $qty = (int) ($it['quantity'] ?? 1);
-                $itRefund = $it['refund_amount'] ?? null;
+                $currencyCode = (string) ($ret->currency ?? '');
+                $salesOrderId = $salesOrderMap[$ret->order_id] ?? null;
+                [$statusLabel, $tone] = $statusMap[(string) $ret->return_status] ?? [str_replace('_', ' ', ucfirst(strtolower((string) $ret->return_status))), 'neutral'];
+                $orderShowUrl = $ret->order_id ? route('ext.tiktok.orders.show', ['id' => $ret->order_id]) : null;
+                $updated = $ret->return_updated_at?->format('Y-m-d H:i');
+                $retLines = array_map(fn ($it) => [
+                    'name' => (string) ($it['product_name'] ?? '') !== '' ? (string) $it['product_name'] : (string) ($it['seller_sku'] ?? ''),
+                    'sku' => (string) ($it['seller_sku'] ?? ''),
+                    'variation' => (string) ($it['sku_name'] ?? ''),
+                    'quantity' => (int) ($it['quantity'] ?? 1),
+                    'image' => (string) ($it['image'] ?? ''),
+                    'price' => $it['refund_amount'] ?? null,
+                ], is_array($ret->items) ? array_values(array_filter($ret->items, 'is_array')) : []);
             @endphp
-            <tr class="co-itemrow {{ $idx === $lineCount - 1 ? 'co-itemrow--last' : '' }}">
-                <td class="lz-col-rproducts" data-label="Returned products">
-                    <div class="co-item">
-                        <div class="order-img-wrap">
-                            @if($img)<img class="order-img" src="{{ $img }}" alt="">@else<span class="co-item__none">No image</span>@endif
-                        </div>
-                        <div class="co-item__body">
-                            <span class="co-item__name">{{ $name !== '' ? $name : ($sku !== '' ? $sku : 'Unnamed product') }}</span>
-                            <div class="co-item__meta">
-                                @if($sku !== '')<span class="co-item__sku">{{ $sku }}</span>@endif
-                                @if(!empty($it['sku_name']))<span>{{ $it['sku_name'] }}</span>@endif
-                            </div>
-                        </div>
-                    </div>
-                </td>
-                <td class="lz-col-rqty" data-label="Qty"><span class="co-qty">&times;{{ max(1, $qty) }}</span></td>
-                <td class="lz-col-refund x-td-num" data-label="Refund">
-                    @if($itRefund !== null)
-                        <span class="co-price">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $itRefund, $currencyCode) : \App\Support\Money::base((float) $itRefund) }}</span>
-                    @else
-                        <span class="co-empty-mark">-</span>
-                    @endif
-                </td>
-                @if($idx === 0)
-                <td class="lz-col-rtotal x-td-num" rowspan="{{ $lineCount }}" data-label="Total">
-                    <span class="co-total">
-                        @if($ret->refund_amount !== null)
-                            {{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $ret->refund_amount, $currencyCode) : \App\Support\Money::base((float) $ret->refund_amount) }}
-                        @else
-                            <span class="co-empty-mark">Not recorded</span>
-                        @endif
-                    </span>
-                </td>
-                <td class="lz-col-rtrack" rowspan="{{ $lineCount }}" data-label="Return tracking">
-                    @if($ret->tracking_number)<span class="lz-track">{{ $ret->tracking_number }}</span>@else<span class="co-empty-mark">-</span>@endif
-                </td>
-                <td class="lz-col-rstatus" rowspan="{{ $lineCount }}" data-label="Status">
-                    <div class="co-status">
-                        <x-blotter.badge :tone="$tone">{{ $statusLabel }}</x-blotter.badge>
-                        @if($ret->reason)
-                            <span class="co-status__note">Reason: {{ \Illuminate\Support\Str::limit($ret->reason, 40) }}</span>
-                        @endif
-                    </div>
-                </td>
-                <td class="lz-col-ract" rowspan="{{ $lineCount }}">
+            <tr data-return="{{ $ret->id }}">
+                <td class="fq-col-order is-wide" data-label="Return">
                     @if($orderShowUrl)
-                        <div class="co-actions"><x-blotter.button size="sm" :href="$orderShowUrl">Open order</x-blotter.button></div>
+                        <a class="rowlink mono" href="{{ $orderShowUrl }}">{{ $ret->return_id }}</a>
+                        <span class="rowsub mono">Order {{ $ret->order_id }}</span>
+                    @else
+                        <span class="mono fq-order__no">{{ $ret->return_id }}</span>
+                        <span class="rowsub">No order number</span>
+                    @endif
+                    @if($ret->return_type)<span class="rowsub">{{ $typeMap[$ret->return_type] ?? $ret->return_type }}</span>@endif
+                    @if($updated)<span class="rowsub mono">Updated {{ $updated }}</span>@endif
+                </td>
+                <td class="fq-col-items is-wide" data-label="Returned products">
+                    <x-fulfillment.lines :items="$retLines" :currency="$currencyCode" />
+                </td>
+                <td class="num fq-col-total" data-label="Refund">
+                    @if($ret->refund_amount !== null)
+                        <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $ret->refund_amount, $currencyCode) : \App\Support\Money::base((float) $ret->refund_amount) }}</span>
+                    @else
+                        <span class="rowsub">Not recorded</span>
                     @endif
                 </td>
-                @endif
+                <td class="fq-col-courier" data-label="Return tracking">
+                    @if($ret->tracking_number)<span class="mono">{{ $ret->tracking_number }}</span>@else<span class="rowsub">None yet</span>@endif
+                </td>
+                <td class="fq-col-status" data-label="Status">
+                    <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
+                    @if($ret->reason)
+                        <span class="rowsub">Reason: {{ \Illuminate\Support\Str::limit($ret->reason, 40) }}</span>
+                    @endif
+                </td>
+                <td class="fq-col-act" data-label="">
+                    <div class="fq-acts">
+                    @if($orderShowUrl)
+                        <x-ui.button size="row" :href="$orderShowUrl">Open order</x-ui.button>
+                    @endif
+                    @if($orderShowUrl || $salesOrderId)
+                        <x-ui.row-menu :label="'Actions for return ' . $ret->return_id" :id="'ttr-menu-' . $ret->id">
+                            @if($orderShowUrl)
+                                <x-ui.menu-item icon="eye" :href="$orderShowUrl">Open order</x-ui.menu-item>
+                            @endif
+                            @if($salesOrderId)
+                                <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $salesOrderId)">Sales order {{ $salesOrderId }}</x-ui.menu-item>
+                            @endif
+                        </x-ui.row-menu>
+                    @endif
+                    </div>
+                </td>
             </tr>
         @endforeach
-    @endforeach
-</x-blotter.table>
-<x-blotter.pager :paginator="$orders" />
+    </x-ui.table>
+    <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />
 @endif
+
+@if($canManage)
+    <x-ui.modal id="tiktok-returns-sync" title="Sync returns">
+        <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}" id="ttReturnsFetch" class="fq-sync">
+            @csrf
+            <div class="fq-sync__dates">
+                <x-ui.input type="date" name="date_from" id="ttReturnFrom" label="Pull returns from" mono
+                    :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
+                <x-ui.input type="date" name="date_to" id="ttReturnTo" label="Pull returns to" mono
+                    :value="request('date_to', now()->format('Y-m-d'))" />
+            </div>
+            <p class="note fq-sync__note">Pulls returns from TikTok Shop opened between these dates. Update statuses ignores the dates.</p>
+        </form>
+        <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}" id="ttReturnsUpdate">
+            @csrf
+        </form>
+        <x-slot:foot>
+            <x-ui.button type="submit" form="ttReturnsUpdate" data-close
+                data-confirm="Re-read every return TikTok Shop has on file, ignoring the dates?"
+                data-confirm-text="This refreshes statuses for returns the customer may have canceled."
+                data-confirm-label="Update statuses">Update statuses</x-ui.button>
+            <x-ui.button variant="primary" type="submit" form="ttReturnsFetch" data-close
+                data-confirm="Fetch the returns and refunds TikTok Shop has on file for these dates?"
+                data-confirm-label="Fetch returns">Fetch returns</x-ui.button>
+        </x-slot:foot>
+    </x-ui.modal>
+@endif
+</div>

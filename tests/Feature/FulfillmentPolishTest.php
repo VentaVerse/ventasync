@@ -82,8 +82,8 @@ class FulfillmentPolishTest extends TestCase
         $this->assertSame([], CatalogVariations::pairsFor('NOPE', ''));
 
         $html = Blade::render('<x-fulfillment.variation sku="GP200-RED-M" fallback="Red,M" />');
-        $this->assertStringContainsString('<span class="co-var__name">Color/Finish</span><span class="co-var__value">Red</span>', $html);
-        $this->assertStringContainsString('<span class="co-var__name">Size</span><span class="co-var__value">M</span>', $html);
+        $this->assertStringContainsString('<span class="fq-var__name">Color/Finish</span><span class="fq-var__value">Red</span>', $html);
+        $this->assertStringContainsString('<span class="fq-var__name">Size</span><span class="fq-var__value">M</span>', $html);
         $this->assertSame('', trim(Blade::render('<x-fulfillment.variation sku="" fallback="" />')), 'nothing to say prints nothing');
     }
 
@@ -109,15 +109,15 @@ class FulfillmentPolishTest extends TestCase
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 
-        preg_match_all('/<span class="fh-top__sku">([^<]+)<\/span>/', $html, $m);
+        preg_match_all('/<span class="mono fq-top__sku">([^<]+)<\/span>/', $html, $m);
         $this->assertCount(10, $m[1], 'ten rows, never a blank slot');
         $this->assertSame(['TIE-DEAR', 'TIE-CHEAP', 'SAME-A', 'SAME-B'], array_slice($m[1], 0, 4));
         $this->assertStringContainsString('more products sold today', $html);
-        $this->assertMatchesRegularExpression('/fh-top__meta">\s*<span class="co-var">\s*<span class="co-var__value">Red<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/and <span class="x-num">2<\/span> more products sold today/', $html);
+        $this->assertMatchesRegularExpression('/fq-top__meta">\s*<span class="fq-var">\s*<span class="fq-var__value">Red<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/and <span class="mono">2<\/span> more products sold today/', $html);
 
         $again = $this->actingAs($user)->get('/channels/fulfillment')->getContent();
-        preg_match_all('/<span class="fh-top__sku">([^<]+)<\/span>/', $again, $m2);
+        preg_match_all('/<span class="mono fq-top__sku">([^<]+)<\/span>/', $again, $m2);
         $this->assertSame($m[1], $m2[1]);
     }
 
@@ -133,7 +133,7 @@ class FulfillmentPolishTest extends TestCase
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 
-        $this->assertSame(3, substr_count($html, '<li class="fh-top__row">'), 'three sold, three rows, no empty ranks');
+        $this->assertSame(3, substr_count($html, '<td class="fq-top__rank">'), 'three sold, three rows, no empty ranks');
         $this->assertStringNotContainsString('more products sold today', $html);
     }
 
@@ -167,9 +167,9 @@ class FulfillmentPolishTest extends TestCase
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/fh-card__fig-l">to pack<\/span>\s*<span class="fh-card__fig-n x-num[^>]*>2</', $html);
-        $this->assertMatchesRegularExpression('/fh-card__fig-l">to handover<\/span>\s*<span class="fh-card__fig-n x-num[^>]*>1</', $html);
-        $this->assertStringNotContainsString('fh-card__lead x-num', $html, 'the one-number lead is gone from a channel with stages');
+        $this->assertMatchesRegularExpression('/fq-store__n[^"]*">2<\/span>to pack</', $html);
+        $this->assertMatchesRegularExpression('/store__more">1 to handover</', $html);
+        $this->assertDoesNotMatchRegularExpression('/fq-store__n[^"]*">3<\/span>waiting</', $html, 'the one-number lead is gone from a channel with stages');
         $this->assertStringContainsString('3 orders waiting', $html);
     }
 
@@ -195,7 +195,7 @@ class FulfillmentPolishTest extends TestCase
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/fh-card__fig-l">nothing to pack<\/span>\s*<span class="fh-card__fig-n x-num is-clear[^>]*>0</', $html);
-        $this->assertMatchesRegularExpression('/fh-card__fig-l">to handover<\/span>\s*<span class="fh-card__fig-n x-num[^>]*>1</', $html);
+        $this->assertMatchesRegularExpression('/fq-store__n is-clear">0<\/span>nothing to pack</', $html);
+        $this->assertMatchesRegularExpression('/store__more">1 to handover</', $html);
     }
 }

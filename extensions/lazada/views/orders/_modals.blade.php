@@ -1,15 +1,19 @@
-<div id="lzLogisticsModal" class="modal-backdrop">
-    <div class="modal co-modal co-modal--lg">
-        <div class="modal-header co-modal__head">
-            <h3 class="co-modal__title">Tracking</h3>
-            <button type="button" id="btnCloseLogistics" class="modal-close co-modal__close" aria-label="Close">&times;</button>
-        </div>
-        <div id="lzLogisticsSub" class="co-modal__meta"></div>
-        <div id="lzLogisticsBody" class="co-modal__body">
-            <div class="text-secondary">Loading</div>
-        </div>
-        <div class="co-modal__foot co-modal__foot--end">
-            <button type="button" id="btnLogisticsClose2" class="x-btn x-btn--secondary">Close</button>
-        </div>
+<div class="bl-kit">
+    <div class="overlay overlay--drawer" id="lzLogisticsModal" hidden>
+        <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="lzLogisticsModal-title">
+            <div class="drawer__head">
+                <h2 class="drawer__title" id="lzLogisticsModal-title">Tracking</h2>
+                <x-ui.button variant="ghost" icon="x" label="Close" id="btnCloseLogistics" data-close />
+            </div>
+            <div class="drawer__body">
+                <p id="lzLogisticsSub" class="rowsub"></p>
+                <div id="lzLogisticsBody">
+                    <div class="text-secondary">Loading</div>
+                </div>
+            </div>
+            <div class="drawer__foot">
+                <x-ui.button id="btnLogisticsClose2" data-close>Close</x-ui.button>
+            </div>
+        </aside>
     </div>
 </div>

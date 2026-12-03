@@ -6,8 +6,23 @@ document.addEventListener('DOMContentLoaded', function () {
     initBookModal();
     initTrackingModal();
 
-    function showModal(el) { if (el) el.classList.add('active'); }
-    function hideModal(el) { if (el) el.classList.remove('active'); }
+    function isKit(el) { return el && el.classList.contains('overlay'); }
+    function isOpen(el) { return el && (isKit(el) ? !el.hidden : el.classList.contains('active')); }
+    function showModal(el) {
+        if (!el) return;
+        if (isKit(el)) {
+            el.hidden = false;
+            var first = el.querySelector('.modal__body button:not([disabled]), .drawer__body button:not([disabled]), [data-close]');
+            if (first) first.focus();
+        } else {
+            el.classList.add('active');
+        }
+    }
+    function hideModal(el) {
+        if (!el) return;
+        if (isKit(el)) el.hidden = true;
+        else el.classList.remove('active');
+    }
     function hide(el) { if (el) el.classList.add('vt-hidden'); }
     function show(el) { if (el) el.classList.remove('vt-hidden'); }
 
@@ -55,7 +70,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (e.target === modal) hideModal(modal);
         });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && modal.classList.contains('active')) hideModal(modal);
+            if (e.key === 'Escape' && isOpen(modal)) hideModal(modal);
         });
     }
 
@@ -207,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.id = 'btnVtManual';
-            btn.className = 'x-btn x-btn--secondary vt-courier vt-courier--manual';
+            btn.className = 'btn btn--secondary vt-courier vt-courier--manual';
             btn.appendChild(textNode('span', 'vt-courier__name', 'Another courier'));
             btn.appendChild(textNode('span', 'vt-courier__note', 'Record it by hand'));
             btn.addEventListener('click', openManual);
@@ -219,7 +234,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var keys = Object.keys(couriers || {});
 
             if (keys.length === 0) {
-                couriersEl.appendChild(textNode('div', 'text-secondary', 'No courier is set up on the storefront, or this order cannot be booked in its current status.'));
+                couriersEl.appendChild(textNode('p', 'note', 'No courier is set up on the storefront, or this order cannot be booked in its current status.'));
                 appendManualCard();
                 return;
             }
@@ -228,7 +243,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var v = couriers[key] || {};
                 var btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'x-btn x-btn--secondary vt-courier';
+                btn.className = 'btn btn--secondary vt-courier';
                 btn.setAttribute('data-courier', key);
 
                 btn.appendChild(textNode('span', 'vt-courier__name', courierName(key, v.name)));
@@ -614,7 +629,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (sub) sub.textContent = '';
 
             if (!res || !res.ok) {
-                body.appendChild(textNode('div', 'text-danger', (res && res.message) || 'Tracking is not available for this order.'));
+                body.appendChild(textNode('p', 'fq-error', (res && res.message) || 'Tracking is not available for this order.'));
                 return;
             }
 
@@ -628,17 +643,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
             var events = Array.isArray(res.timeline) ? res.timeline : [];
             if (events.length === 0) {
-                body.appendChild(textNode('div', 'text-secondary', 'The courier has reported no events yet.'));
+                body.appendChild(textNode('p', 'note', 'The courier has reported no events yet.'));
             } else {
-                var wrap = document.createElement('div');
-                wrap.className = 'co-trace';
+                var wrap = document.createElement('ul');
+                wrap.className = 'fq-events';
                 events.forEach(function (ev) {
-                    var row = document.createElement('div');
-                    row.className = 'co-trace__event';
-                    row.appendChild(textNode('div', 'co-trace__time', formatTime(ev.at || ev.time || ev.timestamp)));
-                    row.appendChild(textNode('div', 'co-trace__status', humanise(ev.status || ev.description || ev.message)));
+                    var row = document.createElement('li');
+                    var what = document.createElement('span');
+                    what.appendChild(document.createTextNode(humanise(ev.status || ev.description || ev.message)));
                     var detail = ev.detail || ev.location || ev.remarks || '';
-                    if (detail) row.appendChild(textNode('div', 'co-trace__detail', detail));
+                    if (detail) what.appendChild(textNode('span', 'fq-events__detail', detail));
+                    row.appendChild(what);
+                    row.appendChild(textNode('span', 'mono fq-events__at', formatTime(ev.at || ev.time || ev.timestamp)));
                     wrap.appendChild(row);
                 });
                 body.appendChild(wrap);
@@ -672,14 +688,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
             clear(body);
             if (sub) sub.textContent = '';
-            body.appendChild(textNode('div', 'text-secondary', 'Loading'));
+            body.appendChild(textNode('p', 'note', 'Loading'));
             showModal(modal);
 
             getJson(url)
                 .then(render)
                 .catch(function () {
                     clear(body);
-                    body.appendChild(textNode('div', 'text-danger', 'Could not load tracking for this order.'));
+                    body.appendChild(textNode('p', 'fq-error', 'Could not load tracking for this order.'));
                 });
         });
     }

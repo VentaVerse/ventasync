@@ -16,8 +16,18 @@ document.addEventListener('DOMContentLoaded', function () {
         initBrokenImages(detailPage);
     }
 
-    function showModal(el) { if (el) el.classList.add('active'); }
-    function hideModal(el) { if (el) el.classList.remove('active'); }
+    function isKit(el) { return el.classList.contains('overlay'); }
+    function isOpen(el) { return isKit(el) ? !el.hidden : el.classList.contains('active'); }
+    function showModal(el) {
+        if (!el) return;
+        if (isKit(el)) { el.hidden = false; var f = el.querySelector('.modal__foot .btn, .drawer__foot .btn'); if (f) f.focus(); }
+        else el.classList.add('active');
+    }
+    function hideModal(el) {
+        if (!el) return;
+        if (isKit(el)) el.hidden = true;
+        else el.classList.remove('active');
+    }
 
     function clear(el) {
         while (el && el.firstChild) el.removeChild(el.firstChild);
@@ -39,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (e.target === modal) hideModal(modal);
         });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && modal.classList.contains('active')) hideModal(modal);
+            if (e.key === 'Escape' && isOpen(modal)) hideModal(modal);
         });
     }
 

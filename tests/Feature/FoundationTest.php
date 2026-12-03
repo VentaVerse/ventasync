@@ -11,7 +11,6 @@ class FoundationTest extends TestCase
         'bl',
         'od',
         'fm',
-        'fh',
         'cw',
         'cs',
         'api',
@@ -21,9 +20,9 @@ class FoundationTest extends TestCase
     ];
 
     // Pages drawn with the shared admin kit: their layout styles speak the kit's tokens, not --bl-*.
-    private const KIT_PAGES = ['pages/products.css', 'pages/orders.css', 'pages/user-group.css', 'pages/customers.css', 'pages/stock.css', 'pages/settings.css', 'pages/dashboard.css'];
+    private const KIT_PAGES = ['pages/products.css', 'pages/orders.css', 'pages/user-group.css', 'pages/customers.css', 'pages/stock.css', 'pages/settings.css', 'pages/dashboard.css', 'pages/fulfillment.css'];
 
-    private const OWN_ENTRY_PAGES = ['pages/customers.css', 'pages/settings.css', 'pages/dashboard.css'];
+    private const OWN_ENTRY_PAGES = ['pages/customers.css', 'pages/settings.css', 'pages/dashboard.css', 'pages/fulfillment.css'];
 
     private const RETIRED_TOKEN_PATTERN =
         '/(?<![\w-])--(?:canvas|surface(?:-[a-z]+)?|border(?:-[a-z-]+)?|text(?:-[a-z]+)?|ink|muted'
@@ -261,49 +260,23 @@ class FoundationTest extends TestCase
         );
     }
 
-    public function test_every_label_the_phone_card_reorders_is_emitted_by_a_panel(): void
+    public function test_every_fulfillment_panel_turns_its_rows_into_cards_on_a_phone(): void
     {
-        $path = resource_path('css/pages/channel-common.css');
-        $this->assertFileExists($path, 'the stylesheet carrying the phone card order is gone');
-
-        preg_match_all(
-            "/td\[data-label='([^']+)'\]/",
-            File::get($path),
-            $m
-        );
-
-        $targeted = array_unique($m[1]);
-        $this->assertNotEmpty($targeted, 'the phone card no longer orders anything by label');
-
         $panels = array_merge(
             glob(base_path('extensions/*/views/orders/_panel.blade.php')) ?: [],
             glob(base_path('extensions/*/views/orders/_returns_panel.blade.php')) ?: [],
         );
         $this->assertNotEmpty($panels, 'no fulfillment panels found to check');
 
-        $emitted = [];
+        $flat = [];
         foreach ($panels as $panel) {
-            preg_match_all('/data-label="([^"]+)"/', File::get($panel), $p);
-            foreach ($p[1] as $label) {
-                $emitted[$label] = true;
+            $markup = File::get($panel);
+            if (! preg_match('/<x-ui\.table\b[^>]*phone="cards"/s', $markup)) {
+                $flat[] = str_replace(base_path().'/', '', $panel);
             }
         }
 
-        foreach (['Fulfillment' => 'shopify'] as $label => $channel) {
-            if (! is_dir(base_path("extensions/{$channel}"))) {
-                $emitted[$label] = true;
-            }
-        }
-
-        $stale = array_values(array_diff($targeted, array_keys($emitted)));
-
-        $this->assertSame([], $stale, sprintf(
-            "The phone card orders cells no panel emits, so they sit at the default position:\n  %s\n"
-            ."Either a column was renamed and channel-common.css was not, or the rule is dead.\n"
-            .'Labels the panels do emit: %s',
-            implode("\n  ", $stale),
-            implode(', ', array_keys($emitted))
-        ));
+        $this->assertSame([], $flat, "These panels draw their queue without the kit's phone cards:\n  ".implode("\n  ", $flat));
     }
 
     public function test_no_returns_panel_hides_a_row_action_behind_a_menu(): void
@@ -346,9 +319,9 @@ class FoundationTest extends TestCase
                 "{$channel} returns no longer offers \"{$label}\""
             );
             $this->assertStringContainsString(
-                '<x-blotter.button size="sm"',
+                '<x-ui.button size="row"',
                 $markup,
-                "{$channel} returns does not use the shared small button for its row action"
+                "{$channel} returns does not use the kit's row button for its row action"
             );
         }
     }
@@ -358,6 +331,9 @@ class FoundationTest extends TestCase
         $css = '';
         foreach ($this->stylesheets() as $path) {
             $css .= File::get($path);
+        }
+        foreach (self::KIT_PAGES as $kitPage) {
+            $css .= File::get(resource_path('css/'.$kitPage));
         }
 
         $panels = array_merge(
@@ -609,19 +585,9 @@ class FoundationTest extends TestCase
 
     public function test_the_focus_ring_clears_three_to_one_in_both_themes(): void
     {
-        $components = File::get(resource_path('css/blotter-components.css'));
-
         $root = File::get(resource_path('css/blotter.css'));
 
         $rules = [];
-
-        preg_match(
-            '/\.fh-scope :focus-visible\s*\{[^}]*outline-color:\s*var\(\s*(--[a-z0-9-]+)/i',
-            $components,
-            $m
-        );
-        $this->assertNotEmpty($m, 'the channel-scoped focus ring rule was not found');
-        $rules['the channel-scoped ring'] = $m[1];
 
         preg_match(
             '/\n\s*:focus-visible\s*\{[^}]*outline:\s*[^;]*var\(\s*(--[a-z0-9-]+)/i',
@@ -690,20 +656,16 @@ class FoundationTest extends TestCase
         $loose = [];
 
         foreach ($this->fulfillmentPanels() as $label => $markup) {
-            if (! str_contains($markup, 'class="x-cmdbar"')) {
-                continue;
-            }
+            $outside = preg_replace('/<x-ui\.modal\b.*?<\/x-ui\.modal>/s', '', $markup);
 
-            $folded = preg_replace('/<x-ui\.foldout\b.*?<\/x-ui\.foldout>/s', '', $markup);
-
-            if (str_contains((string) $folded, 'class="x-cmdbar"')) {
+            if (str_contains((string) $outside, 'name="date_from"') || str_contains((string) $outside, 'class="x-cmdbar"')) {
                 $loose[] = $label;
             }
         }
 
         $this->assertSame([], $loose, sprintf(
-            "These panels render a command bar outside a fold: %s\n\n"
-            ."The sync form belongs in <x-blotter.foldout label=\"Sync\">. Left loose it sits\n"
+            "These panels render a sync form outside its dialog: %s\n\n"
+            ."The sync form belongs in <x-ui.modal>, opened by Sync orders. Left loose it sits\n"
             ."above every row on every page load, for a control touched a few times a day.",
             implode(', ', $loose)
         ));

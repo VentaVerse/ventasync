@@ -17,64 +17,85 @@
         return n;
     }
 
+    function icon(paths) {
+        var ns = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('class', 'icon');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        paths.forEach(function (d) {
+            var p = document.createElementNS(ns, 'path');
+            p.setAttribute('d', d);
+            svg.appendChild(p);
+        });
+        return svg;
+    }
+
     function build() {
         if (dialog) return dialog;
 
-        var backdrop = el('div', 'modal-backdrop pc-backdrop');
-        var box = el('div', 'modal co-modal pc-modal');
+        var overlay = el('div', 'overlay pc-overlay');
+        overlay.hidden = true;
+        var box = el('div', 'modal pc-modal');
         box.setAttribute('role', 'dialog');
         box.setAttribute('aria-modal', 'true');
         box.setAttribute('aria-labelledby', 'pc-title');
 
-        var head = el('div', 'modal-header co-modal__head');
-        var title = el('h3', 'co-modal__title', 'How many did you pack?');
+        var head = el('div', 'modal__head');
+        var title = el('h2', 'modal__title', 'How many did you pack?');
         title.id = 'pc-title';
-        var close = el('button', 'modal-close co-modal__close');
+        var close = el('button', 'btn btn--ghost btn--icon');
         close.type = 'button';
         close.setAttribute('aria-label', 'Cancel');
-        close.textContent = '×';
+        close.appendChild(icon(['M18 6 6 18', 'm6 6 12 12']));
         head.appendChild(title);
         head.appendChild(close);
 
-        var meta = el('div', 'co-modal__meta');
-        var error = el('div', 'fm-note fm-note--fail pc-error');
-        error.setAttribute('role', 'alert');
-        error.hidden = true;
-        var errorBody = el('div', 'fm-note__body');
-        error.appendChild(errorBody);
-
         var form = el('form', 'pc-form');
         form.noValidate = true;
+        var body = el('div', 'modal__body pc-body');
+        var meta = el('p', 'pc-meta');
+        var error = el('div', 'banner banner--bad pc-error');
+        error.setAttribute('role', 'alert');
+        error.hidden = true;
+        error.appendChild(icon(['M12 8v4', 'M12 16h.01', 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20']));
+        var errorBody = el('div', 'banner__body');
+        error.appendChild(errorBody);
         var list = el('ul', 'pc-lines');
-        form.appendChild(list);
+        body.appendChild(meta);
+        body.appendChild(error);
+        body.appendChild(list);
+        form.appendChild(body);
 
-        var foot = el('div', 'co-modal__foot');
-        var cancel = el('button', 'x-btn x-btn--secondary x-btn--md', 'Cancel');
+        var foot = el('div', 'modal__foot');
+        var cancel = el('button', 'btn btn--secondary', 'Cancel');
         cancel.type = 'button';
-        var go = el('button', 'x-btn x-btn--primary x-btn--md', 'Continue');
+        var go = el('button', 'btn btn--primary', 'Continue');
         go.type = 'submit';
         foot.appendChild(cancel);
         foot.appendChild(go);
         form.appendChild(foot);
 
         box.appendChild(head);
-        box.appendChild(meta);
-        box.appendChild(error);
         box.appendChild(form);
-        backdrop.appendChild(box);
-        document.body.appendChild(backdrop);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
 
         close.addEventListener('click', function () { finish(false); });
         cancel.addEventListener('click', function () { finish(false); });
-        backdrop.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+        overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) finish(false);
+        });
+        overlay.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
         });
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             submitCount();
         });
 
-        dialog = { backdrop: backdrop, meta: meta, error: error, errorBody: errorBody, list: list, go: go };
+        dialog = { backdrop: overlay, meta: meta, error: error, errorBody: errorBody, list: list, go: go };
         return dialog;
     }
 
@@ -128,8 +149,8 @@
             li.appendChild(what);
 
             var label = el('label', 'pc-line__count');
-            label.appendChild(el('span', 'x-sr', 'How many of ' + (line.name || 'this item') + ' did you pack?'));
-            var input = el('input', 'x-input pc-input');
+            label.appendChild(el('span', 'sr-only', 'How many of ' + (line.name || 'this item') + ' did you pack?'));
+            var input = el('input', 'input mono num pc-input');
             input.type = 'text';
             input.inputMode = 'numeric';
             input.pattern = '[0-9]*';
@@ -155,7 +176,7 @@
             .then(function (res) { return res.ok ? res.json() : Promise.reject(res.status); })
             .then(function (data) {
                 if (current !== c) return;
-                d.meta.textContent = (c.orders.length > 1 ? 'Order ' + (c.index + 1) + ' of ' + c.orders.length + ' · ' : 'Order ')
+                d.meta.textContent = (c.orders.length > 1 ? 'Order ' + (c.index + 1) + ' of ' + c.orders.length + ', ' : 'Order ')
                     + (data.reference || id);
                 renderLines(data.lines || []);
                 busy(false);
@@ -203,14 +224,14 @@
     function start(channel, orders, onPass) {
         current = { channel: channel, orders: orders, index: 0, onPass: onPass, opener: document.activeElement };
         var d = build();
-        d.backdrop.classList.add('active');
+        d.backdrop.hidden = false;
         loadOrder();
     }
 
     function finish(passed) {
         var c = current;
         current = null;
-        if (dialog) dialog.backdrop.classList.remove('active');
+        if (dialog) dialog.backdrop.hidden = true;
         if (!c) return;
         if (passed) {
             c.onPass();

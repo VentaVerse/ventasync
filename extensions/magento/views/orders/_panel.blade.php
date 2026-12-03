@@ -38,76 +38,61 @@
         return $current === 'holded' && $target !== 'holded' ? $text . ' The hold is released first.' : $text;
     };
     $wcSortUrl = fn (string $col) => $panelSelfUrl(['sort' => $col, 'dir' => ($sort === $col && $dir === 'asc') ? 'desc' : 'asc'], ['page']);
-    $wcActiveFilters = 0;
-    if ($wcPlacedFrom !== '') { $wcActiveFilters++; }
-    if ($wcPlacedTo !== '') { $wcActiveFilters++; }
-    if ($wcPerPage !== 10) { $wcActiveFilters++; }
+    $fqStates = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
+    $wcSortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
 @endphp
-
-<button type="button" class="x-desk-toggle" data-desk-toggle aria-expanded="true">
-    <span data-desk-label>Find, dates and sync</span>
-    <span class="x-desk-toggle__mark" aria-hidden="true">&#9662;</span>
-</button>
-
-<div class="x-toolbar">
-<form method="GET" action="{{ $panelBaseUrl }}" class="x-filters" data-desk-tool id="orders-filter">
-@foreach($panelHiddenParams as $panelHiddenKey => $panelHiddenValue)    <input type="hidden" name="{{ $panelHiddenKey }}" value="{{ $panelHiddenValue }}">
-@endforeach    <input type="hidden" name="sort" value="{{ $sort }}">
-    <input type="hidden" name="dir" value="{{ $dir }}">
-    <x-blotter.input type="search" name="q" class="x-filters__find" value="{{ $wcQ }}"
-                placeholder="Order no, customer, product or tracking"
-                aria-label="Find an order by order number, customer, product or tracking" />
-    <div class="x-select-wrap x-filters__select">
-        <select name="status" class="x-input" data-autosubmit aria-label="Filter by status">
-            <option value="">All statuses ({{ number_format((int) ($total_count ?? 0)) }})</option>
-            @foreach($wcStatuses as $wcS)
-                <option value="{{ $wcS }}" @selected($wcStatus === $wcS)>{{ $wcStatusLabel($wcS) }} ({{ number_format((int) ($wcStatusCounts[$wcS] ?? 0)) }})</option>
-            @endforeach
-        </select>
-        <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-    </div>
-    <x-blotter.foldout label="Filters" :count="$wcActiveFilters ?: null">
-        <span class="x-filters__group">
-            <span class="x-filters__group-label">Show orders placed</span>
-            <x-blotter.input type="date" name="placed_from" class="x-filters__date" value="{{ $wcPlacedFrom }}" aria-label="Placed on or after" title="Placed on or after" />
-            <x-blotter.input type="date" name="placed_to" class="x-filters__date" value="{{ $wcPlacedTo }}" aria-label="Placed on or before" title="Placed on or before" />
-        </span>
-        <div class="x-select-wrap x-filters__select x-filters__select--narrow">
-            <select name="per_page" class="x-input" data-autosubmit aria-label="Orders per page">
-                @foreach([10, 20, 50, 100] as $n)
-                    <option value="{{ $n }}" @selected($wcPerPage === $n)>{{ $n }} per page</option>
-                @endforeach
-            </select>
-            <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-        </div>
-    </x-blotter.foldout>
-    <x-blotter.button type="submit" variant="secondary">Search</x-blotter.button>
-    @if($wcHasFilters)
-        <a class="x-filters__reset" href="{{ $panelUrl() }}">Reset</a>
+<div class="bl-kit fq-queue">
+@push('fq-actions')
+    @if($canManageMagentoOrders)
+        <x-ui.button variant="primary" data-open="magento-sync">Sync orders</x-ui.button>
     @endif
-</form>
-@if($canManageMagentoOrders)
-    <x-blotter.foldout label="Sync" class="x-toolbar__sync" hint="Pulls orders from this store from the date below. The scheduled sync does this every five minutes.">
-        <div class="x-cmdbar x-cmdbar--folded">
-            <form method="POST" action="{{ route('ext.magento.orders.fetch', ['store' => $storeId]) }}" id="formFetchMagentoOrders" class="x-cmdbar__row"
-                  data-confirm="Fetch orders from this Magento store from the chosen date? Any order that has not been seen before will adjust stock."
-                  data-busy="Fetching orders" data-confirm-tone="primary">
-                @csrf
-                <div class="x-cmdbar__field">
-                    <label class="x-cmdbar__label" for="wcDateFrom">Pull orders modified from</label>
-                    <x-blotter.input type="date" id="wcDateFrom" name="date_from" class="x-cmdbar__date"
-                                value="{{ old('date_from', request('date_from', now()->subDays(15)->format('Y-m-d'))) }}" />
-                </div>
-                <div class="x-cmdbar__spacer"></div>
-                <div class="x-cmdbar__actions">
-                    <x-blotter.button type="submit" variant="primary" id="btnFetchMagentoOrders">Fetch orders</x-blotter.button>
-                </div>
-            </form>
-            <x-channel.order-fetch channel="magento" :store-id="(int) $storeId" form-id="formFetchMagentoOrders" channel-label="Magento"
-                :begin-url="route('ext.magento.orders.fetch_run_begin', ['store' => $storeId])" :step-url="route('ext.magento.orders.fetch_run_step', ['store' => $storeId, 'run' => 0])" :stop-url="route('ext.magento.orders.fetch_run_stop', ['store' => $storeId, 'run' => 0])" :state-url="route('ext.magento.orders.fetch_run_state', ['store' => $storeId, 'run' => 0])" />
+@endpush
+
+@unless($panelInHub ?? false)
+    @if($canManageMagentoOrders)
+        <div class="ltools fq-tools">
+            <div class="fq-tools__end">@stack('fq-actions')</div>
         </div>
-    </x-blotter.foldout>
-@endif
+    @endif
+@endunless
+
+<div class="ltools fq-tools">
+        <form class="ltools__search ltools__search--wide" method="GET" action="{{ $panelBaseUrl }}" role="search" aria-label="Magento orders" id="orders-filter">
+            @foreach($panelHiddenParams as $panelHiddenKey => $panelHiddenValue)
+                <input type="hidden" name="{{ $panelHiddenKey }}" value="{{ $panelHiddenValue }}">
+            @endforeach
+            <input type="hidden" name="sort" value="{{ $sort }}">
+            <input type="hidden" name="dir" value="{{ $dir }}">
+            @if($wcPerPage !== 10)
+                <input type="hidden" name="per_page" value="{{ $wcPerPage }}">
+            @endif
+            <label class="lsearch">
+                <span class="sr-only">Find an order by order number, customer, product or tracking</span>
+                <x-ui.icon name="search" />
+                <input class="input" type="search" name="q" value="{{ $wcQ }}" placeholder="Order no, customer, product or tracking" maxlength="200">
+            </label>
+            <label class="lfilter">
+                <span class="sr-only">Filter by status</span>
+                <select class="select" name="status">
+                    <option value="">All statuses ({{ number_format((int) ($total_count ?? 0)) }})</option>
+                    @foreach($wcStatuses as $wcS)
+                        <option value="{{ $wcS }}" @selected($wcStatus === $wcS)>{{ $wcStatusLabel($wcS) }} ({{ number_format((int) ($wcStatusCounts[$wcS] ?? 0)) }})</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="lfilter fq-date">
+                <span class="fq-date__label">Placed from</span>
+                <input class="input mono" type="date" name="placed_from" value="{{ $wcPlacedFrom }}">
+            </label>
+            <label class="lfilter fq-date">
+                <span class="fq-date__label">to</span>
+                <input class="input mono" type="date" name="placed_to" value="{{ $wcPlacedTo }}">
+            </label>
+            <x-ui.button type="submit">Search</x-ui.button>
+        </form>
+        @if($wcHasFilters)
+            <x-ui.button variant="ghost" class="ltools__clear" :href="$panelUrl()">Clear search</x-ui.button>
+        @endif
 </div>
 
 @if($orders->count() === 0)
@@ -116,218 +101,205 @@
             $wcEmptyDesc = 'Nothing matches those filters. Clear them to see the full list.';
         } else {
             $wcEmptyDesc = $canManageMagentoOrders
-                ? 'Nothing has been synced yet. Pick a date above and fetch orders from this store.'
+                ? 'Nothing has been synced yet. Sync orders to pull them from this store.'
                 : 'Nothing has been synced yet. Someone with permission to sync orders needs to pull them from this store first.';
         }
         $emptyFiltered = $wcHasFilters;
     @endphp
-    <x-blotter.empty title="No orders here" :description="$wcEmptyDesc">
-        @if($emptyFiltered)
-            <x-slot:action>
-                <x-blotter.button variant="secondary" :href="$panelUrl()">Show all orders</x-blotter.button>
-            </x-slot:action>
-        @endif
-    </x-blotter.empty>
+    <section class="sheet" aria-label="Magento orders">
+        <x-ui.empty :icon="$wcHasFilters ? 'search' : 'inbox'" title="No orders here" :line="$wcEmptyDesc">
+            @if($emptyFiltered)
+                <x-ui.button :href="$panelUrl()">Show all orders</x-ui.button>
+            @endif
+        </x-ui.empty>
+    </section>
 @else
-@if($canManageMagentoOrders)
-<div data-order-selection>
-    <x-blotter.selectbar :step="$wcScopeStep">
-        <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'magento']) }}"
-              id="magento-bulk-form" class="x-selectbar__actions" data-selection-actions hidden>
-            @csrf
-            <div class="x-select-wrap x-selectbar__select">
-                <select name="status" class="x-input x-input--sm" aria-label="Change the selected orders' status to" form="magento-bulk-status">
-                    @foreach($wcStatuses as $wcS)
-                        <option value="{{ $wcS }}" @selected($wcS === 'complete')>{{ $wcStatusLabel($wcS) }}</option>
-                    @endforeach
-                </select>
-                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-            </div>
-            <x-blotter.button type="submit" variant="primary" size="sm"
-                         formaction="{{ route('ext.magento.orders.bulk_status', ['store' => $storeId]) }}"
-                         data-confirm="Change the selected orders' status on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed."
-                         data-confirm-count="Change :n orders' status on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed."
-                         data-busy="Updating {{ $storeLabel }}">Change status</x-blotter.button>
-            <span class="x-selectbar__split"></span>
-            <x-blotter.button type="submit" variant="secondary" size="sm" formtarget="_blank">Print pick list</x-blotter.button>
-            <x-blotter.button type="submit" variant="secondary" size="sm" formtarget="_blank"
-                         formaction="{{ route('fulfillment.print.packing', ['channel' => 'magento']) }}">Print packing lists</x-blotter.button>
-            <x-blotter.hint label="About these two lists">One pick list for the whole selection, with lines consolidated by SKU. Packing lists are one per order, to go in the parcel.</x-blotter.hint>
-            <span class="x-selectbar__split"></span>
-            <x-blotter.button type="submit" variant="danger" size="sm"
-                         formaction="{{ route('ext.magento.orders.bulk_delete', ['store' => $storeId]) }}"
-                         data-confirm="Delete the selected orders from this store's list? The sales orders they created are not affected, and nothing on Magento changes."
-                         data-confirm-count="Delete :n selected orders from this store's list? The sales orders they created are not affected, and nothing on Magento changes.">Delete selected</x-blotter.button>
-        </form>
-    </x-blotter.selectbar>
-@endif
-<x-blotter.table caption="{{ 'Magento orders' . ($wcScopeStep ? ' in ' . $wcScopeStep : '') }}" class="x-table--stack">
-    <x-slot:head>
-        <tr>
-            <th scope="col" class="vt-col-products">Products</th>
-            <th scope="col" class="vt-col-qty">Qty</th>
-            <th scope="col" class="vt-col-price x-td-num">Price</th>
-            <th scope="col" class="vt-col-total x-td-num">
-                <a class="x-th-sort x-th-sort--num" href="{{ $wcSortUrl('total') }}">Total @if($sort === 'total')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
-            </th>
-            <th scope="col" class="vt-col-pay">
-                <a class="x-th-sort" href="{{ $wcSortUrl('payment_method_title') }}">Payment @if($sort === 'payment_method_title')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
-            </th>
-            <th scope="col" class="vt-col-track">
-                <a class="x-th-sort" href="{{ $wcSortUrl('tracking_number') }}">Tracking @if($sort === 'tracking_number')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
-            </th>
-            <th scope="col" class="vt-col-status">
-                <a class="x-th-sort" href="{{ $wcSortUrl('status') }}">Status @if($sort === 'status')<x-blotter.icon name="{{ $dir === 'asc' ? 'chevron-up' : 'chevron-down' }}" size="12" />@endif</a>
-            </th>
-            <th scope="col" class="vt-col-act"><span class="x-sr">Actions</span></th>
-        </tr>
-    </x-slot:head>
     @php \App\Support\Fulfillment\BuyerNotes::prime(collect($orders)->pluck('sales_order_id')); @endphp
-    @foreach($orders as $o)
-        @php
-            $wcStatusRaw = (string) ($o->status ?? '');
-            $wcNumber = (string) ($o->magento_order_number ?: $o->magento_order_id);
-            $wcCustomer = trim((string) ($o->customer_name ?? ''));
-            $wcTracking = trim((string) ($o->tracking_number ?? ''));
-            $wcPayment = trim((string) ($o->payment_method_title ?: $o->payment_method ?? ''));
-            $wcCreated = $o->order_created_at ? $o->order_created_at->format('Y-m-d H:i') : null;
-            $wcItems = $o->products ? $o->products->all() : [];
-            $wcRows = $wcItems !== [] ? $wcItems : [null];
-            $wcLineCount = count($wcRows);
-            $wcItemCount = count($wcItems);
-            $wcTone = \App\Support\ChannelStatusTone::toneFor('magento.orders', $wcStatusRaw);
-            $wcIsSettled = in_array($wcStatusRaw, ['complete', 'closed', 'canceled'], true);
-            $wcTargets = $wcStatusRaw === 'complete' ? ['complete'] : $wcStatuses;
-            $wcTarget = $wcStatusRaw === 'processing' ? 'complete' : $wcStatusRaw;
-        @endphp
-        <tr class="co-band">
-            <td colspan="8">
-                <div class="co-band__row">
-                    <div class="co-band__left">
-                        @if($canManageMagentoOrders)
-                            <input type="checkbox" class="x-pick" data-selection-item name="ids[]" value="{{ $o->id }}" form="magento-bulk-form" aria-label="Select order {{ $wcNumber }}">
-                        @endif
-                        <span class="co-band__label">Customer</span>
-                        @if($wcCustomer !== '')
-                            <span class="co-band__value">{{ $wcCustomer }}</span>
-                        @else
-                            <span class="co-empty-mark">Not recorded</span>
-                        @endif
-                        <span class="co-band__label">Order</span>
-                        <span class="co-band__value co-band__value--mono">{{ $wcNumber }}</span>
-                        @if($wcItemCount > 0)
-                            <span class="co-band__muted">({{ $wcItemCount }} {{ $wcItemCount === 1 ? 'item' : 'items' }})</span>
-                        @endif
-                        @if($o->sales_order_id && $canOpenSalesOrders)
-                            <a class="co-ref" href="{{ route('orders.show', $o->sales_order_id) }}">Sales order {{ $o->sales_order_id }}</a>
-                        @elseif($o->sales_order_id)
-                            <span class="co-band__muted">Sales order {{ $o->sales_order_id }}</span>
-                        @endif
-                    </div>
-                    <div class="co-band__right">
-                        @if($wcCreated)
-                            <span class="co-band__label">Created</span>
-                            <span class="co-band__value co-band__value--mono">{{ $wcCreated }}</span>
-                        @endif
-                    </div>
-                </div>
-            </td>
-        </tr>
-        <x-fulfillment.buyer-note :order="$o->sales_order_id" :colspan="8" />
-        @foreach($wcRows as $wcIdx => $wcItem)
-        <tr class="co-itemrow {{ $wcIdx === $wcLineCount - 1 ? 'co-itemrow--last' : '' }}">
-            <td class="vt-col-products" data-label="Products">
-                <div class="co-item">
-                    @php $wcImg = trim((string) ($wcImages[trim((string) ($wcItem?->sku ?? ''))] ?? '')); @endphp
-                    <div class="order-img-wrap">
-                        @if($wcImg !== '')
-                            <img class="order-img" src="{{ \App\Services\Media\ImageCache::url($wcImg) }}" alt="" loading="lazy">
-                        @else
-                            <span class="co-item__none">No image</span>
-                        @endif
-                    </div>
-                    <div class="co-item__body">
-                        <span class="co-item__name">{{ trim((string) ($wcItem?->name ?? '')) !== '' ? $wcItem->name : 'Unnamed product' }}</span>
-                        <div class="co-item__meta">
-                            @if(trim((string) ($wcItem?->sku ?? '')) !== '')
-                                <span class="co-item__sku">{{ $wcItem->sku }}</span>
-                            @endif
-                            <x-fulfillment.variation :sku="$wcItem?->sku" :fallback="$wcItem?->variation_label" :order="$o->sales_order_id" :name="$wcItem?->name" />
-                        </div>
-                    </div>
-                </div>
-            </td>
-            <td class="vt-col-qty" data-label="Qty"><span class="co-qty">&times;{{ max(1, (int) ($wcItem?->quantity ?? 1)) }}</span></td>
-            <td class="vt-col-price x-td-num" data-label="Price">
-                @if($wcItem && (float) $wcItem->price > 0)
-                    <span class="co-price">{{ \App\Support\Money::base((float) $wcItem->price) }}</span>
-                @else
-                    <span class="co-empty-mark">-</span>
+    <x-ui.table :caption="'Magento orders' . ($wcScopeStep ? ' in ' . $wcScopeStep : '')" phone="cards" class="fq-table" data-order-selection>
+        @if($canManageMagentoOrders)
+            <x-slot:bulk>
+                <x-ui.bulk-bar>
+                    <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'magento']) }}" id="magento-bulk-form" class="fq-bulk">
+                        @csrf
+                        <label class="lfilter">
+                            <span class="sr-only">Change the selected orders' status to</span>
+                            <select name="status" class="select select--row" form="magento-bulk-form">
+                                @foreach($wcStatuses as $wcS)
+                                    <option value="{{ $wcS }}" @selected($wcS === 'complete')>{{ $wcStatusLabel($wcS) }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <x-ui.button variant="primary" size="row" type="submit"
+                            formaction="{{ route('ext.magento.orders.bulk_status', ['store' => $storeId]) }}"
+                            data-confirm="Change the selected orders' status on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed."
+                            data-confirm-count="Change :n orders' status on {{ $storeLabel }}? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed."
+                            data-confirm-label="Change status"
+                            data-busy="Updating {{ $storeLabel }}">Change status</x-ui.button>
+                        <x-ui.button size="row" type="submit" formtarget="_blank">Print pick list</x-ui.button>
+                        <x-ui.button size="row" type="submit" formtarget="_blank"
+                            formaction="{{ route('fulfillment.print.packing', ['channel' => 'magento']) }}">Print packing lists</x-ui.button>
+                        <x-ui.button variant="danger" size="row" type="submit"
+                            formaction="{{ route('ext.magento.orders.bulk_delete', ['store' => $storeId]) }}"
+                            data-confirm="Delete the selected orders from this store's list? The sales orders they created are not affected, and nothing on Magento changes."
+                            data-confirm-count="Delete :n selected orders from this store's list? The sales orders they created are not affected, and nothing on Magento changes."
+                            data-confirm-label="Delete">Delete selected</x-ui.button>
+                    </form>
+                </x-ui.bulk-bar>
+            </x-slot:bulk>
+        @endif
+        <x-slot:head>
+            <tr>
+                @if($canManageMagentoOrders)
+                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label></th>
                 @endif
-            </td>
-            @if($wcIdx === 0)
-            <td class="vt-col-total x-td-num" rowspan="{{ $wcLineCount }}" data-label="Total"><span class="co-total">{{ \App\Support\Money::base((float) $o->total) }}</span></td>
-            <td class="vt-col-pay" rowspan="{{ $wcLineCount }}" data-label="Payment">
-                @if($wcPayment !== '')
-                    <span class="vt-pay">{{ $wcPayment }}</span>
-                @else
-                    <span class="co-empty-mark">-</span>
+                <th class="fq-col-order">Order</th>
+                <th class="fq-col-items">Items</th>
+                <th class="num fq-col-total" @if($wcSortMark('total')) aria-sort="{{ $wcSortMark('total') }}" @endif><a class="osort" href="{{ $wcSortUrl('total') }}">Total @if($sort === 'total')<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+                <th class="fq-col-pay" @if($wcSortMark('payment_method_title')) aria-sort="{{ $wcSortMark('payment_method_title') }}" @endif><a class="osort" href="{{ $wcSortUrl('payment_method_title') }}">Payment @if($sort === 'payment_method_title')<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+                <th class="fq-col-courier" @if($wcSortMark('tracking_number')) aria-sort="{{ $wcSortMark('tracking_number') }}" @endif><a class="osort" href="{{ $wcSortUrl('tracking_number') }}">Courier @if($sort === 'tracking_number')<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+                <th class="fq-col-status" @if($wcSortMark('status')) aria-sort="{{ $wcSortMark('status') }}" @endif><a class="osort" href="{{ $wcSortUrl('status') }}">Status @if($sort === 'status')<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+                <th class="fq-col-act"><span class="sr-only">Actions</span></th>
+            </tr>
+        </x-slot:head>
+        @foreach($orders as $o)
+            @php
+                $wcStatusRaw = (string) ($o->status ?? '');
+                $wcNumber = (string) ($o->magento_order_number ?: $o->magento_order_id);
+                $wcCustomer = trim((string) ($o->customer_name ?? ''));
+                $wcTracking = trim((string) ($o->tracking_number ?? ''));
+                $wcPayment = trim((string) ($o->payment_method_title ?: $o->payment_method ?? ''));
+                $wcCreated = $o->order_created_at ? $o->order_created_at->format('Y-m-d H:i') : null;
+                $wcItems = $o->products ? $o->products->all() : [];
+                $wcItemCount = count($wcItems);
+                $wcLines = array_map(function ($wcItem) use ($wcImages) {
+                    $wcImg = trim((string) ($wcImages[trim((string) ($wcItem->sku ?? ''))] ?? ''));
+
+                    return [
+                        'name' => (string) ($wcItem->name ?? ''),
+                        'sku' => (string) ($wcItem->sku ?? ''),
+                        'variation' => $wcItem->variation_label ?? null,
+                        'quantity' => (int) ($wcItem->quantity ?? 1),
+                        'image' => $wcImg !== '' ? \App\Services\Media\ImageCache::url($wcImg) : '',
+                        'price' => (float) $wcItem->price > 0 ? (float) $wcItem->price : null,
+                    ];
+                }, $wcItems);
+                $wcTone = \App\Support\ChannelStatusTone::toneFor('magento.orders', $wcStatusRaw);
+                $wcIsSettled = in_array($wcStatusRaw, ['complete', 'closed', 'canceled'], true);
+                $wcTargets = $wcStatusRaw === 'complete' ? ['complete'] : $wcStatuses;
+                $wcTarget = $wcStatusRaw === 'processing' ? 'complete' : $wcStatusRaw;
+            @endphp
+            <tr data-order="{{ $o->id }}">
+                @if($canManageMagentoOrders)
+                    <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select order ' . $wcNumber" name="ids[]" :value="$o->id" form="magento-bulk-form" data-row-check /></label></td>
                 @endif
-            </td>
-            <td class="vt-col-track" rowspan="{{ $wcLineCount }}" data-label="Tracking">
-                @if($wcTracking !== '')
-                    <span class="co-ship__no">{{ $wcTracking }}</span>
-                @else
-                    <span class="co-empty-mark">-</span>
-                @endif
-            </td>
-            <td class="vt-col-status" rowspan="{{ $wcLineCount }}" data-label="Status">
-                <div class="co-status"><x-blotter.badge :tone="$wcTone">{{ $wcStatusLabel($wcStatusRaw) }}</x-blotter.badge></div>
-            </td>
-            <td class="vt-col-act" rowspan="{{ $wcLineCount }}">
-                @if(!$canManageMagentoOrders)
-                    <span class="co-empty-mark">-</span>
-                @else
-                <div class="co-actions co-actions--wrap">
-                    @if(!$wcIsSettled || $wcStatusRaw === 'complete')
-                        <form method="POST" action="{{ route('ext.magento.orders.status', ['store' => $storeId, 'order' => $o->id]) }}" class="x-docs wc-status-form"
-                              data-confirm="{{ $wcConfirmFor(in_array($wcTarget, $wcTargets, true) ? $wcTarget : $wcTargets[0], $wcStatusRaw, $wcNumber) }}"
-                              data-confirm-verb="Update" data-busy="Updating {{ $storeLabel }}">
+                <td class="fq-col-order is-wide" data-label="Order">
+                    @if($o->sales_order_id && $canOpenSalesOrders)
+                        <a class="rowlink mono" href="{{ route('orders.show', $o->sales_order_id) }}">{{ $wcNumber }}</a>
+                    @else
+                        <span class="mono fq-order__no">{{ $wcNumber }}</span>
+                    @endif
+                    <span class="rowsub fq-who">{{ $wcCustomer !== '' ? $wcCustomer : 'Customer not recorded' }}</span>
+                    @if($wcCreated)<span class="rowsub mono">{{ $wcCreated }}</span>@endif
+                    @if($o->sales_order_id && ! $canOpenSalesOrders)<span class="rowsub">Sales order {{ $o->sales_order_id }}</span>@endif
+                    <x-fulfillment.buyer-note :order="$o->sales_order_id" />
+                </td>
+                <td class="fq-col-items is-wide" data-label="Items">
+                    <x-fulfillment.lines :items="$wcLines" :order="$o->sales_order_id" />
+                </td>
+                <td class="num fq-col-total" data-label="Total">
+                    <span class="mono">{{ \App\Support\Money::base((float) $o->total) }}</span>
+                </td>
+                <td class="fq-col-pay" data-label="Payment">
+                    @if($wcPayment !== '')
+                        {{ $wcPayment }}
+                    @else
+                        <span class="rowsub">Not recorded</span>
+                    @endif
+                </td>
+                <td class="fq-col-courier" data-label="Courier">
+                    @if($wcTracking !== '')
+                        <span class="rowsub mono">{{ $wcTracking }}</span>
+                    @else
+                        <span class="rowsub">None</span>
+                    @endif
+                </td>
+                <td class="fq-col-status" data-label="Status">
+                    <x-ui.badge :state="$fqStates[$wcTone] ?? 'neutral'">{{ $wcStatusLabel($wcStatusRaw) }}</x-ui.badge>
+                    @if($canManageMagentoOrders && (!$wcIsSettled || $wcStatusRaw === 'complete'))
+                        <form method="POST" action="{{ route('ext.magento.orders.status', ['store' => $storeId, 'order' => $o->id]) }}" class="fq-rowform"
+                              data-busy="Updating {{ $storeLabel }}">
                             @csrf
-                            <div class="x-select-wrap">
-                                <select name="status" class="x-input x-input--sm" aria-label="Status for order {{ $wcNumber }}" data-magento-status-target>
+                            <label class="fq-rowform__field">
+                                <span class="sr-only">Status for order {{ $wcNumber }}</span>
+                                <select name="status" class="select select--row" data-magento-status-target>
                                     @foreach($wcTargets as $wcS)
                                         <option value="{{ $wcS }}" data-confirm-text="{{ $wcConfirmFor($wcS, $wcStatusRaw, $wcNumber) }}" @selected($wcS === $wcTarget)>{{ $wcStatusLabel($wcS) }}</option>
                                     @endforeach
                                 </select>
-                                <x-blotter.icon name="chevron-down" size="14" class="x-select-wrap__chevron" />
-                            </div>
-                            <x-blotter.input name="tracking_number" size="sm" placeholder="Tracking" value="{{ $wcTracking }}" aria-label="Tracking number for order {{ $wcNumber }}, optional" />
-                            <x-blotter.button type="submit" variant="secondary" size="sm">Update</x-blotter.button>
+                            </label>
+                            <label class="fq-rowform__field">
+                                <span class="sr-only">Tracking number for order {{ $wcNumber }}, optional</span>
+                                <input class="input input--row mono" name="tracking_number" placeholder="Tracking" value="{{ $wcTracking }}">
+                            </label>
+                            <x-ui.button size="row" type="submit" data-magento-status-submit
+                                :data-confirm="$wcConfirmFor(in_array($wcTarget, $wcTargets, true) ? $wcTarget : $wcTargets[0], $wcStatusRaw, $wcNumber)"
+                                data-confirm-label="Update">Update</x-ui.button>
                         </form>
                     @endif
-                    <form method="POST" class="x-docs" action="{{ route('fulfillment.print.packing', ['channel' => 'magento']) }}" target="_blank">
-                        @csrf
-                        <input type="hidden" name="ids[]" value="{{ $o->id }}">
-                        <button type="submit" class="x-doc">Packing list</button>
-                    </form>
-                    <x-blotter.menu label="Order {{ $wcNumber }} actions">
-                        <button type="button" class="x-menu__item x-menu__item--danger"
-                                data-confirm="Delete order {{ $wcNumber }} from this store's list? The sales order it created is not affected, and nothing on Magento changes."
-                                data-confirm-submit="wc-del-{{ $o->id }}">Delete</button>
-                        <form id="wc-del-{{ $o->id }}" method="POST" action="{{ route('ext.magento.orders.destroy', ['store' => $storeId, 'order' => $o->id]) }}" class="x-sr">
-                            @csrf
-                            @method('DELETE')
-                        </form>
-                    </x-blotter.menu>
-                </div>
-                @endif
-            </td>
-            @endif
-        </tr>
+                </td>
+                <td class="fq-col-act" data-label="">
+                    @if($canManageMagentoOrders || ($o->sales_order_id && $canOpenSalesOrders))
+                    <div class="fq-acts">
+                    <x-ui.row-menu :label="'Actions for order ' . $wcNumber" :id="'mg-menu-' . $o->id">
+                        @if($o->sales_order_id && $canOpenSalesOrders)
+                            <x-ui.menu-item icon="receipt" :href="route('orders.show', $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
+                        @endif
+                        @if($canManageMagentoOrders)
+                            <form method="POST" action="{{ route('fulfillment.print.packing', ['channel' => 'magento']) }}" target="_blank">
+                                @csrf
+                                <input type="hidden" name="ids[]" value="{{ $o->id }}">
+                                <x-ui.menu-item icon="file" type="submit">Packing list</x-ui.menu-item>
+                            </form>
+                            <hr class="menu__sep">
+                            <form id="wc-del-{{ $o->id }}" method="POST" action="{{ route('ext.magento.orders.destroy', ['store' => $storeId, 'order' => $o->id]) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.menu-item icon="trash" type="submit" danger
+                                    data-confirm="Delete order {{ $wcNumber }} from this store's list? The sales order it created is not affected, and nothing on Magento changes."
+                                    data-confirm-label="Delete">Delete</x-ui.menu-item>
+                            </form>
+                        @endif
+                    </x-ui.row-menu>
+                    </div>
+                    @endif
+                </td>
+            </tr>
         @endforeach
-    @endforeach
-</x-blotter.table>
+    </x-ui.table>
+    <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />
+@endif
+
+@if($canManageMagentoOrders)
+    <x-ui.modal id="magento-sync" title="Sync orders">
+        <form method="POST" action="{{ route('ext.magento.orders.fetch', ['store' => $storeId]) }}" id="formFetchMagentoOrders" class="fq-sync" data-busy="Fetching orders">
+            @csrf
+            <x-ui.input type="date" name="date_from" id="wcDateFrom" label="Pull orders modified from" mono
+                :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
+            <p class="note fq-sync__note">Pulls orders from this store from the date above. The scheduled sync does this every five minutes.</p>
+        </form>
+        <x-slot:foot>
+            <x-ui.button variant="primary" type="submit" form="formFetchMagentoOrders" id="btnFetchMagentoOrders" data-close
+                data-confirm="Fetch orders from this Magento store from the chosen date?"
+                data-confirm-text="Any order that has not been seen before will adjust stock."
+                data-confirm-label="Fetch orders">Fetch orders</x-ui.button>
+        </x-slot:foot>
+    </x-ui.modal>
+@endif
 </div>
-<x-blotter.pager :paginator="$orders" />
+
+@if($canManageMagentoOrders)
+    <div class="bl-legacy fq-legacy">
+        <x-channel.order-fetch channel="magento" :store-id="(int) $storeId" form-id="formFetchMagentoOrders" channel-label="Magento"
+            :begin-url="route('ext.magento.orders.fetch_run_begin', ['store' => $storeId])" :step-url="route('ext.magento.orders.fetch_run_step', ['store' => $storeId, 'run' => 0])" :stop-url="route('ext.magento.orders.fetch_run_stop', ['store' => $storeId, 'run' => 0])" :state-url="route('ext.magento.orders.fetch_run_state', ['store' => $storeId, 'run' => 0])" />
+    </div>
 @endif

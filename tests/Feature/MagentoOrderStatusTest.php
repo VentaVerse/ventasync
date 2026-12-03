@@ -467,7 +467,7 @@ class MagentoOrderStatusTest extends TestCase
             ->assertSee("Change :n orders' status on Gear Depot? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed.", false)
             ->assertDontSee('the customers are notified');
         $html = $page->getContent();
-        $this->assertSame(3, substr_count($html, 'wc-status-form'), 'a complete order keeps its form, for another tracking number');
+        $this->assertSame(3, substr_count($html, 'class="fq-rowform"'), 'a complete order keeps its form, for another tracking number');
         $this->assertMatchesRegularExpression('/<option value="complete"\s+data-confirm-text="[^"]*"\s+selected/', $html, 'complete is the default target');
         $page->assertSee('data-confirm="Complete order 000000401 on Gear Depot? Magento ships what is left at once, with the tracking number if you type a new one, and invoices what is not invoiced."', false)
             ->assertSee('data-confirm="Add the tracking number you typed to order 000000402 on Gear Depot? Magento adds it to the order&#039;s last shipment at once."', false)
@@ -475,7 +475,7 @@ class MagentoOrderStatusTest extends TestCase
             ->assertSee('data-confirm-text="Put order 000000401 on hold on Gear Depot? Magento holds it at once."', false)
             ->assertSee('data-confirm-text="Set order 000000403 to Pending on Gear Depot? Magento applies it at once and adds a comment saying so, with the tracking number if you type a new one. The hold is released first."', false)
             ->assertDontSee('if you typed one');
-        $this->assertSame(2 * count(\Extensions\Magento\Models\MagentoOrderStatusMap::STATUSES) + 1, substr_count($html, 'data-confirm-text="'), 'a complete order offers only Complete');
+        $this->assertSame(2 * count(\Extensions\Magento\Models\MagentoOrderStatusMap::STATUSES) + 1, preg_match_all('/<option\b[^>]*\bdata-confirm-text="/', $html), 'a complete order offers only Complete');
         $this->assertSame(2, substr_count($html, 'order 000000402 on Gear Depot? Magento adds it'), 'the form and its one target say it adds the tracking number');
 
         $this->actingAs($manager)->get(route('ext.magento.orders.index', ['store' => $store->id, 'status' => 'complete']))->assertOk()

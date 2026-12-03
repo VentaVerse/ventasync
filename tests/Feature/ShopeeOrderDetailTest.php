@@ -398,7 +398,7 @@ class ShopeeOrderDetailTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(
-            '<a class="co-sn" href="'.route('ext.shopee.orders.show', ['orderSn' => $order->order_sn]).'">'.$order->order_sn.'</a>',
+            '<a class="rowlink mono" href="'.route('ext.shopee.orders.show', ['orderSn' => $order->order_sn]).'">'.$order->order_sn.'</a>',
             false
         );
     }
