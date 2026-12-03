@@ -247,7 +247,7 @@
                 </nav>
                 <div data-sales-charts>
                     @if ($hasPlot)
-                        <x-ui.chart :caption="'Revenue, '.$rangeHeading" :labels="$chartLabels" :series="[['label' => 'Revenue', 'values' => $plotRevenue]]" :prefix="$symbol" :decimals="2" :height="200" data-sales-chart="revenue" />
+                        <x-ui.chart type="bar" :caption="'Revenue, '.$rangeHeading" :labels="$chartLabels" :series="[['label' => 'Revenue', 'values' => $plotRevenue]]" :prefix="$symbol" :decimals="2" :height="200" data-sales-chart="revenue" />
                         <x-ui.chart type="bar" :caption="'Orders, '.$rangeHeading" :labels="$chartLabels" :series="[['label' => 'Orders', 'values' => $plotOrders]]" :height="120" data-sales-chart="orders" />
                     @else
                         <p class="dnote dnote--bare">Nothing recorded in this period yet.</p>

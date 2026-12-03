@@ -42,7 +42,7 @@
                         <h2 class="sheet__title" id="ws-trend-title">Last 30 days</h2>
                         <div class="sheet__tools"><span class="sheet__meta">Compared with the 30 days before</span></div>
                     </div>
-                    <x-ui.chart caption="Revenue, last 30 days" :labels="$tr['labels']" :series="[['label' => 'Revenue', 'values' => $tr['revenue']]]" :prefix="$wsSymbol" :decimals="2" :height="200" />
+                    <x-ui.chart type="bar" caption="Revenue, last 30 days" :labels="$tr['labels']" :series="[['label' => 'Revenue', 'values' => $tr['revenue']]]" :prefix="$wsSymbol" :decimals="2" :height="200" />
                     <x-ui.chart type="bar" caption="Orders, last 30 days" :labels="$tr['labels']" :series="[['label' => 'Orders', 'values' => $tr['orders']]]" :height="120" />
                 </section>
             @endif
