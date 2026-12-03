@@ -25,16 +25,13 @@
 @import './pages/channels.css' layer(vocabulary);
 @import './pages/tiktok-orders.css' layer(vocabulary);
 @import './pages/marketplace-returns.css' layer(vocabulary);
-@import './pages/ventacart-orders.css' layer(vocabulary);
 @import './pages/shopify-orders.css' layer(vocabulary);
 @import './pages/print-lists.css' layer(vocabulary);
-@import './pages/opencart-orders.css' layer(vocabulary);
-@import './pages/woocommerce-orders.css' layer(vocabulary);
-@import './pages/pedallion-orders.css' layer(vocabulary);
 @import './pages/channel-common.css' layer(vocabulary);
 @import './pages/licenses.css' layer(vocabulary);
 @import './pages/ai-tools.css' layer(vocabulary);
 @import './pages/orders.css';
+@import './pages/fulfillment.css';
 @import './pages/payouts.css' layer(vocabulary);
 @import './pages/products.css';
 @import './pages/taxonomy.css';
@@ -44,7 +41,6 @@
 @import './components/currency-dual.css' layer(vocabulary);
 @import './components/currency-rate.css' layer(vocabulary);
 @import './components/order-fetch.css' layer(vocabulary);
-@import './components/packing-check.css' layer(vocabulary);
 @import './components/automation-run.css' layer(vocabulary);
 @import './components/channel-listing-cards.css' layer(vocabulary);
 @import './components/channel-listing-console.css' layer(vocabulary);
@@ -61,8 +57,6 @@
 @import './components/channel-menubar.css' layer(vocabulary);
 @import './components/push-review.css' layer(vocabulary);
 @import './components/toolbar.css' layer(vocabulary);
-@import './components/desk-tools.css' layer(vocabulary);
-@import './components/selectbar.css' layer(vocabulary);
 @import './components/segment.css' layer(vocabulary);
 @import './legacy-guard.css';
 @import './legacy-frame.css';
@@ -694,16 +688,12 @@
     }
 
     .bl-band > :first-child,
-    .strip > :first-child,
-    .x-fh-strip > :first-child,
-    .x-fh-card:first-child {
+    .strip > :first-child {
         padding-left: var(--bl-pad);
     }
 
     .bl-band > :last-child,
-    .strip > :last-child,
-    .x-fh-strip > :last-child,
-    .x-fh-card:last-child {
+    .strip > :last-child {
         padding-right: var(--bl-pad);
     }
 
@@ -721,9 +711,7 @@
     .x-list-head .x-page-title,
     .x-list-head .x-page-sub,
     .fm-head .x-page-title,
-    .fm-head .x-page-sub,
-    .x-fh-head .x-page-title,
-    .x-fh-head .x-page-sub {
+    .fm-head .x-page-sub {
         padding-inline: 0;
     }
 }
@@ -766,8 +754,7 @@
 
     .x-content > .cc-page,
     .x-content > .co-page,
-    .x-content > .fm-section,
-    .x-fh-panel > .alert {
+    .x-content > .fm-section {
         padding-inline: var(--bl-pad);
     }
 
@@ -775,9 +762,6 @@
     .co-page .x-cmdbar {
         margin-inline: 0;
     }
-
-    .x-segment--sub { margin-inline: var(--bl-gutter); }
-    .x-segment-bar .x-segment--sub { margin-inline: 0; }
 
     .bl-strip > * { padding-inline: 16px; }
     .bl-strip > :first-child { padding-left: var(--bl-pad); }
@@ -811,8 +795,7 @@
     .bl-band > :last-child { padding-right: calc(18px + var(--bl-gutter)); }
     .bl-strip > :first-child { padding-left: calc(16px + var(--bl-gutter)); }
     .bl-strip > :last-child { padding-right: calc(16px + var(--bl-gutter)); }
-    .x-fh-strip > :first-child { padding-left: calc(16px + var(--bl-gutter)); }
-    .x-fh-strip > :last-child { padding-right: calc(16px + var(--bl-gutter)); }
+
 }
 
 @layer components {
@@ -834,8 +817,7 @@
     .bl-sheet,
     .fm-section,
     .od-section,
-    .cw-section,
-    .fh-sec {
+    .cw-section {
         padding: 18px 20px 20px;
         border: 1px solid var(--bl-rule);
         border-radius: var(--bl-r-panel);
@@ -944,7 +926,6 @@
 @layer components {
     .bl-band,
     .bl-strip,
-    .x-fh-strip,
     .x-health,
     .x-waiting,
     .x-table-wrap {
@@ -955,7 +936,6 @@
     }
 
     .bl-band,
-    .x-fh-strip,
     .x-health,
     .x-waiting {
         border-block-color: var(--bl-rule-2);
@@ -972,15 +952,12 @@
 
     .bl-band,
     .bl-strip,
-    .x-fh-strip,
     .x-health,
     .x-waiting,
     .x-table-wrap {
         margin-bottom: 14px;
     }
-    .x-fh-sec__head {
-        padding-block: 4px 8px;
-    }
+
 }
 
 @layer components {
@@ -989,29 +966,13 @@
     .bl-scroll,
     .bl-charts,
     .bl-panel,
-    .x-fh-strip,
-    /* .x-fh-panel is NOT a sheet. The fulfillment hub's list is the page
-       continuing, not a card sitting on it - see the note in
-       blotter-components. Leaving it here gave it a border and a background
-       whose gutter then had to be paid for twice by the children that ask
-       for --bl-pad. */
     .x-health,
     .x-waiting,
-    /* .x-table-wrap is NOT here. An order list is already made of blocks -
-       each order is a banded group - so wrapping the set in a raised sheet
-       put a card around a stack of cards and pooled a shadow under the
-       whole thing just above a pager that sits outside it. It keeps the
-       hairline and the corner; it gives up the elevation. */
     .x-hub__card,
     .fm-card,
     .od-card,
     .rp-band,
     .op-band,
-    /* .co-band is NOT here: it is a <tr>, and a table row renders neither
-       a radius nor a shadow. It sat in this list carrying a sheet's border,
-       background and elevation, of which only the background ever reached
-       the screen - white on white. The order band is styled where the rest
-       of the order vocabulary lives, in blotter-components. */
     .x-board__card,
     .fm-vars__card,
     .auth__card {
@@ -1073,13 +1034,6 @@
 }
 
 @layer components {
-    .x-fh-strip {
-        overflow-x: auto;
-        overflow-y: hidden;
-        scrollbar-width: thin;
-    }
-
-    .x-fh-strip > .x-fh-card { flex: none; }
 
     @media (max-width: 820px) {
         .x-topbar { flex-wrap: wrap; row-gap: 8px; }

@@ -53,10 +53,6 @@
         padding-block: 10px;
     }
 
-    .x-segment--sub .x-segment__item {
-        min-height: 44px;
-        height: auto;
-    }
 }
 
 .x-segment__item.is-active {
@@ -73,94 +69,10 @@
     color: var(--bl-ink-3);
 }
 
-.x-segment__item--alarm {
-    border-color: var(--bl-bad);
-    color: var(--bl-bad);
-    font-weight: 600;
-}
-
-.x-segment__item--alarm:hover {
-    background: var(--bl-bad-wash);
-    color: var(--bl-bad);
-}
-
-.x-segment__item--alarm .x-segment__count,
-.x-segment__item--alarm.is-active .x-segment__count {
-    min-width: 20px;
-    padding: 2px 6px;
-    border-radius: var(--bl-r-pill);
-    background: var(--bl-bad);
-    color: var(--bl-sheet);
-    font-weight: 600;
-    text-align: center;
-}
-
-.x-segment--courier {
-    margin-top: calc(-1 * var(--bl-space-4) + 6px);
-}
-
-.x-segment__lead {
-    flex: none;
-    padding-inline: 2px 6px;
-    font-size: 12px;
-    color: var(--bl-ink-3);
-    white-space: nowrap;
-}
-
 .x-segment__item.is-active .x-segment__count {
     color: var(--bl-paper);
     font-weight: 450;
 }
-
-.x-segment--sub {
-    background: transparent;
-    border: 0;
-    gap: 6px;
-    padding: 3px;
-    margin-bottom: var(--bl-space-4);
-}
-
-.x-segment--sub .x-segment__item {
-    height: 42px;
-    padding: 0 22px;
-    font-size: 14.5px;
-    font-weight: 600;
-}
-
-.x-segment--sub .x-segment__count {
-    font-size: 13px;
-}
-
-@media (max-width: 640px) {
-    .x-segment--sub .x-segment__item {
-        padding: 0 12px;
-        font-size: 14px;
-    }
-}
-
-.x-segment--sub .x-segment__item.is-active {
-    background: color-mix(in srgb, var(--ch, var(--bl-brand-deep)) 12%, var(--bl-sheet));
-    border-color: var(--ch, var(--bl-brand-deep));
-    color: var(--bl-ink);
-    font-weight: 650;
-    box-shadow: none;
-}
-
-.x-segment--sub .x-segment__item.is-active .x-segment__count { color: var(--bl-ink-2); }
-
-.x-segment-bar__aside {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--bl-space-1);
-    flex: none;
-    color: var(--bl-ink-2);
-    font-size: 12px;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: color var(--bl-motion-fast);
-}
-
-.x-segment-bar__aside:hover { color: var(--bl-ink); }
 
 @media (max-width: 640px) {
     .x-segment-bar {
@@ -169,7 +81,6 @@
         gap: var(--bl-space-2);
     }
 
-    .x-segment-bar__aside { align-self: flex-start; }
 }
 
 @media (pointer: coarse) {

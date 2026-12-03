@@ -41,7 +41,6 @@
 .cc-col-when    { width: 168px; }
 .cc-col-markup  { width: 96px; }
 
-
 .cc-tree { display: block; min-width: 0; }
 
 .cc-tree[data-level="1"] { padding-left: var(--bl-space-4); }
@@ -579,7 +578,6 @@
     .cc-link .fm-ta { flex: 1 1 100%; }
 }
 
-
 @media (min-width: 900px) {
     .cc-page .x-table-wrap > .x-table > thead > tr > th.x-td-actions,
     .cc-page .x-table-wrap > .x-table > tbody > tr > td.x-td-actions {
@@ -595,10 +593,7 @@
     }
 }
 
-
 .cc-page > .fm-note { margin-bottom: var(--bl-space-3); }
-
-
 
 .cc-addpanel { justify-content: flex-end; align-items: stretch; padding: 0; }
 .cc-addpanel__sheet {
@@ -681,7 +676,6 @@ div.cc-addpanel__pick { cursor: default; padding-left: calc(var(--bl-space-2) + 
 .cc-addpanel__added { color: var(--bl-ink-2); font-size: .85rem; font-variant-numeric: tabular-nums; flex: 1; }
 .cc-addpanel__cancel { appearance: none; background: none; border: 0; font: inherit; cursor: pointer; min-height: 44px; }
 .cc-addpanel__foot .x-btn:disabled { opacity: .55; cursor: not-allowed; }
-
 
 .cs-filter {
     display: flex;

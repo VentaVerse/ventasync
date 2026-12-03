@@ -3,11 +3,3 @@
     padding-top: var(--bl-space-2);
     border-top: 1px solid var(--bl-rule);
 }
-
-@media (min-width: 641px) and (max-width: 900px) {
-    #tiktok-orders-page .x-table td[data-label="Shipping"] { display: none; }
-}
-
-@media (max-width: 640px) {
-    #tiktok-orders-page .x-table tbody td.x-td-num { text-align: left; }
-}

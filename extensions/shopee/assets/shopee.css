@@ -420,3 +420,6 @@ a:hover > .x-extlink {
 .pr-facts { display: flex; flex-direction: column; gap: 7px; margin: 0; }
 .pr-fact dd.pr-fact__long { font-weight: 400; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 }
+
+/* Kit pages: the Arrange shipment dialog on the fulfillment queue, in the kit's tokens. */
+.sp-ship-choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }

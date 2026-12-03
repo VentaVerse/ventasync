@@ -1,0 +1,209 @@
+/* Kit pages: Fulfillment. The channel and store picker on the kit's stores strip, each channel's
+   order queue in the kit's list shape, the parcel, buyer note and Variation marks, and the
+   packing check, in the kit's tokens. */
+
+/* The picker: one store per cell; the open one carries the brand mark. */
+.fq-stores { margin-bottom: var(--stack-gap); padding: 0; overflow: hidden; }
+.fq-stores .stores { margin: 0; border-top: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fq-stores--1 .stores { grid-template-columns: minmax(0, 1fr); }
+.fq-stores--2 .stores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fq-stores--3 .stores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fq-stores .store:last-child { border-right: 0; }
+.fq-store { color: inherit; text-decoration: none; position: relative; }
+.fq-store:hover { text-decoration: none; }
+.fq-store.is-open { background: var(--brand-wash); }
+.fq-store.is-open::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--brand-mark); }
+.fq-store.is-open .store__name { color: var(--brand-text); }
+.fq-store:focus-visible { outline-offset: var(--focus-offset-inset); }
+.fq-store__logo { width: 32px; height: 32px; background: #fff; padding: 2px; overflow: hidden; }
+.fq-store__logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+@media (max-width: 1023px) { .fq-stores:not(.fq-stores--1) .stores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 599px) { .fq-stores:not(.fq-stores--1) .stores { grid-template-columns: minmax(0, 1fr); } }
+.fq-store__n.is-clear { color: var(--ink-3); }
+.fq-store__n.is-due { color: var(--bad); }
+.fq-store__n.is-stale { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-2); }
+
+/* With no channel open: today's orders and today's top products side by side. */
+.fq-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--stack-gap); align-items: start; }
+.fq-split > .sheet + .sheet { margin-top: 0; }
+.fq-split .sheet--flush { padding-bottom: 0; }
+.fq-feed__chan { color: var(--ink-2); white-space: nowrap; }
+.fq-top__rank { width: 36px; color: var(--ink-3); }
+.fq-top__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+.fq-top__more { padding: var(--space-3) var(--sheet-pad); border-top: 1px solid var(--line); font-size: var(--text-small); }
+@media (max-width: 1023px) {
+  .fq-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* A product's Variation, name and value, as a line of facts. */
+.fq-var { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; color: var(--ink-2); }
+.fq-var__name { color: var(--ink-3); }
+.fq-var__name::after { content: ":"; }
+.fq-var__value { overflow-wrap: anywhere; }
+.fq-muted { color: var(--ink-3); }
+.fq-sku { font-family: var(--font-mono); font-size: var(--text-caption); color: var(--ink-3); overflow-wrap: anywhere; }
+
+/* The buyer's note: one amber line on the row, the whole note in its title and the parcel. */
+.fq-note { display: flex; flex-direction: column; gap: 1px; margin-top: var(--space-2); padding: 6px 8px; border-radius: var(--radius-mark); background: var(--warn-wash); font-size: 12px; max-width: 260px; }
+.fq-note__key, .fq-note__label { font-weight: var(--w-label); color: var(--warn); margin-right: 4px; }
+.fq-note__text { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fq-parcel .fq-note { display: block; max-width: none; margin: 0; }
+
+/* A product picture in the parcel. */
+.fq-thumb { width: 40px; height: 40px; flex: none; display: block; border-radius: var(--radius-mark); border: 1px solid var(--line); background: var(--sunken); object-fit: cover; }
+.fq-thumb--none { background: repeating-linear-gradient(135deg, var(--sunken) 0 6px, var(--surface) 6px 12px); }
+
+/* The parcel, as the shipping and booking dialogs show it. */
+.fq-parcel { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; font-family: var(--font-ui); color: var(--ink); }
+.fq-parcel__items { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
+.fq-parcel__item { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; }
+.fq-parcel__item + .fq-parcel__item { border-top: 1px solid var(--line); }
+.fq-parcel__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fq-parcel__name { font-weight: var(--w-label); font-size: var(--text-body); line-height: 1.3; overflow-wrap: anywhere; }
+.fq-parcel__qty { font-family: var(--font-mono); font-size: var(--text-title); font-weight: var(--w-title); font-variant-numeric: tabular-nums; }
+.fq-parcel .fq-note { margin: 0; }
+.fq-parcel__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 0; }
+.fq-parcel__facts dt { font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); }
+.fq-parcel__facts dd { margin: 2px 0 0; font-size: var(--text-small); color: var(--ink); overflow-wrap: anywhere; }
+.fq-line__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+
+/* The packing check: count each line before the booking goes out. */
+.pc-overlay { z-index: calc(var(--z-modal) + 5); }
+.pc-modal { width: min(560px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
+.pc-form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.pc-body { overflow-y: auto; min-height: 0; }
+.pc-meta { margin: 0 0 12px; font-size: var(--text-small); color: var(--ink-2); }
+.pc-error { margin-bottom: 12px; }
+.pc-error[hidden] { display: none; }
+.pc-lines { list-style: none; margin: 0; padding: 0; }
+.pc-lines__head { display: flex; justify-content: flex-end; padding: 0 0 6px; font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); border-bottom: 1px solid var(--line); }
+.pc-line { display: grid; grid-template-columns: 56px minmax(0, 1fr) 88px; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.pc-line:last-child { border-bottom: 0; }
+.pc-line__img { width: 56px; height: 56px; border-radius: var(--radius-mark); border: 1px solid var(--line); object-fit: cover; display: block; background: var(--sunken); }
+.pc-line__what { min-width: 0; }
+.pc-line__name { display: block; font-weight: var(--w-label); line-height: 1.3; overflow-wrap: anywhere; }
+.pc-line__sku { display: block; margin-top: 3px; font-family: var(--font-mono); font-size: var(--text-caption); color: var(--ink-3); overflow-wrap: anywhere; }
+.pc-line__var { display: block; margin-top: 4px; font-size: var(--text-small); font-weight: var(--w-label); color: var(--ink-2); }
+.pc-input.input { height: 44px; text-align: center; font-size: 20px; font-weight: var(--w-title); }
+@media (max-width: 520px) {
+  .pc-line { grid-template-columns: 44px minmax(0, 1fr) 72px; gap: 10px; }
+  .pc-line__img { width: 44px; height: 44px; }
+}
+
+/* A channel's order queue, on VentaCart's queue shape: the status segment, the search with the
+   sub-steps beside it, one table row per order with one main button and the row menu, the pager. */
+.fq-queue { min-width: 0; font-family: var(--font-ui); }
+.fq-queue > .banner { margin-bottom: var(--space-3); }
+.fq-tools { margin-bottom: var(--space-3); }
+.fq-tools + .fq-tools { margin-bottom: var(--space-4); }
+.fq-tools__end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.fq-seg { max-width: 100%; }
+.fq-seg .seg__opt { text-decoration: none; }
+.fq-seg .icon { width: 14px; height: 14px; }
+.fq-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.seg__opt[aria-current="true"] .fq-count { color: var(--ink-2); }
+.fq-seg__alarm, .fq-seg__alarm .fq-count { color: var(--bad); }
+.fq-seg__lead { align-self: center; padding: 0 var(--space-2); font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); }
+.fq-date { display: inline-flex; align-items: center; gap: var(--space-2); }
+.fq-date__label { font-size: var(--text-small); color: var(--ink-3); white-space: nowrap; }
+.fq-date .input { width: 150px; }
+.fq-queue > .fq-attention { margin-bottom: var(--space-3); }
+.fq-attention__lead { margin: 0 0 6px; }
+.fq-attention__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.fq-attention__list code { font-size: var(--text-caption); padding: 1px 5px; border-radius: var(--radius-tick); background: var(--surface); border: 1px solid var(--line); margin-right: 4px; }
+.fq-attention__list .is-bad code { color: var(--bad); }
+.fq-queue > .note { margin: 0 0 var(--space-3); font-size: var(--text-small); }
+
+.fq-bulk { display: contents; }
+.fq-bulk__field { display: inline-flex; }
+.fq-bulk__field .select { width: auto; min-width: 11em; }
+
+.fq-table td { vertical-align: top; }
+.fq-table .fq-col-order { width: 200px; }
+.fq-table .fq-col-items { width: 38%; min-width: 260px; }
+.fq-table .fq-col-total { width: 120px; }
+.fq-table .fq-col-total .rowsub { white-space: nowrap; }
+.fq-table .fq-col-courier { width: 150px; min-width: 120px; }
+.fq-table .fq-col-pay { width: 130px; }
+.fq-table .fq-col-status { width: 150px; min-width: 130px; }
+.fq-table .fq-col-act { width: 1%; white-space: nowrap; padding-left: 0; }
+.fq-table td.fq-col-courier { overflow-wrap: anywhere; }
+/* The whole row opens the order; the links and controls inside it sit above that. */
+.fq-table td a:not(.rowlink), .fq-table td button, .fq-table td select, .fq-table td input, .fq-table td label, .fq-table td form { position: relative; z-index: var(--z-raised); }
+.fq-who { margin-top: 2px; }
+.fq-link { color: var(--brand-text); border-radius: 4px; }
+.fq-link:hover { color: var(--brand-text-hover); text-decoration: underline; text-underline-offset: 3px; }
+.fq-table a.rowsub { display: block; }
+.fq-order__no { font-weight: var(--w-label); }
+.fq-courier { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-weight: var(--w-label); }
+.fq-error { display: block; margin-top: 4px; font-size: 12px; color: var(--bad); }
+.fq-table .osort { display: inline-flex; align-items: center; gap: var(--space-1); color: inherit; text-decoration: none; border-radius: var(--radius-mark); }
+.fq-table .osort:hover, .fq-table th[aria-sort] .osort { color: var(--ink); }
+.fq-table .osort .icon { width: 12px; height: 12px; }
+
+/* The picking list: read against the parcel on the bench, so the pictures are larger. */
+.fq-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.fq-item { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.fq-item .thumb { width: 48px; height: 48px; }
+.fq-item__text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.fq-item__name { line-height: 1.35; }
+.fq-item__meta { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin-top: 2px; font-size: 12px; color: var(--ink-2); }
+.fq-fact__key { color: var(--ink-3); }
+.fq-fact .mono { font-size: var(--text-caption); }
+.fq-item__qty { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding-top: 1px; white-space: nowrap; }
+.fq-item__qty > .mono:first-child { font-weight: var(--w-label); }
+.fq-item__price { font-size: var(--text-caption); color: var(--ink-3); }
+
+.fq-col-status .sla-chip-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 6px; }
+.fq-col-status .sla-chip__when { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin: 0; }
+.fq-col-status .sla-chip { border-radius: var(--radius-tick); }
+.fq-col-status .sla-chip--ok { border-color: var(--line-2); background: var(--surface); color: var(--good); }
+.fq-col-status .sla-chip--warn { border-color: var(--warn); background: var(--warn-wash); color: var(--warn); }
+.fq-col-status .sla-chip--crit { border-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
+.fq-col-status .sla-chip--overdue { border-color: var(--bad); background: var(--bad); color: #fff; }
+.fq-col-status .bl-legacy.fq-invoice { display: block; margin-top: 6px; font-size: var(--text-caption); }
+.fq-col-status .fq-invoice:empty { display: none; }
+
+/* A tracking drawer's events, newest first. */
+.fq-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.fq-events li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.fq-events__at { flex: none; font-size: var(--text-caption); color: var(--ink-3); }
+.fq-events__detail { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-3); }
+
+/* One main button and the row menu, side by side; the menu keeps its place when there is none. */
+.fq-acts { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.fq-acts > form { display: inline-flex; }
+/* A row form that edits in place (a status, a tracking number) sits in the status cell. */
+.fq-rowform { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; white-space: normal; }
+.fq-rowform__field { display: inline-flex; min-width: 0; }
+.fq-rowform .select { width: auto; min-width: 11em; }
+.fq-rowform .input { width: auto; flex: 1 1 8em; min-width: 8em; max-width: 12em; }
+.fq-rowform .input--row { width: 120px; flex: none; }
+
+.fq-sync { display: flex; flex-direction: column; gap: var(--space-3); }
+.fq-sync__dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.fq-sync__note { font-size: var(--text-small); }
+.fq-legacy { display: contents; }
+
+@media (max-width: 719px) {
+  .fq-tools__end { margin-left: 0; }
+  .fq-date { flex: 1 1 100%; }
+  .fq-date__label { min-width: 72px; }
+  .fq-date .input { width: 100%; }
+  .fq-table .fq-col-order, .fq-table .fq-col-items, .fq-table .fq-col-total,
+  .fq-table .fq-col-courier, .fq-table .fq-col-status, .fq-table .fq-col-pay { width: auto; min-width: 0; }
+  .fq-table .fq-col-act { width: auto; grid-column: 1 / -1; }
+  .fq-table .fq-col-act .fq-acts { justify-content: flex-start; }
+  .fq-table .fq-col-act .fq-acts > .btn, .fq-table .fq-col-act .fq-acts > form { flex: 1 1 auto; }
+  .fq-table .fq-col-act .fq-acts .btn { height: var(--hit-touch); }
+  .fq-table tr { position: relative; }
+  .fq-table td.col-check { position: absolute; top: 14px; right: 14px; width: auto; }
+  .fq-note { max-width: none; }
+  .fq-table td.fq-col-total { text-align: left; }
+  .fq-item__meta { flex-direction: column; gap: 0; }
+  .fq-sync__dates { grid-template-columns: minmax(0, 1fr); }
+}
+.fq-tools > .ltools__search--wide { flex: 1 1 100%; max-width: none; }
+.fq-table .fq-col-order .mono { white-space: nowrap; }
+.fq-table .fq-col-status { min-width: 170px; }
+.fq-col-status .sla-chip { white-space: nowrap; }

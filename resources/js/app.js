@@ -15,7 +15,6 @@ import './order-selection';
 import './order-thumb-preview';
 import './field-a11y';
 import './hint-place';
-import './desk-tools';
 import './legacy-flash';
 import './pages/order-detail';
 import './pages/product-form';

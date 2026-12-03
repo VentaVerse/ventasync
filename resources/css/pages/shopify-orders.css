@@ -1,11 +1,3 @@
-@media (min-width: 641px) and (max-width: 1000px) {
-    #shopify-orders-page .x-table td[data-label="Payment"] { display: none; }
-}
-
-@media (max-width: 640px) {
-    #shopify-orders-page .x-table tbody td.x-td-num { text-align: left; }
-}
-
 #sfPayloadModal .cs-pre {
     max-height: 60vh;
     overflow: auto;
