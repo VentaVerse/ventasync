@@ -1,9 +1,0 @@
-.wh-flash { display: grid; gap: var(--bl-space-2); }
-.wh-flash:not(:empty) { margin-bottom: var(--bl-space-4); }
-
-.wh-flags { display: inline-flex; gap: var(--bl-space-2); flex-wrap: wrap; }
-
-@media (max-width: 900px) {
-
-    .x-inline-input--num { text-align: left; }
-}
