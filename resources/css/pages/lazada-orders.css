@@ -1,11 +1,3 @@
-.lz-col-rproducts { width: 30%; }
-.lz-col-rqty      { width: 6%; }
-.lz-col-refund    { width: 11%; }
-.lz-col-rtotal    { width: 11%; }
-.lz-col-rtrack    { width: 14%; }
-.lz-col-rstatus   { width: 14%; }
-.lz-col-ract      { width: 14%; }
-
 .lz-track {
     display: block;
     font-family: var(--font-mono);

@@ -284,3 +284,82 @@
 .ch-guide > li + li { margin-top: 6px; }
 .ch-guide code { font-family: var(--font-mono); font-size: var(--text-caption); color: var(--ink); }
 .ch-log__tools { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-small); }
+
+/* Channel catalog lists: a channel's own categories, brands, couriers and a category's attributes. */
+.ch-cats__name { font-weight: var(--w-label); color: var(--ink); }
+.ch-cats__sub { display: block; margin-top: 2px; font-size: var(--text-caption); color: var(--ink-3); overflow-wrap: anywhere; }
+.ch-tree { display: inline-block; }
+.ch-tree[data-level="2"] { padding-left: var(--space-3); }
+.ch-tree[data-level="3"] { padding-left: calc(var(--space-3) * 2); }
+.ch-tree[data-level="4"] { padding-left: calc(var(--space-3) * 3); }
+.ch-tree[data-level="5"] { padding-left: calc(var(--space-3) * 4); }
+.ch-couriers__stat { width: 120px; }
+.ch-couriers__flag { width: 110px; }
+.ch-attrs__flag { width: 110px; }
+.ch-attrs__type { width: 160px; }
+.ch-attrs__when { width: 160px; white-space: nowrap; }
+.ch-attrs__log td { vertical-align: top; }
+@media (max-width: 719px) { .ch-tree[data-level] { padding-left: 0; } }
+
+/* Promotions: a channel's vouchers or coupons. */
+.ch-promo__name { font-weight: var(--w-label); color: var(--ink); }
+.ch-promo__act { width: 56px; text-align: right; }
+
+/* Marketplace reviews: the list, the stars and one review. */
+.ch-stars { display: inline-flex; gap: 1px; font-size: 14px; line-height: 1; color: var(--line-2); white-space: nowrap; }
+.ch-stars__star.is-on { color: var(--warn); }
+.ch-reviews__product { font-weight: var(--w-label); color: var(--ink); }
+.ch-reviews__snippet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 36ch; color: var(--ink-2); }
+.ch-reviews__media { display: inline-flex; align-items: center; gap: 6px; }
+.ch-reviews__media .thumb { width: 32px; height: 32px; object-fit: cover; }
+.ch-reviews__vid { display: inline-flex; align-items: center; gap: 2px; color: var(--ink-2); font-size: var(--text-small); }
+.ch-reviews__vid .icon { width: 14px; height: 14px; }
+.ch-reviews__act { width: 56px; text-align: right; }
+.ch-review__quote { margin: 0; font-size: var(--text-body); line-height: 1.6; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ch-review__gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-3); }
+.ch-review__photo { display: block; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--sunken); }
+.ch-review__photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--motion-base) var(--ease); }
+.ch-review__photo:hover img { transform: scale(1.03); }
+.ch-review .pform__side .note--after { overflow-wrap: anywhere; }
+@media (max-width: 719px) { .ch-reviews__snippet { max-width: none; } }
+
+/* A channel's order and return records: the items, the store's own ledger, the returns and the
+   side cards, on the core order's shape. */
+.cho .oview__none { padding-top: 0; }
+.cho-pad { padding: 0 var(--sheet-pad) var(--space-4); }
+.cho-pad > .odisc { margin-top: 0; }
+.cho-ledger .cho-ledger__group dt { color: var(--ink); font-weight: var(--w-label); }
+.cho-ledger .cho-ledger__child dt { padding-left: var(--space-4); }
+.cho-ledger .cho-ledger__child { border-top-style: dashed; }
+.cho-strong > span { color: var(--ink); font-weight: var(--w-title); }
+.cho-copy { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2); }
+.cho-addr { display: grid; gap: 2px; margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.cho-addr > .label { margin-bottom: 2px; }
+.cho-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.cho-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); column-gap: var(--space-5); }
+.cho-grid .kv, .cho-grid .kv:first-child { border-top: 0; border-bottom: 1px solid var(--line); padding: 9px 0; }
+.cho-ret + .cho-ret { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line-2); }
+.cho-sub { margin-top: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); }
+.cho-sub .table td:first-child, .cho-sub .table th:first-child { padding-left: var(--space-3); }
+.cho-sub .table td:last-child, .cho-sub .table th:last-child { padding-right: var(--space-3); }
+.cho-quote { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border-left: 2px solid var(--line-2); color: var(--ink-2); font-style: italic; }
+.cho-break + .cho-break { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.cho-break__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
+.cho-sub-line { display: block; }
+.cho-json { margin-top: 0; }
+.cho-media { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.cho-media__item { position: relative; display: block; width: 88px; height: 88px; border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; background: var(--sunken); }
+.cho-media__item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cho-media__item:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+.cho-media__play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgb(0 0 0 / .32); }
+.cho-media__play .icon { width: 22px; height: 22px; }
+.rs .rs__out:not(:empty) { margin-top: var(--space-3); display: grid; gap: var(--space-2); }
+.rs .rs__opt { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); }
+.rs .rs__opt span { color: var(--ink-2); font-size: var(--text-small); }
+.rs .rs__opt em { color: var(--ink-3); font-size: var(--text-small); font-style: normal; }
+.rs .rs__note { margin: 0; font-size: var(--text-small); color: var(--ink-2); }
+.rs .rs__note--bad { color: var(--bad); }
+.rs .rs__note--none, .rs .rs__note--wait { color: var(--ink-3); }
+@media (max-width: 719px) {
+  .cho-grid { grid-template-columns: minmax(0, 1fr); }
+}

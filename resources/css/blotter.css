@@ -9,7 +9,6 @@
 @import './pages/group-form.css' layer(vocabulary);
 @import './pages/user-group.css' layer(vocabulary);
 @import './pages/warehousing.css' layer(vocabulary);
-@import './pages/reviews.css' layer(vocabulary);
 @import './pages/lazada-orders.css' layer(vocabulary);
 @import './pages/shopee-orders.css' layer(vocabulary);
 @import './pages/product-video.css' layer(vocabulary);
@@ -18,8 +17,6 @@
 @import './pages/mobile-app.css' layer(vocabulary);
 @import './pages/reports.css' layer(vocabulary);
 @import './pages/channel-listing.css' layer(vocabulary);
-@import './pages/tiktok-orders.css' layer(vocabulary);
-@import './pages/marketplace-returns.css' layer(vocabulary);
 @import './pages/shopify-orders.css' layer(vocabulary);
 @import './pages/print-lists.css' layer(vocabulary);
 @import './pages/channel-common.css' layer(vocabulary);
@@ -47,7 +44,6 @@
 @import './legacy-guard.css';
 @import './legacy-frame.css';
 @import './components/nav-badge.css';
-@import './components/return-solutions.css';
 @import './components/foldout.css';
 @import './components/description-preview.css';
 @import './blotter-components.css';
@@ -631,7 +627,6 @@
     .rp-band,
     .op-band,
     .fm-note,
-    .od-note,
     .fm-img__empty,
     .x-menu__panel,
     .fm-ta__list,
@@ -738,13 +733,11 @@
         margin-inline: var(--bl-gutter);
     }
 
-    .x-content > .cc-page,
     .x-content > .co-page,
     .x-content > .fm-section {
         padding-inline: var(--bl-pad);
     }
 
-    .cc-page .x-cmdbar,
     .co-page .x-cmdbar {
         margin-inline: 0;
     }
@@ -1180,12 +1173,10 @@
         }
     }
 
-    .od-switch,
     .od-edit {
         min-height: 24px;
     }
 
-    .od-switch,
     .od-edit {
         display: inline-flex;
         align-items: center;
