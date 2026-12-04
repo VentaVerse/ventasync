@@ -73,7 +73,7 @@ class Images
 
     /**
      * A JPEG carrying what a phone writes into one: EXIF with a turned orientation, the device
-     * and a GPS position, a colour profile, IPTC and a comment naming the device.
+     * and a GPS position, a color profile, IPTC and a comment naming the device.
      */
     public static function jpegWithMetadata(int $w = 8, int $h = 6, int $orientation = 6): string
     {

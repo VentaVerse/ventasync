@@ -19,7 +19,7 @@ use Illuminate\Support\ServiceProvider;
  * Customers and Customer groups pages behind the four abilities, and the four shared kinds of
  * group use. Only customers count today: VentaSync has no group discounts or visibility tables
  * and its orders carry no group, so those sources count nothing until the columns exist. Orders
- * carry no customer yet (VENT2-256), so the shared default shows none on a customer. The
+ * carry no customer yet, so the shared default shows none on a customer. The
  * customer page adds an Activity tab, and every customer and address save is logged for it.
  */
 class CustomerServiceProvider extends ServiceProvider

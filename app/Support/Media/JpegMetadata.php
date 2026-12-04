@@ -10,8 +10,8 @@ use GdImage;
  * device and its owner.
  *
  * The primary picture is walked marker by marker and copied byte for byte, keeping only what
- * decoding needs plus a JFIF header, the colour profile (APP2 ICC_PROFILE) and the Adobe
- * colour marker (APP14). Every other APPn (EXIF, XMP, IPTC, the multi-picture index) and every
+ * decoding needs plus a JFIF header, the color profile (APP2 ICC_PROFILE) and the Adobe
+ * color marker (APP14). Every other APPn (EXIF, XMP, IPTC, the multi-picture index) and every
  * comment goes, between scans too, and the output ends at the primary picture's end marker, so
  * the secondary pictures a phone appends after it (each with its own EXIF) go as well. A photo
  * whose EXIF says it is turned keeps a minimal EXIF block holding only that orientation.
