@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function renderPickupAddress(addresses) {
             if (addresses.length === 0) {
-                setContentMessage('No pickup addresses available.', 'text-secondary');
+                setContentMessage('No pickup addresses available.', 'note');
                 return;
             }
 
@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', function () {
             box.className = 'sp-ship-addr';
 
             var text = document.createElement('div');
-            text.className = 'text-sm';
+            text.className = 'sp-text';
             text.textContent = addrParts.join(', ');
             box.appendChild(text);
 
@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function renderDropoffBranches(branches) {
             if (branches.length === 0) {
-                setContentMessage('No drop-off branches available. The order will be shipped without branch selection.', 'text-secondary');
+                setContentMessage('No drop-off branches available. The order will be shipped without branch selection.', 'note');
                 btnShipConfirm.disabled = false;
                 return;
             }
@@ -206,7 +206,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 row.className = 'sp-ship-branch';
 
                 var body = document.createElement('div');
-                body.className = 'd-flex items-start gap-10';
+                body.className = 'sp-ship-branch__body';
 
                 var radio = document.createElement('input');
                 radio.type = 'radio';
@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var textWrap = document.createElement('div');
                 textWrap.className = 'sp-ship-branch__text';
                 var text = document.createElement('div');
-                text.className = 'text-sm';
+                text.className = 'sp-text';
                 text.textContent = addrParts.join(', ');
                 textWrap.appendChild(text);
 
@@ -265,7 +265,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     show(shipStep2Content);
 
                     if (!data.ok) {
-                        setContentMessage(data.message || 'Failed to load addresses.', 'alert danger');
+                        setContentMessage(data.message || 'Failed to load addresses.', 'note sp-note--bad');
                         return;
                     }
 
@@ -290,7 +290,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 .catch(function () {
                     hide(shipStep2Loading);
                     show(shipStep2Content);
-                    setContentMessage('Network error loading addresses.', 'alert danger');
+                    setContentMessage('Network error loading addresses.', 'note sp-note--bad');
                 });
             });
         });
@@ -487,7 +487,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     if (data.tracking_number) {
                         var tnDiv = document.createElement('div');
-                        tnDiv.className = 'mb-8';
+                        tnDiv.className = 'sp-track__line';
                         var tnLabel = document.createElement('strong');
                         tnLabel.textContent = 'Tracking: ';
                         var tnValue = document.createElement('span');
@@ -498,7 +498,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                     if (data.shipping_carrier) {
                         var scDiv = document.createElement('div');
-                        scDiv.className = 'mb-8';
+                        scDiv.className = 'sp-track__line';
                         var scLabel = document.createElement('strong');
                         scLabel.textContent = 'Courier: ';
                         var scValue = document.createElement('span');
@@ -512,7 +512,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (!Array.isArray(events) || events.length === 0) {
                         if (!data.tracking_number) {
                             var empty = document.createElement('div');
-                            empty.className = 'text-secondary';
+                            empty.className = 'note';
                             empty.textContent = 'No tracking info available yet.';
                             trackingBody.appendChild(empty);
                         }
@@ -525,7 +525,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     if (data.logistics_status) {
                         var statusHeader = document.createElement('div');
-                        statusHeader.className = 'text-xs text-secondary mb-8';
+                        statusHeader.className = 'sp-track__status';
                         statusHeader.textContent = 'Logistics status: ' + data.logistics_status;
                         trackingBody.appendChild(statusHeader);
                     }
@@ -534,13 +534,13 @@ document.addEventListener('DOMContentLoaded', function () {
                         var row = document.createElement('div');
                         row.className = 'sp-track-event';
                         var time = document.createElement('div');
-                        time.className = 'text-xs text-secondary';
+                        time.className = 'sp-track__time';
                         time.textContent = formatTrackTime(ev.update_time || ev.ctime);
                         var status = document.createElement('div');
-                        status.className = 'text-xs font-bold';
+                        status.className = 'sp-track__state';
                         status.textContent = ev.logistics_status || '';
                         var desc = document.createElement('div');
-                        desc.className = 'text-sm';
+                        desc.className = 'sp-text';
                         desc.textContent = ev.description || '';
                         row.appendChild(time);
                         if (ev.logistics_status) row.appendChild(status);

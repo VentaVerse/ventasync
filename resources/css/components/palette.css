@@ -1,0 +1,87 @@
+/* The search palette (Ctrl K, or the header's search), over every admin page. */
+.x-palette {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-palette);
+  display: flex;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.x-palette__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.x-palette__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 70vh;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.x-palette__search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+}
+.x-palette__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.x-palette__icon { --icon: 14px; }
+.x-palette__input::placeholder { color: var(--ink-3); }
+.x-palette__results { overflow: auto; padding: 5px 0; }
+.x-palette__group-title {
+  padding: 8px 14px 4px;
+  font-size: var(--text-caption);
+  font-weight: var(--w-label);
+  color: var(--ink-3);
+}
+.x-palette__item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.x-palette__item:hover,
+.x-palette__item.is-active { background: var(--sunken); color: var(--ink); }
+.x-palette__item-title { font-weight: 550; }
+.x-palette__item-meta { margin-left: auto; font-size: 11.5px; color: var(--ink-3); }
+.x-palette__item--record .x-palette__item-title { font-family: var(--font-mono); font-size: 12.5px; }
+.x-palette__empty { padding: 22px 14px; text-align: center; font-size: 13px; color: var(--ink-3); }
+.x-palette__hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}

@@ -7,7 +7,7 @@
         $__companyName = $appSetting->company_name ?? 'VentaSync';
     @endphp
     <title>@yield('title', 'Print') - {{ $__companyName }}</title>
-    @vite(['resources/css/blotter.css'])
+    @vite(['resources/css/pages/print-lists.css'])
     @foreach(\App\Extensions\ExtensionAssets::styles() as $url)
         <link rel="stylesheet" href="{{ $url }}">
     @endforeach

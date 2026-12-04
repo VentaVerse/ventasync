@@ -22,7 +22,8 @@ const tailwindOutsideAdmin = () => tailwindcss().map((plugin) => {
 });
 
 const candidateInputs = [
-    'resources/css/blotter.css',
+    'resources/css/app.css',
+    'resources/css/pages/print-lists.css',
     'extensions/installer/assets/install.css',
     'resources/js/app.js',
     'resources/js/alpine-start.js',

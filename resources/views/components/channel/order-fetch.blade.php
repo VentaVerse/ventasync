@@ -13,10 +13,10 @@
         <div class="of-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-of-bar><div class="of-bar__fill" data-of-fill></div></div>
         <span class="of-strip__count" data-of-count></span>
         <span class="of-strip__verdict" data-of-verdict hidden></span>
-        <button type="button" class="x-btn x-btn--secondary x-btn--sm" data-of-open>Open</button>
-        <button type="button" class="x-btn x-btn--secondary x-btn--sm" data-of-retry hidden>Try again</button>
-        <button type="button" class="x-btn x-btn--secondary x-btn--sm" data-of-stop>Stop</button>
-        <button type="button" class="x-btn x-btn--primary x-btn--sm" data-of-close hidden>Close</button>
+        <button type="button" class="btn btn--secondary btn--row" data-of-open>Open</button>
+        <button type="button" class="btn btn--secondary btn--row" data-of-retry hidden>Try again</button>
+        <button type="button" class="btn btn--secondary btn--row" data-of-stop>Stop</button>
+        <button type="button" class="btn btn--primary btn--row" data-of-close hidden>Close</button>
     </div>
 
     <div class="modal-backdrop of-backdrop" data-of-sheet hidden>
@@ -28,12 +28,12 @@
             <p class="of-run__verdict" data-of-verdict hidden></p>
             <ul class="of-ledger" data-of-ledger></ul>
             <div class="of-run__foot">
-                <button type="button" class="x-btn x-btn--secondary x-btn--sm" data-of-startover hidden>Start over</button>
-                <button type="button" class="x-btn x-btn--secondary x-btn--sm" data-of-retry hidden>Try again</button>
-                <button type="button" class="x-btn x-btn--secondary x-btn--sm" data-of-stop>Stop after this page</button>
-                <button type="button" class="x-btn x-btn--secondary x-btn--sm" data-of-minimise>Keep working</button>
-                <button type="button" class="x-btn x-btn--primary x-btn--sm" data-of-continue hidden>Continue</button>
-                <button type="button" class="x-btn x-btn--primary x-btn--sm" data-of-close hidden>Close</button>
+                <button type="button" class="btn btn--secondary btn--row" data-of-startover hidden>Start over</button>
+                <button type="button" class="btn btn--secondary btn--row" data-of-retry hidden>Try again</button>
+                <button type="button" class="btn btn--secondary btn--row" data-of-stop>Stop after this page</button>
+                <button type="button" class="btn btn--secondary btn--row" data-of-minimise>Keep working</button>
+                <button type="button" class="btn btn--primary btn--row" data-of-continue hidden>Continue</button>
+                <button type="button" class="btn btn--primary btn--row" data-of-close hidden>Close</button>
             </div>
         </div>
     </div>

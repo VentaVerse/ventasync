@@ -61,7 +61,7 @@
         ];
     }
 @endphp
-<div class="bl-kit fq-queue">
+<div class="fq-queue">
 @if($last_result)
     <x-ui.banner :state="$last_result['ok'] ? 'good' : 'bad'">
         <strong>{{ $last_result['ok'] ? 'Done' : 'Failed' }}</strong>@if(!empty($last_result['message'])) {{ $last_result['message'] }}@endif
@@ -296,7 +296,7 @@
                     <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
                     <x-sla-chip :deadline="$shipBy" />
                     @if($orderSn)
-                        <span class="bl-legacy fq-invoice"><x-invoice-request-modal :invoice="$o->customer_invoice" :reference="$orderSn" /></span>
+                        <span class="fq-invoice"><x-invoice-request-modal :invoice="$o->customer_invoice" :reference="$orderSn" /></span>
                     @endif
                 </td>
                 <td class="fq-col-act" data-label="">
@@ -359,11 +359,11 @@
 </div>
 
 @if($canManageShopeeOrders)
-    <div class="bl-legacy fq-legacy">
+    <div class="fq-overlays">
         <x-channel.order-fetch channel="shopee" :store-id="\Extensions\Shopee\Models\ShopeeStore::defaultStore()?->id" form-id="formFetchShopeeOrders" channel-label="Shopee"
             :begin-url="route('ext.shopee.orders.fetch_run_begin')" :step-url="route('ext.shopee.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.shopee.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.shopee.orders.fetch_run_state', ['run' => 0])" />
     </div>
 @endif
-<div class="bl-legacy fq-legacy">
+<div class="fq-overlays">
     @include('ext-shopee::orders._modals')
 </div>

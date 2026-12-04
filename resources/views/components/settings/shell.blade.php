@@ -26,12 +26,12 @@
     $setClass = trim(($wide ? 'set-wide' : '').($setOwnHead ? ' set-shell--record' : ''));
 @endphp
 @push('admin-scripts')
-    <div class="bl-legacy bl-legacy--overlays" data-confirm-own>
+    <div class="palette-host" data-confirm-own>
         <x-blotter.palette />
     </div>
     @stack('scripts')
 @endpush
-<x-layouts::admin :title="$setTitle" :header="false" :styles="[...\App\Support\AdminShell::legacyStyles(), 'resources/css/pages/settings.css', ...$styles]">
+<x-layouts::admin :title="$setTitle" :header="false" :styles="[...\App\Support\AdminShell::appStyles(), 'resources/css/pages/settings.css', ...$styles]">
     <x-slot:head>
         <meta name="csrf-token" content="{{ csrf_token() }}">
         @if (\App\Support\Fulfillment\PackingCheck::enabled())

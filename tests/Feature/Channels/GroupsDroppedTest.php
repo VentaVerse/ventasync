@@ -175,8 +175,8 @@ class GroupsDroppedTest extends TestCase
             $this->assertFileDoesNotExist(base_path($path));
         }
 
-        $blotter = base_path('resources/css/blotter.css');
-        $this->assertFileExists($blotter);
-        $this->assertDoesNotMatchRegularExpression('/listing-templates|listing-group-band/', (string) file_get_contents($blotter));
+        $app = base_path('resources/css/app.css');
+        $this->assertFileExists($app);
+        $this->assertDoesNotMatchRegularExpression('/listing-templates|listing-group-band/', (string) file_get_contents($app));
     }
 }

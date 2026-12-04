@@ -50,7 +50,7 @@
         ];
     }
 @endphp
-<div class="bl-kit fq-queue">
+<div class="fq-queue">
 @if($last_result)
     <x-ui.banner :state="$last_result['ok'] ? 'good' : 'bad'">
         <strong>{{ $last_result['ok'] ? 'Done' : 'Failed' }}</strong>@if(!empty($last_result['message'])) {{ $last_result['message'] }}@endif
@@ -306,7 +306,7 @@
 @endif
 </div>
 
-<div class="bl-legacy fq-legacy">
+<div class="fq-overlays">
 <div id="lzLoadingOverlay" class="modal-backdrop">
     <div class="modal co-modal co-modal--sm">
         <div class="co-progress">

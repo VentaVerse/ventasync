@@ -1,4 +1,4 @@
-<div class="bl-kit">
+<div>
     <div class="overlay" id="spShipModal" hidden>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="spShipModal-title">
             <div class="modal__head">
@@ -53,7 +53,7 @@
     </div>
 </div>
 
-<div class="bl-legacy fq-legacy">
+<div class="fq-overlays">
     <div id="spLoadingOverlay" class="modal-backdrop">
         <div class="modal co-modal co-modal--sm">
             <div class="co-progress">

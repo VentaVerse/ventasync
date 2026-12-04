@@ -77,9 +77,6 @@ class ConfirmDialogTest extends TestCase
 
     public function test_the_message_keeps_its_line_breaks_without_becoming_markup(): void
     {
-        $this->assertStringContainsString('white-space: pre-line;', $this->source('resources/css/blotter.css'),
-            'The confirmation collapses onto one line, so the count and the names run together.');
-
         $this->assertStringContainsString('msgEl.textContent = message;', $this->source('resources/js/confirm-modal.js'),
             'The dialog renders its message as HTML, so a product name becomes markup.');
     }

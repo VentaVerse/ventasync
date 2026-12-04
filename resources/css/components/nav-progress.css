@@ -7,7 +7,7 @@
     z-index: 60;
     pointer-events: none;
     opacity: 0;
-    background: color-mix(in srgb, var(--bl-brand) 22%, transparent);
+    background: color-mix(in srgb, var(--brand-fill) 22%, transparent);
     transition: opacity 120ms linear;
 }
 
@@ -18,7 +18,7 @@
     bottom: 0;
     left: 0;
     width: 38%;
-    background: var(--bl-brand);
+    background: var(--brand-fill);
     transform: translateX(-100%);
 }
 

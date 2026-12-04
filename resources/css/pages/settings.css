@@ -1,12 +1,9 @@
 /* The settings pages: VentaSync's own parts inside the kit's settings shell (Branding's marks,
    Email's test send, the task table, the Logs page). The shell and its sheets are the kit's
-   (resources/css/ui/settings.css). */
-
-/* A pane with a wide table, and a page still drawn with the earlier styles, use the pane's
+   (resources/css/ui/settings.css). *//* A pane with a wide table, and a page still drawn with the earlier styles, use the pane's
    whole width. */
-.set-wide .set-shell__pane > *,
-.set-shell__pane > .set-legacy { max-width: none; }
-.set-shell__pane > .set-legacy { background: none; padding: 0; }
+.set-wide .set-shell__pane > * { max-width: none; }
+
 .set-banners { margin-bottom: 16px; }
 .set-banners:empty { display: none; }
 
@@ -60,10 +57,6 @@
 .set-log__msg { margin: 4px 0 0; font-size: var(--text-small); color: var(--ink); overflow-wrap: anywhere; }
 .set-log__meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
 .set-log > .set-sheet__pad { border-top: 1px solid var(--line); padding: 10px 16px; font-size: var(--text-small); }
-.set-sheet__body > .set-link { color: var(--ink); transition: background-color var(--motion-fast) var(--ease); }
-.set-sheet__body > .set-link:hover { background: var(--hover); }
-.set-link__go { display: inline-flex; align-items: center; gap: 2px; flex: none; font-size: var(--text-small); color: var(--brand-text); }
-.set-link__go .icon { width: 14px; height: 14px; }
 
 @media (max-width: 1023px) {
   .set-log__row { padding: 10px 14px; }
@@ -106,3 +99,23 @@
 .table-currencies .col-rate { width: 180px; }
 .table-currencies .col-status, .table-api-clients .col-status, .table-users .col-status { width: 1%; white-space: nowrap; }
 .table-order-statuses .col-flag, .table-order-statuses .col-tone { width: 1%; white-space: nowrap; }
+
+/* Branding: the saved logo or icon beside its file picker. */
+@layer components {
+  .st-file__input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .st-brandnow {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: flex-start;
+    max-width: 100%;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--canvas);
+  }
+  .st-brandnow[hidden] { display: none; }
+  .st-brand__cap { font-size: 12px; color: var(--ink-3); }
+}

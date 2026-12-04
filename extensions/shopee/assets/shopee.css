@@ -1,53 +1,67 @@
 @layer components {
 .sp-hidden { display: none !important; }
 .sp-customer { font-size: 12.5px; }
-.sp-item__qty { font-variant-numeric: tabular-nums; color: var(--bl-ink-2); }
+.sp-item__qty { font-variant-numeric: tabular-nums; color: var(--ink-2); }
 }
 
 @layer vocabulary   {
 .sp-hidden { display: none; }
 .sp-ship-addr-label {
-    margin-bottom: var(--bl-space-2);
+    margin-bottom: var(--space-2);
     font-size: 13px;
     font-weight: 700;
-    color: var(--bl-ink);
+    color: var(--ink);
 }
 .sp-ship-addr {
-    padding: var(--bl-space-3) var(--bl-space-4);
-    border: 2px solid var(--bl-brand-deep);
-    border-radius: var(--bl-r-ctrl);
-    background: color-mix(in srgb, var(--bl-brand-deep) 5%, transparent);
+    padding: var(--space-3) var(--space-4);
+    border: 2px solid var(--brand-mark);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--brand-mark) 5%, transparent);
 }
 .sp-ship-addr__flags {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--bl-space-1);
-    margin-top: var(--bl-space-1);
+    gap: var(--space-1);
+    margin-top: var(--space-1);
 }
 .sp-ship-flag {
     display: inline-block;
-    padding: 1px var(--bl-space-2);
-    border-radius: var(--bl-r-dot);
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-tick);
     font-size: 11px;
 }
 .sp-ship-branch {
     display: block;
-    margin-bottom: var(--bl-space-2);
-    padding: var(--bl-space-3) var(--bl-space-4);
-    border: 2px solid var(--bl-rule);
-    border-radius: var(--bl-r-ctrl);
+    margin-bottom: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-control);
     cursor: pointer;
-    transition: border-color var(--bl-motion-fast);
+    transition: border-color var(--motion-fast) var(--ease);
 }
-.sp-ship-branch:hover { border-color: var(--bl-rule-2); }
-.sp-ship-branch__radio { margin-top: 3px; accent-color: var(--bl-brand-deep); }
+.sp-ship-branch:hover { border-color: var(--line-2); }
+.sp-ship-branch__radio { margin-top: 3px; accent-color: var(--brand-mark); }
 .sp-ship-branch__text { flex: 1; min-width: 0; }
-.sp-track-event {
-    margin-bottom: var(--bl-space-3);
-    padding-left: var(--bl-space-3);
-    border-left: 2px solid var(--bl-brand-deep);
+.sp-ship-branch__body { display: flex; align-items: flex-start; gap: 2.5rem; }
+.sp-text { font-size: 0.875rem; line-height: 1.25rem; }
+.sp-note--bad {
+    padding: 10px 12px;
+    border: 1px solid var(--bad);
+    border-radius: var(--radius-control);
+    background: var(--bad-wash);
+    color: var(--ink);
 }
- }
+.sp-track-event {
+    margin-bottom: var(--space-3);
+    padding-left: var(--space-3);
+    border-left: 2px solid var(--brand-mark);
+}
+.sp-track__line { margin-bottom: 2rem; }
+.sp-track__status,
+.sp-track__time { font-size: 0.75rem; line-height: 1rem; color: var(--ink-2); }
+.sp-track__status { margin-bottom: 2rem; }
+.sp-track__state { font-size: 0.75rem; line-height: 1rem; font-weight: 700; }
+}
 
 /* Kit pages: the Arrange shipment dialog on the fulfillment queue, in the kit's tokens. */
 .sp-ship-choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }

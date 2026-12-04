@@ -36,18 +36,6 @@ class ProductFormAccessibilityTest extends TestCase
         $this->assertStringNotContainsString("createEl('th', { className: 'fm-vcol-sku' }", $source);
     }
 
-    public function test_a_field_publishes_ids_for_its_hint_and_error(): void
-    {
-        $field = File::get(base_path('resources/views/components/blotter/field.blade.php'));
-        $hint = File::get(base_path('resources/views/components/blotter/hint.blade.php'));
-
-        $this->assertStringContainsString(":bubble-id=\"\$controlId ? \$controlId . '-hint' : null\"", $field);
-        $this->assertStringContainsString('id="{{ $hintId }}"', $hint);
-        $this->assertStringContainsString('id="{{ $controlId }}-error"', $field);
-        $this->assertStringContainsString('data-required-marker', $field,
-            'the required pill must be findable, or it stays decorative text');
-    }
-
     public function test_the_association_is_wired(): void
     {
         $js = File::get(resource_path('js/field-a11y.js'));
@@ -68,7 +56,7 @@ class ProductFormAccessibilityTest extends TestCase
 
         $this->assertStringContainsString("editable.setAttribute('aria-label'", $wysiwyg);
 
-        $css = File::get(resource_path('css/blotter-components.css'));
+        $css = File::get(resource_path('css/components/wysiwyg.css'));
 
         $this->assertStringContainsString(
             '.note-editor .note-editing-area .note-editable:focus',

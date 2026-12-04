@@ -1,0 +1,43 @@
+/* VentaSync's own styles beside the shared admin kit (resources/css/ui): the pieces only VentaSync
+   has and the pages' own files, in the kit's tokens. The kit is unlayered; the files imported into a
+   layer here sit under it, and this declared order sets their precedence. */
+@layer theme, base, components, vocabulary, app, utilities;
+
+@import 'tailwindcss/preflight.css' layer(base);
+
+@import './components/sla-chip.css' layer(components);
+@import './components/money.css' layer(components);
+@import './components/wysiwyg.css' layer(components);
+
+@import './pages/channel-catalog.css' layer(vocabulary);
+@import './pages/group-form.css' layer(vocabulary);
+@import './pages/user-group.css' layer(vocabulary);
+@import './pages/shopee-orders.css' layer(vocabulary);
+@import './pages/product-video.css' layer(vocabulary);
+@import './pages/invoices.css' layer(vocabulary);
+@import './pages/reports.css' layer(vocabulary);
+@import './pages/channel-common.css' layer(vocabulary);
+@import './pages/licenses.css' layer(vocabulary);
+@import './pages/orders.css';
+@import './pages/fulfillment.css';
+@import './pages/channel-pages.css';
+@import './pages/channel-products.css';
+@import './pages/products.css';
+@import './pages/taxonomy.css';
+@import './pages/stock.css';
+@import './components/currency-dual.css' layer(vocabulary);
+@import './components/nav-progress.css' layer(vocabulary);
+@import './components/toolbar.css' layer(vocabulary);
+/* Drawn over or around the kit's own page: unlayered, so they hold against the kit's element rules. */
+@import './components/channel-band.css';
+@import './components/channel-menubar.css';
+@import './components/palette.css';
+@import './components/order-modals.css';
+@import './components/order-fetch.css';
+@import './components/invoice-request.css';
+@import './components/description-preview.css';
+
+@layer base {
+  table { font-variant-numeric: tabular-nums; }
+  [x-cloak] { display: none !important; }
+}

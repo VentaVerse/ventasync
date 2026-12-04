@@ -1,0 +1,9 @@
+/* An amount (<x-money>), with the foreign amount it was taken in under it. */
+.money-primary { font-variant-numeric: tabular-nums; font-weight: 600; }
+.money-secondary {
+  display: block;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--ink-3);
+}

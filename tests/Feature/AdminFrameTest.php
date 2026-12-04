@@ -6,7 +6,6 @@ use App\Models\Admin\Permission;
 use App\Models\Admin\UserGroup;
 use App\Models\User;
 use App\Support\AdminShell;
-use App\Support\LegacyGuard;
 use App\Support\Navigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -186,15 +185,6 @@ class AdminFrameTest extends TestCase
 
         $logo = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<img class="nav__logo" src="[^"]*company/mark[^"]*" alt="VentaSync">#', $logo);
-    }
-
-    public function test_the_legacy_guard_is_current_with_the_kit(): void
-    {
-        $this->assertSame(
-            LegacyGuard::build(),
-            file_get_contents(resource_path(LegacyGuard::PATH)),
-            'The admin kit changed. Run php artisan ui:legacy-guard, then npx vite build.'
-        );
     }
 
     public function test_the_sign_in_page_is_the_kit_s_auth_pattern(): void

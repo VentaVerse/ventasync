@@ -1,4 +1,4 @@
-<div class="bl-kit">
+<div>
 @if($canManageVentaOrders)
 <div class="overlay" id="vtBookModal" hidden>
     <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="vtBookModal-title">
@@ -120,7 +120,7 @@
 </div>
 </div>
 
-<div class="bl-legacy fq-legacy">
+<div class="fq-overlays">
 <div id="vtLoadingOverlay" class="modal-backdrop" data-busy-overlay>
     <div class="modal co-modal co-modal--sm">
         <div class="co-progress">

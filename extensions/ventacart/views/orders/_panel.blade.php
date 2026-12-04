@@ -70,7 +70,7 @@
         ];
     }
 @endphp
-<div class="bl-kit fq-queue">
+<div class="fq-queue">
 @push('fq-actions')
     @if($canManageVentaOrders)
         <x-ui.button variant="primary" data-open="ventacart-sync">Sync orders</x-ui.button>
@@ -370,7 +370,7 @@
 </div>
 
 @if($canManageVentaOrders)
-    <div class="bl-legacy fq-legacy">
+    <div class="fq-overlays">
         <x-channel.order-fetch channel="ventacart" :store-id="(int) $storeId" form-id="formFetchVentaOrders" channel-label="VentaCart"
             :begin-url="route('ext.ventacart.orders.fetch_run_begin', ['store' => $storeId])" :step-url="route('ext.ventacart.orders.fetch_run_step', ['store' => $storeId, 'run' => 0])" :stop-url="route('ext.ventacart.orders.fetch_run_stop', ['store' => $storeId, 'run' => 0])" :state-url="route('ext.ventacart.orders.fetch_run_state', ['store' => $storeId, 'run' => 0])" />
     </div>

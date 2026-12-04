@@ -5,9 +5,9 @@
     max-width: 420px;
     margin-top: 12px;
     padding: 12px;
-    border: 1px solid var(--bl-rule);
-    border-radius: var(--bl-r-ctrl);
-    background: var(--bl-paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--canvas);
 }
 
 .pv__now[hidden] { display: none; }
@@ -16,7 +16,7 @@
     display: block;
     width: 100%;
     max-height: 240px;
-    border-radius: var(--bl-r-dot);
+    border-radius: var(--radius-tick);
     background: #000;
 }
 
@@ -26,92 +26,55 @@
     gap: 14px;
     margin-top: 10px;
     font-size: 12.5px;
-    color: var(--bl-ink-3);
+    color: var(--ink-3);
 }
 
 .pv__fact { font-variant-numeric: tabular-nums; }
 
-.pv__warns {
-    margin: 10px 0 0;
-    padding-left: 18px;
-    font-size: 12.5px;
-    color: var(--bl-attn);
-}
-
-.pv__warns[hidden] { display: none; }
-
-.pv__ai {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-top: 14px;
-    font-size: 13px;
-    color: var(--bl-ink);
-    cursor: pointer;
-}
-
-.pv__ai input {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--bl-brand-deep);
-}
-
-@media (pointer: coarse) {
-    .pv__ai { min-height: 44px; }
-    .pv__ai input { width: 20px; height: 20px; }
-}
-
 .cv {
     display: flex;
     flex-direction: column;
-    gap: var(--bl-space-3);
+    gap: var(--space-3);
 }
 
 .cv__now {
     display: flex;
     flex-direction: column;
-    gap: var(--bl-space-2);
+    gap: var(--space-2);
 }
 
 .cv__player {
     width: 100%;
     max-width: 380px;
-    border: 1px solid var(--bl-rule-2);
-    border-radius: var(--bl-r-ctrl);
-    background: var(--bl-chrome);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--sunken);
 }
 
 .cv__facts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--bl-space-3);
+    gap: var(--space-3);
     font-size: 13px;
-    color: var(--bl-ink-3);
+    color: var(--ink-3);
 }
 
 .cv__fact--from {
     font-weight: 560;
-    color: var(--bl-ink-2);
-}
-
-.cv__refusal {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 560;
-    color: var(--bl-bad);
+    color: var(--ink-2);
 }
 
 .cv__none {
     margin: 0;
     font-size: 13px;
-    color: var(--bl-ink-3);
+    color: var(--ink-3);
 }
 
 .cv__verbs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--bl-space-2);
+    gap: var(--space-2);
 }
 
 .cv__input {
@@ -130,36 +93,36 @@
 .cv__verb {
     display: inline-flex;
     align-items: center;
-    min-height: var(--bl-control-h);
+    min-height: var(--control-h-row);
     padding: 0 13px;
-    border: 1px solid var(--bl-rule-2);
-    border-radius: var(--bl-r-ctrl);
-    background: var(--bl-sheet);
-    color: var(--bl-ink-2);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--ink-2);
     font: inherit;
     font-size: 13px;
     font-weight: 560;
     cursor: pointer;
-    transition: background var(--bl-motion-fast), color var(--bl-motion-fast);
+    transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
 }
 
 .cv__replace:hover,
 .cv__verb:hover {
-    background: var(--bl-chrome);
-    color: var(--bl-ink);
+    background: var(--sunken);
+    color: var(--ink);
 }
 
 .cv__input:focus-visible + .cv__replace,
 .cv__replace:focus-within,
 .cv__verb:focus-visible {
-    outline: 2px solid var(--bl-brand);
+    outline: 2px solid var(--brand-fill);
     outline-offset: 1px;
 }
 
 .cv__say {
     margin: 0;
     font-size: 13px;
-    color: var(--bl-ink-2);
+    color: var(--ink-2);
 }
 
 @media (prefers-reduced-motion: reduce) {

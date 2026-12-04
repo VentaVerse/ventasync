@@ -1,4 +1,4 @@
-<div class="bl-kit">
+<div>
     <div class="overlay overlay--drawer" id="lzLogisticsModal" hidden>
         <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="lzLogisticsModal-title">
             <div class="drawer__head">
@@ -8,7 +8,7 @@
             <div class="drawer__body">
                 <p id="lzLogisticsSub" class="rowsub"></p>
                 <div id="lzLogisticsBody">
-                    <div class="text-secondary">Loading</div>
+                    <div class="note">Loading</div>
                 </div>
             </div>
             <div class="drawer__foot">

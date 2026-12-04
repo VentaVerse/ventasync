@@ -28,7 +28,7 @@
                 <x-ui.input name="reorder_level" id="f-reorder-level" type="number" min="0" label="Reorder level" mono num
                     :value="$creating ? '0' : (string) ($product->reorder_level ?? 0)" />
             </div>
-            <p class="note note--under d-none" id="qty_hint">Worked out from the Variation quantities.</p>
+            <p class="note note--under pf-hide" id="qty_hint">Worked out from the Variation quantities.</p>
             @if ($stockBreakdown !== null)
                 <p class="note note--under">{{ $stockBreakdown }}</p>
             @endif

@@ -41,7 +41,7 @@
     $fqStates = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
     $wcSortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
 @endphp
-<div class="bl-kit fq-queue">
+<div class="fq-queue">
 @push('fq-actions')
     @if($canManageMagentoOrders)
         <x-ui.button variant="primary" data-open="magento-sync">Sync orders</x-ui.button>
@@ -298,7 +298,7 @@
 </div>
 
 @if($canManageMagentoOrders)
-    <div class="bl-legacy fq-legacy">
+    <div class="fq-overlays">
         <x-channel.order-fetch channel="magento" :store-id="(int) $storeId" form-id="formFetchMagentoOrders" channel-label="Magento"
             :begin-url="route('ext.magento.orders.fetch_run_begin', ['store' => $storeId])" :step-url="route('ext.magento.orders.fetch_run_step', ['store' => $storeId, 'run' => 0])" :stop-url="route('ext.magento.orders.fetch_run_stop', ['store' => $storeId, 'run' => 0])" :state-url="route('ext.magento.orders.fetch_run_state', ['store' => $storeId, 'run' => 0])" />
     </div>

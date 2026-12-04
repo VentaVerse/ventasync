@@ -20,7 +20,7 @@
     <table class="pl-table">
         <thead>
             <tr>
-                <th style="width:34px"><span class="x-sr">Picked</span></th>
+                <th style="width:34px"><span class="pl-sr">Picked</span></th>
                 <th style="width:22%">SKU</th>
                 <th>Product</th>
                 <th style="width:70px" class="pl-num">Qty</th>

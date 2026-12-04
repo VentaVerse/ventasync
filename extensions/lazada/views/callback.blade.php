@@ -28,7 +28,7 @@
     };
     $settingsUrl = !empty($store) ? route('ext.lazada.index', ['store' => $store->id]) : route('ext.lazada.dashboard');
 @endphp
-<x-layouts::admin title="Lazada authorization" :header="true" :styles="\App\Support\AdminShell::legacyStyles()">
+<x-layouts::admin title="Lazada authorization" :header="true" :styles="\App\Support\AdminShell::appStyles()">
     <x-slot:head>
         <meta name="csrf-token" content="{{ csrf_token() }}">
     </x-slot:head>

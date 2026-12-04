@@ -52,7 +52,7 @@
 .vtype__chips { display: contents; }
 .vchip--new .vchip__in.input { width: 14ch; padding-right: 10px; }
 .vtypes__acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.vtypes:has(.vtype:not(.d-none)) + .vtypes__acts { margin-top: var(--space-4); }
+.vtypes:has(.vtype:not(.pf-hide)) + .vtypes__acts { margin-top: var(--space-4); }
 .fm-vars__errors {
   margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4);
   border: 1px solid var(--bad); border-radius: var(--radius-control); background: var(--bad-wash);
@@ -95,12 +95,127 @@
 .pstores__row:hover { background: var(--hover); }
 .pstores__go { margin-left: auto; }
 
-/* The legacy tabs vocabulary shares the kit's .tabs and .tab names; the kit's strip wins here. */
-.tabs[data-tabs] { padding: 0; flex-wrap: nowrap; justify-content: flex-start; }
-.tabs[data-tabs] > .tab { justify-content: flex-start; border-radius: 0; }
-.vtypes__acts:not(:has(> :not(.d-none))) { display: none; }
+.vtypes__acts:not(:has(> :not(.pf-hide))) { display: none; }
 
 /* Kit pages: a product's Sales history, on the shared kit's list shape, in the kit's tokens. */
 .ps-figs .fig__value { overflow-wrap: anywhere; }
 .table-ps .ps-warn { color: var(--warn); }
 .table-ps .ps-neg { color: var(--bad); font-weight: var(--w-label); }
+
+/* The product page's own fields under the kit's: the brand and category pickers, the category
+   chips, and the Variations grid. Layered, so the kit's rules and the ones above win. */
+@layer components {
+  .pf-hide { display: none !important; }
+  .fm-num { font-variant-numeric: tabular-nums; }
+  .fm-neg { color: var(--bad); font-weight: 650; }
+  .fm-error { font-size: 12px; font-weight: 600; color: var(--bad); }
+  .fm-ta { position: relative; min-width: 0; }
+  .fm-ta__list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    display: none;
+    max-height: 260px;
+    margin-top: 3px;
+    overflow: auto;
+    padding: 3px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-sheet);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+  .fm-ta__list button {
+    display: block;
+    width: 100%;
+    padding: 6px 9px;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .fm-ta__list button:hover,
+  .fm-ta__list button:focus-visible { background: var(--hover); color: var(--ink); }
+  .fm-ta__empty,
+  .fm-ta__new { padding: 7px 9px; font-size: 12.5px; color: var(--ink-3); }
+  .fm-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 5px 2px 8px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--sunken);
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .fm-img__thumb { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .fm-section__note { margin: 0; max-width: 62ch; font-size: 12px; color: var(--ink-3); }
+
+  .fm-vars { display: flex; flex-direction: column; gap: 14px; }
+  .fm-vars__add { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 11px 14px; }
+  .fm-vars__table { width: 100%; min-width: 780px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .fm-vars__table th {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line-2);
+    font-size: var(--text-caption);
+    font-weight: var(--w-label);
+    text-align: left;
+    white-space: nowrap;
+    color: var(--ink-3);
+  }
+  .fm-vars__table td { padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 13px; vertical-align: middle; }
+  .fm-vars__table th:first-child,
+  .fm-vars__table td:first-child { padding-left: calc(12px + var(--gutter)); }
+  .fm-vars__table th:last-child,
+  .fm-vars__table td:last-child { padding-right: calc(12px + var(--gutter)); }
+  .fm-vars__table .fm-num { text-align: right; }
+  .fm-vcol-img { width: 64px; }
+  .fm-vcol-on { width: 52px; }
+  .fm-vcol-act { width: 40px; }
+  .fm-vcol-name { min-width: 160px; }
+  .fm-vcol-opt { width: 132px; }
+  .fm-vcol-sku { width: 128px; }
+  .fm-vcol-qty,
+  .fm-vcol-price,
+  .fm-vcol-cost,
+  .fm-vcol-addl { width: 104px; text-align: right; }
+  .fm-vars__lock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .fm-vars__note {
+    margin: 0;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--line);
+    border-left: 2px solid var(--edge);
+    background: var(--sunken);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .fm-vars__unit {
+    display: block;
+    margin-top: 3px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink-3);
+  }
+  .fm-vars__unit-why { display: block; font-size: 11px; letter-spacing: 0.01em; }
+  .fm-vars__errors {
+    padding: 9px 14px;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--bad);
+  }
+}

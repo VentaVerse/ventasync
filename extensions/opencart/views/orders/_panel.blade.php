@@ -32,7 +32,7 @@
     $openCartSortMark = $sort === 'total' ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
     $fqTone = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
 @endphp
-<div class="bl-kit fq-queue">
+<div class="fq-queue">
 <div class="ltools fq-tools">
     <form class="ltools__search ltools__search--wide" method="GET" action="{{ $panelBaseUrl }}" role="search" aria-label="OpenCart orders" id="orders-filter">
         @foreach($panelHiddenParams as $panelHiddenKey => $panelHiddenValue)

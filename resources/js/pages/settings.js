@@ -20,7 +20,7 @@
         scratch.value = text;
         scratch.setAttribute('readonly', 'readonly');
         scratch.setAttribute('aria-hidden', 'true');
-        scratch.classList.add('x-sr');
+        scratch.classList.add('sr-only');
         document.body.appendChild(scratch);
         scratch.select();
         let ok = false;

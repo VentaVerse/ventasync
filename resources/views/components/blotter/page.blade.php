@@ -6,11 +6,11 @@
      styles adds the page's own Vite entries after the shell's. --}}
 @props(['title' => config('app.name', 'VentaSync'), 'header' => false, 'line' => null, 'trail' => [], 'stamp' => null, 'styles' => []])
 @push('admin-scripts')
-    <div class="bl-legacy bl-legacy--overlays" data-confirm-own>
+    <div class="palette-host" data-confirm-own>
         <x-blotter.palette />
     </div>
 @endpush
-<x-layouts::admin :title="$title" :header="$header" :line="$line" :trail="$trail" :stamp="$stamp" :styles="[...\App\Support\AdminShell::legacyStyles(), ...$styles]">
+<x-layouts::admin :title="$title" :header="$header" :line="$line" :trail="$trail" :stamp="$stamp" :styles="[...\App\Support\AdminShell::appStyles(), ...$styles]">
     <x-slot:head>
         <meta name="csrf-token" content="{{ csrf_token() }}">
         @include('partials.extension-assets')

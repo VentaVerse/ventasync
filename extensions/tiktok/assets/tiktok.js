@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             var events = collectEvents(apiPayload);
             if (events.length === 0) {
-                body.appendChild(textNode('div', 'text-secondary', 'TikTok returned no tracking events for this order.'));
+                body.appendChild(textNode('div', 'note', 'TikTok returned no tracking events for this order.'));
                 return;
             }
 
@@ -243,7 +243,7 @@ document.addEventListener('DOMContentLoaded', function () {
         function loadTracking(url) {
             clear(body);
             if (sub) sub.textContent = '';
-            body.appendChild(textNode('div', 'text-secondary', 'Loading'));
+            body.appendChild(textNode('div', 'note', 'Loading'));
 
             fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
                 .then(function (r) { return r.json(); })

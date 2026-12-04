@@ -50,7 +50,7 @@
 @endphp
 
 @if($__banners !== [])
-    <div class="bl-kit bl-banners">
+    <div class="ch-banners">
         @foreach($__banners as $__banner)
             @php $__state = ['error' => 'bad', 'warning' => 'warn'][$__banner['severity'] ?? 'info'] ?? 'info'; @endphp
             <x-ui.banner :state="$__state">

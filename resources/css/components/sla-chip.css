@@ -1,0 +1,32 @@
+/* The ship-by countdown on a channel order (<x-sla-chip>). */
+.sla-chip-wrap { display: block; margin-top: 6px; }
+.sla-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-control);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.sla-chip__icon { display: inline-block; width: 11px; height: 11px; flex-shrink: 0; }
+.sla-chip__label { font-family: var(--font-ui); font-weight: 500; color: var(--ink-3); }
+.sla-chip__time { font-weight: 700; }
+.sla-chip--ok { border-color: var(--good); color: var(--good); }
+.sla-chip--warn { border-color: var(--warn-fill); background: var(--warn-wash); color: var(--warn); }
+.sla-chip--crit { border-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
+.sla-chip--overdue { border-color: var(--bad); background: var(--bad); color: #fff; }
+.sla-chip--overdue .sla-chip__label { color: #fff; }
+.sla-chip__when {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+[data-theme='dark'] .sla-chip--overdue { color: var(--canvas); }
+[data-theme='dark'] .sla-chip--overdue .sla-chip__label { color: color-mix(in srgb, var(--canvas) 78%, transparent); }

@@ -1,9 +1,0 @@
-.po-rcv__spacer { flex: 1 1 auto; }
-
-.po-det__fig-sub { font-size: 11px; color: var(--bl-ink-3); }
-.po-row__fig {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 13px;
-    color: var(--bl-ink);
-}

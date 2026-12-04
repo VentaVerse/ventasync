@@ -7,19 +7,19 @@
     $chTitle = $title ?? \App\Support\StoreLabel::of($channelCard->name, $channelStoreLabel ?? null);
 @endphp
 @push('admin-scripts')
-    <div class="bl-legacy bl-legacy--overlays" data-confirm-own>
+    <div class="palette-host" data-confirm-own>
         <x-blotter.palette />
     </div>
     @stack('scripts')
 @endpush
-<x-layouts::admin :title="$chTitle" :header="$header" :line="$line" :trail="$trail" :stamp="$stamp" :width="$width" :styles="[...\App\Support\AdminShell::legacyStyles(), ...$styles]">
+<x-layouts::admin :title="$chTitle" :header="$header" :line="$line" :trail="$trail" :stamp="$stamp" :width="$width" :styles="[...\App\Support\AdminShell::appStyles(), ...$styles]">
     <x-slot:head>
         <meta name="csrf-token" content="{{ csrf_token() }}">
         @include('partials.extension-assets')
         @stack('styles')
     </x-slot:head>
     <x-slot:band>
-        <div class="bl-legacy bl-band x-app x-app--channel" data-confirm-own style="--ch: {{ \App\Support\ChannelAccent::raw($chAccent) }}; --ch-deep: {{ \App\Support\ChannelAccent::deep($chAccent) }}; --ch-cta: {{ \App\Support\ChannelAccent::cta($chAccent) }}; --ch-lift: {{ \App\Support\ChannelAccent::onDark($chAccent) }};">
+        <div class="ch-band" data-confirm-own style="--ch: {{ \App\Support\ChannelAccent::raw($chAccent) }}; --ch-deep: {{ \App\Support\ChannelAccent::deep($chAccent) }}; --ch-cta: {{ \App\Support\ChannelAccent::cta($chAccent) }}; --ch-lift: {{ \App\Support\ChannelAccent::onDark($chAccent) }};">
             @include('partials.shell-tools')
             @include('partials.channel-menubar')
         </div>

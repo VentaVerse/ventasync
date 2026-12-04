@@ -8,23 +8,13 @@ use Tests\TestCase;
 class FoundationTest extends TestCase
 {
     private const PRIMITIVE_OWNERS = [
-        'bl',
-        'od',
-        'fm',
         'pc',
-        'inv',
     ];
 
     // Pages drawn with the shared admin kit: their layout styles speak the kit's tokens, not --bl-*.
     private const KIT_PAGES = ['pages/products.css', 'pages/orders.css', 'pages/user-group.css', 'pages/customers.css', 'pages/stock.css', 'pages/settings.css', 'pages/dashboard.css', 'pages/fulfillment.css', 'pages/channel-pages.css', 'pages/channel-products.css'];
 
-    private const OWN_ENTRY_PAGES = ['pages/customers.css', 'pages/settings.css', 'pages/dashboard.css', 'pages/fulfillment.css'];
-
-    private const RETIRED_TOKEN_PATTERN =
-        '/(?<![\w-])--(?:canvas|surface(?:-[a-z]+)?|border(?:-[a-z-]+)?|text(?:-[a-z]+)?|ink|muted'
-        .'|accent(?:-[a-z]+)?|danger(?:-hover)?|warning|info|success-(?:ink|soft)|chart-(?:money|count)'
-        .'|radius-(?:sm|md|lg)|shadow-(?:sm|menu|modal)|transition-fast|font-ui|control-h(?:-sm)?|row-h'
-        .'|sidebar-w-new|motion-(?:fast|base)|space-[1-8])(?![\w-])/';
+    private const OWN_ENTRY_PAGES = ['pages/customers.css', 'pages/settings.css', 'pages/dashboard.css', 'pages/fulfillment.css', 'pages/print-lists.css'];
 
     public function test_no_new_vocabulary_defines_its_own_layout_primitive(): void
     {
@@ -54,7 +44,7 @@ class FoundationTest extends TestCase
             [],
             array_values($new),
             "A new vocabulary has defined its own section, card or head.\n"
-            ."Use .bl-sheet, .bl-inset or .bl-head, or add a variant of one of them.\n"
+            ."Use the kit's .sheet or .card, or add a variant of one of them.\n"
             ."If this really is a new primitive the foundation needs, add the prefix to\n"
             ."FoundationTest::PRIMITIVE_OWNERS and say why in the commit.{$detail}"
         );
@@ -75,7 +65,7 @@ class FoundationTest extends TestCase
 
         $found = array_unique($found);
 
-        $stale = array_diff(self::PRIMITIVE_OWNERS, $found, ['bl']);
+        $stale = array_diff(self::PRIMITIVE_OWNERS, $found);
 
         $this->assertSame(
             [],
@@ -83,54 +73,6 @@ class FoundationTest extends TestCase
             "These prefixes no longer define any layout primitive and should be\n"
             ."removed from FoundationTest::PRIMITIVE_OWNERS: "
             .implode(', ', $stale)
-        );
-    }
-
-    public function test_the_retired_v22_token_vocabulary_stays_retired(): void
-    {
-        $revived = [];
-
-        foreach ($this->stylesheets() as $path) {
-            $key = str_replace(resource_path('css').'/', '', $path);
-
-            // An extension's stylesheet may end with a section for its pages drawn with the kit.
-            $css = preg_split('#^/\* Kit pages:#m', File::get($path), 2)[0];
-
-            if (preg_match_all(self::RETIRED_TOKEN_PATTERN, $css, $m)) {
-                $revived[] = "{$key}: ".implode(', ', array_unique($m[0]));
-            }
-        }
-
-        $this->assertSame(
-            [],
-            $revived,
-            "A stylesheet speaks the retired v2.2 token vocabulary.\n"
-            ."Use the --bl-* tokens listed at the top of blotter.css:\n\n"
-            .implode("\n", $revived)
-        );
-    }
-
-    public function test_a_shell_page_titles_itself_with_the_shared_class(): void
-    {
-        $offenders = [];
-
-        foreach ($this->shellViews() as $path => $source) {
-            preg_match_all('/<h1\b[^>]*>/', $source, $matches);
-
-            foreach ($matches[0] as $tag) {
-                if (! preg_match('/class="[^"]*\b(x-page-title|fm-title)\b/', $tag)) {
-                    $offenders[] = $path . ': ' . trim($tag);
-                }
-            }
-        }
-
-        $this->assertSame(
-            [],
-            $offenders,
-            "A page on the application shell titles itself with its own markup.\n"
-            ."Use <h1 class=\"x-page-title\"> inside .x-list-head, so the page sits on\n"
-            ."the same head every other page uses.\n\n"
-            .implode("\n", $offenders)
         );
     }
 
@@ -181,33 +123,6 @@ class FoundationTest extends TestCase
         $this->assertSame([], $missing,
             "These importers can create a catalog product with no SKU. A product with no code cannot be "
             . "matched back to its listing, so the next push creates a duplicate:\n" . implode("\n", $missing));
-    }
-
-    private function shellViews(): array
-    {
-        $views = [];
-
-        foreach ([resource_path('views'), base_path('extensions')] as $root) {
-            if (! File::isDirectory($root)) {
-                continue;
-            }
-
-            foreach (\Tests\SourceFiles::in($root) as $file) {
-                if (! str_ends_with($file->getFilename(), '.blade.php')) {
-                    continue;
-                }
-
-                $source = File::get($file->getPathname());
-
-                if (! preg_match("/@extends\('layouts\.(blotter|channel)'\)/", $source)) {
-                    continue;
-                }
-
-                $views[str_replace(base_path().'/', '', $file->getPathname())] = $source;
-            }
-        }
-
-        return $views;
     }
 
     public function test_no_stylesheet_uses_an_undeclared_custom_property(): void
@@ -331,6 +246,9 @@ class FoundationTest extends TestCase
         foreach (self::KIT_PAGES as $kitPage) {
             $css .= File::get(resource_path('css/'.$kitPage));
         }
+        foreach (glob(resource_path('css/ui/*.css')) ?: [] as $kit) {
+            $css .= File::get($kit);
+        }
 
         $panels = array_merge(
             glob(base_path('extensions/*/views/orders/_panel.blade.php')) ?: [],
@@ -377,7 +295,7 @@ class FoundationTest extends TestCase
 
     public function test_every_page_stylesheet_is_imported_by_the_bundle(): void
     {
-        $bundle = File::get(resource_path('css/blotter.css'));
+        $bundle = File::get(resource_path('css/app.css'));
 
         $unimported = [];
         foreach (glob(resource_path('css/pages/*.css')) ?: [] as $path) {
@@ -399,10 +317,10 @@ class FoundationTest extends TestCase
 
     public function test_the_accent_floor_is_measured_against_the_ink_it_carries(): void
     {
-        $css = File::get(resource_path('css/blotter.css'));
+        $css = File::get(resource_path('css/ui/accent.css'));
 
-        preg_match('/--bl-paper:\s*(#[0-9a-f]{6})/i', $css, $m);
-        $this->assertNotEmpty($m, '--bl-paper is not declared as a plain hex in blotter.css');
+        preg_match('/--canvas:\s*(#[0-9a-f]{6})/i', $css, $m);
+        $this->assertNotEmpty($m, '--canvas is not declared as a plain hex in the accent');
 
         $paper = array_map('hexdec', str_split(ltrim($m[1], '#'), 2));
 
@@ -412,18 +330,18 @@ class FoundationTest extends TestCase
         $this->assertSame(
             $paper,
             $ink,
-            'ChannelAccent::LIGHT_INK_ON_ACCENT and --bl-paper have drifted apart. '
+            'ChannelAccent::LIGHT_INK_ON_ACCENT and the light --canvas have drifted apart. '
             ."deep() would then guarantee contrast against a color the UI never paints.\n"
-            .'--bl-paper is '.$m[1].'; the constant is rgb('.implode(', ', $ink).').'
+            .'--canvas is '.$m[1].'; the constant is rgb('.implode(', ', $ink).').'
         );
     }
 
     public function test_the_alert_clearance_is_measured_against_the_alert_color(): void
     {
-        $css = File::get(resource_path('css/blotter.css'));
+        $css = File::get(resource_path('css/ui/tokens.css'));
 
-        preg_match('/--bl-bad:\s*(#[0-9a-f]{6})/i', $css, $m);
-        $this->assertNotEmpty($m, '--bl-bad is not declared as a plain hex in blotter.css');
+        preg_match('/--bad:\s*(#[0-9a-f]{6})/i', $css, $m);
+        $this->assertNotEmpty($m, '--bad is not declared as a plain hex in the kit tokens');
 
         $bad = array_map('hexdec', str_split(ltrim($m[1], '#'), 2));
 
@@ -433,9 +351,9 @@ class FoundationTest extends TestCase
         $this->assertSame(
             $bad,
             $alert,
-            'ChannelAccent::ALERT and --bl-bad have drifted apart, so the guard '
+            'ChannelAccent::ALERT and the light --bad have drifted apart, so the guard '
             ."that keeps a primary button from looking destructive is measuring\n"
-            .'against a color the UI does not paint. --bl-bad is '.$m[1]
+            .'against a color the UI does not paint. --bad is '.$m[1]
             .'; the constant is rgb('.implode(', ', $alert).').'
         );
     }
@@ -581,38 +499,23 @@ class FoundationTest extends TestCase
 
     public function test_the_focus_ring_clears_three_to_one_in_both_themes(): void
     {
-        $root = File::get(resource_path('css/blotter.css'));
+        $shell = File::get(resource_path('css/ui/shell.css'));
+        $this->assertMatchesRegularExpression('/\n:focus-visible\s*\{[^}]*outline:[^;]*var\(--focus\)/', $shell, 'the base focus ring rule was not found in the kit');
 
-        $rules = [];
-
-        preg_match(
-            '/\n\s*:focus-visible\s*\{[^}]*outline:\s*[^;]*var\(\s*(--[a-z0-9-]+)/i',
-            $root,
-            $b
-        );
-        $this->assertNotEmpty($b, 'the base focus ring rule was not found in blotter.css');
-        $rules['the base ring'] = $b[1];
-
-        $themes = [
-            'light' => ['ground' => '--bl-paper', 'block' => $this->cssBlock($root, ':root')],
-            'dark' => ['ground' => '--bl-paper', 'block' => $this->cssBlock($root, "[data-theme='dark']")],
-        ];
+        preg_match_all('/--focus:\s*(#[0-9a-f]{6})/i', File::get(resource_path('css/ui/tokens.css')), $rings);
+        preg_match_all('/--canvas:\s*(#[0-9a-f]{6})/i', File::get(resource_path('css/ui/accent.css')), $grounds);
+        $this->assertCount(2, $rings[1], '--focus is not declared once for each theme');
+        $this->assertCount(2, $grounds[1], '--canvas is not declared once for each theme in the accent');
 
         $failures = [];
 
-        foreach ($rules as $where => $token) {
-            foreach ($themes as $name => $spec) {
-                $ring = $this->cssHex($spec['block'], $token);
-                $ground = $this->cssHex($spec['block'], $spec['ground']);
+        foreach (['light' => 0, 'dark' => 1] as $name => $i) {
+            $ring = array_map('hexdec', str_split(ltrim($rings[1][$i], '#'), 2));
+            $ground = array_map('hexdec', str_split(ltrim($grounds[1][$i], '#'), 2));
+            $ratio = $this->contrastRatio($ring, $ground);
 
-                $this->assertNotNull($ring, "{$token} is not declared as a hex in the {$name} theme");
-                $this->assertNotNull($ground, "{$spec['ground']} is not declared as a hex in the {$name} theme");
-
-                $ratio = $this->contrastRatio($ring, $ground);
-
-                if ($ratio < 3.0) {
-                    $failures[] = sprintf('%s, %s: %s measures %.2f', $where, $name, $token, $ratio);
-                }
+            if ($ratio < 3.0) {
+                $failures[] = sprintf('the base ring, %s: --focus measures %.2f', $name, $ratio);
             }
         }
 
@@ -622,29 +525,6 @@ class FoundationTest extends TestCase
             "The focus ring is not visible in every theme. WCAG 1.4.11 asks 3:1 of a focus\n"
             ."indicator, and a ring that only works in one theme is not a ring:\n\n".implode("\n", $failures)
         );
-    }
-
-    private function cssBlock(string $css, string $selector): string
-    {
-        $start = strpos($css, $selector.' {');
-
-        if ($start === false) {
-            return '';
-        }
-
-        $open = strpos($css, '{', $start);
-        $close = strpos($css, '}', $open);
-
-        return substr($css, $open, $close - $open);
-    }
-
-    private function cssHex(string $block, string $token): ?array
-    {
-        if (preg_match('/'.preg_quote($token, '/').':\s*(#[0-9a-f]{6})/i', $block, $m) !== 1) {
-            return null;
-        }
-
-        return array_map('hexdec', str_split(ltrim($m[1], '#'), 2));
     }
 
     public function test_no_fulfillment_panel_stacks_a_command_bar_above_the_rows(): void
@@ -726,15 +606,28 @@ class FoundationTest extends TestCase
 
     public function test_the_base_control_edge_is_not_a_hairline_rule(): void
     {
-        $css = File::get(resource_path('css/blotter.css'));
+        $css = File::get(resource_path('css/ui/components.css'));
 
-        preg_match('/\n    \.x-btn \{(.+?)\n    \}/s', $css, $m);
+        preg_match('/\n\.btn--secondary \{([^}]+)\}/', $css, $m);
 
-        $this->assertNotEmpty($m, '.x-btn base rule not found in blotter.css');
+        $this->assertNotEmpty($m, '.btn--secondary rule not found in the kit');
 
-        $this->assertStringContainsString('var(--bl-field-edge)', $m[1],
-            'the base button border must use the control-edge token, not a hairline rule');
-        $this->assertStringNotContainsString('border: 1px solid var(--bl-rule-2)', $m[1]);
+        $this->assertStringContainsString('border-color: var(--edge)', $m[1],
+            'the secondary button border must use the control-edge token, not a hairline rule');
+    }
+
+    public function test_no_stylesheet_speaks_the_retired_blotter_tokens(): void
+    {
+        $found = [];
+
+        foreach (array_merge($this->stylesheets(), array_map(fn ($kitPage) => resource_path('css/'.$kitPage), self::KIT_PAGES)) as $path) {
+            if (preg_match_all('/--bl-[a-z0-9-]+/', File::get($path), $m)) {
+                $found[] = str_replace(base_path().'/', '', $path).': '.implode(', ', array_unique($m[0]));
+            }
+        }
+
+        $this->assertSame([], $found, "A stylesheet still speaks the retired --bl-* tokens. Use the kit's tokens:\n\n".implode("\n", $found));
+        $this->assertFileDoesNotExist(resource_path('css/blotter.css'));
     }
 
     private function fulfillmentPanels(): array

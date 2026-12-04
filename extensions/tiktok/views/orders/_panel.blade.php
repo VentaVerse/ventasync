@@ -71,7 +71,7 @@
     }
 @endphp
 
-<div class="bl-kit fq-queue">
+<div class="fq-queue">
 @if($last_result)
     <x-ui.banner :state="$last_result['ok'] ? 'good' : 'bad'">
         <strong>{{ $last_result['ok'] ? 'Done' : 'Failed' }}</strong>@if(!empty($last_result['message'])) {{ $last_result['message'] }}@endif
@@ -381,7 +381,7 @@
 @endif
 </div>
 
-<div class="bl-legacy fq-legacy">
+<div class="fq-overlays">
     @if($canManageTiktokOrders)
         <x-channel.order-fetch channel="tiktok" :store-id="\Extensions\TikTok\Models\TikTokStore::defaultStore()?->id" form-id="formFetchTiktokOrders" channel-label="TikTok Shop"
             :begin-url="route('ext.tiktok.orders.fetch_run_begin')" :step-url="route('ext.tiktok.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.tiktok.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.tiktok.orders.fetch_run_state', ['run' => 0])" />

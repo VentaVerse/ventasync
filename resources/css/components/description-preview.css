@@ -1,40 +1,22 @@
 .dp-box {
-    border: 1px solid var(--bl-field-edge);
-    border-radius: var(--bl-r-ctrl);
-    background: var(--bl-sheet);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-control);
+    background: var(--surface);
     transition: border-color 150ms ease;
 }
 
 .dp-box:focus-within {
-    border-color: var(--bl-ink-2);
+    border-color: var(--ink-2);
 }
 
 .dp-box:has(> .x-input.input-error) {
-    border-color: var(--bl-bad);
-}
-
-.dp-box > .x-input,
-.fm-page .dp-box > .note-editor.note-frame {
-    border: 0;
-    border-radius: calc(var(--bl-r-ctrl) - 1px);
-}
-
-.dp-box:has(> .dp-block--prefix:not([hidden])) > .x-input,
-.fm-page .dp-box:has(> .dp-block--prefix:not([hidden])) > .note-editor.note-frame {
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-}
-
-.dp-box:has(> .dp-block--suffix:not([hidden])) > .x-input,
-.fm-page .dp-box:has(> .dp-block--suffix:not([hidden])) > .note-editor.note-frame {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
+    border-color: var(--bad);
 }
 
 .dp-block {
     padding: 8px 10px;
-    background: var(--bl-chrome);
-    color: var(--bl-ink-3);
+    background: var(--sunken);
+    color: var(--ink-3);
     font-size: 13px;
     line-height: 1.5;
     overflow-wrap: anywhere;
@@ -47,13 +29,13 @@
 }
 
 .dp-block--prefix {
-    border-bottom: 1px dashed var(--bl-rule-2);
-    border-radius: calc(var(--bl-r-ctrl) - 1px) calc(var(--bl-r-ctrl) - 1px) 0 0;
+    border-bottom: 1px dashed var(--line-2);
+    border-radius: calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0 0;
 }
 
 .dp-block--suffix {
-    border-top: 1px dashed var(--bl-rule-2);
-    border-radius: 0 0 calc(var(--bl-r-ctrl) - 1px) calc(var(--bl-r-ctrl) - 1px);
+    border-top: 1px dashed var(--line-2);
+    border-radius: 0 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px);
 }
 
 .dp-block--plain {
@@ -101,7 +83,7 @@
 
 .dp-block blockquote {
     padding-left: 10px;
-    border-left: 2px solid var(--bl-rule-2);
+    border-left: 2px solid var(--line-2);
 }
 
 .dp-block pre {
@@ -126,7 +108,7 @@
 .dp-block td,
 .dp-block th {
     padding: 2px 6px;
-    border: 1px solid var(--bl-rule-2);
+    border: 1px solid var(--line-2);
 }
 
 @keyframes dp-block-in {

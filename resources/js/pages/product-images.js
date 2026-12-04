@@ -96,8 +96,8 @@ function init() {
 
     function render(quiet) {
         grid.textContent = '';
-        empty.classList.toggle('d-none', items.length > 0);
-        grid.classList.toggle('d-none', items.length === 0);
+        empty.classList.toggle('pf-hide', items.length > 0);
+        grid.classList.toggle('pf-hide', items.length === 0);
 
         items.forEach((it, idx) => {
             const tile = document.createElement('li');

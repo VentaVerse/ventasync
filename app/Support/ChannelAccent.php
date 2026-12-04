@@ -10,7 +10,7 @@ class ChannelAccent
 
     private const DARK_SHEET = [17, 24, 40];
 
-    private const ALERT = [203, 51, 39];
+    private const ALERT = [180, 35, 44];
 
     private const ALERT_CLEARANCE = 60.0;
 

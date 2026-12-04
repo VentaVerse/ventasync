@@ -1,0 +1,48 @@
+/* The band under the header on a channel page: the trail, then the store's menu. The band draws no
+   box of its own; its two rows sit on the page. The channel's accent arrives on the band; these
+   are the values without one. */
+:root { --ch: var(--brand-mark); --ch-deep: var(--ink); --ch-cta: var(--ink); --ch-lift: var(--ink); }
+.band:has(> .ch-band),
+.ch-band { display: contents; }
+.ch-band {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.ch-band__tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding: 14px var(--gutter) 0;
+}
+.ch-band__tools > .x-topbar__crumb { min-width: 0; }
+.ch-band .x-chband {
+  top: var(--header-h);
+  z-index: calc(var(--z-header) - 1);
+  margin-top: 14px;
+}
+@media (max-width: 639px) {
+  .ch-band__tools { display: none; }
+}
+
+.x-topbar__crumb { min-width: 0; overflow: hidden; font-size: 13px; color: var(--ink-2); }
+.x-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+.x-crumb__part { color: var(--ink-3); }
+.x-crumb__part:last-child { color: var(--ink); font-weight: 550; }
+.x-crumb__sep { color: var(--ink-3); }
+.x-crumb__link { color: var(--ink-2); text-decoration: none; }
+.x-crumb__link:hover { color: var(--ink); text-decoration: underline; }
+
+.ch-banners { display: flex; flex-direction: column; gap: 12px; }

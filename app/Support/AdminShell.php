@@ -61,9 +61,9 @@ class AdminShell
         return filled($uploaded) ? \App\Services\Media\LogoImage::show($uploaded, \App\Services\Media\LogoImage::NAV)['url'] : null;
     }
 
-    public static function legacyStyles(): array
+    public static function appStyles(): array
     {
-        return ['resources/css/blotter.css', 'resources/js/app.js'];
+        return ['resources/css/app.css', 'resources/js/app.js'];
     }
 
     public static function badges(Authenticatable $user): array

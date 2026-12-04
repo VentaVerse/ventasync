@@ -98,7 +98,7 @@
         ];
     }
 @endphp
-<div class="bl-kit fq-queue">
+<div class="fq-queue">
 @if($last_result)
     <x-ui.banner :state="$last_result['ok'] ? 'good' : 'bad'">
         <strong>{{ $last_result['ok'] ? 'Done' : 'Failed' }}</strong>@if(!empty($last_result['message'])) {{ $last_result['message'] }}@endif
@@ -468,7 +468,7 @@
 @endif
 </div>
 
-<div class="bl-legacy fq-legacy">
+<div class="fq-overlays">
 @if($canManageLazadaOrders)
     <x-channel.order-fetch channel="lazada" :store-id="\Extensions\Lazada\Models\LazadaStore::defaultStore()?->id" form-id="formFetchLazadaOrders" channel-label="Lazada"
         :begin-url="route('ext.lazada.orders.fetch_run_begin')" :step-url="route('ext.lazada.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.lazada.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.lazada.orders.fetch_run_state', ['run' => 0])" />
@@ -487,7 +487,7 @@
 
 </div>
 
-<div class="bl-kit">
+<div>
 @if($canManageLazadaOrders)
     <div class="overlay" id="lzPackPrintModal" hidden>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lzPackPrintModal-title">

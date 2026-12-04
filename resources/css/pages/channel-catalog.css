@@ -1,10 +1,4 @@
-.x-cmdbar__hint--inline {
-    flex: 1 1 320px;
-    min-width: 0;
-    margin: 0;
-    align-self: center;
-    max-width: 78ch;
-}
+
 
 .cc-thumb {
     position: relative;
@@ -15,9 +9,9 @@
     align-self: flex-start;
     width: 96px;
     height: 96px;
-    background: var(--bl-chrome);
-    border: 1px solid var(--bl-rule);
-    border-radius: var(--bl-r-dot);
+    background: var(--sunken);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-tick);
     overflow: hidden;
 }
 
@@ -40,36 +34,15 @@
     background-image: none;
 }
 
-.cc-thumb > .co-item__none {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-.cc-thumb > .co-item__ph {
-    display: none;
-}
-
 .cc-thumb--sm { width: 36px; height: 36px; }
 
-.cc-err {
-    display: block;
-    font-size: 12px;
-    line-height: 1.45;
-    color: var(--bl-bad);
-    overflow-wrap: anywhere;
-}
-
-.cc-ta__held { display: block; font-size: 12px; color: var(--bl-attn); }
+.cc-ta__held { display: block; font-size: 12px; color: var(--warn); }
 .fm-ta__list button.is-held { opacity: 0.55; cursor: not-allowed; }
 
 .cc-ta__row {
     display: flex;
     align-items: center;
-    gap: var(--bl-space-2);
+    gap: var(--space-2);
     min-width: 0;
 }
 
@@ -78,7 +51,7 @@
 .cc-ta__name {
     display: block;
     font-size: 13px;
-    color: var(--bl-ink);
+    color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -90,7 +63,7 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     font-size: 11px;
-    color: var(--bl-ink-3);
+    color: var(--ink-3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -101,40 +74,6 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     font-size: 10px;
-    color: var(--bl-ink-3);
+    color: var(--ink-3);
 }
 
-@media (max-width: 640px) {
-
-    .x-cmdbar__hint--inline { flex: 1 1 100%; align-self: flex-start; }
-}
-
-.cs-filter {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    margin: 0 0 14px;
-    padding-bottom: 9px;
-    border-bottom: 1px solid var(--bl-rule-2);
-}
-
-.cs-filter__mark {
-    width: 8px;
-    height: 8px;
-    flex: none;
-    background: var(--bl-attn-fill);
-}
-
-.cs-filter__k {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--bl-ink);
-}
-
-.cs-filter__clear {
-    font-size: 12.5px;
-    color: var(--bl-ink-2);
-}
-
-.cs-filter__clear:hover { color: var(--bl-ink); }

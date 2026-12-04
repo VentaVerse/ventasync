@@ -1,15 +1,15 @@
-<div id="variations-error" class="fm-vars__errors d-none" role="alert"></div>
+<div id="variations-error" class="fm-vars__errors pf-hide" role="alert"></div>
 
 <div class="fm-vars" id="variations-root">
     <input type="hidden" name="_variations_format" value="absolute">
 
     <div class="vtypes">
-        <div id="type1-group" class="d-none vtype">
+        <div id="type1-group" class="pf-hide vtype">
             <div class="field vtype__name">
                 <span class="label"><label for="opt1-name-input">Variation 1</label><span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span></span>
                 <input class="input" id="opt1-name-input" placeholder="Color, cable length" autocomplete="off" maxlength="128">
             </div>
-            <div class="field vtype__body d-none" id="opt1-values-section">
+            <div class="field vtype__body pf-hide" id="opt1-values-section">
                 <span class="label">Values</span>
                 <div class="vtype__vals">
                     <span class="vtype__chips" id="opt1-value-list"></span>
@@ -23,7 +23,7 @@
             </div>
         </div>
 
-        <div id="type2-group" class="d-none vtype">
+        <div id="type2-group" class="pf-hide vtype">
             <div class="field vtype__name">
                 <span class="label"><label for="opt2-name-input">Variation 2</label><span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span></span>
                 <input class="input" id="opt2-name-input" placeholder="Size, plug type" autocomplete="off" maxlength="128">
@@ -47,19 +47,19 @@
         <div id="add-type-wrapper">
             <x-ui.button size="row" icon="plus" id="add-type-btn">Add a Variation</x-ui.button>
         </div>
-        <div id="add-opt2-wrapper" class="d-none">
+        <div id="add-opt2-wrapper" class="pf-hide">
             <x-ui.button size="row" icon="plus" id="add-opt2-btn">Second Variation</x-ui.button>
         </div>
     </div>
 
-    <div id="data-table-wrap" class="d-none fm-vars__grid">
+    <div id="data-table-wrap" class="pf-hide fm-vars__grid">
         @if(isset($product))
             <div class="fm-vars__lock">
                 <p class="note" id="vars-cost-lock-note">Cost and Additional are set when a purchase order is received.</p>
                 <x-ui.button size="row" id="vars-cost-override-btn">Edit by hand</x-ui.button>
             </div>
         @endif
-        <p id="vars-cost-note" class="note fm-vars__note d-none"></p>
+        <p id="vars-cost-note" class="note fm-vars__note pf-hide"></p>
         <div class="tscroll tscroll--edge" tabindex="0" role="region" aria-label="Variations">
             <table class="table table--edit fm-vars__table" id="data-table">
                 <caption class="sr-only">Variations</caption>
@@ -218,13 +218,13 @@ function comboKey(v1, v2) {
 
 function setMode(newMode) {
     mode = newMode;
-    $opt1Group.classList.toggle('d-none', mode === 'none');
-    $opt2Group.classList.toggle('d-none', mode !== 'two');
-    $opt2Wrapper.classList.toggle('d-none', mode !== 'one');
-    $addTypeWrapper.classList.toggle('d-none', mode !== 'none');
-    $tableWrap.classList.toggle('d-none', mode === 'none');
-    $addRowBtn.classList.toggle('d-none', mode !== 'one');
-    $opt1ValSection.classList.toggle('d-none', mode !== 'two');
+    $opt1Group.classList.toggle('pf-hide', mode === 'none');
+    $opt2Group.classList.toggle('pf-hide', mode !== 'two');
+    $opt2Wrapper.classList.toggle('pf-hide', mode !== 'one');
+    $addTypeWrapper.classList.toggle('pf-hide', mode !== 'none');
+    $tableWrap.classList.toggle('pf-hide', mode === 'none');
+    $addRowBtn.classList.toggle('pf-hide', mode !== 'one');
+    $opt1ValSection.classList.toggle('pf-hide', mode !== 'two');
     if (mode === 'two') renderOpt1List();
     renderTable();
     recalcProductQty();
@@ -450,7 +450,7 @@ function calcRowMetrics(row) {
     const unitEl = row.querySelector('.js-unitcost');
     if (unitEl) {
         const applies = own ? (parentCostFormula().pct !== 0 || add !== 0) : cost > 0;
-        unitEl.classList.toggle('d-none', !applies);
+        unitEl.classList.toggle('pf-hide', !applies);
         clearChildren(unitEl);
         if (applies) {
             unitEl.appendChild(document.createTextNode('= ' + cost.toFixed(2)));
@@ -518,7 +518,7 @@ function buildCostCell(amount, rowName, idx) {
     applyCostLock(input);
     td.appendChild(input);
 
-    const unit = createEl('span', { className: 'fm-vars__unit js-unitcost d-none', id: unitId });
+    const unit = createEl('span', { className: 'fm-vars__unit js-unitcost pf-hide', id: unitId });
     td.appendChild(unit);
 
     return td;
@@ -772,16 +772,16 @@ function renderTable() {
         renderedMode = mode === 'one' ? 'one' : 'none';
 
         if (mode === 'one') {
-            $tableWrap.classList.remove('d-none');
+            $tableWrap.classList.remove('pf-hide');
             $thead.appendChild(buildHeaderRow(false));
         } else {
-            $tableWrap.classList.add('d-none');
+            $tableWrap.classList.add('pf-hide');
         }
         syncVariationFields();
         return;
     }
 
-    $tableWrap.classList.remove('d-none');
+    $tableWrap.classList.remove('pf-hide');
 
     const is2 = mode === 'two' && opt2Values.length > 0;
 
@@ -828,11 +828,11 @@ function recalcProductQty() {
         qtyInput.readOnly = true;
         qtyInput.value = total;
         qtyInput.title = 'Worked out from the variation quantities';
-        if (hint) hint.classList.remove('d-none');
+        if (hint) hint.classList.remove('pf-hide');
     } else {
         qtyInput.readOnly = false;
         qtyInput.title = '';
-        if (hint) hint.classList.add('d-none');
+        if (hint) hint.classList.add('pf-hide');
     }
     const affix = qtyInput.closest('.affix');
     if (affix) affix.classList.toggle('affix--ro', qtyInput.readOnly);
@@ -1055,7 +1055,7 @@ if (form) {
             div.textContent = m;
             $variationsError.appendChild(div);
         });
-        $variationsError.classList.remove('d-none');
+        $variationsError.classList.remove('pf-hide');
         $variationsError.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -1063,12 +1063,12 @@ if (form) {
         $variationsError.textContent = '';
         const div = createEl('div', { className: 'fm-note--soft' }, message);
         $variationsError.appendChild(div);
-        $variationsError.classList.remove('d-none');
+        $variationsError.classList.remove('pf-hide');
     }
 
     function clearOptError() {
         $variationsError.textContent = '';
-        $variationsError.classList.add('d-none');
+        $variationsError.classList.add('pf-hide');
         $tbody.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
         $opt1Name.classList.remove('input-error');
         $opt2Name.classList.remove('input-error');
@@ -1313,7 +1313,7 @@ function refreshCostFormula() {
     const applies = pct !== 0 || add !== 0;
 
     if (note) {
-        note.classList.toggle('d-none', !applies);
+        note.classList.toggle('pf-hide', !applies);
         if (applies) {
             const parts = [];
             if (pct !== 0) parts.push('this product\u2019s ' + pct + '% cost share');

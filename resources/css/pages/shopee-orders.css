@@ -1,27 +1,22 @@
 #shopee-orders-page .btn-invoice-req {
-    height: var(--bl-control-h-sm);
-    padding: 0 var(--bl-space-2);
-    gap: var(--bl-space-1);
-    background: var(--bl-sheet);
-    border: 1px solid var(--bl-rule-2);
-    border-radius: var(--bl-r-dot);
-    color: var(--bl-ink-2);
+    height: 26px;
+    padding: 0 var(--space-2);
+    gap: var(--space-1);
+    background: var(--surface);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-tick);
+    color: var(--ink-2);
     font-size: 12px;
     font-weight: 500;
-    transition: background var(--bl-motion-fast), color var(--bl-motion-fast);
+    transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
 }
 
 #shopee-orders-page .btn-invoice-req:hover {
-    background: var(--bl-chrome-2);
-    color: var(--bl-ink);
+    background: var(--hover);
+    color: var(--ink);
     transform: none;
 }
 
-.sp-ship-flag--pickup { background: color-mix(in srgb, var(--bl-brand-deep) 15%, transparent); color: var(--bl-brand-deep); }
-.sp-ship-flag--return { background: color-mix(in srgb, var(--bl-cool) 15%, transparent); color: var(--bl-cool); }
-.sp-ship-flag--other  { background: color-mix(in srgb, var(--bl-ink-3) 15%, transparent); color: var(--bl-ink-3); }
-
-@media (min-width: 641px) and (max-width: 900px) {
-    #shopee-orders-page .x-table td[data-label="Shipping"],
-    #shopee-returns-page .x-table td[data-label="Shipping"] { display: none; }
-}
+.sp-ship-flag--pickup { background: color-mix(in srgb, var(--brand-mark) 15%, transparent); color: var(--brand-mark); }
+.sp-ship-flag--return { background: color-mix(in srgb, var(--info) 15%, transparent); color: var(--info); }
+.sp-ship-flag--other  { background: color-mix(in srgb, var(--ink-3) 15%, transparent); color: var(--ink-3); }

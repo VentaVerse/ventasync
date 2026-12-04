@@ -36,19 +36,19 @@
     gap: 12px;
     align-items: center;
     padding: 8px 0;
-    border-bottom: 1px solid var(--bl-rule);
+    border-bottom: 1px solid var(--line);
 }
 .inv-row:last-child { border-bottom: none; }
 .inv-row__label {
     font-size: 11.5px;
     text-transform: uppercase;
     letter-spacing: .04em;
-    color: var(--bl-ink-3, #64748b);
+    color: var(--ink-3, #64748b);
     font-weight: 600;
 }
 .inv-row__value {
     font-size: 14px;
-    color: var(--bl-ink);
+    color: var(--ink);
     word-break: break-word;
 }
 .inv-row__value--mono {
@@ -57,12 +57,12 @@
     letter-spacing: .02em;
 }
 .inv-row__value--muted {
-    color: var(--bl-ink-3, #64748b);
+    color: var(--ink-3, #64748b);
 }
 .inv-copy-btn {
     background: none;
-    border: 1px solid var(--bl-rule, #cbd5e1);
-    color: var(--bl-ink-2, #475569);
+    border: 1px solid var(--line, #cbd5e1);
+    color: var(--ink-2, #475569);
     padding: 3px 8px;
     border-radius: 4px;
     cursor: pointer;
@@ -72,8 +72,8 @@
     white-space: nowrap;
 }
 .inv-copy-btn:hover {
-    background: var(--bl-chrome);
-    color: var(--bl-ink);
+    background: var(--sunken);
+    color: var(--ink);
 }
 .inv-copy-btn.is-copied {
     background: #dcfce7;
@@ -81,30 +81,3 @@
     color: #166534;
 }
 
-.inv-card {
-    border-left: 3px solid #d97706;
-    padding-left: 14px;
-}
-.inv-card__header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
-}
-.inv-card__chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: #fef3c7;
-    color: #92400e;
-    font-size: 11px;
-    font-weight: 600;
-}
-.inv-card--empty {
-    border-left-color: var(--bl-rule, #cbd5e1);
-    color: var(--bl-ink-3, #64748b);
-    font-style: italic;
-    font-size: 13.5px;
-}

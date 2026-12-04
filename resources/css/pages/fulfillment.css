@@ -161,7 +161,7 @@
 .fq-col-status .sla-chip--warn { border-color: var(--warn); background: var(--warn-wash); color: var(--warn); }
 .fq-col-status .sla-chip--crit { border-color: var(--bad); background: var(--bad-wash); color: var(--bad); }
 .fq-col-status .sla-chip--overdue { border-color: var(--bad); background: var(--bad); color: #fff; }
-.fq-col-status .bl-legacy.fq-invoice { display: block; margin-top: 6px; font-size: var(--text-caption); }
+.fq-col-status .fq-invoice { display: block; margin-top: 6px; font-size: var(--text-caption); }
 .fq-col-status .fq-invoice:empty { display: none; }
 
 /* A tracking drawer's events, newest first. */
@@ -183,7 +183,7 @@
 .fq-sync { display: flex; flex-direction: column; gap: var(--space-3); }
 .fq-sync__dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .fq-sync__note { font-size: var(--text-small); }
-.fq-legacy { display: contents; }
+.fq-overlays { display: contents; }
 
 @media (max-width: 719px) {
   .fq-tools__end { margin-left: 0; }

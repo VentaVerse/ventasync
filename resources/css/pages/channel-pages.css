@@ -369,3 +369,7 @@
 @media (max-width: 719px) {
   .cho-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+@layer components {
+  .lv-price { width: 8rem; text-align: right; }
+}

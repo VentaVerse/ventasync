@@ -181,8 +181,9 @@ class LogoImageTest extends TestCase
 
         $this->assertGreaterThan(0, $users, 'the first account page still draws the logo through LogoImage');
 
-        $css = file_get_contents(resource_path('css/blotter-components.css'));
+        $css = file_get_contents(resource_path('css/ui/pages.css'));
         $this->assertNotFalse($css);
+        $this->assertStringContainsString('.auth__logo {', $css);
         $rule = substr($css, (int) strpos($css, '.auth__logo {'), 160);
         $this->assertStringNotContainsString('height: 96px', $rule, 'the panel no longer decides the height');
     }

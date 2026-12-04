@@ -1,4 +1,4 @@
-<div class="bl-kit">
+<div>
     <div class="overlay overlay--drawer" id="ttTrackingModal" hidden>
         <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="ttTrackingModal-title">
             <div class="drawer__head">
@@ -8,7 +8,7 @@
             <div class="drawer__body">
                 <p id="ttTrackingSub" class="rowsub mono"></p>
                 <div id="ttTrackingBody">
-                    <div class="text-secondary">Loading</div>
+                    <div class="note">Loading</div>
                 </div>
             </div>
             <div class="drawer__foot">

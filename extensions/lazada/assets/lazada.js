@@ -226,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function () {
             clear(body);
 
             if (traces.length === 0) {
-                body.appendChild(textNode('div', 'text-secondary', 'Lazada returned no tracking events for this order.'));
+                body.appendChild(textNode('div', 'note', 'Lazada returned no tracking events for this order.'));
                 return;
             }
 
@@ -250,7 +250,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function loadTraces(url) {
             clear(body);
-            body.appendChild(textNode('div', 'text-secondary', 'Loading'));
+            body.appendChild(textNode('div', 'note', 'Loading'));
 
             fetch(url, { headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, json: j }; }); })
