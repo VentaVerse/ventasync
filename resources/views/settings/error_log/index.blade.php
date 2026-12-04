@@ -1,8 +1,6 @@
 @php
     $canManage = auth()->user()?->hasPermission('manage_settings/error_log') ?? false;
     $toneFor = ['danger' => 'bad', 'warning' => 'warn', 'info' => 'info', 'neutral' => 'neutral'];
-    $activityUrl = \App\Support\Navigation::allows('ext.audit.activity-log.index') ? route('ext.audit.activity-log.index') : null;
-    $apiLogs = \App\Support\ApiLogLinks::for(auth()->user());
 
     $entries = collect($lines)->reverse()->values()->map(function ($line) {
         $ok = preg_match(
@@ -125,24 +123,4 @@
     @if ($canManage)
         <form id="st-log-clear" method="POST" action="{{ route('error_log.clear') }}" hidden>@csrf</form>
     @endif
-
-    @if ($activityUrl !== null)
-        <x-ui.settings-sheet title="Activity history" line="Who changed what, and when.">
-            <div class="set-sheet__row">
-                <span>Changes made in VentaSync, by person and date.</span>
-                <x-ui.button size="row" :href="$activityUrl">Open activity history</x-ui.button>
-            </div>
-        </x-ui.settings-sheet>
-    @endif
-
-    <x-ui.settings-sheet title="API logs" line="Each store keeps its own log of the calls it makes, in its settings.">
-        @forelse ($apiLogs as $log)
-            <a class="set-sheet__row set-link" href="{{ $log['url'] }}">
-                <span>{{ $log['channel'] }}: {{ $log['store'] }}</span>
-                <span class="set-link__go">{{ $log['what'] }}<x-ui.icon name="chevron-right" /></span>
-            </a>
-        @empty
-            <div class="set-sheet__pad"><p class="note">No store yet.</p></div>
-        @endforelse
-    </x-ui.settings-sheet>
 </x-settings.shell>

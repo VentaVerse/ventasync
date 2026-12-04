@@ -51,8 +51,8 @@ return [
                 'keywords' => ['module', 'plugin', 'addon', 'install', 'channel']],
             ['key' => 'scheduled_tasks', 'label' => 'Scheduled tasks', 'line' => 'The cron line and the tasks it starts.', 'icon' => 'clock', 'route' => 'settings.scheduled_tasks',
                 'keywords' => ['cron', 'schedule', 'task', 'job', 'automation', 'maintenance']],
-            ['key' => 'logs', 'label' => 'Logs', 'line' => 'Errors, activity history and each store\'s API log.', 'icon' => 'history', 'route' => 'error_log.index',
-                'keywords' => ['log', 'error', 'exception', 'warning', 'activity', 'audit', 'api log', 'sync log']],
+            ['key' => 'logs', 'label' => 'Error log', 'line' => 'Errors the application recorded.', 'icon' => 'history', 'route' => 'error_log.index',
+                'keywords' => ['log', 'error', 'error log', 'exception', 'warning', 'notice', 'deprecation', 'php']],
         ],
     ],
 ];

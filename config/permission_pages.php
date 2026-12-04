@@ -116,7 +116,7 @@ return [
             'controllers' => ['App\Http\Controllers\Settings\ApiClientController']],
         'settings/scheduled_task' => ['section' => 'settings', 'group' => 'System', 'label' => 'Scheduled tasks', 'route' => 'settings.scheduled_tasks',
             'routes' => ['settings.scheduled_tasks', 'settings.scheduled_tasks.old_url']],
-        'settings/error_log' => ['section' => 'settings', 'group' => 'System', 'label' => 'Logs', 'route' => 'error_log.index',
+        'settings/error_log' => ['section' => 'settings', 'group' => 'System', 'label' => 'Error log', 'route' => 'error_log.index',
             'controllers' => ['App\Http\Controllers\Settings\ErrorLogController']],
         'settings/extension' => ['section' => 'settings', 'group' => 'System', 'label' => 'Extensions', 'route' => 'extensions.index',
             'controllers' => ['App\Http\Controllers\Settings\ExtensionController', 'Extensions\MobileApp\Controllers\MobileAppSettingsController']],
