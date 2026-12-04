@@ -9,9 +9,8 @@
        - icon: a kit icon name, drawn in the row's tile;
        - keywords: further words the search matches (a list, or one string);
        - url: its page;
-       - current: true for the setting this page shows;
-       - elsewhere: for a setting kept in another part of the app, a short note naming where
-         ("In Extensions"); the row is a plain link out, drawn with the note in place of its line.
+       - current: true for the setting this page shows.
+     Every row opens a page in Settings: a setting kept in another part of the app has no row here.
      The search covers every item's label, line and keywords, in every group.
 
      title: the list's heading and the back link's words.
@@ -51,23 +50,18 @@
                     <ul aria-labelledby="{{ $searchId }}-g{{ $g }}">
                         @foreach ($group['items'] as $item)
                             @php
-                                $out = filled($item['elsewhere'] ?? null);
-                                $on = ! $out && ($item['current'] ?? false);
+                                $on = (bool) ($item['current'] ?? false);
                                 $keywords = is_array($item['keywords'] ?? null) ? implode(' ', $item['keywords']) : (string) ($item['keywords'] ?? '');
                             @endphp
                             <li data-settings-item data-label="{{ $item['label'] }}" data-line="{{ $item['line'] ?? '' }}"
-                                data-keywords="{{ $keywords }}" data-group="{{ $out ? $item['elsewhere'] : $group['label'] }}" data-url="{{ $item['url'] }}">
-                                <a href="{{ $item['url'] }}" @class(['set-row', 'set-row--out' => $out, 'is-active' => $on]) @if ($on) aria-current="page" @endif>
+                                data-keywords="{{ $keywords }}" data-group="{{ $group['label'] }}" data-url="{{ $item['url'] }}">
+                                <a href="{{ $item['url'] }}" @class(['set-row', 'is-active' => $on]) @if ($on) aria-current="page" @endif>
                                     <span class="set-row__tile"><x-ui.icon :name="$item['icon'] ?? ''" /></span>
                                     <span class="set-row__text">
                                         <span class="set-row__name">{{ $item['label'] }}</span>
-                                        <span class="set-row__line">{{ $out ? $item['elsewhere'] : ($item['line'] ?? '') }}</span>
+                                        <span class="set-row__line">{{ $item['line'] ?? '' }}</span>
                                     </span>
-                                    @if ($out)
-                                        <svg class="icon set-row__chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-                                    @else
-                                        <x-ui.icon name="chevron-right" class="icon set-row__chev" />
-                                    @endif
+                                    <x-ui.icon name="chevron-right" class="icon set-row__chev" />
                                 </a>
                             </li>
                         @endforeach

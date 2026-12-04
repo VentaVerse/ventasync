@@ -294,7 +294,7 @@ class UiKitTest extends TestCase
         $this->assertStringContainsString('name="per_page"', $html);
     }
 
-    public function test_the_settings_shell_draws_the_groups_the_current_row_and_rows_kept_elsewhere(): void
+    public function test_the_settings_shell_draws_the_groups_and_the_current_row_and_no_row_out(): void
     {
         view()->share('errors', new ViewErrorBag);
         $groups = [
@@ -315,8 +315,10 @@ class UiKitTest extends TestCase
         $this->assertMatchesRegularExpression('~href="/settings/general"\s+class="set-row is-active"\s+aria-current="page"~', $html);
         $this->assertStringContainsString('data-keywords="name address"', $html);
         $this->assertStringContainsString('data-keywords="smtp"', $html);
-        $this->assertMatchesRegularExpression('~href="/extensions/payments"\s+class="set-row set-row--out"~', $html);
-        $this->assertStringContainsString('In Extensions', $html);
+        $this->assertMatchesRegularExpression('~href="/extensions/payments"\s+class="set-row"~', $html);
+        $this->assertStringNotContainsString('set-row--out', $html);
+        $this->assertStringNotContainsString('In Extensions', $html);
+        $this->assertStringContainsString('data-group="Set elsewhere"', $html);
         $this->assertStringContainsString('role="listbox"', $html);
 
         $landing = Blade::render('<x-ui.settings-shell :groups="$groups" list-url="/settings" landing>Pane</x-ui.settings-shell>', ['groups' => $groups]);
