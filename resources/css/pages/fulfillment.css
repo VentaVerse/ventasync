@@ -14,6 +14,8 @@
 .fq-stores--2 .stores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fq-stores--3 .stores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .fq-stores .store:last-child { border-right: 0; }
+.fq-stores .stores { margin-bottom: -1px; }
+.fq-stores .stores .store { border-bottom: 1px solid var(--line); }
 .fq-store { color: inherit; text-decoration: none; position: relative; padding-top: 17px; box-shadow: inset 0 3px 0 var(--fq-ch); }
 .fq-store:hover { text-decoration: none; }
 .fq-store:focus-visible { outline-offset: var(--focus-offset-inset); }
