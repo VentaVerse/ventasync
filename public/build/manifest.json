@@ -12,13 +12,13 @@
     "src": "node_modules/uplot/dist/uPlot.esm.js",
     "isDynamicEntry": true
   },
-  "resources/css/blotter.css": {
-    "file": "assets/blotter-DWXTUXhG.css",
-    "src": "resources/css/blotter.css",
+  "resources/css/app.css": {
+    "file": "assets/app-COL3G6F0.css",
+    "src": "resources/css/app.css",
     "isEntry": true,
-    "name": "blotter",
+    "name": "app",
     "names": [
-      "blotter.css"
+      "app.css"
     ]
   },
   "resources/css/media-library/media-library.css": {
@@ -48,8 +48,17 @@
       "dashboard.css"
     ]
   },
+  "resources/css/pages/print-lists.css": {
+    "file": "assets/print-lists-BtBQyesO.css",
+    "src": "resources/css/pages/print-lists.css",
+    "isEntry": true,
+    "name": "print-lists",
+    "names": [
+      "print-lists.css"
+    ]
+  },
   "resources/css/pages/settings.css": {
-    "file": "assets/settings-B-LsXriV.css",
+    "file": "assets/settings-BpR0iGxR.css",
     "src": "resources/css/pages/settings.css",
     "isEntry": true,
     "name": "settings",
@@ -58,7 +67,7 @@
     ]
   },
   "resources/css/ui/admin.css": {
-    "file": "assets/admin-Czauu-Sm.css",
+    "file": "assets/admin-CcklyXg9.css",
     "src": "resources/css/ui/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -66,29 +75,17 @@
       "admin.css"
     ]
   },
-  "resources/fonts/Archivo-latin-ext.woff2": {
-    "file": "assets/Archivo-latin-ext-7khWdh9v.woff2",
-    "src": "resources/fonts/Archivo-latin-ext.woff2"
-  },
-  "resources/fonts/Archivo-latin.woff2": {
-    "file": "assets/Archivo-latin-DY7AcnAa.woff2",
-    "src": "resources/fonts/Archivo-latin.woff2"
-  },
-  "resources/fonts/JetBrainsMono.woff2": {
-    "file": "assets/JetBrainsMono-CA-Os4ii.woff2",
-    "src": "resources/fonts/JetBrainsMono.woff2"
-  },
   "resources/fonts/ui/Archivo-latin-ext.woff2": {
     "file": "assets/Archivo-latin-ext-7khWdh9v.woff2",
-    "src": "resources/fonts/Archivo-latin-ext.woff2"
+    "src": "resources/fonts/ui/Archivo-latin-ext.woff2"
   },
   "resources/fonts/ui/Archivo-latin.woff2": {
     "file": "assets/Archivo-latin-DY7AcnAa.woff2",
-    "src": "resources/fonts/Archivo-latin.woff2"
+    "src": "resources/fonts/ui/Archivo-latin.woff2"
   },
   "resources/fonts/ui/JetBrainsMono.woff2": {
     "file": "assets/JetBrainsMono-CA-Os4ii.woff2",
-    "src": "resources/fonts/JetBrainsMono.woff2"
+    "src": "resources/fonts/ui/JetBrainsMono.woff2"
   },
   "resources/js/alpine-start.js": {
     "file": "assets/alpine-start-CMQ2mnRs.js",
@@ -97,7 +94,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-B8Aaj8aE.js",
+    "file": "assets/app-DB4uoYgd.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
