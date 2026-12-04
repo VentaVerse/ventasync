@@ -628,8 +628,11 @@ if ($q !== '') {
             ->all();
 
         $history = DB::table('stock_history')
-            ->where('product_id', (int) $id)
-            ->orderByDesc('created_at')
+            ->leftJoin('orders', 'orders.order_id', '=', 'stock_history.order_id')
+            ->where('stock_history.product_id', (int) $id)
+            ->select('stock_history.*', 'orders.order_id as order_found')
+            ->orderByDesc('stock_history.created_at')
+            ->orderByDesc('stock_history.id')
             ->paginate(50)
             ->withQueryString();
 

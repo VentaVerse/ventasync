@@ -34,7 +34,7 @@
         default => $s,
     };
 @endphp
-<x-blotter.page title="Stock history" :header="true" :trail="[['Products', $backUrl], [$name, $edit]]" :stamp="$stamp" :line="$line" :legacy-confirm="false" :band="false">
+<x-blotter.page title="Stock history" :header="true" :trail="[['Products', $backUrl], [$name, $edit]]" :stamp="$stamp" :line="$line">
     <x-slot:actions>
         <x-ui.button icon="pencil" :href="$edit">Edit product</x-ui.button>
     </x-slot:actions>
@@ -75,8 +75,10 @@
                     <td class="num" data-label="Change"><span @class(['mono', 'is-neg' => $change < 0])>{{ $change >= 0 ? '+' : '' }}{{ number_format($change) }}</span></td>
                     <td class="num" data-label="After"><span class="mono">{{ number_format((int) $h->quantity_after) }}</span></td>
                     <td data-label="Order">
-                        @if ($h->order_id)
+                        @if ($h->order_id && $h->order_found)
                             <a class="rowlink mono" href="{{ route('orders.show', $h->order_id) }}">#{{ $h->order_id }}</a>
+                        @elseif ($h->order_id)
+                            <span class="mono">#{{ $h->order_id }}</span>
                         @else
                             <span class="note">None</span>
                         @endif
