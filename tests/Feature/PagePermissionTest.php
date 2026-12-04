@@ -37,7 +37,6 @@ class PagePermissionTest extends TestCase
     ];
 
     private const EXEMPT_CLOSURES = [
-        'ui-kit-v2' => 'the kit specimen, static markup, no data',
         'admin/ui' => 'the kit specimen, static markup and the viewer\'s own nav',
     ];
 

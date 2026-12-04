@@ -11,8 +11,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/nothing-to-open', [\App\Http\Controllers\HomeController::class, 'none'])->name('landing.none');
 
-    Route::get('/ui-kit-v2', fn () => view('ui-kit-v2'))->name('ui_kit_v2');
-
     Route::get('/admin/ui', fn (\Illuminate\Http\Request $request) => view('ui.specimen', [
         'shell' => \App\Support\AdminShell::props($request->user()),
         'currency' => \App\Support\Money::defaultSymbol(),

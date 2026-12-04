@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Extensions\ExtensionManager;
+use App\Models\Admin\Permission;
 use App\Models\User;
+use App\Models\Admin\UserGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -10,11 +13,26 @@ class ShellChromeTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const SHELL_PAGE = '/ui-kit-v2';
+    private const SHELL_PAGE = '/dashboard';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->app->make(ExtensionManager::class)->syncPermissions();
+    }
+
+    private function user(array $attributes = []): User
+    {
+        $group = UserGroup::create(['name' => 'Shell '.uniqid()]);
+        $group->permissions()->sync(Permission::pluck('id')->all());
+
+        return User::factory()->create(['user_group_id' => $group->id, ...$attributes]);
+    }
 
     public function test_logout_form_is_post_with_csrf_token(): void
     {
-        $user = User::factory()->create();
+        $user = $this->user();
 
         $response = $this->actingAs($user)->get(self::SHELL_PAGE);
 
@@ -36,7 +54,7 @@ class ShellChromeTest extends TestCase
     public function test_username_is_escaped_in_the_account_menu(): void
     {
         $payload = 'Review <script>x</script> Tester';
-        $user = User::factory()->create(['name' => $payload]);
+        $user = $this->user(['name' => $payload]);
 
         $response = $this->actingAs($user)->get(self::SHELL_PAGE);
 
@@ -47,7 +65,7 @@ class ShellChromeTest extends TestCase
 
     public function test_account_menu_and_search_trigger_render_for_authenticated_user(): void
     {
-        $user = User::factory()->create();
+        $user = $this->user();
 
         $response = $this->actingAs($user)->get(self::SHELL_PAGE);
 
@@ -61,7 +79,7 @@ class ShellChromeTest extends TestCase
 
     public function test_the_theme_choice_is_kept_under_the_key_the_old_switch_used(): void
     {
-        $user = User::factory()->create();
+        $user = $this->user();
 
         $this->actingAs($user)->get(self::SHELL_PAGE)
             ->assertOk()
@@ -78,7 +96,7 @@ class ShellChromeTest extends TestCase
 
     public function test_a_wrong_password_change_reopens_the_modal_with_its_error(): void
     {
-        $user = User::factory()->create();
+        $user = $this->user();
 
         $this->actingAs($user)->from(self::SHELL_PAGE)
             ->put(route('password.update'), ['_form' => 'account-password-form', 'current_password' => 'not-it', 'password' => 'new-secret-123', 'password_confirmation' => 'new-secret-123'])
