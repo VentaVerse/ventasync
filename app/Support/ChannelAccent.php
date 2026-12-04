@@ -6,6 +6,8 @@ class ChannelAccent
 {
     private const FLOOR = 4.5;
 
+    private const LINE_FLOOR = 3.0;
+
     private const NEUTRAL = '#0b1228';
 
     private const DARK_SHEET = [17, 24, 40];
@@ -57,6 +59,13 @@ class ChannelAccent
             + (($a[1] - $b[1]) ** 2)
             + (($a[2] - $b[2]) ** 2)
         );
+    }
+
+    public static function lineOnWhite(?string $hex): string
+    {
+        $raw = self::raw($hex);
+
+        return self::contrast(self::rgb($raw), [255, 255, 255]) >= self::LINE_FLOOR ? $raw : self::deep($hex);
     }
 
     public static function onDark(?string $hex): string

@@ -48,6 +48,7 @@ import './pages/dashboard';
 import './pages/order-form';
 import './pages/push-review';
 import './pages/bulk-edit';
+import './pages/fulfillment-tabs';
 
 import { initNavGroups } from './nav-groups';
 import ventasyncPalette from './palette';
