@@ -119,7 +119,7 @@
     $sliceTotal = max(1, collect($channelSlices ?? [])->sum('orders'));
     $line = $greeting.'. Trading since 00:00'.($pendingTotal > 0 ? ', '.number_format($pendingTotal).' waiting to ship.' : '.');
 @endphp
-<x-blotter.page :title="now()->format('l, j F Y')" :header="true" :line="$line" :legacy-confirm="false" :band="false" :styles="['resources/css/pages/dashboard.css']">
+<x-blotter.page :title="now()->format('l, j F Y')" :header="true" :line="$line" :styles="['resources/css/pages/dashboard.css']">
     <x-slot:actions>
         @include('dashboard.partials.store-control')
         <x-ui.button variant="primary" icon="search" :href="route('search')">Find an order</x-ui.button>

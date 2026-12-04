@@ -104,7 +104,7 @@
 
     $keptTotals = $creating ? collect() : $orderTotals->reject(fn ($ot) => in_array($ot->code, ['sub_total', 'total'], true));
 @endphp
-<x-blotter.page :title="$title" :header="true" :trail="$trail" :legacy-confirm="false" :band="false">
+<x-blotter.page :title="$title" :header="true" :trail="$trail">
     <x-slot:actions>
         @unless ($creating)
             <x-ui.button icon="eye" :href="route('orders.show', $id)">View order</x-ui.button>

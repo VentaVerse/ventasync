@@ -7,7 +7,7 @@
     $bulkForm = 'brands-bulk';
     $line = ! $filtered && $total > 0 ? ($total === 1 ? '1 brand' : number_format($total).' brands').'.' : null;
 @endphp
-<x-blotter.page title="Brands" :header="true" :line="$line" :legacy-confirm="false" :band="false">
+<x-blotter.page title="Brands" :header="true" :line="$line">
     @if ($mayEdit && ! $firstUse)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="route('brands.create')">New brand</x-ui.button>

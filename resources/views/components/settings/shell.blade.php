@@ -6,8 +6,6 @@
        shows the list alone.
      trail: a page under an item (a user, a new currency), [[label, url]]: the pane's header
        carries a back link to it, which on a phone takes the place of the link to the list.
-     kit false: a page still drawn with the earlier styles. It sits in their wrapper and draws
-       its own head; its data-confirm goes to the kit's confirm.
      wide: the pane drops its reading width, for a wide table. --}}
 @props([
     'active' => null,
@@ -16,24 +14,19 @@
     'line' => null,
     'title' => null,
     'trail' => [],
-    'kit' => true,
     'wide' => false,
     'styles' => [],
 ])
 @php
     $setItem = \App\Support\SettingsNav::find($active);
-    $setHeading = $kit ? ($heading ?? $setItem['label'] ?? null) : null;
-    $setLine = $kit ? ($heading === null ? ($line ?? $setItem['line'] ?? null) : $line) : null;
-    $setTitle = $landing ? 'Settings' : ($title ?? $setHeading ?? $setItem['label'] ?? 'Settings');
-    $setOwnHead = $kit && $trail !== [] && $setHeading !== null;
+    $setHeading = $heading ?? $setItem['label'] ?? null;
+    $setLine = $heading === null ? ($line ?? $setItem['line'] ?? null) : $line;
+    $setTitle = $landing ? 'Settings' : ($title ?? $setHeading ?? 'Settings');
+    $setOwnHead = $trail !== [] && $setHeading !== null;
     $setClass = trim(($wide ? 'set-wide' : '').($setOwnHead ? ' set-shell--record' : ''));
 @endphp
 @push('admin-scripts')
     <div class="bl-legacy bl-legacy--overlays" data-confirm-own>
-        @unless ($kit)
-            <div class="x-progress" id="x-progress" aria-hidden="true"></div>
-            @stack('forms')
-        @endunless
         <x-blotter.palette />
     </div>
     @stack('scripts')
@@ -70,13 +63,7 @@
         @if (isset($banners) && trim((string) $banners) !== '')
             <div class="banners set-banners">{{ $banners }}</div>
         @endif
-        @if ($kit)
-            {{ $slot }}
-        @else
-            <div class="bl-app bl-legacy x-content set-legacy">
-                {{ $slot }}
-            </div>
-        @endif
+        {{ $slot }}
     </x-ui.settings-shell>
     <x-slot:foot>
         <p class="bl-version">{{ \App\Support\AppVersion::label() }}@unless(\App\Support\AppVersion::isPro()) <a class="bl-version__pro" href="{{ config('licensing.pricing_url') }}" target="_blank" rel="noopener">Get Pro</a>@endunless</p>

@@ -9,7 +9,7 @@
     $stamp = $creating ? null : new \Illuminate\Support\HtmlString('<span>ID <span class="mono">'.e($brand->brand_id).'</span></span>');
     $failed = $errors->any();
 @endphp
-<x-blotter.page :title="$title" :header="true" :trail="[['Brands', $backUrl]]" :stamp="$stamp" :legacy-confirm="false" :band="false">
+<x-blotter.page :title="$title" :header="true" :trail="[['Brands', $backUrl]]" :stamp="$stamp">
     <x-slot:actions>
         @unless ($creating)
             <x-ui.row-menu :label="'More actions for '.$title" id="brand-more">

@@ -9,7 +9,7 @@
         : null;
 @endphp
 <x-blotter.page :title="'Sales history: '.$product->name" :header="true" :stamp="$stamp"
-    :trail="[['Products', $backUrl]]" :legacy-confirm="false" :band="false">
+    :trail="[['Products', $backUrl]]">
     <x-slot:actions>
         <x-ui.button icon="pencil" :href="route('products.edit', $product->product_id)">Edit product</x-ui.button>
     </x-slot:actions>

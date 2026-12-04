@@ -10,7 +10,7 @@
     $line = number_format($reviews->total()) . ' ' . Str::plural('review', $reviews->total()) . ' pulled from Shopee and Lazada, averaging ' . number_format($avgRating ?? 0, 1) . ' of 5.';
     $resetUrl = route('ext.opencart.reviews.index', ['channel' => $channel]);
 @endphp
-<x-blotter.page title="Marketplace reviews" :header="true" :line="$line" :legacy-confirm="false" :band="false">
+<x-blotter.page title="Marketplace reviews" :header="true" :line="$line">
     @if($canManage)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="history" data-open="rv-fetch">Fetch reviews</x-ui.button>

@@ -8,7 +8,7 @@
         ? $card->tagline
         : number_format($stores->count()) . ' ' . \Illuminate\Support\Str::plural('store', $stores->count()) . ' connected' . ($pending > 0 ? ', ' . number_format($pending) . ' still needing setup' : '') . '.';
 @endphp
-<x-blotter.page :title="$card->name" :header="true" :line="$line" :legacy-confirm="false" :band="false" :trail="[['Channels', route('channels.index')]]">
+<x-blotter.page :title="$card->name" :header="true" :line="$line" :trail="[['Channels', route('channels.index')]]">
     @if($visibleMenu->isNotEmpty())
         <x-slot:actions>
             @foreach($visibleMenu as $item)

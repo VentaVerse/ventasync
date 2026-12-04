@@ -8,7 +8,6 @@
 @endphp
 @push('admin-scripts')
     <div class="bl-legacy bl-legacy--overlays" data-confirm-own>
-        @stack('forms')
         <x-blotter.palette />
     </div>
     @stack('scripts')

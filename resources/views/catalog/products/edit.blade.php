@@ -82,7 +82,7 @@
     ];
     $variationErrors = collect($errors->getMessages())->filter(fn ($m, $key) => $tabOf((string) $key) === 'variations')->flatten()->unique()->values()->all();
 @endphp
-<x-blotter.page :title="$title" :header="true" :trail="[['Products', $backUrl]]" :stamp="$stamp" :legacy-confirm="false" :band="false">
+<x-blotter.page :title="$title" :header="true" :trail="[['Products', $backUrl]]" :stamp="$stamp">
     <x-slot:actions>
         @unless ($creating)
             <x-ui.row-menu :label="'More actions for '.$title" id="product-more">

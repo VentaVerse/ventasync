@@ -71,7 +71,7 @@
         default => $selectedChannelBase . '-orders-page',
     };
 @endphp
-<x-blotter.page :title="$fhTitle" :header="true" :line="$fhLine" :legacy-confirm="false" :band="false"
+<x-blotter.page :title="$fhTitle" :header="true" :line="$fhLine"
     :trail="$selectedChannel ? [['Fulfillment', route('channels.fulfillment')]] : []">
     @if(\App\Support\Fulfillment\PackingCheck::enabled())
         @push('admin-head')

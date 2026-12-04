@@ -163,7 +163,7 @@ class LiveFixesAugust26Test extends TestCase
             'the card itself is the leaf the page supplies, not printed twice'
         );
 
-        $layout = file_get_contents(resource_path('views/layouts/blotter.blade.php'));
+        $layout = file_get_contents(resource_path('views/components/channel/page.blade.php'));
         $this->assertNotFalse($layout);
         $this->assertStringContainsString("@include('partials.shell-tools')", $layout);
         $this->assertStringContainsString("@include('partials.breadcrumb')", (string) file_get_contents(resource_path('views/partials/shell-tools.blade.php')));

@@ -35,7 +35,7 @@
         $targets[] = ['WooCommerce', $wcStatus, $review->woocommerce_review_id, $review->woocommerce_pushed_at, $review->woocommerce_push_error, 'woocommerce'];
     }
 @endphp
-<x-blotter.page :title="$author" :header="true" :stamp="$stamp" :trail="[['Reviews', route('ext.opencart.reviews.index')]]" :legacy-confirm="false" :band="false">
+<x-blotter.page :title="$author" :header="true" :stamp="$stamp" :trail="[['Reviews', route('ext.opencart.reviews.index')]]">
     @if($ventaCartOpen || $wcOpen || ($canManage && $openCartOpen))
         <x-slot:actions>
             @if($ventaCartOpen)

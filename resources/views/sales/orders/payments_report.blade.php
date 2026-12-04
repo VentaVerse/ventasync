@@ -32,8 +32,7 @@
     ];
 @endphp
 <x-blotter.page title="Accounts receivable" :header="true"
-    :line="'Orders added to receivables, and what is still owed on each. Every figure is in '.$defaultCode.'; an order taken in another currency is converted at the rate recorded on that order.'"
-    :legacy-confirm="false" :band="false">
+    :line="'Orders added to receivables, and what is still owed on each. Every figure is in '.$defaultCode.'; an order taken in another currency is converted at the rate recorded on that order.'">
 
     <div class="ltools">
         <nav class="seg" aria-label="Filter by settlement">

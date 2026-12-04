@@ -43,7 +43,7 @@
         .($invoice ? '<span aria-hidden="true">&middot;</span><span>Invoice <span class="mono">'.e($invoice->label()).'</span> &middot; '.e($invoice->issued_at->format('j M Y')).'</span>' : '')
     );
 @endphp
-<x-blotter.page :title="'Order #'.$id" :header="true" :trail="[['Orders', route('orders.index')]]" :stamp="$stamp" :legacy-confirm="false" :band="false">
+<x-blotter.page :title="'Order #'.$id" :header="true" :trail="[['Orders', route('orders.index')]]" :stamp="$stamp">
     <x-slot:actions>
         <x-ui.button icon="receipt" :href="route('orders.pdf', $id)" target="_blank" rel="noopener">View PDF</x-ui.button>
         @if ($canManageOrders && ! $invoice)

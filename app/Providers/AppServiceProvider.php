@@ -64,7 +64,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with(\App\Channels\Listings\NewListingsScreen::for($channel, \App\Channels\Listings\NewListingsScreen::storeFor($channel)) ?? ['nlMissing' => true]);
         });
 
-        View::composer(['layouts.channel', 'channels.workspace', 'components.channel.page', 'components.channel.settings'], function ($view) {
+        View::composer(['channels.workspace', 'components.channel.page', 'components.channel.settings'], function ($view) {
             $payload = request()->attributes->get('channel-workspace.compose');
 
             if ($payload === null) {

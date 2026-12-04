@@ -3,7 +3,7 @@
     $count = count($channels);
     $line = $count === 0 ? null : ($count === 1 ? '1 store, connection health across every sales channel.' : number_format($count).' stores, connection health across every sales channel.');
 @endphp
-<x-blotter.page title="Channels" :header="true" :line="$line ?? 'Connection health across every sales channel.'" :legacy-confirm="false" :band="false">
+<x-blotter.page title="Channels" :header="true" :line="$line ?? 'Connection health across every sales channel.'">
     @if(!empty($addable) && $channels !== [])
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" data-add-store-open data-open="add-store-modal">Add store</x-ui.button>

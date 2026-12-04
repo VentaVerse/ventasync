@@ -17,7 +17,7 @@
     ));
     $sortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
 @endphp
-<x-blotter.page title="Orders" :header="true" :line="$line" :legacy-confirm="false" :band="false">
+<x-blotter.page title="Orders" :header="true" :line="$line">
     @if ($mayManage)
         <x-slot:actions>
             @if ($ordersFull)

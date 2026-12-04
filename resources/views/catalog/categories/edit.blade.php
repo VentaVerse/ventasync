@@ -16,7 +16,7 @@
     $descError = $errors->first('description') ?: null;
     $failed = $errors->any();
 @endphp
-<x-blotter.page :title="$title" :header="true" :trail="[['Categories', $backUrl]]" :stamp="$stamp" :legacy-confirm="false" :band="false">
+<x-blotter.page :title="$title" :header="true" :trail="[['Categories', $backUrl]]" :stamp="$stamp">
     <x-slot:actions>
         @unless ($creating)
             <x-ui.row-menu :label="'More actions for '.$title" id="category-more">

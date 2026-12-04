@@ -9,7 +9,7 @@
     $line = ! $filtered && $total > 0 ? ($total === 1 ? '1 category' : number_format($total).' categories').'.' : null;
     $order = array_map(fn (array $row) => [(int) $row['category']->category_id, (int) $row['depth']], $rows);
 @endphp
-<x-blotter.page title="Categories" :header="true" :line="$line" :legacy-confirm="false" :band="false">
+<x-blotter.page title="Categories" :header="true" :line="$line">
     @if ($mayEdit && ! $firstUse)
         <x-slot:actions>
             @if ($reorder)
