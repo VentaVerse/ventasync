@@ -88,7 +88,7 @@ class VentaCartOrdersPanelTest extends TestCase
             $this->assertStringContainsString('<span>' . $label . '</span>', $strip, $label . ' is missing from the strip');
         }
 
-        $this->assertSame(7, substr_count($strip, '<span class="fq-count">0</span>'));
+        $this->assertSame(7, substr_count($strip, '<span class="fq-count is-zero">0</span>'));
         $this->assertSame(7, substr_count($strip, 'href="'));
 
         $this->assertStringNotContainsString('<span>Other</span>', $strip);
