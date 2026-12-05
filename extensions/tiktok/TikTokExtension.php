@@ -185,6 +185,18 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
             return TikTokOrder::query()->where('store_id', $storeId)->whereIn('status', $statuses)->count();
         };
 
+        $tiktokOverdue = function (array $statuses) use ($storeId): int {
+            if (!Schema::hasTable('ch_tiktok_orders')) {
+                return 0;
+            }
+            $now = time();
+
+            return TikTokOrder::query()->where('store_id', $storeId)->whereIn('status', $statuses)
+                ->lazyById(200)
+                ->filter(fn (TikTokOrder $order) => ($at = $order->shipBy()) > 0 && $at < $now)
+                ->count();
+        };
+
         return
             new OrderTab(
                 id: $this->id . ':' . $storeId,
@@ -205,7 +217,7 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
                 },
                 stages: [
                     ['key' => 'to_pack', 'label' => 'to pack', 'counter' => fn () => $tiktokStatusCount(['AWAITING_SHIPMENT'])],
-                    ['key' => 'to_handover', 'label' => 'to handover', 'counter' => fn () => $tiktokStatusCount(['AWAITING_COLLECTION'])],
+                    ['key' => 'to_handover', 'label' => 'to handover', 'counter' => fn () => $tiktokStatusCount(['AWAITING_COLLECTION']), 'overdue' => fn () => $tiktokOverdue(['AWAITING_COLLECTION'])],
                 ],
                 dailyOrdersCounter: function () use ($storeId) {
                     if (!Schema::hasTable('ch_tiktok_orders')) {

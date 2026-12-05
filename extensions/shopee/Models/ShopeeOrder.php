@@ -39,6 +39,11 @@ class ShopeeOrder extends Model
         'paid_at' => 'datetime',
     ];
 
+    public function shipBy(): int
+    {
+        return (int) (($this->raw ?? [])['ship_by_date'] ?? 0);
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(ShopeeOrderProduct::class, 'shopee_order_id');

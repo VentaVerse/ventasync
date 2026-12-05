@@ -198,4 +198,29 @@ class FulfillmentPolishTest extends TestCase
         $this->assertMatchesRegularExpression('/fq-store__n is-clear">0<\/span>nothing to pack</', $html);
         $this->assertMatchesRegularExpression('/store__more">1 to handover</', $html);
     }
+
+    public function test_an_item_picture_is_a_zoom_button_with_the_larger_cached_copy(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('catalog/zoom.jpg', \Illuminate\Http\UploadedFile::fake()->image('zoom.jpg', 900, 900)->getContent());
+        DB::table('products')->insert([
+            'sku' => 'ZOOM-1', 'quantity' => 1, 'price' => 100, 'status' => 1, 'image' => 'catalog/zoom.jpg',
+            'weight' => 1, 'length' => 1, 'width' => 1, 'height' => 1, 'brand_id' => 0,
+            'date_added' => now(), 'date_modified' => now(),
+        ]);
+
+        $html = Blade::render('<table><x-fulfillment.lines :items="$items" /></table>', ['items' => [
+            ['sku' => 'ZOOM-1', 'name' => 'Capo <b>gold</b>', 'quantity' => 1, 'price' => 10],
+            ['sku' => 'NONE', 'name' => 'Picks', 'quantity' => 1, 'price' => 5, 'image' => 'https://img.example.test/picks.jpg'],
+        ]]);
+
+        $preview = \App\Services\Media\ImageCache::side(\App\Services\Media\ImageCache::PREVIEW);
+        $this->assertMatchesRegularExpression(
+            '/<button type="button" class="thumb-zoom fq-pic" aria-label="Show a larger picture of Capo &lt;b&gt;gold&lt;\/b&gt;" data-zoom-name="Capo &lt;b&gt;gold&lt;\/b&gt;" data-zoom-src="[^"]*cache\/catalog\/zoom-' . $preview . 'x' . $preview . '\.jpg"><img class="thumb" src="[^"]*cache\/catalog\/zoom-\d+x\d+\.jpg"/',
+            $html
+        );
+        $this->assertStringContainsString('aria-label="Show a larger picture of Picks" data-zoom-name="Picks"><img class="thumb" src="https://img.example.test/picks.jpg"', $html,
+            'a store\'s own picture zooms itself, with no larger copy to name');
+        $this->assertSame(2, substr_count($html, 'class="thumb-zoom fq-pic"'));
+    }
 }

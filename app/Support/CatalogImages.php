@@ -61,7 +61,7 @@ final class CatalogImages
         return $out;
     }
 
-    public static function urlFor(?string $sku): ?string
+    public static function urlFor(?string $sku, string $kind = \App\Services\Media\ImageCache::THUMB): ?string
     {
         $sku = trim((string) $sku);
         if ($sku === '') {
@@ -69,6 +69,6 @@ final class CatalogImages
         }
         $path = self::forSkus([$sku])[$sku] ?? null;
 
-        return $path ? \App\Services\Media\ImageCache::url($path) : null;
+        return $path ? \App\Services\Media\ImageCache::url($path, $kind) : null;
     }
 }

@@ -6,7 +6,10 @@
 @endphp
 @foreach($fqLines as $fqI => $it)
     @php
-        $itImg = $it ? (! empty($it['image']) ? $it['image'] : \App\Support\CatalogImages::urlFor($it['sku'] ?? '')) : null;
+        $itOwn = $it && empty($it['image']);
+        $itImg = $it ? ($itOwn ? \App\Support\CatalogImages::urlFor($it['sku'] ?? '') : $it['image']) : null;
+        $itZoom = $itOwn && $itImg ? \App\Support\CatalogImages::urlFor($it['sku'] ?? '', \App\Services\Media\ImageCache::PREVIEW) : null;
+        $itName = ($it['name'] ?? '') !== '' ? (string) $it['name'] : 'Unnamed product';
         $itPrice = $it['price'] ?? $it['item_price'] ?? null;
         $itOf = $it['price_of'] ?? null;
         $itCode = (string) ($it['currency'] ?? $currency);
@@ -20,12 +23,12 @@
             @else
                 <div class="fq-item">
                     @if($itImg)
-                        <img class="thumb" src="{{ $itImg }}" alt="" loading="lazy" decoding="async" width="48" height="48">
+                        <button type="button" class="thumb-zoom fq-pic" aria-label="Show a larger picture of {{ $itName }}" data-zoom-name="{{ $itName }}"@if($itZoom && $itZoom !== $itImg) data-zoom-src="{{ $itZoom }}"@endif><img class="thumb" src="{{ $itImg }}" alt="" loading="lazy" decoding="async" width="86" height="86"></button>
                     @else
                         <span class="thumb thumb--none"><x-ui.icon name="box" /></span>
                     @endif
                     <span class="fq-item__text">
-                        <span class="fq-item__name">{{ ($it['name'] ?? '') !== '' ? $it['name'] : 'Unnamed product' }}</span>
+                        <span class="fq-item__name">{{ $itName }}</span>
                         <span class="fq-item__meta">
                             @if($itSku !== '')
                                 <span class="fq-fact"><span class="fq-fact__key">SKU:</span> <span class="mono">{{ $itSku }}</span></span>

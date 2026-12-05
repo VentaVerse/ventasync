@@ -197,7 +197,7 @@
                 $isShipped = ($statusNorm === 'SHIPPED');
 
                 $awaitingShip = in_array($statusNorm, ['UNPAID', 'READY_TO_SHIP', 'PROCESSED', 'RETRY_SHIP'], true);
-                $shipBy = $awaitingShip ? (int) ($raw['ship_by_date'] ?? 0) : 0;
+                $shipBy = $awaitingShip ? $o->shipBy() : 0;
 
                 $created = $o->order_created_at ? $o->order_created_at->format('Y-m-d H:i') : null;
                 $customer = (string) ($raw['buyer_username'] ?? ($raw['buyer_user_name'] ?? ''));

@@ -36,6 +36,13 @@ class TikTokOrder extends Model
         'paid_at' => 'datetime',
     ];
 
+    public function shipBy(): int
+    {
+        $raw = is_array($this->raw) ? $this->raw : [];
+
+        return (int) ($raw['tts_sla_time'] ?? 0);
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(TikTokOrderProduct::class, 'tiktok_order_id');

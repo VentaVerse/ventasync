@@ -313,20 +313,7 @@
                 $trackingNo = $pick(['tracking_code', 'tracking_number', 'tracking_code_pre']);
 
                 $awaitingShip = $isToPack || $isToArrange || $isToHandover;
-                $shipBy = 0;
-                if ($awaitingShip) {
-                    $tsRaw = $pick(['sla_time_stamp', 'promised_shipping_time']);
-                    if (is_numeric($tsRaw) && (int) $tsRaw > 0) {
-                        $shipBy = (int) $tsRaw;
-                        if ($shipBy > 1000000000000) $shipBy = (int) ($shipBy / 1000);
-                    } else {
-                        $slaText = $pick(['fulfillment_sla']);
-                        if ($slaText && preg_match('/(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})/', $slaText, $m)) {
-                            $parsed = strtotime(str_replace('T', ' ', $m[1]));
-                            if ($parsed) $shipBy = $parsed;
-                        }
-                    }
-                }
+                $shipBy = $awaitingShip ? $o->shipBy() : 0;
 
                 $tone = \App\Support\ChannelStatusTone::toneFor('lazada.orders', $statusStr);
                 $statusLabel = \App\Support\ChannelStatusTone::labelFor('lazada.orders', $statusStr);

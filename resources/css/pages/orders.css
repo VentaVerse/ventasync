@@ -141,15 +141,5 @@
   .of-ship,
   .of-pay,
   .of-pay-block { min-width: 0; }
-  .order-img-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 96px;
-    flex: none;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    background: var(--canvas);
-  }
   .order-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 }

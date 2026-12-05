@@ -99,6 +99,23 @@
                 . '; --fq-ch-dark: ' . \App\Support\ChannelAccent::onDark($c['accent'] ?? null);
             $fhCountOf = fn (array $c) => $fhIsReturns ? ($fhReturnsCounts[$c['id']] ?? null) : $c['waiting'];
             $fhDotOf = fn (array $c) => $c['stalled'] ? ($c['state'] === 'setup' ? ['bad', 'Not connected'] : ['warn', 'Not syncing']) : null;
+            $fhPairsOf = function (array $stores) use ($fhCountOf, $fhIsReturns) {
+                $sum = [];
+                foreach ($stores as $c) {
+                    foreach ((! $fhIsReturns && ! empty($c['stages'])) ? $c['stages'] : [] as $s) {
+                        $sum[$s['key']] ??= ['label' => $s['label'], 'count' => 0, 'overdue' => 0];
+                        $sum[$s['key']]['count'] += (int) $s['count'];
+                        $sum[$s['key']]['overdue'] += (int) ($s['overdue'] ?? 0);
+                    }
+                }
+                $sum = array_values($sum);
+                if ($sum !== []) {
+                    return count($sum) > 2 ? [$sum[0], $sum[count($sum) - 1]] : $sum;
+                }
+                $n = array_filter(array_map($fhCountOf, $stores), fn ($v) => $v !== null);
+
+                return $n === [] ? [] : [['label' => $fhIsReturns ? 'returns' : 'waiting', 'count' => array_sum($n), 'overdue' => 0]];
+            };
         @endphp
         @if($fhOpen === null)
         <nav class="sheet sheet--flush fq-stores fq-stores--{{ min(count($fhChannels), 4) }}" aria-label="Channels">
@@ -180,8 +197,6 @@
                             $fhTarget = $fhIsOpenChannel ? $fhOpen : collect($fhGroup['stores'])
                                 ->sortByDesc(fn ($c) => $fhCountOf($c) ?? -1)
                                 ->first();
-                            $fhCounts = array_filter(array_map($fhCountOf, $fhGroup['stores']), fn ($n) => $n !== null);
-                            $fhTotal = $fhCounts === [] ? null : array_sum($fhCounts);
                             $fhDots = array_filter(array_map($fhDotOf, $fhGroup['stores']));
                             $fhSeveral = count($fhGroup['stores']) > 1;
                             $fhDot = match (true) {
@@ -192,18 +207,18 @@
                             $fhMark = \App\Extensions\ExtensionImages::has($fhBase, 'logo.png');
                         @endphp
                         <a href="{{ $fhUrlOf($fhTarget) }}" @class(['tab', 'fq-chan', 'fq-ch', 'is-open' => $fhIsOpenChannel]) data-channel="{{ $fhBase }}" style="{{ $fhAccentOf($fhTarget) }}"@if($fhIsOpenChannel) aria-current="page"@endif>
-                            @if($fhMark)
-                                <span class="fq-chan__mark" aria-hidden="true"><img src="{{ \App\Extensions\ExtensionImages::url($fhBase, 'logo.png') }}" alt=""></span>
-                            @else
-                                <span class="fq-chan__mark fq-chan__mark--letter" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($fhGroup['name'], 0, 1)) }}</span>
-                            @endif
-                            <span class="fq-chan__name">{{ $fhGroup['name'] }}</span>
-                            @if($fhDot)
-                                <span class="fq-dot fq-dot--{{ $fhDot[0] }}" role="img" aria-label="{{ $fhDot[1] }}" title="{{ $fhDot[1] }}"></span>
-                            @endif
-                            @if($fhTotal !== null)
-                                <span @class(['tab__count', 'tab__count--'.($fhDot[0] ?? '') => $fhDot && $fhTotal > 0, 'is-zero' => $fhTotal === 0])>{{ number_format($fhTotal) }}</span>
-                            @endif
+                            <span class="fq-tab__top">
+                                @if($fhMark)
+                                    <span class="fq-chan__mark" aria-hidden="true"><img src="{{ \App\Extensions\ExtensionImages::url($fhBase, 'logo.png') }}" alt=""></span>
+                                @else
+                                    <span class="fq-chan__mark fq-chan__mark--letter" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($fhGroup['name'], 0, 1)) }}</span>
+                                @endif
+                                <span class="fq-chan__name">{{ $fhGroup['name'] }}</span>
+                                @if($fhDot)
+                                    <span class="fq-dot fq-dot--{{ $fhDot[0] }}" role="img" aria-label="{{ $fhDot[1] }}" title="{{ $fhDot[1] }}"></span>
+                                @endif
+                            </span>
+                            <x-fulfillment.tab-counts :pairs="$fhPairsOf($fhGroup['stores'])" empty="Not tracked" />
                         </a>
                     @endforeach
                 </nav>
@@ -215,16 +230,15 @@
                                 @php
                                     $fhIsOpen = $fhCard['id'] === $fhOpen['id'];
                                     $fhDot = $fhDotOf($fhCard);
-                                    $fhN = $fhCountOf($fhCard);
                                 @endphp
                                 <a href="{{ $fhUrlOf($fhCard) }}" @class(['tab', 'fq-storetab', 'is-open' => $fhIsOpen]) data-channel-card="{{ $fhCard['id'] }}"@if($fhIsOpen) aria-current="page"@endif>
-                                    <span class="fq-storetab__name">{{ $fhCard['store'] ?? $fhCard['label'] }}</span>
-                                    @if($fhDot)
-                                        <span class="fq-dot fq-dot--{{ $fhDot[0] }}" role="img" aria-label="{{ $fhDot[1] }}" title="{{ $fhDot[1] }}"></span>
-                                    @endif
-                                    @if($fhN !== null)
-                                        <span @class(['tab__count', 'tab__count--'.($fhDot[0] ?? '') => $fhDot && $fhN > 0, 'is-zero' => $fhN === 0])>{{ number_format($fhN) }}</span>
-                                    @endif
+                                    <span class="fq-tab__top">
+                                        <span class="fq-storetab__name">{{ $fhCard['store'] ?? $fhCard['label'] }}</span>
+                                        @if($fhDot)
+                                            <span class="fq-dot fq-dot--{{ $fhDot[0] }}" role="img" aria-label="{{ $fhDot[1] }}" title="{{ $fhDot[1] }}"></span>
+                                        @endif
+                                    </span>
+                                    <x-fulfillment.tab-counts :pairs="$fhPairsOf([$fhCard])" />
                                 </a>
                             @endforeach
                         </nav>

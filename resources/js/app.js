@@ -11,7 +11,6 @@ import './thumb-fallback';
 import './list-filters';
 import './nav-progress';
 import './order-selection';
-import './order-thumb-preview';
 import './field-a11y';
 import './hint-place';
 import './legacy-flash';

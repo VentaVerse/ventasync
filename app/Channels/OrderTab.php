@@ -83,7 +83,12 @@ class OrderTab
         }
         $out = [];
         foreach ($this->stages as $stage) {
-            $out[] = ['key' => (string) $stage['key'], 'label' => (string) $stage['label'], 'count' => (int) ($stage['counter'])()];
+            $out[] = [
+                'key' => (string) $stage['key'],
+                'label' => (string) $stage['label'],
+                'count' => (int) ($stage['counter'])(),
+                'overdue' => isset($stage['overdue']) ? (int) ($stage['overdue'])() : 0,
+            ];
         }
 
         return $out;

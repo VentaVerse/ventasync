@@ -38,6 +38,42 @@ class LazadaOrder extends Model
         'paid_at' => 'datetime',
     ];
 
+    public function shipBy(): int
+    {
+        $raw = is_array($this->raw) ? $this->raw : [];
+        $detail = is_array($raw['_detail'] ?? null) ? $raw['_detail'] : [];
+        $first = $this->products?->first()?->raw;
+        $sources = [is_array($first) ? $first : [], $detail, $raw];
+        $pick = function (array $keys) use ($sources): ?string {
+            foreach ($sources as $src) {
+                foreach ($keys as $k) {
+                    $v = $src[$k] ?? null;
+                    if (is_array($v)) {
+                        $v = implode(', ', $v);
+                    }
+                    if (is_string($v) && trim($v) !== '') {
+                        return trim($v);
+                    }
+                }
+            }
+
+            return null;
+        };
+
+        $stamp = $pick(['sla_time_stamp', 'promised_shipping_time']);
+        if (is_numeric($stamp) && (int) $stamp > 0) {
+            $at = (int) $stamp;
+
+            return $at > 1000000000000 ? (int) ($at / 1000) : $at;
+        }
+        $text = $pick(['fulfillment_sla']);
+        if ($text && preg_match('/(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})/', $text, $m)) {
+            return (int) strtotime(str_replace('T', ' ', $m[1]));
+        }
+
+        return 0;
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(LazadaOrderProduct::class, 'lazada_order_id');

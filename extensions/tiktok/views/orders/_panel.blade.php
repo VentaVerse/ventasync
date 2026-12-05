@@ -274,7 +274,7 @@
                 $showsWaybill = $isToHandover || $isShipped;
 
                 $awaitingShip = $isToPack || $isToHandover;
-                $shipBy = $awaitingShip ? (int) ($raw['tts_sla_time'] ?? 0) : 0;
+                $shipBy = $awaitingShip ? $o->shipBy() : 0;
 
                 $tone = \App\Support\ChannelStatusTone::toneFor('tiktok.orders', $status);
                 $statusLabel = \App\Support\ChannelStatusTone::labelFor('tiktok.orders', $status);

@@ -13,7 +13,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-8VNwpLTd.css",
+    "file": "assets/app-DKahwY0B.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -67,7 +67,7 @@
     ]
   },
   "resources/css/ui/admin.css": {
-    "file": "assets/admin-DRLg3phU.css",
+    "file": "assets/admin-DolAz7Bl.css",
     "src": "resources/css/ui/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -94,7 +94,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DMXbpk4L.js",
+    "file": "assets/app-C40WF3ja.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -109,7 +109,7 @@
     "isEntry": true
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-pQyW10JH.js",
+    "file": "assets/admin-D9EaKcTO.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,

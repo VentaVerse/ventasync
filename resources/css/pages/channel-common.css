@@ -1,30 +1,3 @@
-.order-img-wrap {
-    position: relative; cursor: zoom-in; z-index: 1;
-    width: 86px; min-height: 56px; flex-shrink: 0;
-    align-self: stretch; border-radius: 8px; overflow: hidden;
-    background: var(--sunken);
-}
-.order-img-wrap img.order-img {
-    width: 100%; height: 100%; object-fit: cover; display: block;
-}
-.order-img-wrap:has(> .co-item__none) {
-    background-image: url('/images/brand/no-image.svg');
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: 44px;
-}
-
-.order-img-preview {
-    position: fixed; z-index: 9999; pointer-events: none;
-    border-radius: 8px;
-    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.25);
-    overflow: hidden;
-    transform: scale(0.2); opacity: 0;
-    transition: transform 180ms ease, opacity 180ms ease;
-}
-.order-img-preview.visible { transform: scale(1); opacity: 1; }
-.order-img-preview img { display: block; width: 220px; height: 220px; object-fit: cover; }
-
 .order-option-wrap {
     margin-top: 6px; display: flex; flex-wrap: wrap;
     align-items: center; gap: 6px;
