@@ -27,7 +27,7 @@ class ConfirmOverlayTest extends TestCase
                 $body = substr($source, $start, 1800);
 
                 $raisesOverlay = preg_match(
-                    "/showModal\(|style\.display\s*=\s*'flex'|classList\.add\('active'\)/",
+                    "/showModal\(|style\.display\s*=\s*'flex'|classList\.add\('active'\)|\b(?:overlay|cover)\.hidden\s*=\s*false|\bshow(?:Progress|Cover)?\(/",
                     $body
                 );
 

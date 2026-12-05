@@ -58,6 +58,7 @@ function injectIds(form, ids, fieldName) {
 function initBulkForms(config, showProgress) {
     document.querySelectorAll('form[data-bulk-form]').forEach((form) => {
         form.addEventListener('submit', function (e) {
+            if (e.defaultPrevented) return;
             if (form.dataset.bulkSubmitting === '1') {
                 form.dataset.bulkSubmitting = '';
                 return;
