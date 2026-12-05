@@ -376,7 +376,7 @@ class TikTokOrderDetailTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(
-            '<a class="rowlink mono" href="'.route('ext.tiktok.orders.show', $order->id).'">'.$order->order_id.'</a>',
+            '<a class="tgroup__title fq-no" href="'.route('ext.tiktok.orders.show', $order->id).'">'.$order->order_id.'</a>',
             false
         );
     }

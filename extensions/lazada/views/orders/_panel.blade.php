@@ -203,7 +203,7 @@
     </section>
 @else
     @php \App\Support\Fulfillment\BuyerNotes::prime(collect($orders)->pluck('sales_order_id')); @endphp
-    <x-ui.table :caption="'Lazada orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table" data-order-selection>
+    <x-ui.table grouped :caption="'Lazada orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table" data-order-selection>
         <x-slot:bulk>
             <x-ui.bulk-bar>
                 <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'lazada']) }}" id="lazada-print-pick" class="fq-bulk" target="_blank">
@@ -226,9 +226,9 @@
         </x-slot:bulk>
         <x-slot:head>
             <tr>
-                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label></th>
-                <th class="fq-col-order">Order</th>
-                <th class="fq-col-items">Items</th>
+                <th class="fq-col-items"><span class="th-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label><span>Products</span></span></th>
+                <th class="num fq-col-qty">Qty</th>
+                <th class="num fq-col-price">Price</th>
                 <th class="num fq-col-total">Total</th>
                 <th class="fq-col-courier">Courier</th>
                 <th class="fq-col-status">Status</th>
@@ -339,103 +339,95 @@
                     || ($canManageLazadaOrders && !$isToPack && !$isToArrange && !$isToHandover && !$isCanceled && $hasAwb)
                 );
             @endphp
-            <tr data-order="{{ $o->id }}">
-                <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select order ' . $orderId" name="ids[]" :value="$o->id" form="lazada-print-pick" data-row-check /></label></td>
-                <td class="fq-col-order is-wide" data-label="Order">
-                    @if($orderId)
-                        <a class="rowlink mono" href="{{ route('ext.lazada.orders.show', ['orderId' => $orderId]) }}">{{ $orderId }}</a>
-                    @else
-                        <span class="fq-muted">No order number</span>
-                    @endif
-                    <span class="rowsub fq-who">{{ $customer !== '' ? $customer : 'Customer not recorded' }}</span>
-                    @if($created)<span class="rowsub mono">{{ $created }}</span>@endif
-                    <x-fulfillment.buyer-note :order="$o->sales_order_id" />
-                </td>
-                <td class="fq-col-items is-wide" data-label="Items">
-                    <x-fulfillment.lines :items="$groupedItems" :order="$o->sales_order_id" :currency="$currencyCode" />
-                </td>
-                <td class="num fq-col-total" data-label="Total">
-                    @if($totalAmount !== null && $totalAmount !== '' && is_numeric($totalAmount))
-                        <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $totalAmount, $currencyCode) : \App\Support\Money::base((float) $totalAmount) }}</span>
-                    @elseif($totalAmount !== null && $totalAmount !== '')
-                        <span class="mono">{{ $totalAmount }}</span>
-                    @else
-                        <span class="rowsub">Not recorded</span>
-                    @endif
-                    @if($paymentBadge)<span class="rowsub">{{ \App\Support\ChannelStatusTone::labelFor('lazada.payment', $paymentBadge) }}</span>@endif
-                </td>
-                <td class="fq-col-courier" data-label="Courier">
-                    @if($courier)
-                        <span class="fq-courier">{{ $courier }}</span>
-                        @if($trackingNo)<span class="rowsub mono">{{ $trackingNo }}</span>@endif
-                        @if($deliveryMethod)<span class="rowsub">{{ $deliveryMethod }}</span>@endif
-                    @else
-                        <span class="rowsub">None</span>
-                    @endif
-                </td>
-                <td class="fq-col-status" data-label="Status">
-                    <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
-                    <x-sla-chip :deadline="$shipBy" />
-                </td>
-                <td class="fq-col-act" data-label="">
-                    @if($orderId)
-                        <div class="fq-acts">
-                            @if(!$isUnpaid && $canManageLazadaOrders && $isToPack)
-                                <form method="POST" action="{{ route('ext.lazada.orders.pack_print', ['orderId' => $orderId]) }}"
-                                      data-pc-channel="lazada" data-pc-order="{{ $o->id }}"
-                                      data-busy="Packing this order on Lazada">
-                                    @csrf
-                                    <x-ui.button size="row" type="submit"
-                                        data-confirm="Pack this order now?"
-                                        data-confirm-text="This creates the packages and makes the waybill available."
-                                        data-confirm-label="Pack and print">Pack and print</x-ui.button>
-                                </form>
-                            @elseif(!$isUnpaid && $canManageLazadaOrders && $isToArrange)
-                                <form method="POST" action="{{ route('ext.lazada.orders.rts', ['orderId' => $orderId]) }}"
-                                      data-busy="Arranging shipment on Lazada">
-                                    @csrf
-                                    <x-ui.button size="row" type="submit"
-                                        data-confirm="Arrange shipment for this order?"
-                                        data-confirm-text="Lazada will mark it ready to ship."
-                                        data-confirm-label="Arrange shipment">Arrange shipment</x-ui.button>
-                                </form>
-                            @elseif(!$isUnpaid && $canManageLazadaOrders && $isToHandover)
-                                <x-ui.button size="row" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.button>
-                            @endif
-                            <x-ui.row-menu :label="'Actions for order ' . $orderId" :id="'lz-menu-' . $o->id">
-                                <x-ui.menu-item icon="eye" :href="route('ext.lazada.orders.show', ['orderId' => $orderId])">View order</x-ui.menu-item>
-                                @if($o->sales_order_id)
-                                    <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
+            @php $fqSpan = max(1, count($groupedItems)); @endphp
+            <tbody class="tgroup" data-order="{{ $o->id }}">
+                <x-fulfillment.order-head :cols="7" :number="$orderId" :href="$orderId ? route('ext.lazada.orders.show', ['orderId' => $orderId]) : null" :customer="$customer" :count="$itemCount" :sales="$o->sales_order_id" :sales-href="$o->sales_order_id ? url('/sales/orders/' . $o->sales_order_id) : null" :date="$created" :note="$o->sales_order_id">
+                    <x-slot:check><label class="checkcell"><x-ui.checkbox bare :label="'Select order ' . $orderId" name="ids[]" :value="$o->id" form="lazada-print-pick" data-row-check /></label></x-slot:check>
+                </x-fulfillment.order-head>
+                <x-fulfillment.lines :items="$groupedItems" :order="$o->sales_order_id" :currency="$currencyCode">
+                    <td class="num fq-col-total tgroup__span" rowspan="{{ $fqSpan }}" data-label="Total">
+                        @if($totalAmount !== null && $totalAmount !== '' && is_numeric($totalAmount))
+                            <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $totalAmount, $currencyCode) : \App\Support\Money::base((float) $totalAmount) }}</span>
+                        @elseif($totalAmount !== null && $totalAmount !== '')
+                            <span class="mono">{{ $totalAmount }}</span>
+                        @else
+                            <span class="rowsub">Not recorded</span>
+                        @endif
+                        @if($paymentBadge)<span class="rowsub">{{ \App\Support\ChannelStatusTone::labelFor('lazada.payment', $paymentBadge) }}</span>@endif
+                    </td>
+                    <td class="fq-col-courier tgroup__span" rowspan="{{ $fqSpan }}" data-label="Courier">
+                        @if($courier)
+                            <span class="fq-courier">{{ $courier }}</span>
+                            @if($trackingNo)<span class="rowsub mono">{{ $trackingNo }}</span>@endif
+                            @if($deliveryMethod)<span class="rowsub">{{ $deliveryMethod }}</span>@endif
+                        @else
+                            <span class="rowsub">None</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-status tgroup__span" rowspan="{{ $fqSpan }}" data-label="Status">
+                        <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
+                        <x-sla-chip :deadline="$shipBy" />
+                    </td>
+                    <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
+                        @if($orderId)
+                            <div class="fq-acts">
+                                @if(!$isUnpaid && $canManageLazadaOrders && $isToPack)
+                                    <form method="POST" action="{{ route('ext.lazada.orders.pack_print', ['orderId' => $orderId]) }}"
+                                          data-pc-channel="lazada" data-pc-order="{{ $o->id }}"
+                                          data-busy="Packing this order on Lazada">
+                                        @csrf
+                                        <x-ui.button size="row" type="submit"
+                                            data-confirm="Pack this order now?"
+                                            data-confirm-text="This creates the packages and makes the waybill available."
+                                            data-confirm-label="Pack and print">Pack and print</x-ui.button>
+                                    </form>
+                                @elseif(!$isUnpaid && $canManageLazadaOrders && $isToArrange)
+                                    <form method="POST" action="{{ route('ext.lazada.orders.rts', ['orderId' => $orderId]) }}"
+                                          data-busy="Arranging shipment on Lazada">
+                                        @csrf
+                                        <x-ui.button size="row" type="submit"
+                                            data-confirm="Arrange shipment for this order?"
+                                            data-confirm-text="Lazada will mark it ready to ship."
+                                            data-confirm-label="Arrange shipment">Arrange shipment</x-ui.button>
+                                    </form>
+                                @elseif(!$isUnpaid && $canManageLazadaOrders && $isToHandover)
+                                    <x-ui.button size="row" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.button>
                                 @endif
-                                @if(!$isUnpaid)
-                                    @if($canManageLazadaOrders && $isToArrange)
-                                        <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
-                                    @elseif(!$canManageLazadaOrders && !$isToPack && $hasAwb)
-                                        <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
-                                    @elseif($canManageLazadaOrders && !$isToPack && !$isToArrange && !$isToHandover && !$isCanceled && $hasAwb)
-                                        <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
+                                <x-ui.row-menu :label="'Actions for order ' . $orderId" :id="'lz-menu-' . $o->id">
+                                    <x-ui.menu-item icon="eye" :href="route('ext.lazada.orders.show', ['orderId' => $orderId])">View order</x-ui.menu-item>
+                                    @if($o->sales_order_id)
+                                        <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
                                     @endif
-                                    @if(!$isCanceled && !$isToPack)
-                                        <x-ui.menu-item icon="truck" class="btnLzLogistics" data-url="{{ route('ext.lazada.orders.logistics_trace', ['orderId' => $orderId]) }}">Tracking</x-ui.menu-item>
-                                        <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.packing_list', ['orderId' => $orderId])" target="_blank" rel="noopener">Packing list</x-ui.menu-item>
-                                        <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.pick_list', ['orderId' => $orderId])" target="_blank" rel="noopener">Pick list</x-ui.menu-item>
+                                    @if(!$isUnpaid)
+                                        @if($canManageLazadaOrders && $isToArrange)
+                                            <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
+                                        @elseif(!$canManageLazadaOrders && !$isToPack && $hasAwb)
+                                            <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
+                                        @elseif($canManageLazadaOrders && !$isToPack && !$isToArrange && !$isToHandover && !$isCanceled && $hasAwb)
+                                            <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
+                                        @endif
+                                        @if(!$isCanceled && !$isToPack)
+                                            <x-ui.menu-item icon="truck" class="btnLzLogistics" data-url="{{ route('ext.lazada.orders.logistics_trace', ['orderId' => $orderId]) }}">Tracking</x-ui.menu-item>
+                                            <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.packing_list', ['orderId' => $orderId])" target="_blank" rel="noopener">Packing list</x-ui.menu-item>
+                                            <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.pick_list', ['orderId' => $orderId])" target="_blank" rel="noopener">Pick list</x-ui.menu-item>
+                                        @endif
+                                        @if($canManageLazadaOrders && $isToArrange)
+                                            <hr class="menu__sep">
+                                            <form method="POST" action="{{ route('ext.lazada.orders.recreate_package', ['orderId' => $orderId]) }}" data-busy="Recreating the package">
+                                                @csrf
+                                                <x-ui.menu-item icon="box" type="submit"
+                                                    data-confirm="Recreate the package locally?"
+                                                    data-confirm-text="Lazada may still keep the original package."
+                                                    data-confirm-label="Recreate package">Recreate package</x-ui.menu-item>
+                                            </form>
+                                        @endif
                                     @endif
-                                    @if($canManageLazadaOrders && $isToArrange)
-                                        <hr class="menu__sep">
-                                        <form method="POST" action="{{ route('ext.lazada.orders.recreate_package', ['orderId' => $orderId]) }}" data-busy="Recreating the package">
-                                            @csrf
-                                            <x-ui.menu-item icon="box" type="submit"
-                                                data-confirm="Recreate the package locally?"
-                                                data-confirm-text="Lazada may still keep the original package."
-                                                data-confirm-label="Recreate package">Recreate package</x-ui.menu-item>
-                                        </form>
-                                    @endif
-                                @endif
-                            </x-ui.row-menu>
-                        </div>
-                    @endif
-                </td>
-            </tr>
+                                </x-ui.row-menu>
+                            </div>
+                        @endif
+                    </td>
+                </x-fulfillment.lines>
+            </tbody>
         @endforeach
     </x-ui.table>
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />

@@ -134,11 +134,11 @@
         </x-ui.empty>
     </section>
 @else
-    <x-ui.table :caption="'Shopee returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table">
+    <x-ui.table grouped :caption="'Shopee returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table">
         <x-slot:head>
             <tr>
-                <th class="fq-col-order">Return</th>
-                <th class="fq-col-items">Items</th>
+                <th class="fq-col-items">Returned products</th>
+                <th class="num fq-col-qty">Qty</th>
                 <th class="num fq-col-total">Refund</th>
                 <th class="fq-col-status">Status</th>
                 <th class="fq-col-act"><span class="sr-only">Actions</span></th>
@@ -164,85 +164,64 @@
                 $rawRet = is_array($ret->raw) ? $ret->raw : [];
                 $customer = (string) ($rawRet['user']['username'] ?? '');
                 $created = $ret->return_created_at ? $ret->return_created_at->format('Y-m-d H:i') : null;
+                $retLines = [];
+                foreach ($items as $it) {
+                    $key = ((string) ($it['item_id'] ?? '')) . '_' . ((string) ($it['model_id'] ?? ''));
+                    $ordered = $orderedMap[$key] ?? null;
+                    $retQty = (int) ($it['amount'] ?? 0);
+                    $retLines[] = [
+                        'name' => (string) ($it['name'] ?? ''),
+                        'sku' => (string) ($it['item_sku'] ?? ''),
+                        'variation' => (string) ($it['variation_sku'] ?? ''),
+                        'image' => (string) ($it['images'][0] ?? ''),
+                        'quantity' => $retQty,
+                        'note' => $ordered !== null ? $retQty . ' of ' . $ordered . ' ordered' : '',
+                    ];
+                }
+                $fqSpan = max(1, count($retLines));
+                $retSales = $ret->order?->sales_order_id;
             @endphp
-            <tr>
-                <td class="fq-col-order is-wide" data-label="Return">
-                    <a class="rowlink mono" href="{{ $detailUrl }}">{{ $ret->return_sn }}</a>
-                    <span class="rowsub fq-who">{{ $customer !== '' ? $customer : 'Customer not recorded' }}</span>
-                    @if($created)<span class="rowsub mono">{{ $created }}</span>@endif
+            <tbody class="tgroup" data-return="{{ $ret->id }}">
+                <x-fulfillment.order-head :cols="5" label="Return" :number="$ret->return_sn" :href="$detailUrl" :customer="$customer" :count="count($retLines)" :sales="$retSales" :sales-href="$retSales ? url('/sales/orders/' . $retSales) : null" :date="$created">
                     @if($ret->order_sn)
-                        <a class="rowsub fq-link" href="{{ route('ext.shopee.orders.show', ['orderSn' => $ret->order_sn]) }}">Order {{ $ret->order_sn }}</a>
+                        <a class="tgroup__link" href="{{ route('ext.shopee.orders.show', ['orderSn' => $ret->order_sn]) }}">Order {{ $ret->order_sn }}</a>
                     @endif
-                    @if($ret->order?->sales_order_id)
-                        <a class="rowsub fq-link" href="{{ url('/sales/orders/'.$ret->order->sales_order_id) }}">Sales order {{ $ret->order->sales_order_id }}</a>
-                    @endif
-                </td>
-                <td class="fq-col-items is-wide" data-label="Items">
-                    <ul class="fq-items">
-                        @forelse($items as $it)
-                            @php
-                                $name = (string) ($it['name'] ?? '');
-                                $sku = (string) ($it['item_sku'] ?? '');
-                                $variation = (string) ($it['variation_sku'] ?? '');
-                                $img = (string) ($it['images'][0] ?? '');
-                                $retQty = (int) ($it['amount'] ?? 0);
-                                $key = ((string) ($it['item_id'] ?? '')) . '_' . ((string) ($it['model_id'] ?? ''));
-                                $ordered = $orderedMap[$key] ?? null;
-                            @endphp
-                            <li class="fq-item">
-                                @if($img)
-                                    <img class="thumb" src="{{ $img }}" alt="" loading="lazy" decoding="async" width="48" height="48">
-                                @else
-                                    <span class="thumb thumb--none"><x-ui.icon name="box" /></span>
-                                @endif
-                                <span class="fq-item__text">
-                                    <span class="fq-item__name">{{ $name !== '' ? $name : 'Unnamed product' }}</span>
-                                    <span class="fq-item__meta">
-                                        @if($sku !== '')<span class="fq-fact"><span class="fq-fact__key">SKU:</span> <span class="mono">{{ $sku }}</span></span>@endif
-                                        <x-fulfillment.variation :sku="$sku" :fallback="$variation" :order="$ret->order?->sales_order_id" />
-                                        @if($ordered !== null)<span class="fq-muted">{{ $retQty }} of {{ $ordered }} ordered</span>@endif
-                                    </span>
-                                </span>
-                                <span class="fq-item__qty"><span class="mono">&times;{{ $retQty }}</span></span>
-                            </li>
-                        @empty
-                            <li class="fq-item"><span class="rowsub">No items recorded</span></li>
-                        @endforelse
-                    </ul>
-                </td>
-                <td class="num fq-col-total" data-label="Refund">
-                    @if($ret->refund_amount !== null)
-                        <span class="mono">{{ $ret->currency
-                            ? \App\Support\Money::foreign((float) $ret->refund_amount, $ret->currency)
-                            : \App\Support\Money::base((float) $ret->refund_amount) }}</span>
-                    @else
-                        <span class="fq-muted">Not recorded</span>
-                    @endif
-                </td>
-                <td class="fq-col-status" data-label="Status">
-                    <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
-                    @if($ret->sellerDueAt())
-                        <x-sla-chip :deadline="$ret->sellerDueAt()" label="Respond by" />
-                    @endif
-                    @if($ret->reason)
-                        <span class="rowsub">Reason: {{ \App\Support\ChannelStatusTone::labelFor('shopee.return_reason', $ret->reason) }}</span>
-                    @endif
-                    @if($ret->reverse_logistics_status && trim($ret->reverse_logistics_status) !== '-')
-                        <span class="rowsub">Parcel: {{ \App\Support\ChannelStatusTone::labelFor('shopee.reverse_logistics', $ret->reverse_logistics_status) }}</span>
-                    @endif
-                </td>
-                <td class="fq-col-act" data-label="">
-                    <div class="fq-acts">
-                    <x-ui.button size="row" :href="$detailUrl">Open return</x-ui.button>
-                    <x-ui.row-menu :label="'Actions for return ' . $ret->return_sn" :id="'spr-menu-' . $ret->id">
-                        <x-ui.menu-item icon="eye" :href="$detailUrl">Open return</x-ui.menu-item>
-                        @if($ret->order_sn)
-                            <x-ui.menu-item icon="file" :href="route('ext.shopee.orders.awb', ['orderSn' => $ret->order_sn])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
+                </x-fulfillment.order-head>
+                <x-fulfillment.lines :items="$retLines" :order="$retSales" :price="false">
+                    <td class="num fq-col-total tgroup__span" rowspan="{{ $fqSpan }}" data-label="Refund">
+                        @if($ret->refund_amount !== null)
+                            <span class="mono">{{ $ret->currency
+                                ? \App\Support\Money::foreign((float) $ret->refund_amount, $ret->currency)
+                                : \App\Support\Money::base((float) $ret->refund_amount) }}</span>
+                        @else
+                            <span class="fq-muted">Not recorded</span>
                         @endif
-                    </x-ui.row-menu>
-                    </div>
-                </td>
-            </tr>
+                    </td>
+                    <td class="fq-col-status tgroup__span" rowspan="{{ $fqSpan }}" data-label="Status">
+                        <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
+                        @if($ret->sellerDueAt())
+                            <x-sla-chip :deadline="$ret->sellerDueAt()" label="Respond by" />
+                        @endif
+                        @if($ret->reason)
+                            <span class="rowsub">Reason: {{ \App\Support\ChannelStatusTone::labelFor('shopee.return_reason', $ret->reason) }}</span>
+                        @endif
+                        @if($ret->reverse_logistics_status && trim($ret->reverse_logistics_status) !== '-')
+                            <span class="rowsub">Parcel: {{ \App\Support\ChannelStatusTone::labelFor('shopee.reverse_logistics', $ret->reverse_logistics_status) }}</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
+                        <div class="fq-acts">
+                        <x-ui.button size="row" :href="$detailUrl">Open return</x-ui.button>
+                        <x-ui.row-menu :label="'Actions for return ' . $ret->return_sn" :id="'spr-menu-' . $ret->id">
+                            <x-ui.menu-item icon="eye" :href="$detailUrl">Open return</x-ui.menu-item>
+                            @if($ret->order_sn)
+                                <x-ui.menu-item icon="file" :href="route('ext.shopee.orders.awb', ['orderSn' => $ret->order_sn])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
+                            @endif
+                        </x-ui.row-menu>
+                        </div>
+                    </td>
+                </x-fulfillment.lines>
+            </tbody>
         @endforeach
     </x-ui.table>
     <x-ui.pager :paginator="$returns" :default="10" :choices="[20, 50, 100]" />

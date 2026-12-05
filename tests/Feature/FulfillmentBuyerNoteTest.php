@@ -78,8 +78,9 @@ class FulfillmentBuyerNoteTest extends TestCase
             $file = base_path("extensions/{$channel}/views/orders/_panel.blade.php");
             $this->assertFileExists($file);
             $source = (string) file_get_contents($file);
-            $this->assertStringContainsString('<x-fulfillment.buyer-note', $source, $channel);
+            $this->assertMatchesRegularExpression('/<x-fulfillment\.order-head\b[^\n]*:note="/', $source, $channel);
             $this->assertStringContainsString('BuyerNotes::prime(', $source, $channel);
         }
+        $this->assertStringContainsString('<x-fulfillment.buyer-note', (string) file_get_contents(resource_path('views/components/fulfillment/order-head.blade.php')));
     }
 }

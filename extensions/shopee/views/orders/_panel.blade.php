@@ -161,7 +161,7 @@
     </section>
 @else
     @php \App\Support\Fulfillment\BuyerNotes::prime(collect($orders)->pluck('sales_order_id')); @endphp
-    <x-ui.table :caption="'Shopee orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table" data-order-selection>
+    <x-ui.table grouped :caption="'Shopee orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table" data-order-selection>
         <x-slot:bulk>
             <x-ui.bulk-bar>
                 <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'shopee']) }}" id="shopee-print-pick" class="fq-bulk" target="_blank">
@@ -173,9 +173,9 @@
         </x-slot:bulk>
         <x-slot:head>
             <tr>
-                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label></th>
-                <th class="fq-col-order">Order</th>
-                <th class="fq-col-items">Items</th>
+                <th class="fq-col-items"><span class="th-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label><span>Products</span></span></th>
+                <th class="num fq-col-qty">Qty</th>
+                <th class="num fq-col-price">Price</th>
                 <th class="num fq-col-total">Total</th>
                 <th class="fq-col-courier">Courier</th>
                 <th class="fq-col-status">Status</th>
@@ -259,73 +259,65 @@
                 $tone = \App\Support\ChannelStatusTone::toneFor('shopee.orders', $statusStr);
                 $statusLabel = \App\Support\ChannelStatusTone::labelFor('shopee.orders', $statusStr);
             @endphp
-            <tr data-order="{{ $o->id }}">
-                <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select order ' . $orderSn" name="ids[]" :value="$o->id" form="shopee-print-pick" data-row-check /></label></td>
-                <td class="fq-col-order is-wide" data-label="Order">
-                    @if($orderSn)
-                        <a class="rowlink mono" href="{{ route('ext.shopee.orders.show', ['orderSn' => $orderSn]) }}">{{ $orderSn }}</a>
-                    @else
-                        <span class="fq-muted">No order number</span>
-                    @endif
-                    <span class="rowsub fq-who">{{ $customer !== '' ? $customer : 'Customer not recorded' }}</span>
-                    @if($created)<span class="rowsub mono">{{ $created }}</span>@endif
-                    <x-fulfillment.buyer-note :order="$o->sales_order_id" />
-                </td>
-                <td class="fq-col-items is-wide" data-label="Items">
-                    <x-fulfillment.lines :items="$groupedItems" :order="$o->sales_order_id" :currency="$currencyCode" />
-                </td>
-                <td class="num fq-col-total" data-label="Total">
-                    @if($totalAmount !== null && $totalAmount !== '' && is_numeric($totalAmount))
-                        <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $totalAmount, $currencyCode) : \App\Support\Money::base((float) $totalAmount) }}</span>
-                    @elseif($totalAmount !== null && $totalAmount !== '')
-                        <span class="mono">{{ $totalAmount }}</span>
-                    @else
-                        <span class="rowsub">Not recorded</span>
-                    @endif
-                    @if($paymentMethod)<span class="rowsub">{{ $paymentMethod }}</span>@endif
-                </td>
-                <td class="fq-col-courier" data-label="Courier">
-                    @if($courier)
-                        <span class="fq-courier">{{ $courier }}</span>
-                        @if($trackingNo)<span class="rowsub mono">{{ $trackingNo }}</span>@endif
-                    @else
-                        <span class="rowsub">None</span>
-                    @endif
-                </td>
-                <td class="fq-col-status" data-label="Status">
-                    <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
-                    <x-sla-chip :deadline="$shipBy" />
-                    @if($orderSn)
-                        <span class="fq-invoice"><x-invoice-request-modal :invoice="$o->customer_invoice" :reference="$orderSn" /></span>
-                    @endif
-                </td>
-                <td class="fq-col-act" data-label="">
-                    @if($orderSn)
-                        <div class="fq-acts">
-                            @if($isToPack && $canManageShopeeOrders)
-                                <button type="button" class="btnArrangeShipment btn btn--secondary btn--row"
-                                        data-order-sn="{{ $orderSn }}"
-                                        data-pc-channel="shopee" data-pc-order="{{ $o->id }}">Arrange shipment</button>
-                                <template data-parcel-for="{{ $orderSn }}"><x-fulfillment.parcel :parcel="$spParcel + ['sales_order_id' => $o->sales_order_id]" /></template>
-                            @elseif(!$isToPack && !$isUnpaid)
-                                <x-ui.button size="row" :href="route('ext.shopee.orders.awb', ['orderSn' => $orderSn])" target="_blank" rel="noopener">Print waybill</x-ui.button>
-                            @endif
-                            <x-ui.row-menu :label="'Actions for order ' . $orderSn" :id="'sp-menu-' . $o->id">
-                                <x-ui.menu-item icon="eye" :href="route('ext.shopee.orders.show', ['orderSn' => $orderSn])">View order</x-ui.menu-item>
-                                @if($o->sales_order_id)
-                                    <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
+            @php $fqSpan = max(1, count($groupedItems)); @endphp
+            <tbody class="tgroup" data-order="{{ $o->id }}">
+                <x-fulfillment.order-head :cols="7" :number="$orderSn" :href="$orderSn ? route('ext.shopee.orders.show', ['orderSn' => $orderSn]) : null" :customer="$customer" :count="$itemCount" :sales="$o->sales_order_id" :sales-href="$o->sales_order_id ? url('/sales/orders/' . $o->sales_order_id) : null" :date="$created" :note="$o->sales_order_id">
+                    <x-slot:check><label class="checkcell"><x-ui.checkbox bare :label="'Select order ' . $orderSn" name="ids[]" :value="$o->id" form="shopee-print-pick" data-row-check /></label></x-slot:check>
+                </x-fulfillment.order-head>
+                <x-fulfillment.lines :items="$groupedItems" :order="$o->sales_order_id" :currency="$currencyCode">
+                    <td class="num fq-col-total tgroup__span" rowspan="{{ $fqSpan }}" data-label="Total">
+                        @if($totalAmount !== null && $totalAmount !== '' && is_numeric($totalAmount))
+                            <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $totalAmount, $currencyCode) : \App\Support\Money::base((float) $totalAmount) }}</span>
+                        @elseif($totalAmount !== null && $totalAmount !== '')
+                            <span class="mono">{{ $totalAmount }}</span>
+                        @else
+                            <span class="rowsub">Not recorded</span>
+                        @endif
+                        @if($paymentMethod)<span class="rowsub">{{ $paymentMethod }}</span>@endif
+                    </td>
+                    <td class="fq-col-courier tgroup__span" rowspan="{{ $fqSpan }}" data-label="Courier">
+                        @if($courier)
+                            <span class="fq-courier">{{ $courier }}</span>
+                            @if($trackingNo)<span class="rowsub mono">{{ $trackingNo }}</span>@endif
+                        @else
+                            <span class="rowsub">None</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-status tgroup__span" rowspan="{{ $fqSpan }}" data-label="Status">
+                        <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
+                        <x-sla-chip :deadline="$shipBy" />
+                        @if($orderSn)
+                            <span class="fq-invoice"><x-invoice-request-modal :invoice="$o->customer_invoice" :reference="$orderSn" /></span>
+                        @endif
+                    </td>
+                    <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
+                        @if($orderSn)
+                            <div class="fq-acts">
+                                @if($isToPack && $canManageShopeeOrders)
+                                    <button type="button" class="btnArrangeShipment btn btn--secondary btn--row"
+                                            data-order-sn="{{ $orderSn }}"
+                                            data-pc-channel="shopee" data-pc-order="{{ $o->id }}">Arrange shipment</button>
+                                    <template data-parcel-for="{{ $orderSn }}"><x-fulfillment.parcel :parcel="$spParcel + ['sales_order_id' => $o->sales_order_id]" /></template>
+                                @elseif(!$isToPack && !$isUnpaid)
+                                    <x-ui.button size="row" :href="route('ext.shopee.orders.awb', ['orderSn' => $orderSn])" target="_blank" rel="noopener">Print waybill</x-ui.button>
                                 @endif
-                                @if(!$isToPack && !$isUnpaid)
-                                    <x-ui.menu-item icon="file" :href="route('ext.shopee.orders.awb', ['orderSn' => $orderSn])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
-                                @endif
-                                @if($isToHandover || $isShipped)
-                                    <x-ui.menu-item icon="truck" class="btnShopeeTracking" data-url="{{ route('ext.shopee.orders.tracking_info', ['orderSn' => $orderSn]) }}">Tracking</x-ui.menu-item>
-                                @endif
-                            </x-ui.row-menu>
-                        </div>
-                    @endif
-                </td>
-            </tr>
+                                <x-ui.row-menu :label="'Actions for order ' . $orderSn" :id="'sp-menu-' . $o->id">
+                                    <x-ui.menu-item icon="eye" :href="route('ext.shopee.orders.show', ['orderSn' => $orderSn])">View order</x-ui.menu-item>
+                                    @if($o->sales_order_id)
+                                        <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
+                                    @endif
+                                    @if(!$isToPack && !$isUnpaid)
+                                        <x-ui.menu-item icon="file" :href="route('ext.shopee.orders.awb', ['orderSn' => $orderSn])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
+                                    @endif
+                                    @if($isToHandover || $isShipped)
+                                        <x-ui.menu-item icon="truck" class="btnShopeeTracking" data-url="{{ route('ext.shopee.orders.tracking_info', ['orderSn' => $orderSn]) }}">Tracking</x-ui.menu-item>
+                                    @endif
+                                </x-ui.row-menu>
+                            </div>
+                        @endif
+                    </td>
+                </x-fulfillment.lines>
+            </tbody>
         @endforeach
     </x-ui.table>
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />

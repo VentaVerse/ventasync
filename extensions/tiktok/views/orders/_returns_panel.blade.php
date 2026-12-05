@@ -114,11 +114,12 @@
         </x-ui.empty>
     </section>
 @else
-    <x-ui.table :caption="'TikTok Shop returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table">
+    <x-ui.table grouped :caption="'TikTok Shop returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table">
         <x-slot:head>
             <tr>
-                <th class="fq-col-order">Return</th>
                 <th class="fq-col-items">Returned products</th>
+                <th class="num fq-col-qty">Qty</th>
+                <th class="num fq-col-price">Item refund</th>
                 <th class="num fq-col-total">Refund</th>
                 <th class="fq-col-courier">Return tracking</th>
                 <th class="fq-col-status">Status</th>
@@ -140,56 +141,53 @@
                     'image' => (string) ($it['image'] ?? ''),
                     'price' => $it['refund_amount'] ?? null,
                 ], is_array($ret->items) ? array_values(array_filter($ret->items, 'is_array')) : []);
+                $fqSpan = max(1, count($retLines));
             @endphp
-            <tr data-return="{{ $ret->id }}">
-                <td class="fq-col-order is-wide" data-label="Return">
+            <tbody class="tgroup" data-return="{{ $ret->id }}">
+                <x-fulfillment.order-head :cols="7" label="Return" :number="$ret->return_id" :href="$orderShowUrl" :count="count($retLines)" :sales="$salesOrderId" :sales-href="$salesOrderId ? url('/sales/orders/' . $salesOrderId) : null" :date="$updated" date-label="Updated">
                     @if($orderShowUrl)
-                        <a class="rowlink mono" href="{{ $orderShowUrl }}">{{ $ret->return_id }}</a>
-                        <span class="rowsub mono">Order {{ $ret->order_id }}</span>
+                        <span class="tgroup__note">Order <span class="mono">{{ $ret->order_id }}</span></span>
                     @else
-                        <span class="mono fq-order__no">{{ $ret->return_id }}</span>
-                        <span class="rowsub">No order number</span>
+                        <span class="tgroup__note">No order number</span>
                     @endif
-                    @if($ret->return_type)<span class="rowsub">{{ $typeMap[$ret->return_type] ?? $ret->return_type }}</span>@endif
-                    @if($updated)<span class="rowsub mono">Updated {{ $updated }}</span>@endif
-                </td>
-                <td class="fq-col-items is-wide" data-label="Returned products">
-                    <x-fulfillment.lines :items="$retLines" :currency="$currencyCode" />
-                </td>
-                <td class="num fq-col-total" data-label="Refund">
-                    @if($ret->refund_amount !== null)
-                        <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $ret->refund_amount, $currencyCode) : \App\Support\Money::base((float) $ret->refund_amount) }}</span>
-                    @else
-                        <span class="rowsub">Not recorded</span>
-                    @endif
-                </td>
-                <td class="fq-col-courier" data-label="Return tracking">
-                    @if($ret->tracking_number)<span class="mono">{{ $ret->tracking_number }}</span>@else<span class="rowsub">None yet</span>@endif
-                </td>
-                <td class="fq-col-status" data-label="Status">
-                    <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
-                    @if($ret->reason)
-                        <span class="rowsub">Reason: {{ \Illuminate\Support\Str::limit($ret->reason, 40) }}</span>
-                    @endif
-                </td>
-                <td class="fq-col-act" data-label="">
-                    <div class="fq-acts">
-                    @if($orderShowUrl)
-                        <x-ui.button size="row" :href="$orderShowUrl">Open order</x-ui.button>
-                    @endif
-                    @if($orderShowUrl || $salesOrderId)
-                        <x-ui.row-menu :label="'Actions for return ' . $ret->return_id" :id="'ttr-menu-' . $ret->id">
-                            @if($orderShowUrl)
-                                <x-ui.menu-item icon="eye" :href="$orderShowUrl">Open order</x-ui.menu-item>
-                            @endif
-                            @if($salesOrderId)
-                                <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $salesOrderId)">Sales order {{ $salesOrderId }}</x-ui.menu-item>
-                            @endif
-                        </x-ui.row-menu>
-                    @endif
-                    </div>
-                </td>
-            </tr>
+                    @if($ret->return_type)<span class="tgroup__note">{{ $typeMap[$ret->return_type] ?? $ret->return_type }}</span>@endif
+                </x-fulfillment.order-head>
+                <x-fulfillment.lines :items="$retLines" :order="$salesOrderId" :currency="$currencyCode">
+                    <td class="num fq-col-total tgroup__span" rowspan="{{ $fqSpan }}" data-label="Refund">
+                        @if($ret->refund_amount !== null)
+                            <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $ret->refund_amount, $currencyCode) : \App\Support\Money::base((float) $ret->refund_amount) }}</span>
+                        @else
+                            <span class="rowsub">Not recorded</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-courier tgroup__span" rowspan="{{ $fqSpan }}" data-label="Return tracking">
+                        @if($ret->tracking_number)<span class="mono">{{ $ret->tracking_number }}</span>@else<span class="rowsub">None yet</span>@endif
+                    </td>
+                    <td class="fq-col-status tgroup__span" rowspan="{{ $fqSpan }}" data-label="Status">
+                        <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
+                        @if($ret->reason)
+                            <span class="rowsub">Reason: {{ \Illuminate\Support\Str::limit($ret->reason, 40) }}</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
+                        <div class="fq-acts">
+                        @if($orderShowUrl)
+                            <x-ui.button size="row" :href="$orderShowUrl">Open order</x-ui.button>
+                        @endif
+                        @if($orderShowUrl || $salesOrderId)
+                            <x-ui.row-menu :label="'Actions for return ' . $ret->return_id" :id="'ttr-menu-' . $ret->id">
+                                @if($orderShowUrl)
+                                    <x-ui.menu-item icon="eye" :href="$orderShowUrl">Open order</x-ui.menu-item>
+                                @endif
+                                @if($salesOrderId)
+                                    <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $salesOrderId)">Sales order {{ $salesOrderId }}</x-ui.menu-item>
+                                @endif
+                            </x-ui.row-menu>
+                        @endif
+                        </div>
+                    </td>
+                </x-fulfillment.lines>
+            </tbody>
         @endforeach
     </x-ui.table>
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />

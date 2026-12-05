@@ -172,7 +172,7 @@
     </section>
 @else
     @php \App\Support\Fulfillment\BuyerNotes::prime(collect($orders)->pluck('sales_order_id')); @endphp
-    <x-ui.table :caption="'TikTok orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table" data-order-selection>
+    <x-ui.table grouped :caption="'TikTok orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table" data-order-selection>
         <x-slot:bulk>
             <x-ui.bulk-bar>
                 <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'tiktok']) }}" id="tiktok-print-pick" class="fq-bulk" target="_blank">
@@ -184,9 +184,9 @@
         </x-slot:bulk>
         <x-slot:head>
             <tr>
-                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label></th>
-                <th class="fq-col-order">Order</th>
-                <th class="fq-col-items">Items</th>
+                <th class="fq-col-items"><span class="th-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label><span>Products</span></span></th>
+                <th class="num fq-col-qty">Qty</th>
+                <th class="num fq-col-price">Price</th>
                 <th class="num fq-col-total">Total</th>
                 <th class="fq-col-courier">Courier</th>
                 <th class="fq-col-status">Status</th>
@@ -279,76 +279,68 @@
                 $tone = \App\Support\ChannelStatusTone::toneFor('tiktok.orders', $status);
                 $statusLabel = \App\Support\ChannelStatusTone::labelFor('tiktok.orders', $status);
             @endphp
-            <tr data-order="{{ $o->id }}">
-                <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select order ' . $orderId" name="ids[]" :value="$o->id" form="tiktok-print-pick" data-row-check /></label></td>
-                <td class="fq-col-order is-wide" data-label="Order">
-                    @if($orderId !== '')
-                        <a class="rowlink mono" href="{{ route('ext.tiktok.orders.show', $o->id) }}">{{ $orderId }}</a>
-                    @else
-                        <span class="fq-muted">No order number</span>
-                    @endif
-                    <span class="rowsub fq-who">{{ $customer !== '' ? $customer : 'Customer not recorded' }}</span>
-                    @if($created)<span class="rowsub mono">{{ $created }}</span>@endif
-                    <x-fulfillment.buyer-note :order="$o->sales_order_id" />
-                </td>
-                <td class="fq-col-items is-wide" data-label="Items">
-                    <x-fulfillment.lines :items="$lineItems" :order="$o->sales_order_id" :currency="$currencyCode" />
-                </td>
-                <td class="num fq-col-total" data-label="Total">
-                    @if(is_numeric($totalAmount))
-                        <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $totalAmount, $currencyCode) : \App\Support\Money::base((float) $totalAmount) }}</span>
-                    @elseif($totalAmount !== null && $totalAmount !== '')
-                        <span class="mono">{{ $totalAmount }}</span>
-                    @else
-                        <span class="rowsub">Not recorded</span>
-                    @endif
-                    @if(!empty($raw['payment_method_name']))<span class="rowsub">{{ $raw['payment_method_name'] }}</span>@endif
-                </td>
-                <td class="fq-col-courier" data-label="Courier">
-                    @if($courier !== '')
-                        <span class="fq-courier">{{ $courier }}</span>
-                        @if($trackingNo !== '')<span class="rowsub mono">{{ $trackingNo }}</span>@endif
-                    @elseif($trackingNo !== '')
-                        <span class="rowsub mono">{{ $trackingNo }}</span>
-                    @else
-                        <span class="rowsub">None</span>
-                    @endif
-                </td>
-                <td class="fq-col-status" data-label="Status">
-                    <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
-                    <x-sla-chip :deadline="$shipBy" />
-                </td>
-                <td class="fq-col-act" data-label="">
-                    <div class="fq-acts">
-                        @if($isToPack && $canManageTiktokOrders)
-                            <form method="POST" action="{{ route('ext.tiktok.orders.ship', $o->id) }}"
-                                  data-busy="Marking shipped on TikTok Shop">
-                                @csrf
-                                <button type="button" class="btnTtShip btn btn--secondary btn--row"
-                                        data-pc-channel="tiktok" data-pc-order="{{ $o->id }}"
-                                        data-order-id="{{ $o->id }}"
-                                        data-order-no="{{ $o->order_id ?? $o->id }}">Ship order</button>
-                            </form>
-                            <template data-parcel-for="{{ $o->id }}"><x-fulfillment.parcel :parcel="$ttParcel + ['sales_order_id' => $o->sales_order_id]" /></template>
-                        @elseif($showsWaybill)
-                            <x-ui.button size="row" :href="route('ext.tiktok.orders.awb', $o->id)" target="_blank" rel="noopener">Print waybill</x-ui.button>
+            @php $fqSpan = max(1, count($lineItems)); @endphp
+            <tbody class="tgroup" data-order="{{ $o->id }}">
+                <x-fulfillment.order-head :cols="7" :number="$orderId" :href="$orderId !== '' ? route('ext.tiktok.orders.show', $o->id) : null" :customer="$customer" :count="count($lineItems)" :sales="$o->sales_order_id" :sales-href="$o->sales_order_id ? url('/sales/orders/' . $o->sales_order_id) : null" :date="$created" :note="$o->sales_order_id">
+                    <x-slot:check><label class="checkcell"><x-ui.checkbox bare :label="'Select order ' . $orderId" name="ids[]" :value="$o->id" form="tiktok-print-pick" data-row-check /></label></x-slot:check>
+                </x-fulfillment.order-head>
+                <x-fulfillment.lines :items="$lineItems" :order="$o->sales_order_id" :currency="$currencyCode">
+                    <td class="num fq-col-total tgroup__span" rowspan="{{ $fqSpan }}" data-label="Total">
+                        @if(is_numeric($totalAmount))
+                            <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $totalAmount, $currencyCode) : \App\Support\Money::base((float) $totalAmount) }}</span>
+                        @elseif($totalAmount !== null && $totalAmount !== '')
+                            <span class="mono">{{ $totalAmount }}</span>
+                        @else
+                            <span class="rowsub">Not recorded</span>
                         @endif
-                        <x-ui.row-menu :label="'Actions for order ' . ($orderId !== '' ? $orderId : $o->id)" :id="'tt-menu-' . $o->id">
-                            <x-ui.menu-item icon="eye" :href="route('ext.tiktok.orders.show', $o->id)">View order</x-ui.menu-item>
-                            @if($o->sales_order_id)
-                                <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
+                        @if(!empty($raw['payment_method_name']))<span class="rowsub">{{ $raw['payment_method_name'] }}</span>@endif
+                    </td>
+                    <td class="fq-col-courier tgroup__span" rowspan="{{ $fqSpan }}" data-label="Courier">
+                        @if($courier !== '')
+                            <span class="fq-courier">{{ $courier }}</span>
+                            @if($trackingNo !== '')<span class="rowsub mono">{{ $trackingNo }}</span>@endif
+                        @elseif($trackingNo !== '')
+                            <span class="rowsub mono">{{ $trackingNo }}</span>
+                        @else
+                            <span class="rowsub">None</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-status tgroup__span" rowspan="{{ $fqSpan }}" data-label="Status">
+                        <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
+                        <x-sla-chip :deadline="$shipBy" />
+                    </td>
+                    <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
+                        <div class="fq-acts">
+                            @if($isToPack && $canManageTiktokOrders)
+                                <form method="POST" action="{{ route('ext.tiktok.orders.ship', $o->id) }}"
+                                      data-busy="Marking shipped on TikTok Shop">
+                                    @csrf
+                                    <button type="button" class="btnTtShip btn btn--secondary btn--row"
+                                            data-pc-channel="tiktok" data-pc-order="{{ $o->id }}"
+                                            data-order-id="{{ $o->id }}"
+                                            data-order-no="{{ $o->order_id ?? $o->id }}">Ship order</button>
+                                </form>
+                                <template data-parcel-for="{{ $o->id }}"><x-fulfillment.parcel :parcel="$ttParcel + ['sales_order_id' => $o->sales_order_id]" /></template>
+                            @elseif($showsWaybill)
+                                <x-ui.button size="row" :href="route('ext.tiktok.orders.awb', $o->id)" target="_blank" rel="noopener">Print waybill</x-ui.button>
                             @endif
-                            @if($showsWaybill)
-                                <x-ui.menu-item icon="file" :href="route('ext.tiktok.orders.awb', $o->id)" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
-                                @if($isToHandover)
-                                    <x-ui.menu-item icon="history" :href="route('ext.tiktok.orders.awb', [$o->id, 'refresh' => 1])" target="_blank" rel="noopener">Refresh waybill</x-ui.menu-item>
+                            <x-ui.row-menu :label="'Actions for order ' . ($orderId !== '' ? $orderId : $o->id)" :id="'tt-menu-' . $o->id">
+                                <x-ui.menu-item icon="eye" :href="route('ext.tiktok.orders.show', $o->id)">View order</x-ui.menu-item>
+                                @if($o->sales_order_id)
+                                    <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
                                 @endif
-                                <x-ui.menu-item icon="truck" class="btnTtTracking" data-url="{{ route('ext.tiktok.orders.tracking', $o->id) }}">Tracking</x-ui.menu-item>
-                            @endif
-                        </x-ui.row-menu>
-                    </div>
-                </td>
-            </tr>
+                                @if($showsWaybill)
+                                    <x-ui.menu-item icon="file" :href="route('ext.tiktok.orders.awb', $o->id)" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
+                                    @if($isToHandover)
+                                        <x-ui.menu-item icon="history" :href="route('ext.tiktok.orders.awb', [$o->id, 'refresh' => 1])" target="_blank" rel="noopener">Refresh waybill</x-ui.menu-item>
+                                    @endif
+                                    <x-ui.menu-item icon="truck" class="btnTtTracking" data-url="{{ route('ext.tiktok.orders.tracking', $o->id) }}">Tracking</x-ui.menu-item>
+                                @endif
+                            </x-ui.row-menu>
+                        </div>
+                    </td>
+                </x-fulfillment.lines>
+            </tbody>
         @endforeach
     </x-ui.table>
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />

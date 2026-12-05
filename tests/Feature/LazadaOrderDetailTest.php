@@ -411,7 +411,7 @@ class LazadaOrderDetailTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(
-            '<a class="rowlink mono" href="'.route('ext.lazada.orders.show', ['orderId' => $order->order_id]).'">'.$order->order_id.'</a>',
+            '<a class="tgroup__title fq-no" href="'.route('ext.lazada.orders.show', ['orderId' => $order->order_id]).'">'.$order->order_id.'</a>',
             false
         );
     }

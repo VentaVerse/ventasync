@@ -81,11 +81,12 @@
     </section>
 @else
     @php \App\Support\Fulfillment\BuyerNotes::prime(collect($orders)->pluck('order_id')); @endphp
-    <x-ui.table caption="OpenCart orders" phone="cards" class="fq-table">
+    <x-ui.table grouped caption="OpenCart orders" phone="cards" class="fq-table">
         <x-slot:head>
             <tr>
-                <th class="fq-col-order">Order</th>
-                <th class="fq-col-items">Items</th>
+                <th class="fq-col-items">Products</th>
+                <th class="num fq-col-qty">Qty</th>
+                <th class="num fq-col-price">Price</th>
                 <th class="num fq-col-total" @if($openCartSortMark) aria-sort="{{ $openCartSortMark }}" @endif><a class="osort" href="{{ $openCartSortUrl('total') }}">Total @if($sort === 'total')<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                 <th class="fq-col-courier">Courier</th>
                 <th class="fq-col-status">Status</th>
@@ -117,63 +118,54 @@
                 $openCartStatusName = $o->status->name ?? '';
                 $openCartTone = \App\Support\OrderStatusTone::for($openCartStatusName);
             @endphp
-            <tr data-order="{{ $o->order_id }}">
-                <td class="fq-col-order is-wide" data-label="Order">
-                    @if($canOpenOcOrders)
-                        <a class="rowlink mono" href="{{ route('orders.show', $o->order_id) }}">{{ $openCartExternal !== '' ? $openCartExternal : '#' . $o->order_id }}</a>
-                    @else
-                        <span class="mono fq-order__no">{{ $openCartExternal !== '' ? $openCartExternal : '#' . $o->order_id }}</span>
-                    @endif
-                    <span class="rowsub fq-who">{{ $openCartCustomer !== '' ? $openCartCustomer : 'Customer not recorded' }}</span>
-                    <span class="rowsub mono">{{ \Illuminate\Support\Carbon::parse($o->date_added)->format('Y-m-d H:i') }}</span>
-                    <span class="rowsub">Sales order {{ $o->order_id }}</span>
-                    <x-fulfillment.buyer-note :order="$o->order_id" />
-                </td>
-                <td class="fq-col-items is-wide" data-label="Items">
-                    <x-fulfillment.lines :items="$openCartLines" :order="$o->order_id" />
-                </td>
-                <td class="num fq-col-total" data-label="Total">
-                    <span class="mono"><x-money :php="(float) $o->total" :foreign="$o->foreign_total" :foreign-code="$o->currency_code" /></span>
-                    @if(trim((string) ($o->payment_method ?? '')) !== '')<span class="rowsub">{{ $o->payment_method }}</span>@endif
-                </td>
-                <td class="fq-col-courier" data-label="Courier">
-                    @if(trim((string) ($o->shipping_method ?? '')) !== '' || trim((string) ($o->tracking_number ?? '')) !== '')
-                        @if(trim((string) ($o->shipping_method ?? '')) !== '')<span class="fq-courier">{{ $o->shipping_method }}</span>@endif
-                        @if(trim((string) ($o->tracking_number ?? '')) !== '')<span class="rowsub mono">{{ $o->tracking_number }}</span>@endif
-                    @else
-                        <span class="rowsub">None</span>
-                    @endif
-                </td>
-                <td class="fq-col-status" data-label="Status">
-                    @if($openCartStatusName !== '')
-                        <x-ui.badge :state="$fqTone[$openCartTone] ?? 'neutral'">{{ $openCartStatusName }}</x-ui.badge>
-                    @else
-                        <span class="rowsub">No status</span>
-                    @endif
-                </td>
-                <td class="fq-col-act" data-label="">
-                    @if($canManageOcOrders || $canOpenOcOrders)
-                        <div class="fq-acts">
-                        <x-ui.row-menu :label="'Actions for order ' . $o->order_id" :id="'oc-menu-' . $o->order_id">
-                            @if($canOpenOcOrders)
-                                <x-ui.menu-item icon="eye" :href="route('orders.show', $o->order_id)">View order</x-ui.menu-item>
-                            @endif
-                            @if($canManageOcOrders)
-                                <x-ui.menu-item icon="pencil" :href="route('orders.edit', $o->order_id)">Edit</x-ui.menu-item>
-                                <hr class="menu__sep">
-                                <form id="oc-del-{{ $o->order_id }}" method="POST" action="{{ route('orders.destroy', $o->order_id) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.menu-item icon="trash" type="submit" danger
-                                        data-confirm="Delete order {{ $o->order_id }}? This cannot be undone."
-                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                </form>
-                            @endif
-                        </x-ui.row-menu>
-                        </div>
-                    @endif
-                </td>
-            </tr>
+            @php $fqSpan = max(1, count($openCartLines)); @endphp
+            <tbody class="tgroup" data-order="{{ $o->order_id }}">
+                <x-fulfillment.order-head :cols="7" :number="$openCartExternal !== '' ? $openCartExternal : '#' . $o->order_id" :href="$canOpenOcOrders ? route('orders.show', $o->order_id) : null" :customer="$openCartCustomer" :count="count($openCartLines)" :sales="$o->order_id" :sales-href="$canOpenOcOrders ? route('orders.show', $o->order_id) : null" :date="\Illuminate\Support\Carbon::parse($o->date_added)->format('Y-m-d H:i')" :note="$o->order_id">
+                </x-fulfillment.order-head>
+                <x-fulfillment.lines :items="$openCartLines" :order="$o->order_id">
+                    <td class="num fq-col-total tgroup__span" rowspan="{{ $fqSpan }}" data-label="Total">
+                        <span class="mono"><x-money :php="(float) $o->total" :foreign="$o->foreign_total" :foreign-code="$o->currency_code" /></span>
+                        @if(trim((string) ($o->payment_method ?? '')) !== '')<span class="rowsub">{{ $o->payment_method }}</span>@endif
+                    </td>
+                    <td class="fq-col-courier tgroup__span" rowspan="{{ $fqSpan }}" data-label="Courier">
+                        @if(trim((string) ($o->shipping_method ?? '')) !== '' || trim((string) ($o->tracking_number ?? '')) !== '')
+                            @if(trim((string) ($o->shipping_method ?? '')) !== '')<span class="fq-courier">{{ $o->shipping_method }}</span>@endif
+                            @if(trim((string) ($o->tracking_number ?? '')) !== '')<span class="rowsub mono">{{ $o->tracking_number }}</span>@endif
+                        @else
+                            <span class="rowsub">None</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-status tgroup__span" rowspan="{{ $fqSpan }}" data-label="Status">
+                        @if($openCartStatusName !== '')
+                            <x-ui.badge :state="$fqTone[$openCartTone] ?? 'neutral'">{{ $openCartStatusName }}</x-ui.badge>
+                        @else
+                            <span class="rowsub">No status</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
+                        @if($canManageOcOrders || $canOpenOcOrders)
+                            <div class="fq-acts">
+                            <x-ui.row-menu :label="'Actions for order ' . $o->order_id" :id="'oc-menu-' . $o->order_id">
+                                @if($canOpenOcOrders)
+                                    <x-ui.menu-item icon="eye" :href="route('orders.show', $o->order_id)">View order</x-ui.menu-item>
+                                @endif
+                                @if($canManageOcOrders)
+                                    <x-ui.menu-item icon="pencil" :href="route('orders.edit', $o->order_id)">Edit</x-ui.menu-item>
+                                    <hr class="menu__sep">
+                                    <form id="oc-del-{{ $o->order_id }}" method="POST" action="{{ route('orders.destroy', $o->order_id) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.menu-item icon="trash" type="submit" danger
+                                            data-confirm="Delete order {{ $o->order_id }}? This cannot be undone."
+                                            data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                    </form>
+                                @endif
+                            </x-ui.row-menu>
+                            </div>
+                        @endif
+                    </td>
+                </x-fulfillment.lines>
+            </tbody>
         @endforeach
     </x-ui.table>
     <x-ui.pager :paginator="$orders" />

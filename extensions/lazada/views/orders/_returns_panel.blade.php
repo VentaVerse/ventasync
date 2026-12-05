@@ -133,11 +133,12 @@
         </x-ui.empty>
     </section>
 @else
-    <x-ui.table :caption="'Lazada returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table">
+    <x-ui.table grouped :caption="'Lazada returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table">
         <x-slot:head>
             <tr>
-                <th class="fq-col-order">Return</th>
                 <th class="fq-col-items">Returned products</th>
+                <th class="num fq-col-qty">Qty</th>
+                <th class="num fq-col-price">Item refund</th>
                 <th class="num fq-col-total">Refund</th>
                 <th class="fq-col-courier">Return tracking</th>
                 <th class="fq-col-status">Status</th>
@@ -160,10 +161,6 @@
                     $grouped[$key]['_qty']++;
                     $grouped[$key]['_refund_sum'] += (float) ($line['refund_amount'] ?? 0);
                 }
-                $displayItems = array_values($grouped);
-                if ($displayItems === []) { $displayItems = [[]]; }
-                $lineCount = count($displayItems);
-                $itemCount = count(array_values($grouped));
 
                 $salesOrderId = $salesOrderMap[$order->trade_order_id] ?? null;
                 $customerId = $items[0]['buyer']['buyer_id'] ?? null;
@@ -179,99 +176,74 @@
                     : null;
 
                 $updated = $order->updated_at ? $order->updated_at->format('Y-m-d H:i') : null;
+                $retLines = [];
+                foreach (array_values($grouped) as $it) {
+                    $pSku = (string) ($it['product']['product_sku'] ?? '');
+                    $sSku = (string) ($it['seller_sku_id'] ?? '');
+                    $pName = (string) ($nameMap[$sSku] ?? ($nameMap[$pSku] ?? ''));
+                    $reason = (string) ($it['reason_text'] ?? '');
+                    if ($reason !== '' && trim(mb_strtolower($reason)) === trim(mb_strtolower((string) ($order->reason ?? '')))) {
+                        $reason = '';
+                    }
+                    $retLines[] = [
+                        'name' => $pName !== '' ? $pName : ($sSku !== '' ? $sSku : $pSku),
+                        'sku' => $sSku,
+                        'image' => (string) ($imgMap[$sSku] ?? ($imgMap[$pSku] ?? '')),
+                        'quantity' => (int) ($it['_qty'] ?? 1),
+                        'price' => (float) ($it['_refund_sum'] ?? 0) / 100,
+                        'price_of' => isset($it['item_unit_price']) ? ((float) $it['item_unit_price'] / 100) : null,
+                        'note' => $reason !== '' ? \Illuminate\Support\Str::limit($reason, 60) : '',
+                    ];
+                }
+                $fqSpan = max(1, count($retLines));
             @endphp
-            <tr data-return="{{ $order->id }}">
-                <td class="fq-col-order is-wide" data-label="Return">
-                    <span class="mono fq-order__no">{{ $order->reverse_order_id }}</span>
+            <tbody class="tgroup" data-return="{{ $order->id }}">
+                <x-fulfillment.order-head :cols="7" label="Return" :number="$order->reverse_order_id" :customer="$customerId ? '#' . $customerId : ''" :count="count($retLines)" :sales="$salesOrderId" :sales-href="$salesOrderId ? url('/sales/orders/' . $salesOrderId) : null" :date="$updated" date-label="Updated">
                     @if($orderShowUrl)
-                        <a class="rowlink mono rowsub" href="{{ $orderShowUrl }}">{{ $order->trade_order_id }}</a>
-                    @else
-                        <span class="rowsub fq-muted">No order number</span>
+                        <a class="tgroup__link" href="{{ $orderShowUrl }}">Order {{ $order->trade_order_id }}</a>
                     @endif
-                    <span class="rowsub fq-who">{{ $customerId ? '#' . $customerId : 'Customer not recorded' }}</span>
-                    @if($order->reverse_type)<span class="rowsub">{{ \App\Support\ChannelStatusTone::labelFor('lazada.reverse_type', $order->reverse_type) }}</span>@endif
-                    @if($updated)<span class="rowsub mono">{{ $updated }}</span>@endif
-                </td>
-                <td class="fq-col-items is-wide" data-label="Returned products">
-                    <ul class="fq-items">
-                        @foreach($displayItems as $it)
-                            @php
-                                $pSku = (string) ($it['product']['product_sku'] ?? '');
-                                $sSku = (string) ($it['seller_sku_id'] ?? '');
-                                $qty = (int) ($it['_qty'] ?? 1);
-                                $itRefund = isset($it['_refund_sum']) ? ((float) $it['_refund_sum'] / 100) : null;
-                                $itPrice = isset($it['item_unit_price']) ? ((float) $it['item_unit_price'] / 100) : null;
-                                $img = (string) ($imgMap[$sSku] ?? ($imgMap[$pSku] ?? ''));
-                                $pName = (string) ($nameMap[$sSku] ?? ($nameMap[$pSku] ?? ''));
-                                $reason = (string) ($it['reason_text'] ?? '');
-                                if ($reason !== '' && trim(mb_strtolower($reason)) === trim(mb_strtolower((string) ($order->reason ?? '')))) {
-                                    $reason = '';
-                                }
-                            @endphp
-                            <li class="fq-item">
-                                @if($img)
-                                    <img class="thumb" src="{{ $img }}" alt="" loading="lazy" decoding="async" width="48" height="48">
-                                @else
-                                    <span class="thumb thumb--none"><x-ui.icon name="box" /></span>
+                    @if($order->reverse_type)<span class="tgroup__note">{{ \App\Support\ChannelStatusTone::labelFor('lazada.reverse_type', $order->reverse_type) }}</span>@endif
+                </x-fulfillment.order-head>
+                <x-fulfillment.lines :items="$retLines" :order="$salesOrderId" :currency="$currencyCode">
+                    <td class="num fq-col-total tgroup__span" rowspan="{{ $fqSpan }}" data-label="Refund">
+                        @if($order->refund_amount !== null)
+                            <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $order->refund_amount, $currencyCode) : \App\Support\Money::base((float) $order->refund_amount) }}</span>
+                        @else
+                            <span class="rowsub">Not recorded</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-courier tgroup__span" rowspan="{{ $fqSpan }}" data-label="Return tracking">
+                        @if($firstTracking)
+                            <span class="fq-courier mono">{{ $firstTracking }}</span>
+                        @else
+                            <span class="rowsub">None</span>
+                        @endif
+                        @if($ofc)<span class="rowsub">{{ \App\Support\ChannelStatusTone::labelFor('lazada.reverse_logistics', $ofc) }}</span>@endif
+                    </td>
+                    <td class="fq-col-status tgroup__span" rowspan="{{ $fqSpan }}" data-label="Status">
+                        <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
+                        @if($order->sellerDueAt())
+                            <x-sla-chip :deadline="$order->sellerDueAt()" label="Respond by" />
+                        @endif
+                        @if($order->reason)
+                            <span class="rowsub">Reason: {{ \Illuminate\Support\Str::limit($order->reason, 40) }}</span>
+                        @endif
+                    </td>
+                    <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
+                        @if($orderShowUrl)
+                            <div class="fq-acts">
+                            <x-ui.button size="row" :href="$orderShowUrl">Open order</x-ui.button>
+                            <x-ui.row-menu :label="'Actions for return ' . $order->reverse_order_id" :id="'lzr-menu-' . $order->id">
+                                <x-ui.menu-item icon="eye" :href="$orderShowUrl">Open order</x-ui.menu-item>
+                                @if($salesOrderId)
+                                    <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $salesOrderId)">Sales order {{ $salesOrderId }}</x-ui.menu-item>
                                 @endif
-                                <span class="fq-item__text">
-                                    <span class="fq-item__name">{{ $pName !== '' ? $pName : ($sSku !== '' ? $sSku : ($pSku !== '' ? $pSku : 'Unnamed product')) }}</span>
-                                    <span class="fq-item__meta">
-                                        @if($sSku !== '')<span class="fq-fact"><span class="fq-fact__key">SKU:</span> <span class="mono">{{ $sSku }}</span></span>@endif
-                                    </span>
-                                    @if($reason !== '')<span class="rowsub">{{ \Illuminate\Support\Str::limit($reason, 60) }}</span>@endif
-                                </span>
-                                <span class="fq-item__qty">
-                                    <span class="mono">&times;{{ max(1, $qty) }}</span>
-                                    @if($itRefund !== null)
-                                        <span class="fq-item__price mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign($itRefund, $currencyCode) : \App\Support\Money::base($itRefund) }}</span>
-                                        @if($itPrice !== null)
-                                            <span class="fq-item__price">of <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign($itPrice, $currencyCode) : \App\Support\Money::base($itPrice) }}</span></span>
-                                        @endif
-                                    @endif
-                                </span>
-                            </li>
-                        @endforeach
-                    </ul>
-                </td>
-                <td class="num fq-col-total" data-label="Refund">
-                    @if($order->refund_amount !== null)
-                        <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $order->refund_amount, $currencyCode) : \App\Support\Money::base((float) $order->refund_amount) }}</span>
-                    @else
-                        <span class="rowsub">Not recorded</span>
-                    @endif
-                </td>
-                <td class="fq-col-courier" data-label="Return tracking">
-                    @if($firstTracking)
-                        <span class="fq-courier mono">{{ $firstTracking }}</span>
-                    @else
-                        <span class="rowsub">None</span>
-                    @endif
-                    @if($ofc)<span class="rowsub">{{ \App\Support\ChannelStatusTone::labelFor('lazada.reverse_logistics', $ofc) }}</span>@endif
-                </td>
-                <td class="fq-col-status" data-label="Status">
-                    <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
-                    @if($order->sellerDueAt())
-                        <x-sla-chip :deadline="$order->sellerDueAt()" label="Respond by" />
-                    @endif
-                    @if($order->reason)
-                        <span class="rowsub">Reason: {{ \Illuminate\Support\Str::limit($order->reason, 40) }}</span>
-                    @endif
-                </td>
-                <td class="fq-col-act" data-label="">
-                    @if($orderShowUrl)
-                        <div class="fq-acts">
-                        <x-ui.button size="row" :href="$orderShowUrl">Open order</x-ui.button>
-                        <x-ui.row-menu :label="'Actions for return ' . $order->reverse_order_id" :id="'lzr-menu-' . $order->id">
-                            <x-ui.menu-item icon="eye" :href="$orderShowUrl">Open order</x-ui.menu-item>
-                            @if($salesOrderId)
-                                <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $salesOrderId)">Sales order {{ $salesOrderId }}</x-ui.menu-item>
-                            @endif
-                        </x-ui.row-menu>
-                        </div>
-                    @endif
-                </td>
-            </tr>
+                            </x-ui.row-menu>
+                            </div>
+                        @endif
+                    </td>
+                </x-fulfillment.lines>
+            </tbody>
         @endforeach
     </x-ui.table>
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />

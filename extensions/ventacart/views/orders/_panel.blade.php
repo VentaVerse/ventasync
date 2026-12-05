@@ -150,7 +150,7 @@
     </section>
 @else
     @php \App\Support\Fulfillment\BuyerNotes::prime(collect($orders)->pluck('sales_order_id')); @endphp
-    <x-ui.table :caption="'Storefront orders' . ($vtScopeStep ? ' in ' . $vtScopeStep : '')" phone="cards" class="fq-table" data-order-selection>
+    <x-ui.table grouped :caption="'Storefront orders' . ($vtScopeStep ? ' in ' . $vtScopeStep : '')" phone="cards" class="fq-table" data-order-selection>
         @if($canManageVentaOrders)
             <x-slot:bulk>
                 <x-ui.bulk-bar>
@@ -171,11 +171,9 @@
         @endif
         <x-slot:head>
             <tr>
-                @if($canManageVentaOrders)
-                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label></th>
-                @endif
-                <th class="fq-col-order">Order</th>
-                <th class="fq-col-items">Items</th>
+                <th class="fq-col-items">@if($canManageVentaOrders)<span class="th-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label><span>Products</span></span>@else Products @endif</th>
+                <th class="num fq-col-qty">Qty</th>
+                <th class="num fq-col-price">Price</th>
                 <th class="num fq-col-total" @if($vtSortMark('total')) aria-sort="{{ $vtSortMark('total') }}" @endif><a class="osort" href="{{ $vtSortUrl('total') }}">Total @if($vtSortMark('total'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                 <th class="fq-col-pay" @if($vtSortMark('payment_method')) aria-sort="{{ $vtSortMark('payment_method') }}" @endif><a class="osort" href="{{ $vtSortUrl('payment_method') }}">Payment @if($vtSortMark('payment_method'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                 <th class="fq-col-courier" @if($vtSortMark('tracking_number')) aria-sort="{{ $vtSortMark('tracking_number') }}" @endif><a class="osort" href="{{ $vtSortUrl('tracking_number') }}">Courier @if($vtSortMark('tracking_number'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
@@ -226,122 +224,112 @@
                     trim((string) ($vtAddr['city'] ?? '')) ?: null
                 );
             @endphp
-            <tr data-order="{{ $o->id }}">
-                @if($canManageVentaOrders)
-                    <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select order ' . $vtNumber" name="ids[]" :value="$o->id" form="ventacart-bulk-form" data-row-check /></label></td>
-                @endif
-                <td class="fq-col-order is-wide" data-label="Order">
-                    @if($vtNumber !== '' && $o->sales_order_id && $canOpenSalesOrders)
-                        <a class="rowlink mono" href="{{ route('orders.show', $o->sales_order_id) }}">{{ $vtNumber }}</a>
-                    @elseif($vtNumber !== '')
-                        <span class="mono fq-order__no">{{ $vtNumber }}</span>
-                    @else
-                        <span class="fq-muted">No order number</span>
+            @php $fqSpan = max(1, count($vtLines)); @endphp
+            <tbody class="tgroup" data-order="{{ $o->id }}">
+                <x-fulfillment.order-head :cols="8" :number="$vtNumber" :href="$vtNumber !== '' && $o->sales_order_id && $canOpenSalesOrders ? route('orders.show', $o->sales_order_id) : null" :customer="$vtCustomer" :count="count($vtLines)" :sales="$o->sales_order_id" :sales-href="$o->sales_order_id && $canOpenSalesOrders ? route('orders.show', $o->sales_order_id) : null" :date="$vtCreated" :note="$o->sales_order_id">
+                    @if($canManageVentaOrders)
+                        <x-slot:check><label class="checkcell"><x-ui.checkbox bare :label="'Select order ' . $vtNumber" name="ids[]" :value="$o->id" form="ventacart-bulk-form" data-row-check /></label></x-slot:check>
                     @endif
-                    <span class="rowsub fq-who">{{ $vtCustomer !== '' ? $vtCustomer : 'Customer not recorded' }}</span>
-                    @if($vtCreated)<span class="rowsub mono">{{ $vtCreated }}</span>@endif
-                    <x-fulfillment.buyer-note :order="$o->sales_order_id" />
-                </td>
-                <td class="fq-col-items is-wide" data-label="Items">
-                    <x-fulfillment.lines :items="$vtLines" :order="$o->sales_order_id" />
-                </td>
-                <td class="num fq-col-total" data-label="Total">
-                    <span class="mono">{{ \App\Support\Money::base((float) $o->total) }}</span>
-                </td>
-                <td class="fq-col-pay" data-label="Payment">
-                    @if($vtPayment !== '')
-                        {{ $vtPayment }}
-                    @else
-                        <span class="rowsub">Not recorded</span>
-                    @endif
-                </td>
-                <td class="fq-col-courier" data-label="Courier">
-                    @if($vtCourierNo !== '')
-                        <span class="fq-courier">{{ $vtCourierName }}</span>
-                        <span class="rowsub mono">{{ $vtCourierNo }}</span>
-                    @elseif($vtTracking !== '')
-                        <span class="rowsub mono">{{ $vtTracking }}</span>
-                    @else
-                        <span class="rowsub">None</span>
-                    @endif
-                </td>
-                <td class="fq-col-status" data-label="Status">
-                    <x-ui.badge :state="$fqStates[$vtTone] ?? 'neutral'">{{ $vtStatusLabel($vtStatusRaw) }}</x-ui.badge>
-                </td>
-                <td class="fq-col-act" data-label="">
-                    @php
-                        $vtShowWaybill = $canManageVentaOrders ? (($vtIsToHandover || $vtBooked) && !$vtIsManual) : $vtBooked;
-                        $vtHasMenu = $canManageVentaOrders || $vtShowWaybill || ($o->sales_order_id && $canOpenSalesOrders);
-                    @endphp
-                    <div class="fq-acts">
-                        @if($canManageVentaOrders && $vtIsToPack)
-                            <button type="button" class="btnVentaBook btn btn--secondary btn--row"
-                                    data-pc-channel="ventacart" data-pc-order="{{ $o->id }}"
-                                    data-order-id="{{ $o->id }}"
-                                    data-order-no="{{ $vtNumber }}"
-                                    data-serviceability-url="{{ route('ext.ventacart.orders.serviceability', [$storeId, $o->id]) }}"
-                                    data-slots-url="{{ route('ext.ventacart.orders.pickup_slots', [$storeId, $o->id]) }}"
-                                    data-estimate-url="{{ route('ext.ventacart.orders.estimate', [$storeId, $o->id]) }}"
-                                    data-book-url="{{ route('ext.ventacart.orders.book', [$storeId, $o->id]) }}"
-                                    data-couriers-url="{{ route('ext.ventacart.orders.shipping_couriers', $storeId) }}"
-                                    data-addresses-url="{{ route('ext.ventacart.orders.pickup_addresses', $storeId) }}"
-                                    data-book-manual-url="{{ route('ext.ventacart.orders.book_manual', [$storeId, $o->id]) }}">Book courier</button>
-                            <template data-parcel-for="{{ $o->id }}"><x-fulfillment.parcel :parcel="$vtParcel + ['sales_order_id' => $o->sales_order_id]" /></template>
-                        @elseif($vtShowWaybill)
-                            <x-ui.button size="row" :href="route('ext.ventacart.orders.awb', [$storeId, $o->id])" target="_blank" rel="noopener">Print waybill</x-ui.button>
+                </x-fulfillment.order-head>
+                <x-fulfillment.lines :items="$vtLines" :order="$o->sales_order_id">
+                    <td class="num fq-col-total tgroup__span" rowspan="{{ $fqSpan }}" data-label="Total">
+                        <span class="mono">{{ \App\Support\Money::base((float) $o->total) }}</span>
+                    </td>
+                    <td class="fq-col-pay tgroup__span" rowspan="{{ $fqSpan }}" data-label="Payment">
+                        @if($vtPayment !== '')
+                            {{ $vtPayment }}
+                        @else
+                            <span class="rowsub">Not recorded</span>
                         @endif
-                        @if($vtHasMenu)
-                        <x-ui.row-menu :label="'Order ' . $vtNumber . ' actions'" :id="'vt-menu-' . $o->id">
-                            @if($o->sales_order_id && $canOpenSalesOrders)
-                                <x-ui.menu-item icon="receipt" :href="route('orders.show', $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
-                            @endif
-                            @if($vtShowWaybill)
-                                <x-ui.menu-item icon="file" :href="route('ext.ventacart.orders.awb', [$storeId, $o->id])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
-                            @endif
-                            @if($canManageVentaOrders)
-                                @if(($vtIsToHandover || $vtBooked) && !$vtIsManual)
-                                    <x-ui.menu-item icon="truck" class="btnVentaTracking" data-url="{{ route('ext.ventacart.orders.tracking', [$storeId, $o->id]) }}">Tracking</x-ui.menu-item>
-                                @endif
-                                <form method="POST" action="{{ route('fulfillment.print.packing', ['channel' => 'ventacart']) }}" target="_blank">
-                                    @csrf
-                                    <input type="hidden" name="ids[]" value="{{ $o->id }}">
-                                    <x-ui.menu-item icon="file" type="submit">Packing list</x-ui.menu-item>
-                                </form>
-                                @if($vtIsToHandover && $vtIsManual)
-                                    <hr class="menu__sep">
-                                    <form method="POST" action="{{ route('ext.ventacart.orders.clear_manual', [$storeId, $o->id]) }}" data-busy="Clearing the shipment">
-                                        @csrf
-                                        <x-ui.menu-item icon="x" type="submit" danger
-                                            :data-confirm="'Clear the shipment recorded for order ' . $vtNumber . '?'"
-                                            data-confirm-text="The courier and tracking number are removed and the order goes back to To Pack."
-                                            data-confirm-label="Clear shipment">Clear shipment</x-ui.menu-item>
-                                    </form>
-                                @elseif($vtIsToHandover)
-                                    <hr class="menu__sep">
-                                    <form method="POST" action="{{ route('ext.ventacart.orders.cancel_booking', [$storeId, $o->id]) }}" data-busy="Canceling the booking">
-                                        @csrf
-                                        <x-ui.menu-item icon="x" type="submit" danger
-                                            :data-confirm="'Cancel the courier booking for order ' . $vtNumber . '?'"
-                                            data-confirm-text="The courier is told not to collect it and the order goes back to To Pack."
-                                            data-confirm-label="Cancel booking">Cancel booking</x-ui.menu-item>
-                                    </form>
-                                @else
-                                    <hr class="menu__sep">
-                                @endif
-                                <form method="POST" action="{{ route('ext.ventacart.orders.destroy', [$storeId, $o->id]) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.menu-item icon="trash" type="submit" danger
-                                        :data-confirm="'Delete order ' . $vtNumber . ' from this store?'"
-                                        data-confirm-text="The sales order it created is not affected."
-                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                </form>
-                            @endif
-                        </x-ui.row-menu>
+                    </td>
+                    <td class="fq-col-courier tgroup__span" rowspan="{{ $fqSpan }}" data-label="Courier">
+                        @if($vtCourierNo !== '')
+                            <span class="fq-courier">{{ $vtCourierName }}</span>
+                            <span class="rowsub mono">{{ $vtCourierNo }}</span>
+                        @elseif($vtTracking !== '')
+                            <span class="rowsub mono">{{ $vtTracking }}</span>
+                        @else
+                            <span class="rowsub">None</span>
                         @endif
-                    </div>
-                </td>
-            </tr>
+                    </td>
+                    <td class="fq-col-status tgroup__span" rowspan="{{ $fqSpan }}" data-label="Status">
+                        <x-ui.badge :state="$fqStates[$vtTone] ?? 'neutral'">{{ $vtStatusLabel($vtStatusRaw) }}</x-ui.badge>
+                    </td>
+                    <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
+                        @php
+                            $vtShowWaybill = $canManageVentaOrders ? (($vtIsToHandover || $vtBooked) && !$vtIsManual) : $vtBooked;
+                            $vtHasMenu = $canManageVentaOrders || $vtShowWaybill || ($o->sales_order_id && $canOpenSalesOrders);
+                        @endphp
+                        <div class="fq-acts">
+                            @if($canManageVentaOrders && $vtIsToPack)
+                                <button type="button" class="btnVentaBook btn btn--secondary btn--row"
+                                        data-pc-channel="ventacart" data-pc-order="{{ $o->id }}"
+                                        data-order-id="{{ $o->id }}"
+                                        data-order-no="{{ $vtNumber }}"
+                                        data-serviceability-url="{{ route('ext.ventacart.orders.serviceability', [$storeId, $o->id]) }}"
+                                        data-slots-url="{{ route('ext.ventacart.orders.pickup_slots', [$storeId, $o->id]) }}"
+                                        data-estimate-url="{{ route('ext.ventacart.orders.estimate', [$storeId, $o->id]) }}"
+                                        data-book-url="{{ route('ext.ventacart.orders.book', [$storeId, $o->id]) }}"
+                                        data-couriers-url="{{ route('ext.ventacart.orders.shipping_couriers', $storeId) }}"
+                                        data-addresses-url="{{ route('ext.ventacart.orders.pickup_addresses', $storeId) }}"
+                                        data-book-manual-url="{{ route('ext.ventacart.orders.book_manual', [$storeId, $o->id]) }}">Book courier</button>
+                                <template data-parcel-for="{{ $o->id }}"><x-fulfillment.parcel :parcel="$vtParcel + ['sales_order_id' => $o->sales_order_id]" /></template>
+                            @elseif($vtShowWaybill)
+                                <x-ui.button size="row" :href="route('ext.ventacart.orders.awb', [$storeId, $o->id])" target="_blank" rel="noopener">Print waybill</x-ui.button>
+                            @endif
+                            @if($vtHasMenu)
+                            <x-ui.row-menu :label="'Order ' . $vtNumber . ' actions'" :id="'vt-menu-' . $o->id">
+                                @if($o->sales_order_id && $canOpenSalesOrders)
+                                    <x-ui.menu-item icon="receipt" :href="route('orders.show', $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
+                                @endif
+                                @if($vtShowWaybill)
+                                    <x-ui.menu-item icon="file" :href="route('ext.ventacart.orders.awb', [$storeId, $o->id])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
+                                @endif
+                                @if($canManageVentaOrders)
+                                    @if(($vtIsToHandover || $vtBooked) && !$vtIsManual)
+                                        <x-ui.menu-item icon="truck" class="btnVentaTracking" data-url="{{ route('ext.ventacart.orders.tracking', [$storeId, $o->id]) }}">Tracking</x-ui.menu-item>
+                                    @endif
+                                    <form method="POST" action="{{ route('fulfillment.print.packing', ['channel' => 'ventacart']) }}" target="_blank">
+                                        @csrf
+                                        <input type="hidden" name="ids[]" value="{{ $o->id }}">
+                                        <x-ui.menu-item icon="file" type="submit">Packing list</x-ui.menu-item>
+                                    </form>
+                                    @if($vtIsToHandover && $vtIsManual)
+                                        <hr class="menu__sep">
+                                        <form method="POST" action="{{ route('ext.ventacart.orders.clear_manual', [$storeId, $o->id]) }}" data-busy="Clearing the shipment">
+                                            @csrf
+                                            <x-ui.menu-item icon="x" type="submit" danger
+                                                :data-confirm="'Clear the shipment recorded for order ' . $vtNumber . '?'"
+                                                data-confirm-text="The courier and tracking number are removed and the order goes back to To Pack."
+                                                data-confirm-label="Clear shipment">Clear shipment</x-ui.menu-item>
+                                        </form>
+                                    @elseif($vtIsToHandover)
+                                        <hr class="menu__sep">
+                                        <form method="POST" action="{{ route('ext.ventacart.orders.cancel_booking', [$storeId, $o->id]) }}" data-busy="Canceling the booking">
+                                            @csrf
+                                            <x-ui.menu-item icon="x" type="submit" danger
+                                                :data-confirm="'Cancel the courier booking for order ' . $vtNumber . '?'"
+                                                data-confirm-text="The courier is told not to collect it and the order goes back to To Pack."
+                                                data-confirm-label="Cancel booking">Cancel booking</x-ui.menu-item>
+                                        </form>
+                                    @else
+                                        <hr class="menu__sep">
+                                    @endif
+                                    <form method="POST" action="{{ route('ext.ventacart.orders.destroy', [$storeId, $o->id]) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.menu-item icon="trash" type="submit" danger
+                                            :data-confirm="'Delete order ' . $vtNumber . ' from this store?'"
+                                            data-confirm-text="The sales order it created is not affected."
+                                            data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                    </form>
+                                @endif
+                            </x-ui.row-menu>
+                            @endif
+                        </div>
+                    </td>
+                </x-fulfillment.lines>
+            </tbody>
         @endforeach
     </x-ui.table>
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />

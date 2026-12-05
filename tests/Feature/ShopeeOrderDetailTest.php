@@ -398,8 +398,34 @@ class ShopeeOrderDetailTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(
-            '<a class="rowlink mono" href="'.route('ext.shopee.orders.show', ['orderSn' => $order->order_sn]).'">'.$order->order_sn.'</a>',
+            '<a class="tgroup__title fq-no" href="'.route('ext.shopee.orders.show', ['orderSn' => $order->order_sn]).'">'.$order->order_sn.'</a>',
             false
         );
+    }
+
+    public function test_the_queue_draws_one_group_per_order_with_its_head_row_and_its_items(): void
+    {
+        $first = $this->order();
+        ShopeeOrderProduct::create([
+            'shopee_order_id' => $first->id, 'shopee_item_id' => 88002, 'shopee_model_id' => 99002,
+            'sku' => 'SKU-BETA-02', 'name' => 'Beta Mouse', 'variation' => '', 'quantity' => 1, 'price' => 420.00, 'image' => '',
+        ]);
+        $second = $this->order('READY_TO_SHIP', ['order_sn' => '250807ABCDEF02', 'order_created_at' => '2026-08-04 08:00:00']);
+
+        $response = $this->actingAs($this->viewer())->get(route('ext.shopee.orders.index'));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertStringContainsString('table--grouped', $html);
+        preg_match_all('/<tbody class="tgroup" data-order="(\d+)">(.*?)<\/tbody>/s', $html, $groups);
+        $this->assertEqualsCanonicalizing([(string) $first->id, (string) $second->id], $groups[1]);
+        $byId = array_combine($groups[1], $groups[2]);
+
+        $group = $byId[(string) $first->id];
+        $this->assertMatchesRegularExpression('/<tr class="tgroup__head fq-head">.*?250807ABCDEF01.*?juan_dela_cruz.*?2 items.*?Created<\/span><span class="tgroup__date">2026-08-05 09:15<\/span>/s', $group);
+        $this->assertSame(2, substr_count($group, '<tr class="fq-line'));
+        $this->assertMatchesRegularExpression('/Alpha Wireless Keyboard.*?&times;2.*?rowspan="2" data-label="Total".*?Beta Mouse/s', $group);
+        $this->assertSame(1, substr_count($byId[(string) $second->id], '<tr class="fq-line'));
+        $this->assertStringContainsString('2026-08-04 08:00', $byId[(string) $second->id]);
     }
 }
