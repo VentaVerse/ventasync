@@ -52,11 +52,6 @@
             <x-ui.save-actions :form="$formId" :save-label="$saveLabel" />
         @endunless
     </x-slot:actions>
-    @unless ($locked)
-        <x-slot:savebar>
-            <x-ui.savebar :form="$formId" :cancel="$creating ? $list : null" :save-label="$saveLabel" />
-        </x-slot:savebar>
-    @endunless
     @if ($failed || $locked)
         <x-slot:banners>
             @if ($failed)

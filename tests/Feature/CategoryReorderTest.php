@@ -185,7 +185,8 @@ class CategoryReorderTest extends TestCase
         $this->assertStringNotContainsString('data-tree-move="up"', $html);
         $this->assertStringContainsString('action="'.route('categories.arrange').'" data-save-mode="supplied"', $html);
         $this->assertStringContainsString('value="'.e(json_encode([[$amps, 0], [$guitars, 0], [$strings, 1]])).'"', $html);
-        $this->assertStringContainsString('data-savebar-for="category-order"', $html);
+        $this->assertMatchesRegularExpression('/<button(?=[^>]*type="submit")(?=[^>]*form="category-order")(?=[^>]*data-when-dirty)(?=[^>]*hidden)[^>]*>/', $html);
+        $this->assertMatchesRegularExpression('/form="category-order"[^>]*>(?:(?!<\/button>).)*Save order\s*<\/button>/s', $html);
 
         $filtered = $this->actingAs($this->manager())->get(route('categories.index', ['q' => 'string']))->assertOk()->getContent();
 

@@ -1,10 +1,10 @@
 {{-- The admin layout, used as <x-layouts::admin>. It receives these slots:
      - title: the page's one h1, and the document title;
-     - actions: at most two buttons plus the overflow menu, the primary rightmost;
+     - actions: at most two buttons plus the overflow menu, the primary rightmost; a page form's
+       Save is here (<x-ui.save-actions>), its only Save;
      - band: a full-width strip under the header bar, above the page header; not drawn when
        framed, and nothing at all when not given;
      - banners: page-level states, shown under the page header;
-     - savebar: the save bar's contents (<x-ui.savebar>), rising while dirty;
      - head: the page's own <link> or <script> tags, last in <head>, after the kit's and the
        app's admin styles;
      - the content.
@@ -115,9 +115,6 @@
             <div class="banners">{{ $banners ?? '' }}</div>
             {{ $slot }}
         </main>
-        @isset($savebar)
-            <div @class(['savebar', 'savebar--form' => $width === 'form', 'savebar--narrow' => $width === 'narrow'])>{{ $savebar }}</div>
-        @endisset
     </div>
 </div>
 <x-ui.flash />

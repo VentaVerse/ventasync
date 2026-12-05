@@ -51,10 +51,6 @@
         <x-ui.banner state="info" dismissible>This page is for checking the look. Nothing on it saves.</x-ui.banner>
     </x-slot:banners>
 
-    <x-slot:savebar>
-        <x-ui.savebar form="demo-page-form" />
-    </x-slot:savebar>
-
     <div class="stats">
         <x-ui.stat-tile label="Sales today" :value="$currency.'48,210.50'" delta="+12.4%" direction="up" tone="good" note="vs yesterday" size="wide" href="#live-title" />
         <x-ui.stat-tile label="Orders to ship" value="37" delta="+9" direction="up" tone="bad" note="since 8 AM" />

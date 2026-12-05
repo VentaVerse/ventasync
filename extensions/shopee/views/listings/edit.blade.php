@@ -59,11 +59,6 @@
             <x-ui.button :href="$backUrl">Back</x-ui.button>
         @endif
     </x-slot:actions>
-    @if($canManage)
-        <x-slot:savebar>
-            @include('partials.listing-savebar', ['form' => 'listing-form', 'push' => 'Save and push to Shopee'])
-        </x-slot:savebar>
-    @endif
     @if($failed || ! $canManage)
         <x-slot:banners>
             @if($failed)

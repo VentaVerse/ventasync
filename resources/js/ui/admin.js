@@ -413,7 +413,7 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
 
     /* ---------------------------------------------------------------- the save pattern and its leave guard */
     var forms = all('form[data-save-mode]');
-    // Set just before this page leaves on purpose (a submit, Discard on the bar, Cancel), so the
+    // Set just before this page leaves on purpose (a submit, a Discard that reloads, Cancel), so the
     // leave warning does not fire for it; cleared again when the page turns out to stay.
     var released = false;
 
@@ -434,13 +434,6 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
             .forEach(function (b) { b.removeAttribute('aria-busy'); });
     }
 
-    function syncPage() {
-        var dirty = forms.some(function (f) {
-            return f.classList.contains('is-dirty') && doc.querySelector('[data-savebar-for="' + f.id + '"]');
-        });
-        body.classList.toggle('is-dirty', dirty);
-    }
-
     var pictures = new Map();
 
     forms.forEach(function (form) {
@@ -454,12 +447,11 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
             var dirty = forced || !samePicture(fieldEntries(form), loaded);
             form.classList.toggle('is-dirty', dirty);
             if (form.id) all('[form="' + form.id + '"][data-when-dirty]').forEach(function (el) { el.hidden = !dirty; });
-            syncPage();
         }
 
         function note(ev) {
             var t = ev.target;
-            if (ev.isTrusted && t && t.name && !(t.closest && t.closest('[data-savebar-ignore]'))) touched = true;
+            if (ev.isTrusted && t && t.name && !(t.closest && t.closest('[data-dirty-ignore]'))) touched = true;
         }
 
         function edited(ev) {
@@ -484,9 +476,9 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
             check();
         });
         pictures.set(form, { retake: function (target) {
-            var holder = target && target !== form && target.closest ? target.closest('[data-savebar-part]') : null;
+            var holder = target && target !== form && target.closest ? target.closest('[data-dirty-part]') : null;
             if (holder) {
-                loaded = retakePart(loaded, fieldEntries(form), String(holder.getAttribute('data-savebar-part') || ''));
+                loaded = retakePart(loaded, fieldEntries(form), String(holder.getAttribute('data-dirty-part') || ''));
                 check();
             } else {
                 retake();
@@ -525,7 +517,7 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
     // The picture of each form is taken again once the page has drawn (its scripts' load work,
     // Alpine's start), unless the admin has already changed a field. A page that draws fields
     // later (rows fetched after load, a list refreshed) dispatches ui:form-ready when done: on
-    // the form, for the whole form; on an element inside a data-savebar-part, for that part.
+    // the form, for the whole form; on an element inside a data-dirty-part, for that part.
     function settleAll() { pictures.forEach(function (p) { p.settle(); }); }
     whenDrawn(doc, window, settleAll);
     doc.addEventListener('alpine:initialized', function () { whenDrawn(doc, window, settleAll); });
@@ -535,13 +527,21 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
         if (form && pictures.has(form)) pictures.get(form).retake(t);
     }, true);
 
+    /** The save form a Discard or Cancel belongs to: the one around it, or the one its form="" names. */
+    function boundForm(el) {
+        var own = el.closest('form[data-save-mode]');
+        if (own) return own;
+        var id = el.getAttribute('form');
+        var named = id ? doc.getElementById(id) : null;
+        return named && named.matches('form[data-save-mode]') ? named : null;
+    }
+
     doc.addEventListener('click', function (ev) {
         var discard = ev.target.closest('[data-discard]');
         if (discard) {
             ev.preventDefault();
             var own = discard.closest('form[data-save-mode]');
-            var bar = discard.closest('[data-savebar-for]');
-            var target = own || (bar ? doc.getElementById(bar.getAttribute('data-savebar-for')) : null);
+            var target = boundForm(discard);
             // A form that came back after a failed save was drawn with the posted values, so a
             // reset would only put those back. The page is opened again instead, as a fresh load
             // rather than a reload, which a browser may refill: the posted values are kept for
@@ -556,18 +556,14 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
                 own.reset();
                 return;
             }
-            // On the save bar: reload the saved record, still warning if another form has edits.
+            // Bound with form="": reload the saved record, still warning if another form has edits.
             release(target);
             window.location.reload();
             return;
         }
         var cancel = ev.target.closest('[data-cancel]');
         if (cancel) {
-            var bound = cancel.closest('form[data-save-mode]') || (function () {
-                var b = cancel.closest('[data-savebar-for]');
-                return b ? doc.getElementById(b.getAttribute('data-savebar-for')) : null;
-            })();
-            release(bound);
+            release(boundForm(cancel));
             // A Cancel that stays on the page (a modal's, or one a handler stops) keeps the guard.
             // A leave it starts has already passed the guard by the time this runs.
             var at = window.location.href;
@@ -722,7 +718,7 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
     // level out. [data-tree-move="up|down"] in a row (its row menu) does the same as Up and Down.
     // Nothing is posted as it moves: every move writes the order field, every row in display
     // order with its level as JSON ([[id, level], ...]), and tells its form, so the save pattern
-    // raises the save bar and guards the page until Save. Optional parts of a row:
+    // marks it dirty and guards the page until Save. Optional parts of a row:
     // [data-tree-name] (its name), [data-tree-path] (the full path, filled for rows below the
     // top level) and [data-tree-children] (its subcategory count), kept current as it moves.
     all('[data-tree]').forEach(function (root) {

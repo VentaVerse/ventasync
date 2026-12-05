@@ -260,7 +260,6 @@ class UiKitTest extends TestCase
             'page-size-kept' => ['<x-ui.page-size-kept :default="20" />'],
             'row-menu' => ['<x-ui.row-menu label="Actions" />'],
             'save-actions' => ['<x-ui.save-actions form="f" />'],
-            'savebar' => ['<x-ui.savebar form="f" />'],
             'select' => ['<x-ui.select name="s" />'],
             'settings-sheet' => ['<x-ui.settings-sheet title="Mail server">Rows</x-ui.settings-sheet>'],
             'settings-shell' => ['<x-ui.settings-shell>Pane</x-ui.settings-shell>'],
@@ -381,6 +380,34 @@ class UiKitTest extends TestCase
         foreach (File::files(resource_path('views/components/ui')) as $file) {
             $this->assertContains($file->getBasename('.blade.php'), $tested, $file->getFilename().' has no render test');
         }
+    }
+
+    public function test_no_view_or_kit_file_draws_a_save_bar(): void
+    {
+        $this->assertFileDoesNotExist(resource_path('views/components/ui/savebar.blade.php'));
+
+        $roots = array_merge(self::KIT_FILES, ['resources/views', 'resources/css', 'resources/js'], array_map(
+            fn (string $dir) => str_replace(base_path().'/', '', $dir),
+            File::glob(base_path('extensions/*/views')) ?: [],
+        ));
+        $found = [];
+        $read = 0;
+        foreach (array_unique($roots) as $path) {
+            $this->assertFileExists(base_path($path));
+            $files = is_dir(base_path($path)) ? File::allFiles(base_path($path)) : [new \SplFileInfo(base_path($path))];
+            foreach ($files as $file) {
+                $source = (string) file_get_contents($file->getPathname());
+                $read++;
+                foreach (['/savebar/', '/Unsaved changes/'] as $pattern) {
+                    if (preg_match($pattern, $source) === 1) {
+                        $found[] = str_replace(base_path().'/', '', $file->getPathname()).' matches '.$pattern;
+                    }
+                }
+            }
+        }
+
+        $this->assertGreaterThan(100, $read);
+        $this->assertSame([], $found);
     }
 
     public function test_no_kit_file_names_this_app_or_its_parts(): void

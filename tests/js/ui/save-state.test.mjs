@@ -13,8 +13,8 @@ function field(name, value, opts = {}) {
         part: opts.part || null,
         ignored: Boolean(opts.ignored),
         closest(selector) {
-            if (selector === '[data-savebar-ignore]') return this.ignored ? {} : null;
-            if (selector === '[data-savebar-part]') return this.part ? { getAttribute: () => this.part } : null;
+            if (selector === '[data-dirty-ignore]') return this.ignored ? {} : null;
+            if (selector === '[data-dirty-part]') return this.part ? { getAttribute: () => this.part } : null;
             return null;
         },
         getAttribute() { return null; },

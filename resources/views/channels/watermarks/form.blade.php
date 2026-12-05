@@ -6,9 +6,6 @@
     <x-slot:actions>
         <x-ui.save-actions form="wm-form" save-label="Save template" />
     </x-slot:actions>
-    <x-slot:savebar>
-        <x-ui.savebar form="wm-form" save-label="Save template" :cancel="$mode === 'create' ? $indexUrl : null" />
-    </x-slot:savebar>
     @if($errors->any())
         <x-slot:banners>
             <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved. Check the fields marked below.</strong></x-ui.banner>

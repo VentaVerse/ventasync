@@ -41,9 +41,6 @@
         @include('partials.extension-assets')
         @stack('styles')
     </x-slot:head>
-    @isset($savebar)
-        <x-slot:savebar>{{ $savebar }}</x-slot:savebar>
-    @endisset
     <x-ui.settings-shell :groups="\App\Support\SettingsNav::shellGroups($active)" :list-url="route('settings.hub')" :landing="$landing"
         :heading="$setOwnHead ? null : $setHeading" :line="$setOwnHead ? null : $setLine" :class="$setClass">
         @if (isset($actions) && ! $setOwnHead)

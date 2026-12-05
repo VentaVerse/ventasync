@@ -60,11 +60,6 @@
             <x-ui.button :href="$backUrl">Back</x-ui.button>
         @endif
     </x-slot:actions>
-    @if($canManage)
-        <x-slot:savebar>
-            @include('partials.listing-savebar', ['form' => 'listing-form', 'push' => $canPush ? 'Save and push to ' . $storeName : null])
-        </x-slot:savebar>
-    @endif
     @if($failed || ! $canManage)
         <x-slot:banners>
             @if($failed)

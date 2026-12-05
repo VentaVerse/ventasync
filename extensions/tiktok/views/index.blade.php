@@ -57,9 +57,6 @@
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
     </x-slot:actions>
-    @if($csSaveForm)
-        <x-slot:savebar><x-ui.savebar :form="$csSaveForm" :save-label="$csSaveLabel" /></x-slot:savebar>
-    @endif
     <x-slot:banners>
         @unless($canManageTiktok)
             <x-ui.banner state="info"><strong>You can look, not change.</strong> Settings, status mapping and the API record are readable with the TikTok view permission. Editing credentials, authorising the shop and clearing logs need the manage tier.</x-ui.banner>

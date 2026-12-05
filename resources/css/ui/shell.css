@@ -245,7 +245,6 @@ input, textarea { caret-color: var(--ink); }
 }
 .content--form { max-width: var(--form-max); }
 .content--narrow { max-width: calc(var(--narrow-max) + 2 * var(--gutter)); }
-.is-dirty .content { padding-bottom: calc(var(--content-pad-bottom) + var(--savebar-h)); }
 
 /* the page header */
 .phead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
@@ -289,7 +288,6 @@ input, textarea { caret-color: var(--ink); }
 .is-framed .content { max-width: none; padding: 16px 20px 24px; }
 .is-framed .phead { margin-bottom: 16px; }
 .is-framed .phead__title { font-size: 22px; }
-.is-framed .savebar { left: 0; }
 .is-framed .toasts { top: 16px; bottom: auto; }
 
 /* the minimal frame (admin 404): the brand and the page body only */

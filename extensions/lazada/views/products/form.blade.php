@@ -90,9 +90,6 @@
         <x-ui.button type="submit" form="lazada-listing">Save listing</x-ui.button>
         <x-ui.button type="submit" form="lazada-listing" name="push" value="1" variant="primary">Save and push to Lazada</x-ui.button>
     </x-slot:actions>
-    <x-slot:savebar>
-        @include('partials.listing-savebar', ['form' => 'lazada-listing', 'push' => 'Save and push to Lazada', 'pushName' => 'push'])
-    </x-slot:savebar>
     @if($failed)
         <x-slot:banners>
             <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved. Check the fields marked below.</strong></x-ui.banner>
@@ -148,7 +145,7 @@
                          aria-labelledby="lz-attributes-title"
                          @if(!$template && $listing->primary_category_id) data-attributes-autoload @endif>
                     <div class="sheet__head"><h2 class="sheet__title" id="lz-attributes-title">Category attributes</h2></div>
-                    <div data-attributes-target data-savebar-part="attributes">
+                    <div data-attributes-target data-dirty-part="attributes">
                         @if(empty($listing->primary_category_id))
                             <p class="note chp-note">Pick a Lazada category above and its attributes appear here.</p>
                         @elseif(!$template)

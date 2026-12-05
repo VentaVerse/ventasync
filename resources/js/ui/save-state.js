@@ -1,8 +1,8 @@
 /*
  * The save pattern's picture of a form: each named field the form would send, as name=value,
- * kept in the order the page shows them. A field marked data-savebar-ignore (or inside an
+ * kept in the order the page shows them. A field marked data-dirty-ignore (or inside an
  * element so marked) is left out, as is a field without a name. A field inside an element
- * marked data-savebar-part="key" belongs to that part, so a page can take a new picture of
+ * marked data-dirty-part="key" belongs to that part, so a page can take a new picture of
  * that part alone once it has drawn it again (ui:form-ready dispatched on the part).
  */
 
@@ -10,8 +10,8 @@ var FIELDS = ['input', 'select', 'textarea'];
 var SKIPPED = ['submit', 'button', 'reset', 'image'];
 
 function partOf(el) {
-    var holder = el.closest ? el.closest('[data-savebar-part]') : null;
-    return holder ? String(holder.getAttribute('data-savebar-part') || '') : '';
+    var holder = el.closest ? el.closest('[data-dirty-part]') : null;
+    return holder ? String(holder.getAttribute('data-dirty-part') || '') : '';
 }
 
 function valuesOf(el) {
@@ -37,7 +37,7 @@ export function fieldEntries(form) {
         if (FIELDS.indexOf(String(el.tagName || '').toLowerCase()) === -1) return;
         if (SKIPPED.indexOf(String(el.type || '').toLowerCase()) !== -1) return;
         if (el.disabled || (el.matches && el.matches(':disabled'))) return;
-        if (el.closest && el.closest('[data-savebar-ignore]')) return;
+        if (el.closest && el.closest('[data-dirty-ignore]')) return;
         var part = partOf(el);
         valuesOf(el).forEach(function (value) { out.push({ part: part, text: name + '=' + value }); });
     });

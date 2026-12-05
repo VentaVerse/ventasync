@@ -1,5 +1,5 @@
 {{-- The customer group page, for adding a group ($group null) or for one group. One page form
-     posting to the group doors; Save sits in the header and in the save bar. The line under the
+     posting to the group doors; Save sits in the header. The line under the
      title says what uses the group. Make default and Delete sit in the header's overflow menu,
      left out for the default group. Without customer-groups.edit the group is shown read only,
      with no save, default or delete control. --}}
@@ -40,9 +40,6 @@
             @endif
             <x-ui.save-actions :form="$formId" :save-label="$saveLabel" />
         </x-slot:actions>
-        <x-slot:savebar>
-            <x-ui.savebar :form="$formId" :cancel="$creating ? $list : null" :save-label="$saveLabel" />
-        </x-slot:savebar>
     @endif
     @if ($refusal !== null || $failed)
         <x-slot:banners>

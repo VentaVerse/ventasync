@@ -39,9 +39,6 @@
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
     </x-slot:actions>
-    @if($csSaveForm)
-        <x-slot:savebar><x-ui.savebar :form="$csSaveForm" :save-label="$csSaveLabel" /></x-slot:savebar>
-    @endif
     <x-slot:banners>
         @unless($canManageOpencart)
             <x-ui.banner state="info"><strong>You can look, not change.</strong> The connection, sync window, status mapping and the run log are readable with the OpenCart view permission. Editing the connection, running syncs and pushing products need the manage tier. The API key is not shown.</x-ui.banner>

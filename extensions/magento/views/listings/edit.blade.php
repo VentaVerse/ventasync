@@ -52,11 +52,6 @@
             <x-ui.button :href="$listingsUrl">Back</x-ui.button>
         @endif
     </x-slot:actions>
-    @if($canManage)
-        <x-slot:savebar>
-            @include('partials.listing-savebar', ['form' => 'listing-form', 'push' => $setting->enabled ? 'Save and push to ' . $storeName : null])
-        </x-slot:savebar>
-    @endif
     @if($failed || ! $canManage)
         <x-slot:banners>
             @if($failed)

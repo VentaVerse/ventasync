@@ -50,9 +50,6 @@
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
     </x-slot:actions>
-    @if($csSaveForm)
-        <x-slot:savebar><x-ui.savebar :form="$csSaveForm" :save-label="$csSaveLabel" /></x-slot:savebar>
-    @endif
     <x-slot:banners>
         @unless($canManage)
             <x-ui.banner state="info"><strong>You can look, not change.</strong> The connection, status mapping and both logs are readable with the Magento view permission. Editing the connection, mapping statuses and clearing logs need the manage tier. The keys are not shown.</x-ui.banner>

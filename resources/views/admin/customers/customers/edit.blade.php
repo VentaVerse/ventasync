@@ -1,5 +1,5 @@
 {{-- The customer page, for adding a customer ($customer null) or for one customer. One page form
-     posting to the customer doors; Save sits in the header and in the save bar, and Delete in the
+     posting to the customer doors; Save sits in the header, and Delete in the
      header's overflow menu behind the kit's confirm. A saved customer's page is in tabs: Details,
      Addresses (with a count), Orders (for a reader the app lets see orders) and then the app's own
      tabs (CustomerRecordTabs). The open tab is in the address (?tab=), and a form that came back
@@ -57,11 +57,6 @@
                 <x-ui.save-actions :form="$formId" :save-label="$saveLabel" />
             @endif
         </x-slot:actions>
-    @endif
-    @if ($mayEdit)
-        <x-slot:savebar>
-            <x-ui.savebar :form="$formId" :cancel="$creating ? $list : null" :save-label="$saveLabel" />
-        </x-slot:savebar>
     @endif
     @if ($refusal !== null || $failed)
         <x-slot:banners>

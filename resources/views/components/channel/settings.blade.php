@@ -1,7 +1,7 @@
 {{-- A store's settings in the kit's settings shell, inside the channel's frame: the store's own
      settings sections listed beside the open one, each section a page at its own ?tab= address,
      as the channel menu's Settings entries open them. section: the open section's key; line: the
-     sentence under its title. Slots: actions, banners, savebar. --}}
+     sentence under its title. Slots: actions, banners. --}}
 @props(['section' => 'connection', 'line' => null, 'title' => null])
 @php
     $csLines = [
@@ -52,9 +52,6 @@
     $csListUrl = isset($csEntry['url']) ? $csEntry['url'] : null;
 @endphp
 <x-channel.page :title="$title ?? ($csHeading ? $csHeading.', '.$csStore : 'Settings, '.$csStore)" :header="false" :styles="['resources/css/pages/settings.css']">
-    @isset($savebar)
-        <x-slot:savebar>{{ $savebar }}</x-slot:savebar>
-    @endisset
     <x-ui.settings-shell title="Settings" :groups="[['label' => $csStore, 'items' => $csItems]]" :list-url="$csListUrl"
         :landing="! request()->filled('tab')" :heading="$csHeading ?? 'Settings'" :line="$line" class="ch-set">
         @isset($actions)

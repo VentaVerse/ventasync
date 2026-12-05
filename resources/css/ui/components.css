@@ -1,5 +1,5 @@
 /* Components: buttons, fields, switch, checkbox, sheets, tabs, segment, tables, badges, menus,
-   empty states, banners, toasts, modals, drawers and the save bar. */
+   empty states, banners, toasts, modals, drawers and the save pattern. */
 
 /* buttons */
 .btn {
@@ -627,37 +627,7 @@ a.tgroup__title:hover { text-decoration: underline; text-underline-offset: 3px; 
 .drawer__foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); flex: none; }
 .is-overlay-open { overflow: hidden; }
 
-/* the save pattern: the bar, and the buttons beside a form's fields */
-.savebar {
-  position: fixed; bottom: 0; right: 0; left: var(--nav-w); z-index: var(--z-sticky);
-  background: var(--surface);
-  border-top: 1px solid var(--line-2);
-  box-shadow: var(--shadow-float);
-  transform: translateY(100%);
-  visibility: hidden;
-  transition: transform var(--motion-base) var(--ease), visibility 0s linear var(--motion-base);
-}
-.is-dirty .savebar { transform: none; visibility: visible; transition: transform var(--motion-base) var(--ease); }
-.savebar__in {
-  max-width: var(--content-max); margin: 0 auto;
-  padding: 12px var(--gutter);
-  display: flex; align-items: center; gap: 8px;
-}
-.content--form + .savebar .savebar__in, .savebar--form .savebar__in { max-width: var(--form-max); }
-.savebar--narrow .savebar__in { max-width: calc(var(--narrow-max) + 2 * var(--gutter)); }
-.savebar__note { margin-right: auto; font-size: var(--text-small); color: var(--ink-2); display: inline-flex; align-items: center; gap: 8px; }
-.savebar__note::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--warn); }
-@media (max-width: 1023px) { .savebar { left: 0; } }
-@media (max-width: 719px) {
-  .savebar .btn { height: var(--hit-touch); }
-}
-/* On a phone the note takes its own row and the buttons share the next one (wrapping to another
-   when a label is long), Save keeping its place ahead of Save and exit. */
-@media (max-width: 519px) {
-  .savebar__in { flex-wrap: wrap; }
-  .savebar__note { flex: 1 0 100%; margin-right: 0; }
-  .savebar__in .btn { flex: 1 1 auto; min-width: 0; padding-inline: 12px; }
-}
+/* the save pattern: the buttons beside a form's fields */
 .form-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: var(--field-gap); }
 .form-acts [data-when-dirty] { display: none; }
 form.is-dirty .form-acts [data-when-dirty] { display: inline-flex; }

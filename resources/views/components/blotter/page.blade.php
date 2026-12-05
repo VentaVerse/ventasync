@@ -2,7 +2,7 @@
      the version line. config('customers.layout') and config('media.layout') name it for the shared
      Customers and Media library pages, which draw their own trail.
      header draws the kit's page header with title, line and the actions slot; banners go under it.
-     trail, stamp and the savebar slot go to the kit layout as they are.
+     trail and stamp go to the kit layout as they are.
      styles adds the page's own Vite entries after the shell's. --}}
 @props(['title' => config('app.name', 'VentaSync'), 'header' => false, 'line' => null, 'trail' => [], 'stamp' => null, 'styles' => []])
 @push('admin-scripts')
@@ -21,9 +21,6 @@
     @endisset
     @isset($banners)
         <x-slot:banners>{{ $banners }}</x-slot:banners>
-    @endisset
-    @isset($savebar)
-        <x-slot:savebar>{{ $savebar }}</x-slot:savebar>
     @endisset
     {{ $slot }}
     <x-slot:foot>

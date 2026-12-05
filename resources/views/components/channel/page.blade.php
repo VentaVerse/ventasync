@@ -1,6 +1,6 @@
 {{-- A channel page drawn with the kit's classes, inside VentaSync's frame with the channel menu in
      the band, as layouts.channel gives a legacy page. header false draws no page header, for a page
-     that draws its own (the store settings shell). Slots: actions, banners, savebar. --}}
+     that draws its own (the store settings shell). Slots: actions, banners. --}}
 @props(['title' => null, 'header' => true, 'line' => null, 'trail' => [], 'stamp' => null, 'styles' => [], 'width' => 'page'])
 @php
     $chAccent = $channelCard->accent ?? null;
@@ -32,9 +32,6 @@
         @include('partials.channel-banners', ['bannerOnly' => ($channelCard ?? null)?->id])
         {{ $banners ?? '' }}
     </x-slot:banners>
-    @isset($savebar)
-        <x-slot:savebar>{{ $savebar }}</x-slot:savebar>
-    @endisset
     <div class="ch-page" data-channel-page>
         {{ $slot }}
     </div>

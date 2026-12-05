@@ -6,7 +6,6 @@
 <x-settings.shell active="fulfillment">
     @if ($canManage)
         <x-slot:actions><x-ui.save-actions :form="$formId" /></x-slot:actions>
-        <x-slot:savebar><x-ui.savebar :form="$formId" /></x-slot:savebar>
     @endif
 
     <x-ui.form :id="$formId" :action="route('settings.fulfillment.update')" method="PUT">

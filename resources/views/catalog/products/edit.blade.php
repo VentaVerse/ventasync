@@ -1,5 +1,5 @@
 {{-- The product page, one view for a new product ($product null, from create.blade.php) and for one
-     product. A record editor in the kit's shape: Save in the header and in the save bar, the tabs
+     product. A record editor in the kit's shape: Save in the header, the tabs
      General, Images, Links and Variations, then VentaSync's own Stores tab, beside the side
      panel's Status, Stock and Shipping cards. All of it sits in the one form. A form that came back
      with errors opens the tab of the first error and marks each tab that has one. --}}
@@ -102,9 +102,6 @@
         @endunless
         <x-ui.save-actions :form="$formId" :save-label="$saveLabel" />
     </x-slot:actions>
-    <x-slot:savebar>
-        <x-ui.savebar :form="$formId" :cancel="$creating ? $list : null" :save-label="$saveLabel" />
-    </x-slot:savebar>
     @if ($failed)
         <x-slot:banners>
             <x-ui.banner state="bad" data-save-failed>
