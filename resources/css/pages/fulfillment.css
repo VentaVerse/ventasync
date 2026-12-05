@@ -160,6 +160,7 @@
 .fq-col-status .sla-chip--overdue { border-color: var(--bad); background: var(--bad); color: #fff; }
 .fq-col-status .fq-invoice { display: block; margin-top: 6px; font-size: var(--text-caption); }
 .fq-col-status .fq-invoice:empty { display: none; }
+.fq-invoice__kvs .kv > span:last-child { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
 /* A tracking drawer's events, newest first. */
 .fq-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }

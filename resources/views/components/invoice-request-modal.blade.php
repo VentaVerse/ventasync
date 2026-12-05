@@ -1,6 +1,6 @@
 @props([
-    'invoice'   => null,   // The customer_invoice array (or null)
-    'reference' => '',     // Order reference (used to build a unique modal id)
+    'invoice'   => null,
+    'reference' => '',
 ])
 
 @php
@@ -18,66 +18,17 @@
     $fullAddr   = (string) ($address['full'] ?? '');
 @endphp
 
-<button type="button"
-        class="btn-invoice-req"
-        title="Customer requested an invoice. Click for details."
-        data-open="{{ $modalId }}">
-    <svg class="btn-invoice-req__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 1.5h7.5L13 4v10a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z"/>
-        <path d="M5.5 6.5h5"/>
-        <path d="M5.5 9h5"/>
-        <path d="M5.5 11.5h3"/>
-    </svg>
-    Invoice
-</button>
+<x-ui.button size="row" icon="file" data-open="{{ $modalId }}" title="The customer asked for an invoice">Invoice</x-ui.button>
 
 <x-ui.modal :id="$modalId" title="Invoice request">
-        <div class="inv-modal-body">
-            <div class="inv-row">
-                <span class="inv-row__label">Customer</span>
-                <span class="inv-row__value">{{ $name !== '' ? $name : '-' }}</span>
-                <span></span>
-            </div>
-            @if($type !== '')
-                <div class="inv-row">
-                    <span class="inv-row__label">Type</span>
-                    <span class="inv-row__value">{{ $type }}</span>
-                    <span></span>
-                </div>
-            @endif
-            <div class="inv-row">
-                <span class="inv-row__label">TIN</span>
-                <span class="inv-row__value inv-row__value--mono" id="{{ $modalId }}-tin">{{ $tin !== '' ? $tin : '-' }}</span>
-                @if($tin !== '')
-                    <button type="button" class="inv-copy-btn" data-copy="{{ $modalId }}-tin">Copy</button>
-                @else
-                    <span></span>
-                @endif
-            </div>
-            <div class="inv-row">
-                <span class="inv-row__label">Email</span>
-                <span class="inv-row__value {{ $email === '' ? 'inv-row__value--muted' : '' }}" id="{{ $modalId }}-email">{{ $email !== '' ? $email : '-' }}</span>
-                @if($email !== '')
-                    <button type="button" class="inv-copy-btn" data-copy="{{ $modalId }}-email">Copy</button>
-                @else
-                    <span></span>
-                @endif
-            </div>
-            <div class="inv-row">
-                <span class="inv-row__label">Telephone</span>
-                <span class="inv-row__value {{ $phone === '' ? 'inv-row__value--muted' : '' }}">{{ $phone !== '' ? $phone : '-' }}</span>
-                <span></span>
-            </div>
-            <div class="inv-row">
-                <span class="inv-row__label">Address</span>
-                <span class="inv-row__value" id="{{ $modalId }}-address">{{ $fullAddr !== '' ? $fullAddr : '-' }}</span>
-                @if($fullAddr !== '')
-                    <button type="button" class="inv-copy-btn" data-copy="{{ $modalId }}-address">Copy</button>
-                @else
-                    <span></span>
-                @endif
-            </div>
-        </div>
+    <x-ui.banner state="info">The customer asked for {{ $type !== '' ? 'a '.strtolower($type).' invoice' : 'an invoice' }}.</x-ui.banner>
+    <div class="kvs kvs--after fq-invoice__kvs">
+        <div class="kv"><span>Customer</span><span>{{ $name !== '' ? $name : '-' }}</span></div>
+        <div class="kv"><span>TIN</span><span><span class="mono" id="{{ $modalId }}-tin">{{ $tin !== '' ? $tin : '-' }}</span>@if($tin !== '') <x-ui.button variant="ghost" size="row" icon="copy" :data-copy="$modalId.'-tin'">Copy</x-ui.button>@endif</span></div>
+        <div class="kv"><span>Email</span><span><span id="{{ $modalId }}-email">{{ $email !== '' ? $email : '-' }}</span>@if($email !== '') <x-ui.button variant="ghost" size="row" icon="copy" :data-copy="$modalId.'-email'">Copy</x-ui.button>@endif</span></div>
+        <div class="kv"><span>Telephone</span><span>{{ $phone !== '' ? $phone : '-' }}</span></div>
+        <div class="kv"><span>Address</span><span><span id="{{ $modalId }}-address">{{ $fullAddr !== '' ? $fullAddr : '-' }}</span>@if($fullAddr !== '') <x-ui.button variant="ghost" size="row" icon="copy" :data-copy="$modalId.'-address'">Copy</x-ui.button>@endif</span></div>
+    </div>
     <x-slot:foot>
         <x-ui.button data-close>Close</x-ui.button>
     </x-slot:foot>

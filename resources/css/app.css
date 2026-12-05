@@ -32,7 +32,6 @@
 @import './components/palette.css';
 @import './components/channel-progress.css';
 @import './components/order-fetch.css';
-@import './components/invoice-request.css';
 @import './components/description-preview.css';
 
 @layer base {
