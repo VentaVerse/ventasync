@@ -85,6 +85,7 @@
         $seedValues = collect((array) old('type1_values', []))->map(fn ($n) => (object) ['name' => (string) $n])->values();
         $seedValues2 = collect((array) old('type2_values', []))->map(fn ($n) => (object) ['name' => (string) $n])->values();
         $seedCombos = collect((array) old('combinations', []))->map(fn ($c) => (object) [
+            'id' => (int) ($c['id'] ?? 0) ?: null,
             'opt1_name' => (string) ($c['opt1'] ?? ''),
             'opt2_name' => (string) ($c['opt2'] ?? ''),
             'sku' => (string) ($c['sku'] ?? ''),
@@ -99,6 +100,7 @@
         $seedVariationType = (object) ['variation_type_name' => old('variation_type_name')];
         $seedVariationType2 = null;
         $seedValues = collect((array) old('values', []))->map(fn ($v) => (object) [
+            'id' => (int) ($v['id'] ?? 0) ?: null,
             'name' => (string) ($v['name'] ?? ''),
             'variation_value_id' => $v['variation_value_id'] ?? null,
             'sku' => (string) ($v['sku'] ?? ''),
@@ -315,6 +317,7 @@ function seedFirstColumnFromOneAxis() {
 
     opt1Values.forEach((v1, i1) => {
         comboData[comboKey(i1, 0)] = {
+            id: v1.id || null,
             sku: v1.sku || '',
             image: v1.image || '',
             status: v1.status === undefined ? 1 : v1.status,
@@ -372,6 +375,7 @@ function saveTableToState() {
             if (!key) return;
             const comboSku = row.querySelector('.js-sku');
             comboData[key] = {
+                id: (comboData[key] || {}).id || null,
                 sku: comboSku.value || '',
                 legacyBlankSku: !!comboSku.dataset.legacyBlank && !(comboSku.value || '').trim(),
                 image: (row.querySelector('.js-image') || {}).value || '',
@@ -867,6 +871,8 @@ function beforeSubmit() {
         let ci = 0;
         comboRows.forEach(row => {
             const parts = row.dataset.comboKey.split('|').map(Number);
+            const stored = (comboData[row.dataset.comboKey] || {}).id;
+            if (stored) addHidden('combinations[' + ci + '][id]', stored);
             addHidden('combinations[' + ci + '][opt1]', opt1Values[parts[0]] ? opt1Values[parts[0]].name : '');
             addHidden('combinations[' + ci + '][opt2]', opt2Values[parts[1]] ? opt2Values[parts[1]].name : '');
             addHidden('combinations[' + ci + '][sku]', (row.querySelector('.js-sku') || {}).value || '');
@@ -896,6 +902,9 @@ function beforeSubmit() {
             addHidden('values[' + idx + '][cost_amount]', (row.querySelector('.js-cost') || {}).value || 0);
             addHidden('values[' + idx + '][cost_additional]', (row.querySelector('.js-addl') || {}).value || 0);
 
+            if (idx < opt1Values.length && opt1Values[idx].id) {
+                addHidden('values[' + idx + '][id]', opt1Values[idx].id);
+            }
             if (idx < opt1Values.length && opt1Values[idx].variation_value_id) {
                 addHidden('values[' + idx + '][variation_value_id]', opt1Values[idx].variation_value_id);
             }
@@ -993,6 +1002,7 @@ function removeSecondAxis() {
 
         if (firstIsEmpty && valueHasData) return;
 
+        v1.id = first.id || null;
         v1.sku = first.sku || '';
         v1.image = first.image || '';
         v1.status = first.status === undefined ? 1 : first.status;
@@ -1258,6 +1268,7 @@ if (form) {
 if (EXISTING_TYPE) {
     EXISTING_VALUES.forEach(v => {
         opt1Values.push({
+            id: v.id || null,
             name: v.variation_value_name || v.name,
             variation_value_id: v.variation_value_id,
             sku: v.sku || '',
@@ -1287,6 +1298,7 @@ if (EXISTING_TYPE) {
                 const i2 = opt2Values.findIndex(v => v.name === c.opt2_name);
                 if (i1 >= 0 && i2 >= 0) {
                     comboData[comboKey(i1, i2)] = {
+                        id: c.id || null,
                         sku: c.sku || '',
                         legacyBlankSku: !String(c.sku || '').trim(),
                         status: c.status === undefined ? 1 : Number(c.status),

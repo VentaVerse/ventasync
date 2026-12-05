@@ -4,6 +4,7 @@ namespace App\Services\Catalog;
 
 use App\Rules\UniqueSku;
 use App\Services\StockHistoryLogger;
+use App\Support\Catalog\VariationMatcher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -82,17 +83,90 @@ class VariationWriter
         $variationTypeName = trim($input['variation_type_name'] ?? '');
         $type1Name = trim($input['type1_name'] ?? '');
 
-        if ($variationTypeName === '' && $type1Name === '') {
-            $this->clearProductVariationTypes($productId);
-            return;
+        DB::transaction(function () use ($productId, $input, $variationTypeName, $type1Name, &$skuChanges) {
+            DB::table('products')->where('product_id', $productId)->lockForUpdate()->value('product_id');
+
+            if ($variationTypeName === '' && $type1Name === '') {
+                $this->clearProductVariationTypes($productId);
+                return;
+            }
+
+            $this->validateSkus($productId, $input);
+
+            $stored = $this->storedVariations($productId);
+
+            if ($type1Name !== '') {
+                $this->saveTwoTypes($productId, $input, $stored);
+            } else {
+                $this->saveOneType($productId, $input, $stored, $skuChanges);
+            }
+        });
+    }
+
+    private function storedVariations(int $productId): array
+    {
+        $stored = [];
+        foreach (DB::table('product_variations as pv')
+            ->leftJoin('product_variation_parts as pp', 'pp.product_variation_id', '=', 'pv.id')
+            ->leftJoin('product_variation_values as pvv', 'pvv.product_variation_value_id', '=', 'pp.product_variation_value_id')
+            ->where('pv.product_id', $productId)
+            ->orderBy('pv.id')
+            ->get(['pv.id', 'pv.sku', 'pvv.variation_value_id']) as $r) {
+            $id = (int) $r->id;
+            $stored[$id] ??= ['id' => $id, 'sku' => (string) ($r->sku ?? ''), 'values' => []];
+            if ($r->variation_value_id !== null) {
+                $stored[$id]['values'][] = (int) $r->variation_value_id;
+            }
         }
 
-        $this->validateSkus($productId, $input);
+        return array_values($stored);
+    }
 
-        if ($type1Name !== '') {
-            $this->saveTwoTypes($productId, $input, $skuChanges);
-        } else {
-            $this->saveOneType($productId, $input, $skuChanges);
+    private function applyVariations(int $productId, array $stored, array $rows): void
+    {
+        $match = VariationMatcher::match($stored, array_map(fn ($r) => $r['match'], $rows));
+
+        if ($match->unmatched !== []) {
+            DB::table('product_variation_parts')->whereIn('product_variation_id', $match->unmatched)->delete();
+            DB::table('product_variations')
+                ->where('product_id', $productId)
+                ->whereIn('id', $match->unmatched)
+                ->delete();
+        }
+
+        $linkedById = DB::table('product_variation_parts')
+            ->whereIn('product_variation_id', $match->kept() ?: [0])
+            ->get(['product_variation_id', 'product_variation_value_id'])
+            ->groupBy('product_variation_id');
+
+        $now = now();
+        $sort = 0;
+        foreach ($rows as $key => $row) {
+            $data = $row['data'] + ['sort_order' => $sort++, 'updated_at' => $now];
+            $id = $match->idFor($key);
+
+            if ($id !== null) {
+                DB::table('product_variations')->where('id', $id)->where('product_id', $productId)->update($data);
+                $linked = ($linkedById[$id] ?? collect())->pluck('product_variation_value_id')
+                    ->map(fn ($v) => (int) $v)->sort()->values()->all();
+                $wanted = $row['parts'];
+                sort($wanted);
+                if ($linked === $wanted) {
+                    continue;
+                }
+                DB::table('product_variation_parts')->where('product_variation_id', $id)->delete();
+            } else {
+                $id = DB::table('product_variations')->insertGetId($data + [
+                    'product_id' => $productId,
+                    'subtract_stock' => 1,
+                    'created_at' => $now,
+                ]);
+            }
+
+            DB::table('product_variation_parts')->insert(array_map(fn ($povId) => [
+                'product_variation_id' => $id,
+                'product_variation_value_id' => $povId,
+            ], $row['parts']));
         }
     }
 
@@ -222,7 +296,7 @@ class VariationWriter
         return (float) $raw;
     }
 
-    private function saveOneType(int $productId, array $input, array &$skuChanges = []): void
+    private function saveOneType(int $productId, array $input, array $stored, array &$skuChanges = []): void
     {
         $variationTypeName = trim($input['variation_type_name'] ?? '');
         $values = $input['values'] ?? [];
@@ -230,24 +304,7 @@ class VariationWriter
 
         $variationTypeId = $this->findOrCreateVariationType($variationTypeName);
 
-        $stalePos = DB::table('product_variation_types')
-            ->where('product_id', $productId)
-            ->where('variation_type_id', '!=', $variationTypeId)
-            ->pluck('product_variation_type_id');
-
-        if ($stalePos->isNotEmpty()) {
-            $stalePovIds = DB::table('product_variation_values')
-                ->whereIn('product_variation_type_id', $stalePos)
-                ->pluck('product_variation_value_id')
-                ->map(fn($v) => (int) $v)->all();
-
-            DB::table('product_variation_values')->whereIn('product_variation_type_id', $stalePos)->delete();
-            DB::table('product_variation_types')->whereIn('product_variation_type_id', $stalePos)->delete();
-
-            if (!empty($stalePovIds)) {
-                \App\Services\Catalog\VariationChanges::valuesDeleted($productId, $stalePovIds);
-            }
-        }
+        $this->dropStaleTypes($productId, [$variationTypeId]);
 
         $productVariationTypeId = $this->ensureProductVariationType($productId, $variationTypeId);
 
@@ -256,12 +313,19 @@ class VariationWriter
             ->get()
             ->keyBy('variation_value_id');
 
-        $seenVariationValueIds = [];
+        $postedValueIds = array_values(array_filter(array_map(
+            fn ($v) => is_array($v) ? (int) ($v['variation_value_id'] ?? 0) : 0,
+            $values
+        )));
+        $ownValueIds = $postedValueIds === [] ? [] : DB::table('variation_values')
+            ->where('variation_type_id', $variationTypeId)
+            ->whereIn('variation_value_id', $postedValueIds)
+            ->pluck('variation_value_id')
+            ->map(fn ($v) => (int) $v)
+            ->flip()
+            ->all();
 
-        $imageByVariationValueId = [];
-        $statusByVariationValueId = [];
-        $costAmountByVariationValueId = [];
-        $costAddByVariationValueId = [];
+        $rows = [];
 
         [$parentPct, $parentAdd] = $this->parentCostFormula($productId, $input);
 
@@ -270,21 +334,17 @@ class VariationWriter
             $valueName = trim($v['name'] ?? '');
             if ($valueName === '') continue;
 
-            $variationValueId = !empty($v['variation_value_id'])
-                ? (int) $v['variation_value_id']
+            $postedValueId = (int) ($v['variation_value_id'] ?? 0);
+            $variationValueId = isset($ownValueIds[$postedValueId])
+                ? $postedValueId
                 : $this->findOrCreateVariationValue($variationTypeId, $valueName);
 
-            $seenVariationValueIds[] = $variationValueId;
-            $imageByVariationValueId[$variationValueId] = trim((string) ($v['image'] ?? ''));
+            $image = trim((string) ($v['image'] ?? ''));
             // An absent status means enabled; do not switch a variation off when the caller says nothing.
-            $statusByVariationValueId[$variationValueId] = array_key_exists('status', $v)
-                ? (int) (bool) $v['status']
-                : 1;
+            $status = array_key_exists('status', $v) ? (int) (bool) $v['status'] : 1;
 
             $costAmount = (float) ($v['cost_amount'] ?? $v['absolute_cost'] ?? 0);
-            $costAmountByVariationValueId[$variationValueId] = $costAmount;
             $costAdd = $this->rowCostAdditional($v, $parentAdd);
-            $costAddByVariationValueId[$variationValueId] = $costAdd;
 
             $data = [
                 'sku' => trim((string) ($v['sku'] ?? '')),
@@ -310,10 +370,11 @@ class VariationWriter
 
             if (isset($existingPovs[$variationValueId])) {
                 $old = $existingPovs[$variationValueId];
+                $povId = (int) $old->product_variation_value_id;
 
                 $oldSku = trim((string) ($old->sku ?? ''));
                 if ($oldSku !== '' && $data['sku'] !== $oldSku) {
-                    $skuChanges['variation_skus'][(int) $old->product_variation_value_id] = [
+                    $skuChanges['variation_skus'][$povId] = [
                         'old' => $oldSku, 'new' => $data['sku']
                     ];
                 }
@@ -321,7 +382,7 @@ class VariationWriter
                 if ((int) ($old->quantity ?? 0) !== $data['quantity']) {
                     StockHistoryLogger::log(
                         productId: $productId,
-                        variationValueId: (int) $old->product_variation_value_id,
+                        variationValueId: $povId,
                         orderId: null,
                         type: 'set',
                         qtyBefore: (int) $old->quantity,
@@ -332,10 +393,11 @@ class VariationWriter
                 }
 
                 DB::table('product_variation_values')
-                    ->where('product_variation_value_id', $old->product_variation_value_id)
+                    ->where('product_variation_value_id', $povId)
                     ->update(array_merge($data, ['product_variation_type_id' => $productVariationTypeId]));
+                $existingPovs[$variationValueId] = (object) array_merge((array) $old, $data);
             } else {
-                DB::table('product_variation_values')->insert(array_merge($data, [
+                $povId = (int) DB::table('product_variation_values')->insertGetId(array_merge($data, [
                     'product_variation_type_id' => $productVariationTypeId,
                     'product_id' => $productId,
                     'variation_type_id' => $variationTypeId,
@@ -343,66 +405,68 @@ class VariationWriter
                     'points' => 0,
                     'points_prefix' => '+',
                 ]));
+                $existingPovs[$variationValueId] = (object) array_merge($data, [
+                    'product_variation_value_id' => $povId,
+                    'variation_value_id' => $variationValueId,
+                ]);
             }
+
+            unset($rows[$variationValueId]);
+            $rows[$variationValueId] = [
+                'match' => ['id' => $v['id'] ?? null, 'sku' => $data['sku'], 'values' => [$variationValueId]],
+                'parts' => [$povId],
+                'data' => [
+                    'sku' => $data['sku'],
+                    'status' => $status,
+                    'image' => $image !== '' ? $image : null,
+                    'quantity' => $data['quantity'],
+                    'absolute_price' => $data['absolute_price'],
+                    'cost_amount' => $costAmount,
+                    'cost_additional' => $costAdd,
+                    'absolute_cost' => $data['absolute_cost'],
+                ],
+            ];
         }
 
         $deletedPovIds = [];
         foreach ($existingPovs as $ovId => $row) {
-            if (!in_array((int) $ovId, $seenVariationValueIds, true)) {
+            if (!isset($rows[(int) $ovId])) {
                 $deletedPovIds[] = (int) $row->product_variation_value_id;
-                DB::table('product_variation_values')
-                    ->where('product_variation_value_id', $row->product_variation_value_id)
-                    ->delete();
             }
         }
         if (!empty($deletedPovIds)) {
+            DB::table('product_variation_values')->whereIn('product_variation_value_id', $deletedPovIds)->delete();
             \App\Services\Catalog\VariationChanges::valuesDeleted($productId, $deletedPovIds);
         }
 
-        DB::table('product_variation_parts')
-            ->whereIn('product_variation_id', function ($q) use ($productId) {
-                $q->select('id')->from('product_variations')->where('product_id', $productId);
-            })->delete();
-        DB::table('product_variations')->where('product_id', $productId)->delete();
+        $this->applyVariations($productId, $stored, array_values($rows));
+    }
 
-        $now = now();
-        $sort = 0;
-        $povRows = DB::table('product_variation_values')
-            ->where('product_variation_type_id', $productVariationTypeId)
-            ->get();
+    private function dropStaleTypes(int $productId, array $keepVariationTypeIds): void
+    {
+        $stalePos = DB::table('product_variation_types')
+            ->where('product_id', $productId)
+            ->whereNotIn('variation_type_id', $keepVariationTypeIds)
+            ->pluck('product_variation_type_id');
 
-        foreach ($povRows as $pov) {
-            $image = $imageByVariationValueId[(int) $pov->variation_value_id] ?? '';
-            $status = $statusByVariationValueId[(int) $pov->variation_value_id] ?? 1;
-            $costAmount = $costAmountByVariationValueId[(int) $pov->variation_value_id]
-                ?? (float) ($pov->cost_amount ?? 0);
-            $costAdd = $costAddByVariationValueId[(int) $pov->variation_value_id]
-                ?? (float) ($pov->cost_additional ?? 0);
+        if ($stalePos->isEmpty()) {
+            return;
+        }
 
-            $comboId = DB::table('product_variations')->insertGetId([
-                'product_id' => $productId,
-                'sku' => $pov->sku ?? '',
-                'status' => $status,
-                'image' => $image !== '' ? $image : null,
-                'quantity' => (int) $pov->quantity,
-                'absolute_price' => (float) ($pov->absolute_price ?? 0),
-                'cost_amount' => $costAmount,
-                'cost_additional' => $costAdd,
-                'absolute_cost' => (float) ($pov->absolute_cost ?? 0),
-                'subtract_stock' => 1,
-                'sort_order' => $sort++,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+        $stalePovIds = DB::table('product_variation_values')
+            ->whereIn('product_variation_type_id', $stalePos)
+            ->pluck('product_variation_value_id')
+            ->map(fn($v) => (int) $v)->all();
 
-            DB::table('product_variation_parts')->insert([
-                'product_variation_id' => $comboId,
-                'product_variation_value_id' => (int) $pov->product_variation_value_id,
-            ]);
+        DB::table('product_variation_values')->whereIn('product_variation_type_id', $stalePos)->delete();
+        DB::table('product_variation_types')->whereIn('product_variation_type_id', $stalePos)->delete();
+
+        if (!empty($stalePovIds)) {
+            \App\Services\Catalog\VariationChanges::valuesDeleted($productId, $stalePovIds);
         }
     }
 
-    private function saveTwoTypes(int $productId, array $input, array &$skuChanges = []): void
+    private function saveTwoTypes(int $productId, array $input, array $stored): void
     {
         $opt1Name = trim($input['type1_name'] ?? '');
         $opt2Name = trim($input['type2_name'] ?? '');
@@ -417,25 +481,7 @@ class VariationWriter
         $variationTypeId1 = $this->findOrCreateVariationType($opt1Name);
         $variationTypeId2 = $this->findOrCreateVariationType($opt2Name);
 
-        $keepVariationTypeIds = [$variationTypeId1, $variationTypeId2];
-        $stalePos = DB::table('product_variation_types')
-            ->where('product_id', $productId)
-            ->whereNotIn('variation_type_id', $keepVariationTypeIds)
-            ->pluck('product_variation_type_id');
-
-        if ($stalePos->isNotEmpty()) {
-            $stalePovIds = DB::table('product_variation_values')
-                ->whereIn('product_variation_type_id', $stalePos)
-                ->pluck('product_variation_value_id')
-                ->map(fn($v) => (int) $v)->all();
-
-            DB::table('product_variation_values')->whereIn('product_variation_type_id', $stalePos)->delete();
-            DB::table('product_variation_types')->whereIn('product_variation_type_id', $stalePos)->delete();
-
-            if (!empty($stalePovIds)) {
-                \App\Services\Catalog\VariationChanges::valuesDeleted($productId, $stalePovIds);
-            }
-        }
+        $this->dropStaleTypes($productId, [$variationTypeId1, $variationTypeId2]);
 
         $poId1 = $this->ensureProductVariationType($productId, $variationTypeId1);
         $poId2 = $this->ensureProductVariationType($productId, $variationTypeId2);
@@ -445,14 +491,7 @@ class VariationWriter
         $opt1PovMap = $this->syncVariationValues($productId, $variationTypeId1, $poId1, $opt1ValueNames);
         $opt2PovMap = $this->syncVariationValues($productId, $variationTypeId2, $poId2, $opt2ValueNames);
 
-        DB::table('product_variation_parts')
-            ->whereIn('product_variation_id', function ($q) use ($productId) {
-                $q->select('id')->from('product_variations')->where('product_id', $productId);
-            })->delete();
-        DB::table('product_variations')->where('product_id', $productId)->delete();
-
-        $now = now();
-        $sort = 0;
+        $rows = [];
 
         foreach ($combinations as $combo) {
             if (!is_array($combo)) continue;
@@ -460,42 +499,41 @@ class VariationWriter
             $v2Name = trim($combo['opt2'] ?? '');
             if ($v1Name === '' || $v2Name === '') continue;
 
-            $pov1Id = $opt1PovMap[strtolower($v1Name)] ?? null;
-            $pov2Id = $opt2PovMap[strtolower($v2Name)] ?? null;
-            if (!$pov1Id || !$pov2Id) continue;
+            $pov1 = $opt1PovMap[strtolower($v1Name)] ?? null;
+            $pov2 = $opt2PovMap[strtolower($v2Name)] ?? null;
+            if (!$pov1 || !$pov2) continue;
 
             $image = trim((string) ($combo['image'] ?? ''));
+            $sku = trim((string) ($combo['sku'] ?? ''));
 
             $comboPrice = (float) ($combo['absolute_price'] ?? 0);
             $comboCostAmount = (float) ($combo['cost_amount'] ?? $combo['absolute_cost'] ?? 0);
             $comboCostAdd = $this->rowCostAdditional($combo, $parentAdd);
 
-            $comboId = DB::table('product_variations')->insertGetId([
-                'product_id' => $productId,
-                'sku' => trim((string) ($combo['sku'] ?? '')),
-                'status' => array_key_exists('status', $combo) ? (int) (bool) $combo['status'] : 1,
-                'image' => $image !== '' ? $image : null,
-                'quantity' => (int) ($combo['quantity'] ?? 0),
-                'absolute_price' => $comboPrice,
-                'cost_amount' => $comboCostAmount,
-                'cost_additional' => $comboCostAdd,
-                'absolute_cost' => $this->variationUnitCost(
-                    $comboCostAmount,
-                    $comboPrice,
-                    $parentPct,
-                    $comboCostAdd
-                ),
-                'subtract_stock' => 1,
-                'sort_order' => $sort++,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-
-            DB::table('product_variation_parts')->insert([
-                ['product_variation_id' => $comboId, 'product_variation_value_id' => $pov1Id],
-                ['product_variation_id' => $comboId, 'product_variation_value_id' => $pov2Id],
-            ]);
+            $pair = $pov1['pov'] . '|' . $pov2['pov'];
+            unset($rows[$pair]);
+            $rows[$pair] = [
+                'match' => ['id' => $combo['id'] ?? null, 'sku' => $sku, 'values' => [$pov1['value'], $pov2['value']]],
+                'parts' => [$pov1['pov'], $pov2['pov']],
+                'data' => [
+                    'sku' => $sku,
+                    'status' => array_key_exists('status', $combo) ? (int) (bool) $combo['status'] : 1,
+                    'image' => $image !== '' ? $image : null,
+                    'quantity' => (int) ($combo['quantity'] ?? 0),
+                    'absolute_price' => $comboPrice,
+                    'cost_amount' => $comboCostAmount,
+                    'cost_additional' => $comboCostAdd,
+                    'absolute_cost' => $this->variationUnitCost(
+                        $comboCostAmount,
+                        $comboPrice,
+                        $parentPct,
+                        $comboCostAdd
+                    ),
+                ],
+            ];
         }
+
+        $this->applyVariations($productId, $stored, array_values($rows));
     }
 
     private function syncVariationValues(int $productId, int $variationTypeId, int $productVariationTypeId, array $valueNames): array
@@ -539,9 +577,9 @@ class VariationWriter
                     'points' => 0,
                     'points_prefix' => '+',
                 ]);
-                $map[strtolower($name)] = $povId;
+                $map[strtolower($name)] = ['pov' => (int) $povId, 'value' => $variationValueId];
             } else {
-                $map[strtolower($name)] = (int) $existingPovs[$variationValueId]->product_variation_value_id;
+                $map[strtolower($name)] = ['pov' => (int) $existingPovs[$variationValueId]->product_variation_value_id, 'value' => $variationValueId];
             }
         }
 

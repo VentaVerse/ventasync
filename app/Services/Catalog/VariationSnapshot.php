@@ -48,6 +48,7 @@ final class VariationSnapshot
                     $combo = $comboByPov[(int) $v->product_variation_value_id] ?? null;
 
                     return [
+                        'id' => $combo ? (int) $combo->id : null,
                         'variation_value_id' => (int) $v->variation_value_id,
                         'name' => $name($v->name),
                         'sku' => (string) ($v->sku ?? ''),
@@ -85,6 +86,7 @@ final class VariationSnapshot
                 }
 
                 return [
+                    'id' => (int) $combo->id,
                     'opt1' => $opt1,
                     'opt2' => $opt2,
                     'sku' => (string) ($combo->sku ?? ''),

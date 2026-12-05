@@ -770,12 +770,15 @@ if ($q !== '') {
             $statusByPovId = [];
             $costAmountByPovId = [];
             $costAddByPovId = [];
+            $variationIdByPovId = [];
             $comboImages = DB::table('product_variations as c')
                 ->join('product_variation_parts as cv', 'cv.product_variation_id', '=', 'c.id')
                 ->where('c.product_id', (int) $id)
-                ->get(['cv.product_variation_value_id', 'c.image', 'c.status', 'c.cost_amount', 'c.cost_additional']);
+                ->orderBy('c.id')
+                ->get(['c.id', 'cv.product_variation_value_id', 'c.image', 'c.status', 'c.cost_amount', 'c.cost_additional']);
 
             foreach ($comboImages as $row) {
+                $variationIdByPovId[(int) $row->product_variation_value_id] ??= (int) $row->id;
                 $statusByPovId[(int) $row->product_variation_value_id] ??= (int) ($row->status ?? 1);
                 $costAmountByPovId[(int) $row->product_variation_value_id] ??= (float) ($row->cost_amount ?? 0);
                 $costAddByPovId[(int) $row->product_variation_value_id] ??= (float) ($row->cost_additional ?? 0);
@@ -793,6 +796,7 @@ if ($q !== '') {
             foreach ($existingValuesByPoId as $poId => $values) {
                 foreach ($values as $i => $value) {
                     $povId = (int) $value['product_variation_value_id'];
+                    $existingValuesByPoId[$poId][$i]['id'] = $existingVariationTypes->count() === 1 ? ($variationIdByPovId[$povId] ?? null) : null;
                     $existingValuesByPoId[$poId][$i]['image'] = $imageByPovId[$povId] ?? '';
                     $existingValuesByPoId[$poId][$i]['status'] = $statusByPovId[$povId] ?? 1;
                     $existingValuesByPoId[$poId][$i]['cost_amount'] = $costAmountByPovId[$povId]
@@ -959,7 +963,7 @@ if ($q !== '') {
         $updatedAttrs = null;
         $variationsBefore = \App\Services\VariationForgetService::snapshot((int) $id);
         DB::transaction(function () use ($request, $id, $langId, $resolvedBrandId, $categoryIds, $forcedQty, &$skuChanges, &$originalAttrs, &$updatedAttrs) {
-            $p = Product::where('product_id', (int) $id)->firstOrFail();
+            $p = Product::where('product_id', (int) $id)->lockForUpdate()->firstOrFail();
             $originalAttrs = $p->getAttributes();
 
             $oldBrandId = (int) ($p->brand_id ?? 0);
