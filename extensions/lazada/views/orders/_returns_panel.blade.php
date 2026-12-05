@@ -56,7 +56,12 @@
     </x-ui.banner>
 @endif
 
-<x-fulfillment.pills :links="$lzrTabLinks" label="Return status" :aside-url="$panelOrdersUrl" aside-label="All orders" />
+<x-fulfillment.pills :links="$lzrTabLinks" label="Return status">
+    <a class="fqt-back" href="{{ $panelOrdersUrl }}"><x-ui.icon name="chevron-left" />All orders</a>
+    @if($canManageLazadaOrders)
+        <x-ui.button size="row" data-open="lazada-returns-sync">Fetch returns</x-ui.button>
+    @endif
+</x-fulfillment.pills>
 
 <x-fulfillment.search-line :action="$panelBaseUrl" label="Lazada returns" :value="$findFilter" placeholder="Return no, order no or product" find-label="Find a return by return number, order number or product" hint="Searches the return number, the order number, the customer and product names."
     :filtered="(string) request()->query('opened_from', '') !== '' || (string) request()->query('opened_to', '') !== ''"
@@ -88,11 +93,6 @@
             </select>
         </label>
     </x-slot:filters>
-    <x-slot:end>
-        @if($canManageLazadaOrders)
-            <x-ui.button data-open="lazada-returns-sync">Sync returns</x-ui.button>
-        @endif
-    </x-slot:end>
 </x-fulfillment.search-line>
 
 @if($orders->count() === 0)
@@ -120,16 +120,15 @@
         </x-ui.empty>
     </section>
 @else
-    <x-ui.table grouped :caption="'Lazada returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table">
+    <x-ui.table :caption="'Lazada returns and refunds' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" :rows="false" class="fq-table fqr-table">
         <x-slot:head>
             <tr>
-                <th class="fq-col-items">Returned products</th>
-                <th class="num fq-col-qty">Qty</th>
-                <th class="num fq-col-price">Item refund</th>
-                <th class="num fq-col-total">Refund</th>
-                <th class="fq-col-courier">Return tracking</th>
-                <th class="fq-col-status">Status</th>
-                <th class="fq-col-act"><span class="sr-only">Actions</span></th>
+                <th class="fqr-col-return">Return</th>
+                <th>Items</th>
+                <th class="fqr-col-customer">Customer</th>
+                <th class="num fqr-col-refund">Refund</th>
+                <th class="fqr-col-status">Status</th>
+                <th class="fqr-col-act"><span class="sr-only">Actions</span></th>
             </tr>
         </x-slot:head>
         @foreach($orders as $order)
@@ -182,32 +181,30 @@
                         'note' => $reason !== '' ? \Illuminate\Support\Str::limit($reason, 60) : '',
                     ];
                 }
-                $fqSpan = max(1, count($retLines));
             @endphp
-            <tbody class="tgroup" data-return="{{ $order->id }}">
-                <x-fulfillment.order-head :cols="7" label="Return" :number="$order->reverse_order_id" :customer="$customerId ? '#' . $customerId : ''" :count="count($retLines)" :sales="$salesOrderId" :sales-href="$salesOrderId ? url('/sales/orders/' . $salesOrderId) : null" :date="$updated" date-label="Updated">
-                    @if($orderShowUrl)
-                        <a class="tgroup__link" href="{{ $orderShowUrl }}">Order {{ $order->trade_order_id }}</a>
+            <tr data-return="{{ $order->id }}">
+                <td class="fqr-col-return" data-label="Return">
+                    <span class="fqr-ret">
+                        <span class="fqr-ret__sn">{{ $order->reverse_order_id }}</span>
+                        @if($updated)<span class="fqr-ret__date">{{ $updated }}</span>@endif
+                        @if($orderShowUrl)<a class="fqr-ret__ref" href="{{ $orderShowUrl }}">Order {{ $order->trade_order_id }}</a>@endif
+                        @if($salesOrderId)<a class="fqr-ret__ref" href="{{ url('/sales/orders/' . $salesOrderId) }}">Sales order {{ $salesOrderId }}</a>@endif
+                        @if($order->reverse_type)<span class="fqr-ret__type">{{ \App\Support\ChannelStatusTone::labelFor('lazada.reverse_type', $order->reverse_type) }}</span>@endif
+                    </span>
+                </td>
+                <td data-label="Items"><x-fulfillment.return-items :items="$retLines" :order="$salesOrderId" :currency="$currencyCode" /></td>
+                <td class="fqr-col-customer" data-label="Customer">
+                    @if($customerId)<span class="fqr-customer mono">#{{ $customerId }}</span>@else<span class="rowsub">Not recorded</span>@endif
+                </td>
+                <td class="num fqr-col-refund" data-label="Refund">
+                    @if($order->refund_amount !== null)
+                        <span class="mono fqr-refund">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $order->refund_amount, $currencyCode) : \App\Support\Money::base((float) $order->refund_amount) }}</span>
+                    @else
+                        <span class="rowsub">Not recorded</span>
                     @endif
-                    @if($order->reverse_type)<span class="tgroup__note">{{ \App\Support\ChannelStatusTone::labelFor('lazada.reverse_type', $order->reverse_type) }}</span>@endif
-                </x-fulfillment.order-head>
-                <x-fulfillment.lines :items="$retLines" :order="$salesOrderId" :currency="$currencyCode">
-                    <td class="num fq-col-total tgroup__span" rowspan="{{ $fqSpan }}" data-label="Refund">
-                        @if($order->refund_amount !== null)
-                            <span class="mono">{{ $currencyCode !== '' ? \App\Support\Money::foreign((float) $order->refund_amount, $currencyCode) : \App\Support\Money::base((float) $order->refund_amount) }}</span>
-                        @else
-                            <span class="rowsub">Not recorded</span>
-                        @endif
-                    </td>
-                    <td class="fq-col-courier tgroup__span" rowspan="{{ $fqSpan }}" data-label="Return tracking">
-                        @if($firstTracking)
-                            <span class="fq-courier mono">{{ $firstTracking }}</span>
-                        @else
-                            <span class="rowsub">None</span>
-                        @endif
-                        @if($ofc)<span class="rowsub">{{ \App\Support\ChannelStatusTone::labelFor('lazada.reverse_logistics', $ofc) }}</span>@endif
-                    </td>
-                    <td class="fq-col-status tgroup__span" rowspan="{{ $fqSpan }}" data-label="Status">
+                </td>
+                <td class="fqr-col-status" data-label="Status">
+                    <span class="fqr-status">
                         <x-ui.badge :state="$fqStates[$tone] ?? 'neutral'">{{ $statusLabel }}</x-ui.badge>
                         @if($order->sellerDueAt())
                             <x-sla-chip :deadline="$order->sellerDueAt()" label="Respond by" />
@@ -215,22 +212,17 @@
                         @if($order->reason)
                             <span class="rowsub">Reason: {{ \Illuminate\Support\Str::limit($order->reason, 40) }}</span>
                         @endif
-                    </td>
-                    <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
-                        @if($orderShowUrl)
-                            <div class="fq-acts">
-                            <x-ui.button size="row" :href="$orderShowUrl">Open order</x-ui.button>
-                            <x-ui.row-menu :label="'Actions for return ' . $order->reverse_order_id" :id="'lzr-menu-' . $order->id">
-                                <x-ui.menu-item icon="eye" :href="$orderShowUrl">Open order</x-ui.menu-item>
-                                @if($salesOrderId)
-                                    <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $salesOrderId)">Sales order {{ $salesOrderId }}</x-ui.menu-item>
-                                @endif
-                            </x-ui.row-menu>
-                            </div>
+                        @if($firstTracking || $ofc)
+                            <span class="rowsub">Parcel: @if($firstTracking)<span class="mono">{{ $firstTracking }}</span>@endif{{ $firstTracking && $ofc ? ', ' : '' }}@if($ofc){{ \App\Support\ChannelStatusTone::labelFor('lazada.reverse_logistics', $ofc) }}@endif</span>
                         @endif
-                    </td>
-                </x-fulfillment.lines>
-            </tbody>
+                    </span>
+                </td>
+                <td class="fqr-col-act" data-label="">
+                    @if($orderShowUrl)
+                        <div class="fqr-acts"><x-ui.button size="row" :href="$orderShowUrl">Open order</x-ui.button></div>
+                    @endif
+                </td>
+            </tr>
         @endforeach
     </x-ui.table>
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />

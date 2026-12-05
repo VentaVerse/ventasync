@@ -2,7 +2,8 @@
      Returns and refunds, on the right), a stage's steps, or the couriers. links: label, count, url,
      current, alarm. size: status for the order statuses, step for the larger step and courier rows. --}}
 @props(['links' => [], 'label', 'lead' => null, 'size' => 'status', 'asideUrl' => null, 'asideLabel' => null])
-@if($links !== [] || $asideUrl)
+@php $pillsEnd = trim((string) $slot) !== ''; @endphp
+@if($links !== [] || $asideUrl || $pillsEnd)
     <div {{ $attributes->class(['fqt-row', 'fqt-row--' . $size]) }}>
         @if($links !== [])
             <nav class="fqt-pills fqt-pills--{{ $size }}" aria-label="{{ $label }}">
@@ -16,6 +17,9 @@
         @endif
         @if($asideUrl)
             <a class="fqt-aside" href="{{ $asideUrl }}">{{ $asideLabel }}<x-ui.icon name="chevron-right" /></a>
+        @endif
+        @if($pillsEnd)
+            <div class="fqt-row__end">{{ $slot }}</div>
         @endif
     </div>
 @endif

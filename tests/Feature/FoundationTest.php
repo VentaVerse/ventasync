@@ -12,7 +12,7 @@ class FoundationTest extends TestCase
     ];
 
     // Pages drawn with the shared admin kit: their layout styles speak the kit's tokens, not --bl-*.
-    private const KIT_PAGES = ['pages/products.css', 'pages/orders.css', 'pages/user-group.css', 'pages/customers.css', 'pages/stock.css', 'pages/settings.css', 'pages/dashboard.css', 'pages/fulfillment.css', 'pages/fulfillment-tabs.css', 'pages/channel-pages.css', 'pages/channel-products.css'];
+    private const KIT_PAGES = ['pages/products.css', 'pages/orders.css', 'pages/user-group.css', 'pages/customers.css', 'pages/stock.css', 'pages/settings.css', 'pages/dashboard.css', 'pages/fulfillment.css', 'pages/fulfillment-tabs.css', 'pages/fulfillment-returns.css', 'pages/channel-pages.css', 'pages/channel-products.css'];
 
     private const OWN_ENTRY_PAGES = ['pages/customers.css', 'pages/settings.css', 'pages/dashboard.css', 'pages/fulfillment.css', 'pages/print-lists.css'];
 
