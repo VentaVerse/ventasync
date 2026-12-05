@@ -89,7 +89,7 @@ class OpenCartController extends Controller
             'sync_orders_from' => ['nullable', 'date'],
         ]);
 
-        $data['enabled'] = $request->has('enabled') ? true : false;
+        $data['enabled'] = $request->boolean('enabled');
 
         if ($existing) {
             $store = $existing;
@@ -131,7 +131,7 @@ class OpenCartController extends Controller
         $store = OpenCartStore::findOrFail((int) $request->input('store_id'));
 
         $store->update([
-            'review_auto_approve' => $request->has('review_auto_approve'),
+            'review_auto_approve' => $request->boolean('review_auto_approve'),
         ]);
 
         return redirect()

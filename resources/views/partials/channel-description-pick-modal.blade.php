@@ -5,12 +5,12 @@
             <x-ui.button variant="ghost" icon="x" label="Close" data-dtp-cancel />
         </div>
         <div class="modal__body stack">
-            <x-channel.field label="Name" for="dtp-name" name="dtp_name" :required="true">
-                <x-channel.input id="dtp-name" data-dtp-name maxlength="128" />
-            </x-channel.field>
-            <x-channel.field label="Description" for="dtp-body" name="dtp_body">
+            <x-ui.field label="Name" for="dtp-name" :error="$errors->first('dtp_name') ?: null" error-id="dtp-name-error" :required="true">
+                <input type="text" class="input" id="dtp-name" data-dtp-name maxlength="128">
+            </x-ui.field>
+            <x-ui.field label="Description" for="dtp-body" :error="$errors->first('dtp_body') ?: null" error-id="dtp-body-error">
                 <textarea id="dtp-body" class="input textarea wysiwyg" data-dtp-body rows="8" maxlength="20000"></textarea>
-            </x-channel.field>
+            </x-ui.field>
             <p class="field__error chp-dtp-error" data-dtp-error></p>
         </div>
         <div class="modal__foot">

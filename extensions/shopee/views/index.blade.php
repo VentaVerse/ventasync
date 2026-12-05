@@ -150,13 +150,15 @@
                     <x-ui.input name="store_name" :id="$p.'store-name'" label="Store name" :required="true" autocomplete="off" :disabled="!$canManageShopee"
                         :value="$setting->store_name ?? ''"
                         help="How this store is named across VentaSync: the sidebar, the fulfillment tabs, the channels board." />
-                    <x-channel.switch-field name="enabled" :id="$p.'enabled'" label="Active" :checked="(bool) ($setting->enabled ?? true)" :disabled="!$canManageShopee"
-                        help="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything." />
+                    <x-ui.field :for="$p.'enabled'" label="Active" help="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything." class="ch-switch-field">
+                        <x-ui.switch name="enabled" :id="$p.'enabled'" label="Active" hide-label :checked="(bool) ($setting->enabled ?? true)" :disabled="!$canManageShopee" />
+                    </x-ui.field>
                     <x-ui.select :name="$sb ? 'sandbox_region' : 'region'" :id="$p.'region'" label="Region" placeholder="Not set" :options="$regionOptions"
                         :value="strtolower((string) ($sb ? ($setting->sandbox_region ?? '') : ($setting->region ?? '')))" :disabled="!$canManageShopee"
                         :help="$sb ? 'Which Shopee country site this sandbox shop trades on.' : 'Which Shopee country site this shop trades on.'" />
-                    <x-channel.switch-field name="apply_order_pushes" :id="$p.'apply-pushes'" label="Apply order pushes" :checked="(bool) ($setting->apply_order_pushes ?? false)" :disabled="!$canManageShopee"
-                        help="One switch for this store in either mode. On: a new order, a status change, a tracking number or a return reaches VentaSync the moment Shopee sends its push, by the same path as the order sync, stock included. Off: pushes are only recorded and the order sync brings every change in." />
+                    <x-ui.field :for="$p.'apply-pushes'" label="Apply order pushes" help="One switch for this store in either mode. On: a new order, a status change, a tracking number or a return reaches VentaSync the moment Shopee sends its push, by the same path as the order sync, stock included. Off: pushes are only recorded and the order sync brings every change in." class="ch-switch-field">
+                        <x-ui.switch name="apply_order_pushes" :id="$p.'apply-pushes'" label="Apply order pushes" hide-label :checked="(bool) ($setting->apply_order_pushes ?? false)" :disabled="!$canManageShopee" />
+                    </x-ui.field>
                 </x-ui.settings-sheet>
 
                 <x-ui.settings-sheet :title="$sb ? 'Sandbox keys' : 'Keys'" :id="'sp-creds-'.$env">

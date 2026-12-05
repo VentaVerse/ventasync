@@ -23,7 +23,7 @@
         ? json_encode(['channel' => $channel, 'store' => $store, 'field' => $name, 'mask' => $dots])
         : null;
 @endphp
-<x-channel.field :label="$label" :for="$id" :name="$name" :required="$required" :hint="$hint" class="ch-cred" :x-data="$bind ? 'credentialField('.$bind.')' : null">
+<x-ui.field :label="$label" :for="$id" :error="$errors->first($name) ?: null" :error-id="$id.'-error'" :required="$required" :help="$hint" class="ch-cred" :x-data="$bind ? 'credentialField('.$bind.')' : null">
     <div class="ch-cred__box">
         <input
             id="{{ $id }}"
@@ -66,4 +66,4 @@
             @endif
         </p>
     @endif
-</x-channel.field>
+</x-ui.field>

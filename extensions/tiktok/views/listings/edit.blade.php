@@ -70,9 +70,7 @@
                 <section class="sheet" aria-labelledby="tl-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="tl-content-title">Content on this channel</h2></div>
                     <div class="stack">
-                        <x-channel.field label="Title" for="tl-title" name="title">
-                            <x-channel.input id="tl-title" name="title" :value="old('title', \App\Channels\Listings\ListingContent::editable($listing->title ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
-                        </x-channel.field>
+                        <x-ui.input name="title" id="tl-title" label="Title" :value="old('title', \App\Channels\Listings\ListingContent::editable($listing->title ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
                         @include('partials.channel-description-pick', [
                             'id' => 'tl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -171,20 +169,20 @@
                             'required' => true,
                             'requiredWord' => 'Pick a TikTok category from the list.',
                         ])
-                        <x-channel.field label="Brand" for="tl-brand" name="brand_id" hint="TikTok Shop's own brand list, searched by name. Leave it empty for no brand.">
+                        <x-ui.field label="Brand" for="tl-brand" :error="$errors->first('brand_id') ?: null" error-id="tl-brand-error" help="TikTok Shop's own brand list, searched by name. Leave it empty for no brand.">
                             <div class="gf-combo" data-category-combo data-combo-mode="remote" data-combo-plain-label
                                  data-combo-search-url="{{ route('ext.tiktok.products.brandsSearch') }}"
                                  data-combo-extra-param="category_id" data-combo-extra-source="#tl-category-value">
                                 <div class="gf-combo__field">
                                     <input type="hidden" name="brand_id" data-combo-value value="{{ old('brand_id', $listing->brand_id ?? '') }}">
                                     <input type="hidden" name="brand_name" value="{{ old('brand_name', $listing->brand_name ?? '') }}" data-combo-label-store>
-                                    <x-channel.input id="tl-brand" type="search" autocomplete="off" data-combo-input
+                                    <input type="search" class="input" id="tl-brand" autocomplete="off" data-combo-input
                                                 value="{{ old('brand_name', $listing->brand_name ?? '') }}"
-                                                placeholder="Type to search TikTok brands" :disabled="!$canManage" />
+                                                placeholder="Type to search TikTok brands" @disabled(!$canManage)>
                                     <div class="gf-combo__results" data-combo-results role="listbox" aria-label="TikTok brands" hidden></div>
                                 </div>
                             </div>
-                        </x-channel.field>
+                        </x-ui.field>
                     </div>
                 </section>
 

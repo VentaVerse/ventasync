@@ -151,8 +151,9 @@
                     <x-ui.input name="store_name" :id="$p.'store-name'" label="Store name" :required="true" autocomplete="off" :disabled="!$canManageTiktok"
                         :value="$setting->store_name ?? ''"
                         help="How this store is named across VentaSync: the sidebar, the fulfillment tabs, the channels board." />
-                    <x-channel.switch-field name="enabled" :id="$p.'enabled'" label="Active" :checked="(bool) ($setting->enabled ?? true)" :disabled="!$canManageTiktok"
-                        help="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything." />
+                    <x-ui.field :for="$p.'enabled'" label="Active" help="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything." class="ch-switch-field">
+                        <x-ui.switch name="enabled" :id="$p.'enabled'" label="Active" hide-label :checked="(bool) ($setting->enabled ?? true)" :disabled="!$canManageTiktok" />
+                    </x-ui.field>
                 </x-ui.settings-sheet>
 
                 <x-ui.settings-sheet :title="$sb ? 'Sandbox keys' : 'Keys'" :id="'tt-creds-'.$env">

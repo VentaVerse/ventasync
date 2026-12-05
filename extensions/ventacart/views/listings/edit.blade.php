@@ -81,9 +81,7 @@
                 <section class="sheet" aria-labelledby="vl-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="vl-content-title">Content on this store</h2></div>
                     <div class="stack">
-                        <x-channel.field label="Name" for="vl-name" name="name">
-                            <x-channel.input id="vl-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
-                        </x-channel.field>
+                        <x-ui.input name="name" id="vl-name" label="Name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
                         @include('partials.channel-description-pick', [
                             'id' => 'vl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -126,12 +124,8 @@
                     <div class="sheet__head"><h2 class="sheet__title" id="vl-only-title">Only on {{ $storeName }}</h2></div>
                     <h3 class="chp-sub">Search engines <x-channel.help label="About the meta fields">What search engines show for the product's page on the store. Empty fields follow the Master Catalog's.</x-channel.help></h3>
                     <div class="stack">
-                        <x-channel.field label="Meta title" for="vl-meta-title" name="meta_title">
-                            <x-channel.input id="vl-meta-title" name="meta_title" :value="old('meta_title', $listing->meta_title ?? '')" :placeholder="$product->meta_title ?? $product->name" maxlength="255" :disabled="!$canManage" />
-                        </x-channel.field>
-                        <x-channel.field label="Meta description" for="vl-meta-description" name="meta_description">
-                            <x-channel.input id="vl-meta-description" name="meta_description" :value="old('meta_description', $listing->meta_description ?? '')" :placeholder="\Illuminate\Support\Str::limit((string) ($product->meta_description ?? ''), 120)" maxlength="500" :disabled="!$canManage" />
-                        </x-channel.field>
+                        <x-ui.input name="meta_title" id="vl-meta-title" label="Meta title" :value="old('meta_title', $listing->meta_title ?? '')" :placeholder="$product->meta_title ?? $product->name" maxlength="255" :disabled="!$canManage" />
+                        <x-ui.input name="meta_description" id="vl-meta-description" label="Meta description" :value="old('meta_description', $listing->meta_description ?? '')" :placeholder="\Illuminate\Support\Str::limit((string) ($product->meta_description ?? ''), 120)" maxlength="500" :disabled="!$canManage" />
                     </div>
                 </section>
             </div>

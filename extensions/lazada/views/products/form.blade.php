@@ -108,10 +108,7 @@
                 <section class="sheet" aria-labelledby="lz-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="lz-content-title">Content on this channel</h2></div>
                     <div class="stack">
-                        <x-channel.field label="Title" for="lz-item-name" name="item_name">
-                            <x-channel.input id="lz-item-name" name="item_name" maxlength="255"
-                                        :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $productName))" />
-                        </x-channel.field>
+                        <x-ui.input name="item_name" id="lz-item-name" label="Title" maxlength="255" :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $productName))" />
                         @include('partials.channel-description-pick', [
                             'id' => 'lz-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -245,8 +242,8 @@
                             <x-ui.button size="row" data-attributes-reread :disabled="empty($listing->primary_category_id)">Re-read the template</x-ui.button>
                         </div>
 
-                        <x-channel.field label="Brand" for="lz-brand" name="brand_id" :required="true"
-                                    hint="Start typing and pick a match, or say there is no brand. Lazada rejects a name it does not know.">
+                        <x-ui.field label="Brand" for="lz-brand" :error="$errors->first('brand_id') ?: null" error-id="lz-brand-error" :required="true"
+                                    help="Start typing and pick a match, or say there is no brand. Lazada rejects a name it does not know.">
                             <div class="lz-brand" data-brand-picker data-brand-url="{{ route('ext.lazada.brands.autocomplete') }}"
                                  data-must-pick="Pick a brand from the list, or press No brand."
                                  data-must-pick-value="[data-brand-id]"
@@ -267,7 +264,7 @@
                                 </div>
                                 <p class="note chp-say" role="status" aria-live="polite" data-list-refresh-say></p>
                             </div>
-                        </x-channel.field>
+                        </x-ui.field>
 
                         @if(!empty($productRow?->brand_name))
                             <p class="note chp-note">

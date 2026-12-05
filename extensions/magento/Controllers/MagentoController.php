@@ -92,7 +92,7 @@ class MagentoController extends Controller
             'store_name' => $data['store_name'],
             'base_url' => rtrim($data['base_url'], '/'),
             'store_code' => ($data['store_code'] ?? '') !== '' ? $data['store_code'] : ($store->store_code ?: 'default'),
-            'enabled' => $request->has('enabled'),
+            'enabled' => $request->boolean('enabled'),
             'warehouse_id' => $data['warehouse_id'] ?? $store->warehouse_id,
             'sync_last_days' => $data['sync_last_days'] ?? $store->sync_last_days,
             'sync_orders_from' => $data['sync_orders_from'] ?? $store->sync_orders_from,

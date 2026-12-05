@@ -1942,10 +1942,11 @@ class WorkspaceInteriorsTest extends TestCase
         $html = $this->actingAs($this->ventaCartManager())
             ->get(route('ext.ventacart.settings.show', ['store' => $one]))->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('name="enabled" value="0"', $html,
-            'A hidden companion field would make $request->has(\'enabled\') always true.');
+        $this->assertStringContainsString('name="enabled" value="0"', $html,
+            'the kit switch sends 0 when off, read with $request->boolean()');
 
         $this->actingAs($this->ventaCartManager())->post(route('ext.ventacart.save'), [
+            'enabled' => '0',
             'store_id' => $one,
             'base_url' => 'https://one.ventacart.test',
             'api_token' => 'ventacart-token-one',
@@ -2312,10 +2313,11 @@ class WorkspaceInteriorsTest extends TestCase
         $html = $this->actingAs($this->opencartManager())
             ->get(route('ext.opencart.settings.show', ['store' => $one]))->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('name="enabled" value="0"', $html);
-        $this->assertStringNotContainsString('name="review_auto_approve" value="0"', $html);
+        $this->assertStringContainsString('name="enabled" value="0"', $html);
+        $this->assertStringContainsString('name="review_auto_approve" value="0"', $html);
 
         $this->actingAs($this->opencartManager())->post(route('ext.opencart.save_review_settings'), [
+            'review_auto_approve' => '0',
             'store_id' => $one,
         ])->assertRedirect();
 

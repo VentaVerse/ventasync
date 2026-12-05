@@ -44,7 +44,7 @@
 
     @isset($watermarkOptions)
         <div class="chp-mark">
-            <x-channel.field label="Watermark" for="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" data-filled-scope="">
+            <x-ui.field label="Watermark" for="{{ ($anchor ?? 'lc-images') }}-watermark" :error="$errors->first('watermark_template_id') ?: null" error-id="{{ ($anchor ?? 'lc-images') }}-watermark-error" data-filled-scope="">
                 <x-slot:mark><x-channel.filled-mark :listing="$listing ?? null" key="watermark" /></x-slot:mark>
                 <select id="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" class="select" @disabled(!($canManage ?? false))>
                     <option value="">None</option>
@@ -52,7 +52,7 @@
                         <option value="{{ $option->id }}" @selected((int) ($watermarkTemplateId ?? 0) === (int) $option->id)>{{ $option->name }}</option>
                     @endforeach
                 </select>
-            </x-channel.field>
+            </x-ui.field>
             <label class="checkline">
                 <input type="checkbox" class="check" name="watermark_all_images" value="1"
                        @checked($watermarkAllImages ?? false) @disabled(!($canManage ?? false))>

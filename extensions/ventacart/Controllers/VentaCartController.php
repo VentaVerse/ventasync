@@ -101,7 +101,7 @@ class VentaCartController extends Controller
             'sync_orders_from' => ['nullable', 'date'],
         ]);
 
-        $data['enabled'] = $request->has('enabled');
+        $data['enabled'] = $request->boolean('enabled');
 
         if ($existing) {
             $store = $existing;

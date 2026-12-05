@@ -79,11 +79,7 @@
                 <section class="sheet" aria-labelledby="sl-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="sl-content-title">Content on this channel</h2></div>
                     <div class="stack">
-                        <x-channel.field label="Title" for="sl-name" name="item_name">
-                            <x-channel.input id="sl-name" name="item_name" maxlength="255"
-                                        :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $product->name))"
-                                        :disabled="!$canManage" />
-                        </x-channel.field>
+                        <x-ui.input name="item_name" id="sl-name" label="Title" maxlength="255" :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $product->name))" :disabled="!$canManage" />
                         @include('partials.channel-description-pick', [
                             'id' => 'sl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
@@ -197,8 +193,8 @@
                                 ? (string) (optional($initialBrands->firstWhere('brand_id', $slBrandId))->name ?? '')
                                 : '';
                         @endphp
-                        <x-channel.field label="Brand" for="sl-brand" name="shopee_brand_id"
-                                    hint="Only brands Shopee registers for the chosen category are offered. Leave it empty for No brand.">
+                        <x-ui.field label="Brand" for="sl-brand" :error="$errors->first('shopee_brand_id') ?: null" error-id="sl-brand-error"
+                                    help="Only brands Shopee registers for the chosen category are offered. Leave it empty for No brand.">
                             <div class="gf-combo"
                                  data-category-combo
                                  data-combo-mode="remote"
@@ -211,11 +207,11 @@
                                 <div class="gf-combo__field">
                                     <input type="hidden" name="shopee_brand_id" data-combo-value
                                            value="{{ $slBrandId > 0 ? $slBrandId : '' }}">
-                                    <x-channel.input id="sl-brand" type="search" autocomplete="off"
+                                    <input type="search" class="input" id="sl-brand" autocomplete="off"
                                                 data-combo-input
                                                 value="{{ $slBrandName }}"
                                                 placeholder="Type to search this category's brands"
-                                                :disabled="!$canManage" />
+                                                @disabled(!$canManage)>
                                     <div class="gf-combo__results" data-combo-results role="listbox"
                                          aria-label="Shopee brands" hidden></div>
                                     <div class="gf-combo__progress" data-combo-progress role="status" aria-live="polite" hidden>
@@ -224,7 +220,7 @@
                                     </div>
                                 </div>
                             </div>
-                        </x-channel.field>
+                        </x-ui.field>
                     </div>
                 </section>
 

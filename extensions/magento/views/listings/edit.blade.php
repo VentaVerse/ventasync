@@ -73,9 +73,7 @@
                 <section class="sheet" aria-labelledby="wl-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="wl-content-title">Content on this store</h2></div>
                     <div class="stack">
-                        <x-channel.field label="Name" for="wl-name" name="name">
-                            <x-channel.input id="wl-name" name="name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
-                        </x-channel.field>
+                        <x-ui.input name="name" id="wl-name" label="Name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
                         @include('partials.channel-description-pick', [
                             'id' => 'wl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),

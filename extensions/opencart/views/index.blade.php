@@ -105,11 +105,7 @@
                 </div>
             </x-ui.field>
             <x-ui.field for="oc-enabled" label="Syncing" help="Off leaves the store configured but stops every scheduled pull and push.">
-                <label class="switch ch-store-switch" for="oc-enabled">
-                    <input type="checkbox" role="switch" id="oc-enabled" name="enabled" value="1" @checked($store->enabled) @disabled(!$canManageOpencart)>
-                    <span class="switch__track" aria-hidden="true"></span>
-                    <span class="sr-only">Syncing</span>
-                </label>
+                <x-ui.switch name="enabled" id="oc-enabled" label="Syncing" hide-label :checked="$store->enabled" :disabled="!$canManageOpencart" />
             </x-ui.field>
         </x-ui.settings-sheet>
     </form>
@@ -166,11 +162,7 @@
         <input type="hidden" name="store_id" value="{{ $store->id }}">
         <x-ui.settings-sheet title="Reviews pushed to this store" id="oc-reviews">
             <x-ui.field for="oc-review-approve" label="Publish them straight away" help="Off leaves each pushed review waiting for approval inside OpenCart.">
-                <label class="switch ch-store-switch" for="oc-review-approve">
-                    <input type="checkbox" role="switch" id="oc-review-approve" name="review_auto_approve" value="1" @checked($store->review_auto_approve) @disabled(!$canManageOpencart)>
-                    <span class="switch__track" aria-hidden="true"></span>
-                    <span class="sr-only">Publish them straight away</span>
-                </label>
+                <x-ui.switch name="review_auto_approve" id="oc-review-approve" label="Publish them straight away" hide-label :checked="$store->review_auto_approve" :disabled="!$canManageOpencart" />
             </x-ui.field>
         </x-ui.settings-sheet>
         @if($canManageOpencart)

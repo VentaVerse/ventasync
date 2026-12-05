@@ -14,7 +14,7 @@
         : [];
     $ctpChosenRoot = (int) ($ctpPath[0]['id'] ?? 0);
 @endphp
-<x-channel.field :label="$label" :for="$id" :name="$name" :required="$ctpRequired">
+<x-ui.field :label="$label" :for="$id" :error="$errors->first($name) ?: null" :error-id="$id.'-error'" :required="$ctpRequired">
     <div class="ctp" data-category-pick
          @if($ctpRequired) data-combo-required="{{ $requiredWord ?? 'Pick a category from the list.' }}" @endif
          data-children-url="{{ $childrenUrl }}"
@@ -81,4 +81,4 @@
             </div>
         </div>
     </div>
-</x-channel.field>
+</x-ui.field>

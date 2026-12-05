@@ -123,7 +123,7 @@ class SettingsTabReturnTest extends TestCase
 
         $html = $this->actingAs($user)->get(route('ext.lazada.index', ['store' => $store->id]))->assertOk()->getContent();
         $this->assertStringContainsString('Store name', $html);
-        $this->assertStringContainsString('ch-store-switch', $html, 'the Active switch is the system switch');
+        $this->assertStringContainsString('class="field ch-switch-field"', $html, 'the Active switch is the system switch');
 
         $this->actingAs($user)->post($base . '/save', ['env' => 'live', 'region' => 'ph', 'store_name' => 'Gearshipper PH', 'enabled' => 0])->assertRedirect();
         $store->refresh();
@@ -149,7 +149,7 @@ class SettingsTabReturnTest extends TestCase
 
         $html = $this->actingAs($user)->get(route('ext.tiktok.index', ['store' => $store->id]))->assertOk()->getContent();
         $this->assertStringContainsString('Store name', $html);
-        $this->assertStringContainsString('ch-store-switch', $html, 'the Active switch is the system switch');
+        $this->assertStringContainsString('class="field ch-switch-field"', $html, 'the Active switch is the system switch');
 
         $this->actingAs($user)->post($base . '/save', ['env' => 'live', 'store_name' => 'TikTok PH', 'enabled' => 0])->assertRedirect();
         $store->refresh();
@@ -165,7 +165,7 @@ class SettingsTabReturnTest extends TestCase
         $html = $this->actingAs($user)->get(route('ext.shopee.settings.show', ['store' => $store->id]))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/form="sp-save-sandbox"[^>]*>[\s\S]*?Save connection[\s\S]*?id="sp-save-sandbox"[\s\S]*?id="sp-sb-store-name" name="store_name"/', $html);
-        $this->assertStringContainsString('ch-store-switch', $html);
+        $this->assertStringContainsString('class="field ch-switch-field"', $html);
         $this->assertStringContainsString('on Shopee, sandbox.', $html, 'the head names the store and its environment');
 
         $this->actingAs($user)->post('/channels/shopee/' . $store->id . '/save', ['env' => 'sandbox', 'store_name' => 'Main store PH', 'enabled' => 1])->assertRedirect();

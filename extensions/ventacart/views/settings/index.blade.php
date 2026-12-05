@@ -159,17 +159,9 @@
             <x-ui.input name="sync_orders_from" id="vt-sync-from" label="Or from a fixed date" type="date" mono
                 :value="$store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : ''" :disabled="!$canManageVenta"
                 help="Only used when the rolling window above is empty." />
-            <div class="field ch-switch-field">
-                <span class="label">
-                    <label for="vt-enabled">Syncing</label>
-                    <button type="button" class="help" data-tip="Off leaves the store configured but stops every scheduled pull and push." aria-label="About Syncing: Off leaves the store configured but stops every scheduled pull and push.">?</button>
-                </span>
-                <label class="switch ch-store-switch" for="vt-enabled">
-                    <input type="checkbox" role="switch" id="vt-enabled" name="enabled" value="1" @checked($store->enabled) @disabled(!$canManageVenta)>
-                    <span class="switch__track" aria-hidden="true"></span>
-                    <span class="sr-only">Syncing</span>
-                </label>
-            </div>
+            <x-ui.field for="vt-enabled" label="Syncing" help="Off leaves the store configured but stops every scheduled pull and push." class="ch-switch-field">
+                <x-ui.switch name="enabled" id="vt-enabled" label="Syncing" hide-label :checked="$store->enabled" :disabled="!$canManageVenta" />
+            </x-ui.field>
             @if($canManageVenta)
                 <div class="set-sheet__row">
                     <span class="note" data-test-result role="status" aria-live="polite"></span>
