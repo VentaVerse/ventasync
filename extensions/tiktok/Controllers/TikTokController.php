@@ -277,7 +277,7 @@ class TikTokController extends Controller
             return $this->redirectToSettings()->with('tiktok_result', [
                 'ok' => false,
                 'title' => 'OAuth refused',
-                'data' => ['message' => 'This authorisation link could not be verified and was not used. Start again from the TikTok settings screen.'],
+                'data' => ['message' => 'This authorization link could not be verified and was not used. Start again from the TikTok settings screen.'],
             ]);
         }
 
@@ -305,7 +305,8 @@ class TikTokController extends Controller
                     $this->saveTokenData($raw ?? new TikTokStore(), $sandbox, $tokenData);
                     $saved = true;
                 } catch (\Throwable $e) {
-                    $saveError = $e->getMessage();
+                    $saveError = 'The database refused it ('.class_basename($e).').';
+                    \Illuminate\Support\Facades\Log::warning('TikTok callback: the tokens could not be saved.', ['error' => class_basename($e)]);
                 }
             }
         }
@@ -319,7 +320,7 @@ class TikTokController extends Controller
                 'request_params' => ['grant_type' => 'authorized_code'],
                 'response_status' => (int) ($tokenResult['status'] ?? 0),
                 'ok' => (bool) ($tokenResult['ok'] ?? false),
-                'response_body' => $tokenResult['body'] ?? null,
+                'response_body' => \App\Support\SecretMask::redact($tokenResult['body'] ?? null),
                 'user_id' => auth()->id(),
             ]);
         }
@@ -343,9 +344,9 @@ class TikTokController extends Controller
             'title' => 'OAuth Callback',
             'data' => [
                 'message' => $message,
-                'code' => $code !== '' ? substr($code, 0, 8) . '...' : null,
+                'code' => \App\Support\SecretMask::code($code),
                 'state_ok' => $stateOk,
-                'token_result' => $tokenResult,
+                'token_result' => \App\Support\SecretMask::redact($tokenResult),
             ],
         ]);
     }

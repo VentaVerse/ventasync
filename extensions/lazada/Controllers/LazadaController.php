@@ -1076,8 +1076,8 @@ class LazadaController extends Controller
                 'saved' => false,
                 'save_error' => null,
                 'token_result' => null,
-                'message' => 'This authorisation link could not be verified and was not used. Start again from the Lazada settings screen - authorisation links are single use.',
-                'query' => $request->query(),
+                'message' => 'This authorization link could not be verified and was not used. Start again from the Lazada settings screen. Authorization links are single use.',
+                'query' => $this->safeCallbackQuery($request),
                 'store' => LazadaStore::defaultStore(),
             ]);
         }
@@ -1095,7 +1095,8 @@ class LazadaController extends Controller
                 $rawForCode->save();
                 $saved = true;
             } catch (\Throwable $e) {
-                $saveError = $e->getMessage();
+                $saveError = 'The database refused it ('.class_basename($e).').';
+                \Illuminate\Support\Facades\Log::warning('Lazada callback: the authorization code could not be saved.', ['error' => class_basename($e)]);
             }
         }
 
@@ -1154,6 +1155,9 @@ class LazadaController extends Controller
                 try {
                     $raw->save();
                 } catch (\Throwable $e) {
+                    $saved = false;
+                    $saveError = 'Lazada issued the tokens, but the database refused them ('.class_basename($e).').';
+                    \Illuminate\Support\Facades\Log::warning('Lazada callback: the tokens could not be saved.', ['error' => class_basename($e)]);
                 }
             }
         }
@@ -1165,7 +1169,7 @@ class LazadaController extends Controller
         } elseif (!$stateOk) {
             $message = 'OAuth state mismatch. Re-authorize from the Lazada page.';
         } elseif ($saveError) {
-            $message = 'Auth code received but could not be saved to the database. Most common cause: migrations not run yet. Save error: ' . $saveError;
+            $message = 'Lazada answered, but it could not be saved. The most common cause is migrations that have not run yet. '.$saveError;
         } elseif ($saved) {
             $message = 'Auth code received and saved.';
         }
@@ -1175,16 +1179,26 @@ class LazadaController extends Controller
         }
 
         return view('ext-lazada::callback', [
-            'code' => $code !== '' ? $code : null,
+            'code' => \App\Support\SecretMask::code($code),
             'state' => $state !== '' ? $state : null,
             'state_ok' => $code === '' ? true : $stateOk,
             'saved' => $saved,
             'save_error' => $saveError,
-            'token_result' => $tokenResult,
+            'token_result' => \App\Support\SecretMask::redact($tokenResult),
             'message' => $message,
-            'query' => $request->query(),
+            'query' => $this->safeCallbackQuery($request),
             'store' => LazadaStore::defaultStore(),
         ]);
+    }
+
+    private function safeCallbackQuery(Request $request): array
+    {
+        $query = \App\Support\SecretMask::redact($request->query());
+        if (isset($query['code']) && is_string($query['code'])) {
+            $query['code'] = \App\Support\SecretMask::code($query['code']);
+        }
+
+        return $query;
     }
 
     public function tokenCreate(Request $request, LazadaClient $client)

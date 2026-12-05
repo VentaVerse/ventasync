@@ -18,7 +18,7 @@
         $tokenResult !== null => [
             'Lazada answered, but nothing was saved',
             'bad',
-            'The token exchange ran and came back with something this application could not store. The exchange is below.',
+            'The token exchange ran and came back with something this application could not store. The exchange is below, with its keys hidden.',
         ],
         default => [
             'Nothing was exchanged',
@@ -42,8 +42,8 @@
         @endif
         @if(!empty($save_error))
             <x-ui.banner state="bad">
-                Lazada's answer could not be saved: {{ $save_error }}
-                If that mentions a column that does not exist, the database is behind the code. Run <code>php artisan migrate --force</code> and authorize again.
+                Lazada's answer could not be saved. {{ $save_error }}
+                The details are in the application log. If the database is behind the code, run <code>php artisan migrate --force</code> and authorize again.
             </x-ui.banner>
         @endif
     </x-slot:banners>
