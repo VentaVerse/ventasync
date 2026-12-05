@@ -149,7 +149,7 @@ class SettingController extends Controller
                     }
 
                     $value = in_array($field, ['logo', 'favicon'], true)
-                        ? $request->files->get($field)
+                        ? $request->file($field)
                         : $request->request->get($field);
 
                     if ($value !== null) {
