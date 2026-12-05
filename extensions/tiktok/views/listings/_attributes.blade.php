@@ -40,6 +40,6 @@
             </div>
         @endforeach
     </div>
-@else
-    <p class="note chp-note">{{ ($template ?? null) ? 'TikTok Shop asks nothing extra for this category.' : 'Pick a category and the attributes TikTok Shop asks for it appear here.' }}</p>
+@elseif($template ?? null)
+    <p class="note chp-note">TikTok Shop asks nothing extra for this category.</p>
 @endif

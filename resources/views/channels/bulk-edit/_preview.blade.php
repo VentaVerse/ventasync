@@ -16,9 +16,7 @@
     @endif
 </div>
 
-@if($preview === null)
-    <p class="note be-preview__empty">Tick a field to see what changes.</p>
-@else
+@if($preview !== null)
     @php $below = count($preview['below_cost']); @endphp
     @if($below > 0)
         <div class="banner banner--bad be-warn be-warn--bad" data-be-below-warn>
@@ -89,7 +87,7 @@
         </div>
         @php $total = count($preview['rows']); @endphp
         @if($total > count($previewRows))
-            <p class="note be-preview__note">Showing {{ number_format(count($previewRows)) }} of {{ number_format($total) }}. Under cost first, then the ones that change.</p>
+            <p class="note be-preview__note">Showing {{ number_format(count($previewRows)) }} of {{ number_format($total) }}</p>
         @endif
     @endif
 @endif

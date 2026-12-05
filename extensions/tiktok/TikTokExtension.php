@@ -134,7 +134,6 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
             new ChannelCard(
                 id: $this->id,
                 name: 'TikTok Shop',
-                tagline: 'TikTok Shop channel. OAuth, product sync, orders.',
                 icon: 'video',
                 accent: '#1e1e1e',
                 permission: 'view_tiktok/dashboard',

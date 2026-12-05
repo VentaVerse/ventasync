@@ -26,7 +26,7 @@
             drop.addEventListener('click', function () {
                 offField.value = '1';
                 pathField.value = '';
-                settled('This store will send no video. Save to keep it.');
+                settled('This store will send no video.');
             });
         }
 
@@ -34,7 +34,7 @@
         if (send) {
             send.addEventListener('click', function () {
                 offField.value = '0';
-                settled('This store will send the catalog\'s video. Save to keep it.');
+                settled('This store will send the catalog\'s video.');
             });
         }
 
@@ -43,7 +43,7 @@
             revert.addEventListener('click', function () {
                 pathField.value = '';
                 offField.value = '0';
-                settled('This store will follow the Master Catalog again. Save to keep it.');
+                settled('This store will follow the Master Catalog again.');
             });
         }
 
@@ -86,7 +86,7 @@
                     pathField.value = answer.data.video.path;
                     offField.value = '0';
 
-                    settled('This store will send ' + answer.data.video.original_name + '. Save to keep it.');
+                    settled('This store will send ' + answer.data.video.original_name + '.');
                 })
                 .catch(function () {
                     input.value = '';

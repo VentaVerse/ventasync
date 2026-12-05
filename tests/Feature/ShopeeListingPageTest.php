@@ -1179,7 +1179,7 @@ class ShopeeListingPageTest extends TestCase
             ->get(route('ext.shopee.listings.edit', $productId));
 
         $r->assertOk();
-        $r->assertSee('You can read this.');
+        $r->assertDontSee('You can read this.');
         $r->assertDontSee('Push to Shopee');
         $r->assertDontSee('Save listing');
     }

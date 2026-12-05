@@ -73,7 +73,6 @@
                     <h2 class="sheet__title" id="cho-offer-title">What can be offered</h2>
                     <div class="sheet__tools"><x-ui.button size="row" data-solutions-ask>Ask Shopee</x-ui.button></div>
                 </div>
-                <p class="note">Shopee decides which resolutions are open on a return, and up to how much. Asking shows the answer here. Nothing is sent to the customer and nothing is resolved.</p>
                 <div class="rs__out" data-solutions-out role="status" aria-live="polite"></div>
             </section>
 
@@ -228,11 +227,6 @@
                         <div class="kv"><span>Compensation</span><span>{{ $plain($raw['seller_compensation']['seller_compensation_status']) }}</span></div>
                     @endif
                 </div>
-            </section>
-
-            <section class="sheet card" aria-labelledby="cho-answer-title" data-panel="answer">
-                <div class="sheet__head"><h2 class="sheet__title" id="cho-answer-title">Answering this return</h2></div>
-                <p class="note">Accepting, disputing, offering an amount and uploading proof are done in Shopee's own back office for now. Everything above is read from Shopee and kept up to date here.</p>
             </section>
         </aside>
     </div>

@@ -82,7 +82,6 @@
             <aside class="pform__side">
                 <section class="sheet card" aria-labelledby="wm-preview-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="wm-preview-title">What the customer sees</h2></div>
-                    <p class="note" data-wm-preview-note>A real photograph from your catalog, marked exactly as a push would mark it.</p>
                     <div class="wm-preview"><img data-wm-preview alt="" hidden></div>
                 </section>
             </aside>

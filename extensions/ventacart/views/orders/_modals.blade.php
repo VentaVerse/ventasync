@@ -12,7 +12,6 @@
             <div id="vtBookParcelSummary" class="vt-hidden"></div>
 
             <div id="vtBookStep1">
-                <p class="note">Who will carry this parcel?</p>
                 <div id="vtBookCouriersLoading" class="co-modal__loading">
                     <span class="chp-spinner" aria-hidden="true"></span>
                     <span>Asking the couriers</span>

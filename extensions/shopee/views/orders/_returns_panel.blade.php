@@ -101,11 +101,11 @@
 @if($returns->count() === 0)
     @php
         if ($hasSearch) {
-            $rtEmptyDesc = 'Nothing matches that search. Clear it to see the full list.';
+            $rtEmptyDesc = 'Nothing matches that search.';
         } elseif ($active_tab !== 'ALL') {
             $rtEmptyDesc = 'No returns in ' . ($tabs[$active_tab] ?? $active_tab) . ' right now.';
         } else {
-            $rtEmptyDesc = 'Nothing has been synced yet. Fetch returns to pull them from Shopee.';
+            $rtEmptyDesc = 'Nothing has been synced yet.';
         }
 
         $emptyFiltered = (isset($active_tab) && strtoupper((string) $active_tab) !== 'ALL')

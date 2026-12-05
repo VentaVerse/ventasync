@@ -5,9 +5,8 @@
     $couriers = $controls['couriers'] ?? [];
     $shared = (string) ($controls['sharedCategory'] ?? '');
     $sendLabel = 'Send new values to ' . $storeName . ' now';
-    $line = 'Tick what to change. Anything left unticked stays as each listing has it.';
 @endphp
-<x-channel.page :title="'Edit ' . number_format($count) . ' ' . ($count === 1 ? 'listing' : 'listings') . ' on ' . $storeName" :line="$line" :trail="[['Products', $backUrl]]">
+<x-channel.page :title="'Edit ' . number_format($count) . ' ' . ($count === 1 ? 'listing' : 'listings') . ' on ' . $storeName" :trail="[['Products', $backUrl]]">
     <x-slot:actions>
         <x-ui.button :href="$backUrl" variant="ghost">Cancel</x-ui.button>
         <x-ui.button type="submit" name="save_only" value="1" form="be-form">Save only</x-ui.button>
@@ -140,7 +139,7 @@
 
                                 @case('couriers')
                                     @if($couriers === [])
-                                        <p class="note">No couriers yet. Refresh them on the listing page first.</p>
+                                        <p class="note">No couriers yet.</p>
                                     @else
                                         <div class="ch-nl__checks" role="group" aria-label="Couriers">
                                             @foreach($couriers as $c)

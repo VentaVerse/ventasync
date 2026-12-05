@@ -107,7 +107,6 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
             new ChannelCard(
                 id: $this->id,
                 name: 'Magento',
-                tagline: 'Your Magento store. Connect with an Integration, sync orders, push products and stock.',
                 icon: 'shop',
                 accent: self::ACCENT,
                 permission: 'view_magento/dashboard',

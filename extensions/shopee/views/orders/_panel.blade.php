@@ -124,7 +124,7 @@
 @if($orders->count() === 0)
     @php
         if ($hasSearch) {
-            $spEmptyDesc = 'Nothing matches that search. Clear it to see the full list.';
+            $spEmptyDesc = 'Nothing matches that search.';
         } elseif ($active_tab !== 'ALL') {
             $spScopeLabel = $tabs[$active_tab] ?? $active_tab;
             if ($active_tab === 'PENDING') {
@@ -132,7 +132,7 @@
             }
             $spEmptyDesc = 'No orders in ' . $spScopeLabel . ' right now.';
         } else {
-            $spEmptyDesc = 'Nothing has been synced yet. Sync orders to pull them from Shopee.';
+            $spEmptyDesc = 'Nothing has been synced yet.';
         }
 
         $emptyFiltered = (isset($active_tab) && strtoupper((string) $active_tab) !== 'ALL')
@@ -322,7 +322,6 @@
                 <x-ui.input type="date" name="date_to" id="spDateTo" label="Pull orders to" mono
                     :value="request('date_to', now()->format('Y-m-d'))" />
             </div>
-            <p class="note fq-sync__note">Fetch pulls the orders created between these dates. Update statuses re-reads orders already here for the same dates.</p>
         </form>
         <x-slot:foot>
             <x-ui.button type="submit" form="formFetchShopeeOrders" id="btnUpdateOrders" data-close

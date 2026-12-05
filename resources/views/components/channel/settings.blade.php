@@ -1,19 +1,19 @@
 {{-- A store's settings in the kit's settings shell, inside the channel's frame: the store's own
      settings sections listed beside the open one, each section a page at its own ?tab= address,
-     as the channel menu's Settings entries open them. section: the open section's key; line: the
-     sentence under its title. Slots: actions, banners. --}}
+     as the channel menu's Settings entries open them. section: the open section's key; line: one
+     line of data under its title. Slots: actions, banners. --}}
 @props(['section' => 'connection', 'line' => null, 'title' => null])
 @php
-    $csLines = [
-        'connection' => ['How VentaSync reaches this store.', 'plug'],
-        'newlistings' => ['What a new listing starts with.', 'box'],
-        'orders' => ['How orders come in from the store.', 'receipt'],
-        'status' => ['Which sales order status each channel status becomes.', 'layers'],
-        'explorer' => ['Call the channel API by hand.', 'monitor'],
-        'logs' => ['Calls made to the channel and what came back.', 'file'],
-        'sync' => ['What each sync run did.', 'history'],
-        'automations' => ['How often each sync runs.', 'activity'],
-        'guide' => ['How to connect this store.', 'info'],
+    $csIcons = [
+        'connection' => 'plug',
+        'newlistings' => 'box',
+        'orders' => 'receipt',
+        'status' => 'layers',
+        'explorer' => 'monitor',
+        'logs' => 'file',
+        'sync' => 'history',
+        'automations' => 'activity',
+        'guide' => 'info',
     ];
     $csHere = url()->current();
     $csEntry = null;
@@ -39,8 +39,7 @@
         $csItems[] = [
             'key' => 'store-'.$csKey,
             'label' => $csChild['label'],
-            'line' => $csLines[$csKey][0] ?? null,
-            'icon' => $csLines[$csKey][1] ?? 'settings',
+            'icon' => $csIcons[$csKey] ?? 'settings',
             'url' => $csChild['url'],
             'current' => $csOn,
         ];

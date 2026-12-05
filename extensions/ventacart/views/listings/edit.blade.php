@@ -60,14 +60,9 @@
             <x-ui.button :href="$backUrl">Back</x-ui.button>
         @endif
     </x-slot:actions>
-    @if($failed || ! $canManage)
+    @if($failed)
         <x-slot:banners>
-            @if($failed)
-                <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved. Check the fields marked below.</strong></x-ui.banner>
-            @endif
-            @unless($canManage)
-                <x-ui.banner state="info">You can read this. Editing needs the VentaCart listing manage permission.</x-ui.banner>
-            @endunless
+            <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved. Check the fields marked below.</strong></x-ui.banner>
         </x-slot:banners>
     @endif
 
@@ -105,7 +100,6 @@
 
                 @include('partials.channel-images-card', [
                     'anchor' => 'vl-images', 'storeName' => $storeName, 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'fetchesOverWeb' => true,
                     'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
                 ])
 

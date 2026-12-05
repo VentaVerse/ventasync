@@ -1,6 +1,6 @@
 @php
     $count = $templates->count();
-    $line = $count === 0 ? 'Written once here, used by any listing on this store.' : ($count === 1 ? '1 template, used by any listing on this store.' : number_format($count).' templates, used by any listing on this store.');
+    $line = $count === 0 ? null : number_format($count).' '.\Illuminate\Support\Str::plural('template', $count);
 @endphp
 <x-channel.page title="Description Templates" :line="$line">
     @if($canManage && ! $templates->isEmpty())
@@ -11,7 +11,7 @@
 
     @if($templates->isEmpty())
         <section class="sheet" aria-label="Description Templates">
-            <x-ui.empty icon="file" title="No templates yet" line="Written once here, used by any listing on this store.">
+            <x-ui.empty icon="file" title="No templates yet">
                 @if($canManage)
                     <x-ui.button variant="primary" icon="plus" data-dt-new data-open="dt-modal">New template</x-ui.button>
                 @endif

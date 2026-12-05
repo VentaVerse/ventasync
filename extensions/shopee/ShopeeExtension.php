@@ -161,7 +161,6 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
             new ChannelCard(
                 id: $this->id,
                 name: 'Shopee',
-                tagline: 'Shopee marketplace channel. OAuth, products, orders, returns.',
                 icon: 'shopee',
                 accent: '#ee4d2d',
                 permission: 'view_shopee/dashboard',

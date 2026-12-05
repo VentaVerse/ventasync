@@ -132,20 +132,19 @@
 
                 <section class="sheet"
                          id="lz-attributes"
+                         @if(empty($listing->primary_category_id)) hidden @endif
                          data-attributes-fetch
                          data-attributes-url="{{ route('ext.lazada.products.attributes_fetch', $listing->product_id) }}"
                          data-attributes-field="primary_category_id"
                          data-attributes-source="#lazada-listing [data-combo-value]"
                          data-attributes-reread-button="[data-attributes-reread]"
                          data-attributes-read-at="[data-template-read-at]"
-                         data-attributes-empty="Pick a Lazada category above and its attributes appear here."
                          aria-labelledby="lz-attributes-title"
                          @if(!$template && $listing->primary_category_id) data-attributes-autoload @endif>
                     <div class="sheet__head"><h2 class="sheet__title" id="lz-attributes-title">Category attributes</h2></div>
                     <div data-attributes-target data-dirty-part="attributes">
                         @if(empty($listing->primary_category_id))
-                            <p class="note chp-note">Pick a Lazada category above and its attributes appear here.</p>
-                        @elseif(!$template)
+                        @elseif(! $template)
                             <p class="note chp-note">Reading this category's attributes from Lazada.</p>
                         @else
                             @include('ext-lazada::products._attributes', [
@@ -164,7 +163,6 @@
 
                 @include('partials.channel-images-card', [
                     'anchor' => 'lz-images', 'storeName' => 'Lazada', 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'fetchesOverWeb' => false,
                     'editable' => true, 'canManage' => true, 'browseUrl' => $browseUrl,
                 ])
 
@@ -238,7 +236,7 @@
                             'requiredWord' => 'Pick a Lazada category from the list.',
                         ])
                         <div class="lz-read">
-                            <span class="note" data-template-read-at>@if($template && $template->fetched_at) Attributes read from Lazada {{ $template->fetched_at->format('Y-m-d H:i') }}. @elseif($listing->primary_category_id) Attributes not read from Lazada yet. @else Attributes appear once a category is picked. @endif</span>
+                            <span class="note" data-template-read-at>@if($template && $template->fetched_at) Attributes read from Lazada {{ $template->fetched_at->format('Y-m-d H:i') }}. @elseif($listing->primary_category_id) Attributes not read from Lazada yet. @endif</span>
                             <x-ui.button size="row" data-attributes-reread :disabled="empty($listing->primary_category_id)">Re-read the template</x-ui.button>
                         </div>
 
@@ -272,7 +270,7 @@
                                 @if(!empty($brandSuggestion['brand_id']))
                                     The closest Lazada brand is <strong>{{ $brandSuggestion['brand_name'] }}</strong> (<span class="mono">{{ $brandSuggestion['brand_id'] }}</span>).
                                 @else
-                                    No Lazada brand matches that name. Fetch the brand list and try again, or use No brand.
+                                    No Lazada brand matches that name.
                                 @endif
                             </p>
                         @endif

@@ -11,7 +11,7 @@
         . '<span aria-hidden="true">&middot;</span><span>Last read ' . ($template && $template->fetched_at ? '<span class="mono">' . e($template->fetched_at->format('Y-m-d H:i')) . '</span>' : 'Never') . '</span>'
     );
 @endphp
-<x-channel.page :title="$category->name" line="What Shopee asks for on every product in this category." :stamp="$stamp"
+<x-channel.page :title="$category->name" :stamp="$stamp"
     :trail="[['Categories', route('ext.shopee.categories.index')]]">
     @if($canManageShopee)
         <x-slot:actions>
@@ -24,10 +24,7 @@
 
     @if(empty($attributes))
         <section class="sheet" aria-label="Attributes">
-            <x-ui.empty icon="list" title="Nothing cached for this category yet"
-                :line="$canManageShopee
-                    ? 'Read them from Shopee and they will be listed here, ready to fill in on a listing.'
-                    : 'Someone with the Shopee manage permission needs to read them from Shopee first.'" />
+            <x-ui.empty icon="list" title="Nothing cached for this category yet" />
         </section>
     @else
         <x-ui.table caption="Attributes" :rows="false" class="ch-cats ch-attrs">

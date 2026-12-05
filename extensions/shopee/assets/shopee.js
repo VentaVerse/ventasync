@@ -404,7 +404,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (data) {
                     btn.disabled = false;
-                    if (!data) { note('The request did not complete. Nothing is offered here until it does.', 'bad'); return; }
+                    if (!data) { note('The request did not complete.', 'bad'); return; }
                     if (!data.ok) { note(data.message || 'Shopee did not answer.', 'bad'); return; }
 
                     var open = (data.solutions || []).filter(function (s) { return s.eligible; });
@@ -422,9 +422,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         return '<div class="rs__opt"><b>' + esc(s.label) + '</b>' +
                                '<span>' + esc(s.blurb) + '</span>' +
                                '<em>' + cap + '</em></div>';
-                    }).join('') +
-                    '<p class="rs__note rs__note--wait">Offer it in Shopee Seller Centre. ' +
-                    'This panel reports what is permitted; it does not submit.</p>';
+                    }).join('');
                 })
                 .catch(function () {
                     btn.disabled = false;

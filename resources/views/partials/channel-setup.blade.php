@@ -4,7 +4,7 @@
          data-setup-steps="{{ json_encode(array_values($steps), JSON_UNESCAPED_SLASHES) }}"
          data-setup-run="{{ $run ? '1' : '0' }}">
         @csrf
-        <p class="note">Reading from {{ $channelLabel }} what every push needs. Keep this tab open.</p>
+        <p class="note">Reading from {{ $channelLabel }} what every push needs.</p>
         <div class="ch-setup__bar" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-setup-bar>
             <div class="ch-setup__fill" data-setup-fill></div>
         </div>

@@ -594,7 +594,7 @@ abstract class ListingBulkEditController extends Controller
     private function dock(?array $preview): string
     {
         if ($preview === null) {
-            return 'Tick a field to see what changes';
+            return 'No changes';
         }
         $n = (int) $preview['changes'];
         $text = number_format($n) . ' ' . ($n === 1 ? 'listing changes' : 'listings change');

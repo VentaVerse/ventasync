@@ -49,8 +49,7 @@
     @endif
 
     @if($windows !== [])
-        <x-ui.settings-sheet title="Sync windows" id="automations-windows-{{ $extension }}"
-            line="How far back to look when fetching orders, returns, reviews and payouts. Applied to the matching jobs below.">
+        <x-ui.settings-sheet title="Sync windows" id="automations-windows-{{ $extension }}">
             @foreach($windows as [$wName, $wLabel, $wValue, $wPlaceholder, $wHelp])
                 <x-ui.input :name="$wName" :label="$wLabel" type="number" :value="$wValue" :placeholder="$wPlaceholder" min="1" max="365" mono num suffix="days" :help="$wHelp" />
             @endforeach

@@ -403,7 +403,7 @@ function initAttributeFetch(root) {
                 target.textContent = '';
             }
             if (reread) reread.disabled = true;
-            if (readAt) readAt.textContent = 'Attributes appear once a category is picked.';
+            if (readAt) readAt.textContent = '';
             return;
         }
 

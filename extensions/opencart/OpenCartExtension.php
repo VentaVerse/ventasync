@@ -99,7 +99,6 @@ class OpenCartExtension extends ExtensionProvider implements ChannelProvider, Sk
             new ChannelCard(
                 id: $this->id,
                 name: 'OpenCart',
-                tagline: 'Multi-store OpenCart. Push listings, pull orders, push reviews.',
                 icon: 'cart',
                 accent: '#1f8fea',
                 permission: 'view_opencart/dashboard',

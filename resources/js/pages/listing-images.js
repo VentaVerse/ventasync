@@ -4,7 +4,6 @@ import { openMedia, mediaOnPage } from '../ui/media-fields.js';
     var card = null;
     var list = null;
     var input = null;
-    var words = null;
     var offInput = null;
     var say = null;
     var resetBtn = null;
@@ -384,11 +383,10 @@ import { openMedia, mediaOnPage } from '../ui/media-fields.js';
         if (!card) return;
         list = card.querySelector('[data-images-list]');
         input = card.querySelector('[data-images-input]');
-        words = card.querySelector('[data-images-words]');
         offInput = card.querySelector('[data-images-off-input]');
         say = card.querySelector('[data-images-say]');
         resetBtn = card.querySelector('[data-images-reset]');
-        if (!list || !input || !words) return;
+        if (!list || !input) return;
 
         try {
             catalog = JSON.parse(card.getAttribute('data-catalog') || '[]') || [];
@@ -433,7 +431,7 @@ import { openMedia, mediaOnPage } from '../ui/media-fields.js';
                     opener: addBtn,
                     onChoose: function (files) {
                         var added = add(files || []);
-                        if (added) announce((added === 1 ? 'Picture added. ' : added + ' pictures added. ') + words.textContent);
+                        if (added) announce(added === 1 ? 'Picture added.' : added + ' pictures added.');
                     },
                 });
             });

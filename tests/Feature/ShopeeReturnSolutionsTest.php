@@ -91,6 +91,5 @@ class ShopeeReturnSolutionsTest extends TestCase
         $view = File::get(base_path('extensions/shopee/views/orders/return-detail.blade.php'));
         $this->assertStringContainsString('data-solutions-ask', $view);
 
-        $this->assertStringContainsString('it does not submit', $js);
     }
 }

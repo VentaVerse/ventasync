@@ -137,13 +137,11 @@
 @if($orders->count() === 0)
     @php
         if ($hasSearch) {
-            $ttEmptyDesc = 'Nothing matches that search. Clear it to see the full list.';
+            $ttEmptyDesc = 'Nothing matches that search.';
         } elseif ($active_tab !== 'ALL') {
             $ttEmptyDesc = 'No orders in ' . ($scopeLabel ?? $active_tab) . ' right now.';
         } else {
-            $ttEmptyDesc = $canManageTiktokOrders
-                ? 'Nothing has been synced yet. Sync orders to pull them from TikTok Shop.'
-                : 'Nothing has been synced yet. Someone with permission to sync orders needs to pull them from TikTok Shop first.';
+            $ttEmptyDesc = 'Nothing has been synced yet.';
         }
 
         $emptyFiltered = (isset($active_tab) && strtoupper((string) $active_tab) !== 'ALL')
@@ -345,7 +343,6 @@
                 <x-ui.input type="date" name="date_to" id="ttDateTo" label="Pull orders to" mono
                     :value="request('date_to', now()->format('Y-m-d'))" />
             </div>
-            <p class="note fq-sync__note">Fetch pulls the orders created between these dates. Update statuses ignores them and refreshes the last 30 days.</p>
         </form>
         <x-slot:foot>
             <x-ui.button type="submit" form="formFetchTiktokOrders" id="btnUpdateOrders" data-close

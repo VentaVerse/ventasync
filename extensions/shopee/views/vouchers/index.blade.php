@@ -8,7 +8,7 @@
     ];
     $line = $vouchers === null
         ? 'Shopee did not answer.'
-        : number_format($vouchers->count()) . ' ' . ($vouchers->count() === 1 ? 'voucher' : 'vouchers') . ' on Shopee right now, fetched as this page loaded.';
+        : number_format($vouchers->count()) . ' ' . ($vouchers->count() === 1 ? 'voucher' : 'vouchers') . ' on Shopee right now.';
     $at = fn ($ts) => \Illuminate\Support\Carbon::createFromTimestamp((int) $ts, config('app.timezone'))->format('M j, Y H:i');
 @endphp
 <x-channel.page title="Vouchers" :line="$line">
@@ -33,14 +33,14 @@
 
     @if($vouchers === null)
         <section class="sheet" aria-label="Vouchers">
-            <x-ui.empty icon="alert" title="Shopee did not answer" line="The voucher list could not be fetched. Nothing shown here is guessed; reload to ask again." />
+            <x-ui.empty icon="alert" title="Shopee did not answer" />
         </section>
     @elseif($vouchers->isEmpty())
         <section class="sheet" aria-label="Vouchers">
             <x-ui.empty icon="receipt" title="No vouchers here"
                 :line="$status === 'all'
-                    ? 'The shop has no vouchers yet.' . ($canManage ? ' Click New voucher to create the first one.' : '')
-                    : 'No vouchers in that state. Switch the filter to see the rest.'">
+                    ? 'The shop has no vouchers yet.'
+                    : 'No vouchers in that state.'">
                 @if($status !== 'all')
                     <x-ui.button :href="route('ext.shopee.vouchers.index')">Show all</x-ui.button>
                 @endif
@@ -122,7 +122,6 @@
         <x-ui.modal id="voucher-new" title="Create a voucher" size="wide" :open="$errors->any()">
             <form method="POST" action="{{ route('ext.shopee.vouchers.store') }}" id="voucher-new-form" class="stack">
                 @csrf
-                <p class="note">A shop voucher: customers claim it and spend it on anything in the shop. Give an amount off or a percent off, not both. Shopee wants the start in the future.</p>
                 <div class="grid grid--2">
                     <x-ui.input name="voucher_name" id="vc-name" label="Name (customers see this)" maxlength="20" />
                     <x-ui.input name="voucher_code" id="vc-code" label="Code (5 letters or numbers)" maxlength="5" placeholder="CODE5" mono />

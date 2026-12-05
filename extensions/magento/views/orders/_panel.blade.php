@@ -84,11 +84,9 @@
 @if($orders->count() === 0)
     @php
         if ($wcHasFilters) {
-            $wcEmptyDesc = 'Nothing matches those filters. Clear them to see the full list.';
+            $wcEmptyDesc = 'Nothing matches those filters.';
         } else {
-            $wcEmptyDesc = $canManageMagentoOrders
-                ? 'Nothing has been synced yet. Sync orders to pull them from this store.'
-                : 'Nothing has been synced yet. Someone with permission to sync orders needs to pull them from this store first.';
+            $wcEmptyDesc = 'Nothing has been synced yet.';
         }
         $emptyFiltered = $wcHasFilters;
     @endphp
@@ -261,7 +259,6 @@
             @csrf
             <x-ui.input type="date" name="date_from" id="wcDateFrom" label="Pull orders modified from" mono
                 :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
-            <p class="note fq-sync__note">Pulls orders from this store from the date above. The scheduled sync does this every five minutes.</p>
         </form>
         <x-slot:foot>
             <x-ui.button variant="primary" type="submit" form="formFetchMagentoOrders" id="btnFetchMagentoOrders" data-close

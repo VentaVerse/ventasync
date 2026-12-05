@@ -18,7 +18,7 @@
     @endif
     @if($fetched !== null && !empty($fetched['truncated']))
         <x-slot:banners>
-            <x-ui.banner state="info">The store holds more than that; only the first {{ number_format($fetched['found']) }} were read. Import or link some of these, then fetch again for the rest.</x-ui.banner>
+            <x-ui.banner state="info">Only the first {{ number_format($fetched['found']) }} were read.</x-ui.banner>
         </x-slot:banners>
     @endif
 
@@ -28,7 +28,7 @@
         <x-ui.banner state="bad">{{ $fetchError }}</x-ui.banner>
     @elseif($fetched === null)
         <section class="sheet" aria-label="Import from {{ $storeLabel }}">
-            <x-ui.empty icon="upload" title="Nothing fetched yet" line="Read what is listed on TikTok Shop and bring anything missing into your Master Catalog.">
+            <x-ui.empty icon="upload" title="Nothing fetched yet">
                 <form method="GET" action="{{ route('ext.tiktok.products.import') }}" data-slow-action>
                     <input type="hidden" name="fetch" value="1">
                     <x-ui.button type="submit" variant="primary">Fetch from {{ $storeLabel }}</x-ui.button>
@@ -37,11 +37,9 @@
         </section>
     @elseif(count($rows) === 0)
         <section class="sheet" aria-label="Import from {{ $storeLabel }}">
-            <x-ui.empty icon="check-circle" title="Everything matches" line="Every item on TikTok Shop already maps to an SKU in your Master Catalog. Nothing to import." />
+            <x-ui.empty icon="check-circle" title="Everything matches" />
         </section>
     @else
-        <p class="note chp-import__lead">These items exist on TikTok Shop but not in your Master Catalog. <x-channel.help label="How importing works">Import one, or tick several and import them together, to create the real product in your Master Catalog, details, variations and images included. Or link it to a Master Catalog product it already is.</x-channel.help></p>
-
         <x-ui.table caption="TikTok Shop products not in your Master Catalog" :rows="false" class="chp-import__table">
             <x-slot:bulk>
                 <div class="bulk" data-import-bar hidden role="region" aria-label="Selected items">

@@ -58,9 +58,6 @@
         @endif
     </x-slot:actions>
     <x-slot:banners>
-        @unless($canManageLazada)
-            <x-ui.banner state="info"><strong>You can look, not change.</strong> Settings, status mapping and the API record are readable with the Lazada view permission. Editing credentials, running syncs and clearing logs need the manage tier.</x-ui.banner>
-        @endunless
         @if($result && $resultTab !== 'explorer')
             @include('partials.channel-last-result', ['result' => $result, 'channel' => 'Lazada', 'mode' => 'note'])
         @endif
@@ -127,10 +124,8 @@
                             @endif
                         @elseif($hasTok && $expired)
                             <x-ui.badge state="bad">Token expired</x-ui.badge>
-                            @unless($sb)<span class="ink-3">Refresh it under Do it by hand, or authorize again.</span>@endunless
                         @else
                             <x-ui.badge state="warn">No token</x-ui.badge>
-                            <span class="ink-3">{{ $sb ? 'Save the sandbox keys, then authorize above.' : 'Authorize above.' }}</span>
                         @endif
                         <span class="ink-3">{{ $csSetupState }}</span>
                     </span>
@@ -181,8 +176,7 @@
             <details class="ch-hand">
                 <summary>Do it by hand</summary>
                 @if($canManageLazada)
-                    <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'lz-exchange-'.$env"
-                        :line="$sb ? null : 'Only needed when the automatic exchange did not run, for example if you copied the redirect URL out of the address bar.'">
+                    <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'lz-exchange-'.$env">
                         <form method="POST" action="{{ route('ext.lazada.token_create') }}" class="set-sheet__row ch-inline-form" novalidate>
                             @csrf
                             @if($sb)<input type="hidden" name="sandbox" value="1">@endif
@@ -192,24 +186,20 @@
                             <x-ui.button type="submit" size="row">Exchange</x-ui.button>
                         </form>
                     </x-ui.settings-sheet>
-                    <x-ui.settings-sheet title="Refresh an expired token" :id="'lz-refresh-'.$env"
-                        :line="$sb ? null : 'Lazada access tokens last about two days. The scheduled job renews them every six hours, so this is here for when that job has not run.'">
+                    <x-ui.settings-sheet title="Refresh an expired token" :id="'lz-refresh-'.$env">
                         <form method="POST" action="{{ route('ext.lazada.token_refresh') }}" class="set-sheet__row">
                             @csrf
                             @if($sb)<input type="hidden" name="sandbox" value="1">@endif
                             <x-ui.button type="submit" size="row">{{ $sb ? 'Refresh sandbox token' : 'Refresh access token' }}</x-ui.button>
                         </form>
                     </x-ui.settings-sheet>
-                @else
-                    <p class="note">Authorizing and refreshing tokens need the Lazada manage permission.</p>
                 @endif
             </details>
 
             @if($sb && $canManageLazada)
                 <form method="POST" action="{{ route('ext.lazada.sandbox_token_save') }}" novalidate data-save-mode="beside">
                     @csrf
-                    <x-ui.settings-sheet title="Paste a token instead" id="lz-paste-token"
-                        line="If you cannot sign in as the sandbox test seller, Lazada Open Platform's own API Explorer has a Get Token button that hands you a sandbox access token directly. Paste it here and the OAuth steps above can be skipped entirely. Saving switches the shop to sandbox.">
+                    <x-ui.settings-sheet title="Paste a token instead" id="lz-paste-token">
                         <x-channel.credential name="sandbox_access_token" id="lz-sb-paste-token" label="Sandbox access token" channel="lazada"
                             :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)" :can-reveal="$canManageLazada"
                             placeholder="Paste the token from the Get Token button" required />
@@ -232,12 +222,12 @@
 
 <div id="lz-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
     @foreach([
-        ['order', 'Order status mapping', 'When a Lazada order is synced, its Lazada status becomes the sales order status chosen here.', route('ext.lazada.order_status_map'), 'Lazada status', collect($lazadaStatuses)->mapWithKeys(fn ($k) => [$k => $k])->all(), $orderStatusMap, 'Save order mapping'],
-        ['return', 'Return status mapping', 'When a Lazada return is synced, its status becomes the sales order status chosen here. Leave a row unmapped to make it change nothing.', route('ext.lazada.reverse_status_map'), 'Lazada return status', $reverseStatuses, $reverseStatusMap, 'Save return mapping'],
-    ] as [$mapKind, $mapTitle, $mapLine, $mapAction, $mapHead, $mapRows, $mapCurrent, $mapSave])
+        ['order', 'Order status mapping', route('ext.lazada.order_status_map'), 'Lazada status', collect($lazadaStatuses)->mapWithKeys(fn ($k) => [$k => $k])->all(), $orderStatusMap, 'Save order mapping'],
+        ['return', 'Return status mapping', route('ext.lazada.reverse_status_map'), 'Lazada return status', $reverseStatuses, $reverseStatusMap, 'Save return mapping'],
+    ] as [$mapKind, $mapTitle, $mapAction, $mapHead, $mapRows, $mapCurrent, $mapSave])
         <form method="POST" action="{{ $mapAction }}" novalidate @if($canManageLazada) data-save-mode="beside" @endif>
             @csrf
-            <x-ui.settings-sheet :title="$mapTitle" :line="$mapLine" :id="'lz-map-'.$mapKind">
+            <x-ui.settings-sheet :title="$mapTitle" :id="'lz-map-'.$mapKind">
                 <div class="tscroll">
                     <table class="table table--phone-cards">
                         <caption class="sr-only">{{ $mapTitle }}</caption>
@@ -272,8 +262,7 @@
 
 @if($canManageLazada)
 <div id="lz-tab-explorer" class="ch-set__panel" @if($csSection !== 'explorer') hidden @endif>
-    <x-ui.settings-sheet title="API explorer" id="lz-explorer"
-        line="Calls the Lazada API directly with this shop's credentials. Signing and timestamps are generated for you. Anything you run here is recorded in the API log.">
+    <x-ui.settings-sheet title="API explorer" id="lz-explorer">
         <div class="set-sheet__pad">
         <div class="api-explorer" data-lz-explorer>
             <div class="api-panel">
@@ -336,14 +325,6 @@
                         <div class="api-mini" data-lz-ex-name>None selected</div>
                         <div class="api-hint" data-lz-ex-desc></div>
                     </div>
-                    <div>
-                        <span class="ch-ex__label">If a call comes back wrong</span>
-                        <div class="api-hint">
-                            <p class="note">A payload has to be one string. Paste a JSON object and it is encoded for you, but Lazada still expects its own structure inside.</p>
-                            <p class="note">E005, Invalid Request Format, usually means the endpoint wanted the payload in a shape it did not get.</p>
-                            <p class="note">Repeated timestamps in the log mean you are reading an old row. The newest is at the top.</p>
-                        </div>
-                    </div>
                 </div>
 
                 @if($result && $resultTab === 'explorer')
@@ -366,7 +347,6 @@
                     <x-ui.input name="api_path" id="api-explorer-path" label="API path" mono data-lz-ex-path :value="old('api_path', '/seller/get')" placeholder="/seller/get" help="A leading slash is added for you." />
                     <div class="field">
                         <span class="label">Parameters</span>
-                        <p class="note ch-ex__note">Fill the table and the JSON below is written for you. A value that parses as JSON is sent as JSON.</p>
                         <div class="tscroll">
                             <table class="table api-kv">
                                 <caption class="sr-only">Parameters</caption>
@@ -391,7 +371,6 @@
                     </x-ui.field>
                     <input type="hidden" name="params_json" data-lz-ex-hidden value="{{ old('params_json', '{"payload":"<xml_or_json_payload_here>"}') }}">
                     <div class="form-acts ch-ex__acts">
-                        <span class="note">The response lands on the API log tab.</span>
                         <x-ui.button type="submit" variant="primary">Run request</x-ui.button>
                     </div>
                 </form>
@@ -420,8 +399,7 @@
     ])
 
     @if($canManageLazada)
-        <x-ui.settings-sheet title="Free up space" id="lz-purge"
-            line="Every synced Lazada order, order line and return keeps the full API response it came from. Clearing those payloads on older rows frees database space and changes nothing about the orders themselves.">
+        <x-ui.settings-sheet title="Free up space" id="lz-purge">
             <form method="POST" action="{{ route('ext.lazada.purge_raw') }}" class="set-sheet__row ch-inline-form" novalidate>
                 @csrf
                 <x-ui.input name="days" id="lz-purge-days" label="Clear payloads older than" type="number" value="30" min="1" max="3650" required mono num suffix="days" help="Anything from 1 to 3650 days." />

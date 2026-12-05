@@ -1,9 +1,9 @@
 @php
     $states = ['success' => 'good', 'warning' => 'warn', 'danger' => 'bad', 'info' => 'info', 'neutral' => 'neutral'];
     $count = count($channels);
-    $line = $count === 0 ? null : ($count === 1 ? '1 store, connection health across every sales channel.' : number_format($count).' stores, connection health across every sales channel.');
+    $line = $count === 0 ? null : number_format($count).' '.\Illuminate\Support\Str::plural('store', $count);
 @endphp
-<x-blotter.page title="Channels" :header="true" :line="$line ?? 'Connection health across every sales channel.'">
+<x-blotter.page title="Channels" :header="true" :line="$line">
     @if(!empty($addable) && $channels !== [])
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" data-add-store-open data-open="add-store-modal">Add store</x-ui.button>
@@ -12,10 +12,7 @@
 
     @if(empty($channels))
         <section class="sheet" aria-label="Channels">
-            <x-ui.empty icon="plug" title="No stores yet"
-                :line="! empty($addable)
-                    ? 'Press Add store to connect the first one. A channel appears here once it has a store.'
-                    : 'Enable a channel on the Extensions page, then add its first store here.'">
+            <x-ui.empty icon="plug" title="No stores yet">
                 @if(!empty($addable))
                     <x-ui.button variant="primary" icon="plus" data-add-store-open data-open="add-store-modal">Add store</x-ui.button>
                 @endif

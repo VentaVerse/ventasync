@@ -195,7 +195,7 @@ class ShopeeOrderDetailTest extends TestCase
         $response = $this->actingAs($this->viewer())->get(route('ext.shopee.orders.show', $order->order_sn));
 
         $response->assertOk();
-        $response->assertSee('No items synced yet. Items will be fetched on the next order sync.');
+        $response->assertSee('No items synced yet.');
         $response->assertSee('Shopee has not settled this order yet.');
         $response->assertSee('Not available from Shopee');
         $response->assertSee('Not recorded');

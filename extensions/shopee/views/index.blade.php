@@ -57,9 +57,6 @@
         @endif
     </x-slot:actions>
     <x-slot:banners>
-        @unless($canManageShopee)
-            <x-ui.banner state="info"><strong>You can look, not change.</strong> Settings, status mapping and the API record are readable with the Shopee view permission. Editing credentials, running syncs and clearing logs need the manage tier.</x-ui.banner>
-        @endunless
         @if($result && $resultTab !== 'explorer')
             @include('partials.channel-last-result', ['result' => $result, 'channel' => 'Shopee', 'mode' => 'note'])
         @endif
@@ -126,10 +123,8 @@
                             @endif
                         @elseif($hasTok && $expired)
                             <x-ui.badge state="bad">Token expired</x-ui.badge>
-                            @unless($sb)<span class="ink-3">Refresh it under Do it by hand to renew it without authorising again.</span>@endunless
                         @else
                             <x-ui.badge state="warn">No token</x-ui.badge>
-                            <span class="ink-3">Save the keys, then authorise.</span>
                         @endif
                         <span class="ink-3">{{ $csSetupState }}</span>
                     </span>
@@ -198,23 +193,19 @@
             <details class="ch-hand">
                 <summary>Do it by hand</summary>
                 @if($canManageShopee)
-                    <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'sp-exchange-'.$env"
-                        :line="$sb ? null : 'Only needed when the automatic exchange did not run, for example if you copied the redirect URL out of the address bar.'">
+                    <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'sp-exchange-'.$env">
                         <form method="POST" action="{{ route('ext.shopee.token_get') }}" class="set-sheet__row ch-inline-form" novalidate>
                             @csrf
                             <x-ui.input name="code" :id="$p.'code'" label="Auth code" :placeholder="$sb ? 'Paste the sandbox code here' : 'Paste the code= value here'" />
                             <x-ui.button type="submit" size="row">Exchange</x-ui.button>
                         </form>
                     </x-ui.settings-sheet>
-                    <x-ui.settings-sheet title="Refresh an expired token" :id="'sp-refresh-'.$env"
-                        :line="$sb ? null : 'Shopee access tokens last about four hours. The scheduled job renews them every two hours, so this is here for when that job has not run.'">
+                    <x-ui.settings-sheet title="Refresh an expired token" :id="'sp-refresh-'.$env">
                         <form method="POST" action="{{ route('ext.shopee.token_refresh') }}" class="set-sheet__row">
                             @csrf
                             <x-ui.button type="submit" size="row">{{ $sb ? 'Refresh sandbox token' : 'Refresh access token' }}</x-ui.button>
                         </form>
                     </x-ui.settings-sheet>
-                @else
-                    <p class="note">Authorising and refreshing tokens need the Shopee manage permission.</p>
                 @endif
             </details>
         </div>
@@ -227,12 +218,12 @@
 
 <div id="sp-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
     @foreach([
-        ['order', 'Order status mapping', 'When a Shopee order is synced, its Shopee status becomes the sales order status chosen here.', route('ext.shopee.order_status_map'), 'Shopee status', collect($shopeeStatuses)->mapWithKeys(fn ($k) => [$k => $k])->all(), $orderStatusMap, 'Save order mapping'],
-        ['return', 'Return status mapping', 'When a Shopee return is synced, its status becomes the sales order status chosen here. Leave a row unmapped to make it change nothing.', route('ext.shopee.return_status_map'), 'Shopee return status', $shopeeReturnStatuses, $returnStatusMap, 'Save return mapping'],
-    ] as [$mapKind, $mapTitle, $mapLine, $mapAction, $mapHead, $mapRows, $mapCurrent, $mapSave])
+        ['order', 'Order status mapping', route('ext.shopee.order_status_map'), 'Shopee status', collect($shopeeStatuses)->mapWithKeys(fn ($k) => [$k => $k])->all(), $orderStatusMap, 'Save order mapping'],
+        ['return', 'Return status mapping', route('ext.shopee.return_status_map'), 'Shopee return status', $shopeeReturnStatuses, $returnStatusMap, 'Save return mapping'],
+    ] as [$mapKind, $mapTitle, $mapAction, $mapHead, $mapRows, $mapCurrent, $mapSave])
         <form method="POST" action="{{ $mapAction }}" novalidate @if($canManageShopee) data-save-mode="beside" @endif>
             @csrf
-            <x-ui.settings-sheet :title="$mapTitle" :line="$mapLine" :id="'sp-map-'.$mapKind">
+            <x-ui.settings-sheet :title="$mapTitle" :id="'sp-map-'.$mapKind">
                 <div class="tscroll">
                     <table class="table table--phone-cards">
                         <caption class="sr-only">{{ $mapTitle }}</caption>
@@ -270,8 +261,7 @@
     @if($result && $resultTab === 'explorer')
         @include('partials.channel-last-result', ['result' => $result, 'channel' => 'Shopee'])
     @endif
-    <x-ui.settings-sheet title="API explorer" id="sp-explorer"
-        line="Calls the Shopee API directly with this shop's credentials. Signing and timestamps are generated for you. Anything you run here is recorded in the API log.">
+    <x-ui.settings-sheet title="API explorer" id="sp-explorer">
         <div class="set-sheet__pad">
         <div class="api-explorer" data-ch-explorer>
             <div class="api-panel">
@@ -364,7 +354,6 @@
                     <x-ui.input name="api_path" id="api-explorer-path" label="API path" mono data-ch-ex-path value="/api/v2/shop/get_shop_info" placeholder="/api/v2/shop/get_shop_info" />
                     <div class="field">
                         <span class="label">Parameters</span>
-                        <p class="note ch-ex__note">Fill the table and the JSON below is written for you. A value that parses as JSON is sent as JSON.</p>
                         <div class="tscroll">
                             <table class="table api-kv">
                                 <caption class="sr-only">Parameters</caption>
@@ -388,7 +377,6 @@
                         <textarea id="api-explorer-params" name="params_json" rows="6" class="input textarea mono" data-ch-ex-params placeholder='{"page_size":10}'>{}</textarea>
                     </x-ui.field>
                     <div class="form-acts ch-ex__acts">
-                        <span class="note">The response lands on the API log tab.</span>
                         <x-ui.button type="submit" variant="primary">Run request</x-ui.button>
                     </div>
                 </form>
@@ -417,8 +405,7 @@
     ])
 
     @if($canManageShopee)
-        <x-ui.settings-sheet title="Free up space" id="sp-purge"
-            line="Every synced Shopee order and return keeps the full API response it came from. Clearing those payloads on older rows frees database space and changes nothing about the orders themselves.">
+        <x-ui.settings-sheet title="Free up space" id="sp-purge">
             <form method="POST" action="{{ route('ext.shopee.purge_raw') }}" class="set-sheet__row ch-inline-form" novalidate>
                 @csrf
                 <x-ui.input name="days" id="sp-purge-days" label="Clear payloads older than" type="number" value="30" min="1" max="3650" required mono num suffix="days" help="Anything from 1 to 3650 days." />

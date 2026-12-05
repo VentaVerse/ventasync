@@ -4,12 +4,6 @@
     $editable = ($editable ?? false) && ($canManage ?? false);
     $imageCount = count($tiles);
     $imageOff = array_values(array_filter((array) ($imagesOff ?? [])));
-    $imageWords = $imageCount === 0
-        ? ($editable
-            ? 'No pictures yet.'
-            : 'The Master Catalog product has no images, so none go up.')
-        : ''
-            . ($fetchesOverWeb ? ' ' . $storeName . ' fetches them from VentaSync\'s address.' : '');
 
     $ownPaths = array_column($tiles, 'path');
     $catalogPaths = array_column($catalogTiles ?? [], 'path');
@@ -40,7 +34,9 @@
         <p class="chp-bad">{{ $imagesError }}</p>
     @endif
 
-    <p class="note chp-note" data-images-words>{{ $imageWords }}</p>
+    @if($imageCount === 0)
+        <p class="note chp-note">No pictures yet.</p>
+    @endif
 
     @isset($watermarkOptions)
         <div class="chp-mark">

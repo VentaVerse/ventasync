@@ -116,13 +116,11 @@
 @if($orders->count() === 0)
     @php
         if ($vtHasFilters) {
-            $vtEmptyDesc = 'Nothing matches those filters. Clear them to see the full list.';
+            $vtEmptyDesc = 'Nothing matches those filters.';
         } elseif ($active_tab !== 'ALL' && $vtScopeStep) {
             $vtEmptyDesc = 'No orders in ' . $vtScopeStep . ' right now.';
         } else {
-            $vtEmptyDesc = $canManageVentaOrders
-                ? 'Nothing has been synced yet. Sync orders to pull them from this store.'
-                : 'Nothing has been synced yet. Someone with permission to sync orders needs to pull them from this store first.';
+            $vtEmptyDesc = 'Nothing has been synced yet.';
         }
 
         $emptyFiltered = (isset($active_tab) && strtoupper((string) $active_tab) !== 'ALL')
@@ -335,7 +333,6 @@
                 <x-ui.input type="date" name="date_to" id="vtDateTo" label="Pull orders to" mono
                     :value="request('date_to', now()->format('Y-m-d'))" />
             </div>
-            <p class="note fq-sync__note">Fetching pulls the orders this store created between those two dates.</p>
         </form>
         <x-slot:foot>
             <x-ui.button variant="primary" type="submit" form="formFetchVentaOrders" id="btnFetchVentaOrders" data-close

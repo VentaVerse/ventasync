@@ -6,7 +6,7 @@
     $at = fn ($ts) => \Illuminate\Support\Carbon::createFromTimestamp((int) $ts, config('app.timezone'))->format('M j, Y H:i');
     $line = $coupons === null
         ? 'TikTok did not answer.'
-        : number_format($coupons->count()) . ' ' . ($coupons->count() === 1 ? 'coupon' : 'coupons') . ' on TikTok Shop right now, fetched as this page loaded.';
+        : number_format($coupons->count()) . ' ' . ($coupons->count() === 1 ? 'coupon' : 'coupons') . ' on TikTok Shop right now.';
     $segs = ['all' => 'All'];
     foreach ($statusMap as $value => [$label, $tone]) {
         $segs[strtolower($value)] = $label;
@@ -34,14 +34,12 @@
 
     @if($coupons === null)
         <section class="sheet" aria-label="Coupons">
-            <x-ui.empty icon="alert" title="TikTok did not answer" line="The coupon list could not be fetched. Nothing shown here is guessed; reload to ask again." />
+            <x-ui.empty icon="alert" title="TikTok did not answer" />
         </section>
     @elseif($coupons->isEmpty())
         <section class="sheet" aria-label="Coupons">
             <x-ui.empty icon="receipt" title="No coupons here"
-                :line="$status === 'all'
-                    ? 'The shop has no coupons yet.' . ($canManage ? ' Click New coupon to create the first one.' : '')
-                    : 'No coupons in that state. Switch the filter to see the rest.'">
+                :line="$status === 'all' ? 'The shop has no coupons yet.' : 'No coupons in that state.'">
                 @if($status !== 'all')
                     <x-ui.button :href="route('ext.tiktok.coupons.index')">Show all</x-ui.button>
                 @endif
@@ -125,7 +123,6 @@
         <x-ui.modal id="coupon-new" title="Create a coupon" size="wide" :open="$errors->any()">
             <form method="POST" action="{{ route('ext.tiktok.coupons.store') }}" id="coupon-new-form" class="stack">
                 @csrf
-                <p class="note">A shop coupon: customers claim it and spend it on anything in the shop. Give an amount off or a percent off, not both. TikTok wants the start in the future.</p>
                 <div class="grid grid--2">
                     <x-ui.input name="title" id="cp-title" label="Name (customers see this)" maxlength="50" />
                     <x-ui.input name="total_claim_count" id="cp-claims" type="number" label="How many customers can use it" step="1" min="1" placeholder="100" mono num />

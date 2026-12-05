@@ -100,7 +100,6 @@ class VentaCartExtension extends ExtensionProvider implements \App\Channels\Cont
             new ChannelCard(
                 id: $this->id,
                 name: 'VentaCart',
-                tagline: 'Multi-store ecommerce. Add stores, sync orders, push inventory.',
                 icon: 'shop',
                 accent: '#7c3aed',
                 permission: 'view_ventacart/dashboard',

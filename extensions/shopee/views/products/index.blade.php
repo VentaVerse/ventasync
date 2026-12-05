@@ -87,12 +87,7 @@
 @if($products->count() === 0)
     <section class="sheet" aria-label="Shopee products">
         <x-ui.empty :icon="$hasFilters ? 'search' : 'box'"
-            :title="$hasFilters ? 'Nothing matches those filters' : (($shopeeTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet')"
-            :line="$hasFilters
-                ? 'Try clearing the search, or the filters on the left.'
-                : ((($shopeeTab ?? 'all') !== 'all')
-                    ? 'No listing on this store holds this status right now.'
-                    : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to Shopee.')">
+            :title="$hasFilters ? 'Nothing matches those filters' : (($shopeeTab ?? 'all') !== 'all' ? 'Nothing holds this status' : 'No products on this store yet')">
             @if($hasFilters)
                 <x-ui.button :href="route('ext.shopee.products.index')">Clear filters</x-ui.button>
             @elseif(($shopeeTab ?? 'all') !== 'all')

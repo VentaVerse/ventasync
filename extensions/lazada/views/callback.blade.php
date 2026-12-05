@@ -8,17 +8,17 @@
         $wasSaved => [
             'Connected',
             'good',
-            'Lazada authorized this shop and the tokens are saved. There is nothing else to do here.',
+            'Lazada authorized this shop and the tokens are saved.',
         ],
         !$stateOk => [
             'Refused, the request did not match',
             'bad',
-            'The state value Lazada sent back is not the one this application issued. Nothing was saved. Start the authorization again from the Lazada settings screen rather than re-using an old link.',
+            'The state value Lazada sent back is not the one this application issued. Nothing was saved.',
         ],
         $tokenResult !== null => [
             'Lazada answered, but nothing was saved',
             'bad',
-            'The token exchange ran and came back with something this application could not store. The exchange is below, with its keys hidden.',
+            'The token exchange ran and came back with something this application could not store.',
         ],
         default => [
             'Nothing was exchanged',
@@ -43,7 +43,6 @@
         @if(!empty($save_error))
             <x-ui.banner state="bad">
                 Lazada's answer could not be saved. {{ $save_error }}
-                The details are in the application log. If the database is behind the code, run <code>php artisan migrate --force</code> and authorize again.
             </x-ui.banner>
         @endif
     </x-slot:banners>
@@ -67,7 +66,7 @@
                     @if($tokenResult !== null)
                         <pre class="ch-pre">{{ json_encode($tokenResult, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
                     @else
-                        <p class="note">No exchange was attempted, so there is nothing to show. That happens when no code came back, when the state did not match, or when the Lazada settings are incomplete.</p>
+                        <p class="note">No exchange was attempted.</p>
                     @endif
                 </details>
                 <details class="ch-fold">
@@ -76,18 +75,5 @@
                 </details>
             </section>
         </div>
-
-        <aside class="pform__side">
-            <section class="sheet card" aria-labelledby="lz-cb-next">
-                <div class="sheet__head"><h2 class="sheet__title" id="lz-cb-next">Next</h2></div>
-                <p class="note">
-                    @if($wasSaved)
-                        Lazada's access token lasts about two days and is refreshed automatically. You only need to come back here if the settings screen says the connection has lapsed.
-                    @else
-                        Start again from the Lazada settings screen. Authorization links are single use, so re-opening this address will not help.
-                    @endif
-                </p>
-            </section>
-        </aside>
     </div>
 </x-layouts::admin>

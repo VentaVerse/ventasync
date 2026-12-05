@@ -79,7 +79,7 @@
     @endif
     @if($api_error)
         <x-slot:banners>
-            <x-ui.banner state="warn"><strong>Could not refresh from Shopee.</strong> This is normal for older or completed orders. The figures below are the last ones synced.</x-ui.banner>
+            <x-ui.banner state="warn"><strong>Could not refresh from Shopee.</strong></x-ui.banner>
         </x-slot:banners>
     @endif
 
@@ -91,7 +91,7 @@
                     @if($items->count())<span class="sheet__meta mono">{{ $items->count() }}</span>@endif
                 </div>
                 @if($items->count() === 0)
-                    <p class="note oview__none">No items synced yet. Items will be fetched on the next order sync.</p>
+                    <p class="note oview__none">No items synced yet.</p>
                 @else
                     <div class="tscroll">
                         <table class="table otable">

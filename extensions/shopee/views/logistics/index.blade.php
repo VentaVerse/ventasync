@@ -19,10 +19,7 @@
 
     @if($channels->count() === 0)
         <section class="sheet" aria-label="Couriers">
-            <x-ui.empty icon="truck" title="No couriers here"
-                :line="$canManageShopee
-                    ? 'Nothing has been cached yet. Click Fetch couriers to read the list from Shopee.'
-                    : 'Nothing has been cached yet. Someone with the manage tier needs to read the list from Shopee.'" />
+            <x-ui.empty icon="truck" title="No couriers here" />
         </section>
     @else
         <x-ui.table caption="Couriers" :rows="false" phone="cards" class="ch-cats ch-couriers">

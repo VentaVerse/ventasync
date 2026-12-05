@@ -50,11 +50,6 @@
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
     </x-slot:actions>
-    <x-slot:banners>
-        @unless($canManage)
-            <x-ui.banner state="info"><strong>You can look, not change.</strong> The connection, status mapping and both logs are readable with the Magento view permission. Editing the connection, mapping statuses and clearing logs need the manage tier. The keys are not shown.</x-ui.banner>
-        @endunless
-    </x-slot:banners>
 
 <div class="ch-set__body"
      data-channel-settings
@@ -162,8 +157,7 @@
         </x-ui.settings-sheet>
     </form>
 
-    <x-ui.settings-sheet title="What connects here" id="wc-facts"
-        line="Magento's own REST API, through an Integration made in the Magento Admin. Every request is signed with its four values. Magento sends no notices of its own, so Sync Orders asks for new and changed orders on a schedule.">
+    <x-ui.settings-sheet title="What connects here" id="wc-facts">
         @if($canManage && $store->isConnected())
             <x-slot:tools>
                 <form method="POST" action="{{ route('ext.magento.disconnect', ['store' => $store->id]) }}" data-slow-action>
@@ -195,8 +189,7 @@
 <div id="wc-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
     <form method="POST" action="{{ route('ext.magento.save_status_map', ['store' => $store->id]) }}" novalidate @if($canManage) data-save-mode="beside" @endif>
         @csrf
-        <x-ui.settings-sheet title="Order status mapping" id="wc-status-map"
-            :line="'Magento starts with nine order statuses. When an order is pulled from '.$storeName.', its status becomes the sales order status chosen here. Unmapped statuses keep the raw Magento status.'">
+        <x-ui.settings-sheet title="Order status mapping" id="wc-status-map">
             <div class="tscroll">
                 <table class="table table--phone-cards">
                     <caption class="sr-only">Order status mapping</caption>
@@ -254,8 +247,7 @@
 <div id="wc-tab-sync" class="ch-set__panel" @if($csSection !== 'sync') hidden @endif>
     <form method="POST" action="{{ route('ext.magento.sync_log_level', ['store' => $store->id]) }}" novalidate @if($canManage) data-save-mode="beside" @endif>
         @csrf
-        <x-ui.settings-sheet title="Recording" id="wc-sync-recording"
-            line="A run that pulled nothing is rarely worth keeping. Only runs that had a problem turns this into an exception list. How long the kept rows survive is set once for every channel in Settings, Website.">
+        <x-ui.settings-sheet title="Recording" id="wc-sync-recording">
             <x-slot:tools>
                 <x-ui.badge :state="$syncLevel === 'off' ? 'neutral' : 'good'">{{ $syncLevelLabel }}</x-ui.badge>
             </x-slot:tools>
@@ -289,7 +281,7 @@
 
         @if($syncLogs->total() === 0)
             <section class="sheet" aria-label="Recent runs">
-                <x-ui.empty icon="history" title="Nothing has run yet" line="Runs appear here once the scheduled jobs under Automations have fired at least once." />
+                <x-ui.empty icon="history" title="Nothing has run yet" />
             </section>
         @else
             <x-ui.table caption="Recent sync runs" phone="cards" :rows="false" class="ch-log__table">
@@ -346,8 +338,7 @@
 </div>
 
 <div id="wc-tab-guide" class="ch-set__panel" @if($csSection !== 'guide') hidden @endif>
-    <x-ui.settings-sheet title="1. Create the Integration in Magento" id="wc-guide-1"
-        line="Nothing is installed in Magento. VentaSync talks to Magento's own REST API through an Integration the store issues.">
+    <x-ui.settings-sheet title="1. Create the Integration in Magento" id="wc-guide-1">
         <div class="set-sheet__pad">
             <ol class="ch-guide">
                 <li>In the Magento Admin, open <span class="mono">System &gt; Integrations</span> and press <span class="mono">Add New Integration</span>.</li>

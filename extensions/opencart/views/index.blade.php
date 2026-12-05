@@ -39,11 +39,6 @@
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
     </x-slot:actions>
-    <x-slot:banners>
-        @unless($canManageOpencart)
-            <x-ui.banner state="info"><strong>You can look, not change.</strong> The connection, sync window, status mapping and the run log are readable with the OpenCart view permission. Editing the connection, running syncs and pushing products need the manage tier. The API key is not shown.</x-ui.banner>
-        @endunless
-    </x-slot:banners>
 
 <div class="ch-set__body"
      data-channel-settings
@@ -110,8 +105,7 @@
         </x-ui.settings-sheet>
     </form>
 
-    <x-ui.settings-sheet title="What connects here" id="oc-facts"
-        line="The ERP Sync module has to be installed on the OpenCart server first. The key above is the shared secret set in that module, and both sides must hold the same one.">
+    <x-ui.settings-sheet title="What connects here" id="oc-facts">
         <div class="set-sheet__pad">
             <div class="kvs">
                 <div class="kv"><span class="ink-3">Store</span><span>{{ $storeName }}</span></div>
@@ -126,12 +120,7 @@
     <form method="POST" action="{{ route('ext.opencart.sync_date') }}" novalidate @if($canManageOpencart) data-save-mode="beside" @endif>
         @csrf
         <input type="hidden" name="store_id" value="{{ $store->id }}">
-        <x-ui.settings-sheet title="How far back to look" id="oc-window"
-            :line="$store->sync_last_days
-                ? 'Right now every run fetches orders changed in the last ' . $store->sync_last_days . ' ' . \Illuminate\Support\Str::plural('day', $store->sync_last_days) . '.' . ($store->sync_orders_from ? ' The fixed date is ignored while the rolling window is set.' : '')
-                : ($store->sync_orders_from
-                    ? 'Right now every run fetches orders changed on or after ' . $store->sync_orders_from->format('j M Y') . '.'
-                    : 'Nothing is set, so every run fetches every order the store has ever had. Set one of the two below.')">
+        <x-ui.settings-sheet title="How far back to look" id="oc-window">
             <x-ui.input name="sync_last_days" id="oc-sync-days" label="A rolling window of" type="number" min="1" max="365" mono num suffix="days"
                 :value="$store->sync_last_days" placeholder="7" :disabled="!$canManageOpencart" help="Wins over the fixed date whenever it is set." />
             <x-ui.input name="sync_orders_from" id="oc-sync-from" label="Or a fixed date" type="date" mono
@@ -146,8 +135,7 @@
     </form>
 
     @if($canManageOpencart)
-        <x-ui.settings-sheet title="Run one now" id="oc-run"
-            line="Outside the schedule, for when you need something immediately. Leave both dates empty to use the window above. Both talk to the store directly and can take a while. The result lands on the Run log tab.">
+        <x-ui.settings-sheet title="Run one now" id="oc-run">
             <x-slot:tools>
                 <x-ui.button size="row" data-sync-run data-entity="orders">Pull orders</x-ui.button>
                 <x-ui.button size="row" data-push-qty>Push stock</x-ui.button>
@@ -179,8 +167,7 @@
 </div>
 
 <div id="oc-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
-    <x-ui.settings-sheet title="Order status mapping" id="oc-map"
-        :line="'When an order is pulled from ' . $storeName . ', its OpenCart status becomes the sales order status chosen here. Fetching asks the store what statuses it has; anything already mapped keeps its mapping, and a status whose name matches a VentaSync status exactly is proposed for you.'">
+    <x-ui.settings-sheet title="Order status mapping" id="oc-map">
         @if($canManageOpencart)
             <x-slot:tools>
                 <x-ui.button size="row" data-fetch-statuses>Fetch statuses from OpenCart</x-ui.button>
@@ -188,10 +175,7 @@
         @endif
         <div data-status-map>
             @if($statusMap->isEmpty())
-                <x-ui.empty icon="layers" title="Nothing mapped yet"
-                    :line="$canManageOpencart
-                        ? 'Fetch the statuses from the store, then choose what each one becomes here.'
-                        : 'Someone with the manage tier needs to fetch the statuses from the store first.'" />
+                <x-ui.empty icon="layers" title="Nothing mapped yet" />
             @else
                 <div class="tscroll">
                     <table class="table table--phone-cards">
@@ -236,11 +220,9 @@
 @endif
 
 <div id="oc-tab-sync" class="ch-set__panel" @if($csSection !== 'sync') hidden @endif>
-    <x-ui.settings-sheet title="Recent runs" id="oc-runs"
-        :line="'One line per scheduled or manual run against ' . $storeName . '. The counts are what the run itself reported.'">
+    <x-ui.settings-sheet title="Recent runs" id="oc-runs">
         @if($storeSyncLogs->count() === 0)
-            <x-ui.empty icon="history" title="Nothing has run yet"
-                line="Runs appear here once the scheduled commands on the Scheduling tab have fired at least once, or you run one from the Order sync tab." />
+            <x-ui.empty icon="history" title="Nothing has run yet" />
         @else
             <div class="tscroll">
                 <table class="table table--phone-cards">

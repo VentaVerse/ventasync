@@ -16,8 +16,6 @@
             <x-ui.button variant="ghost" icon="x" label="Close" data-add-panel-close />
         </div>
         <div class="modal__body chp-add__main">
-            <p class="note">Pick products from your Master Catalog. They join this store with the values below.</p>
-
             <div class="chp-add__search">
                 <label class="lsearch">
                     <span class="sr-only">Search your Master Catalog</span>
@@ -38,7 +36,7 @@
                     @endif
                 </div>
                 @if($fills === [])
-                    <p class="note">Nothing: this store has no defaults for new listings.</p>
+                    <p class="note">No defaults.</p>
                 @else
                     <dl class="chp-add__fill-list">
                         @foreach($fills as $fill)

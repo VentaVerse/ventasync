@@ -462,7 +462,6 @@ class MagentoOrderStatusTest extends TestCase
         $page->assertSee('Processing (1)')->assertSee('Complete (1)')->assertSee('On hold')->assertSee('Change status')
             ->assertSee('Pending payment')->assertSee('Suspected fraud')
             ->assertDontSee('Set back to Processing')->assertDontSee('webhooks')->assertDontSee('Completed');
-        $page->assertSee('The scheduled sync does this every five minutes.');
         $page->assertSee("Change the selected orders' status on Gear Depot? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed.", false)
             ->assertSee("Change :n orders' status on Gear Depot? Magento applies it at once. Complete ships what is left and invoices what is not invoiced. The customers are not emailed.", false)
             ->assertDontSee('the customers are notified');

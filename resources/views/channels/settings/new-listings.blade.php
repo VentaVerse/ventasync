@@ -12,7 +12,6 @@
             @csrf
             <p class="ch-nl__lead">
                 <strong>{{ number_format($nlOffer['total']) }} {{ $nlOffer['total'] === 1 ? 'listing still has' : 'listings still have' }} the old value.</strong>
-                Nothing changes on {{ $nlOffer['total'] === 1 ? 'it' : 'them' }} unless you apply it.
             </p>
             <ul class="ch-nl__rows">
                 @foreach($nlOffer['rows'] as $row)
@@ -55,7 +54,7 @@
                 <x-ui.settings-sheet title="Couriers" id="nl-couriers-{{ $nlChannel }}">
                     <div class="set-sheet__pad">
                         @if($nlCouriers === [])
-                            <p class="note">No couriers yet. Run the store setup to read them from the channel.</p>
+                            <p class="note">No couriers yet.</p>
                         @else
                             @php $picked = array_map('intval', (array) $old('couriers', $nlValues['couriers'])); @endphp
                             <div class="ch-nl__checks">

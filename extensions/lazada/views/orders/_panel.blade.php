@@ -167,13 +167,11 @@
 @if($orders->count() === 0)
     @php
         if ($hasSearch) {
-            $lzEmptyDesc = 'Nothing matches that search. Clear it to see the full list.';
+            $lzEmptyDesc = 'Nothing matches that search.';
         } elseif ($active_tab !== 'ALL') {
             $lzEmptyDesc = 'No orders in ' . ($scopeLabel ?? $active_tab) . ' right now.';
         } else {
-            $lzEmptyDesc = $canManageLazadaOrders
-                ? 'Nothing has been synced yet. Sync orders to pull them from Lazada.'
-                : 'Nothing has been synced yet. Someone with permission to sync orders needs to pull them from Lazada first.';
+            $lzEmptyDesc = 'Nothing has been synced yet.';
         }
 
         $emptyFiltered = (isset($active_tab) && strtoupper((string) $active_tab) !== 'ALL')
@@ -418,7 +416,6 @@
                 <x-ui.input type="date" name="date_to" id="lzDateTo" label="Pull orders to" mono
                     :value="request('date_to', now()->format('Y-m-d'))" />
             </div>
-            <p class="note fq-sync__note">Fetch pulls the orders created between these dates. Update statuses uses the same two dates, so both are required.</p>
         </form>
         <x-slot:foot>
             <x-ui.button type="submit" form="formFetchLazadaOrders" id="btnUpdateOrders" data-close
@@ -455,7 +452,6 @@
             <div class="modal__body">
                 <p class="rowsub">Order <strong class="mono" id="lzPackPrintOrder"></strong></p>
                 <x-fulfillment.parcel :parcel="$pack_print_parcel ?? null" />
-                <p class="note">Close this and the order waits in To Arrange Shipment.</p>
             </div>
             <div class="modal__foot">
                 <form method="POST" id="formRecreatePackage" action="#" data-busy="Recreating the package">

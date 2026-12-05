@@ -1,6 +1,5 @@
 <x-ui.modal id="add-store-modal" title="Add a store" :open="request()->boolean('add')" data-add-store-modal :data-add-store-auto="request()->boolean('add') ? '1' : null">
     <div class="ch-add" data-add-step="channel">
-        <p class="note">Which channel is this store on?</p>
         <div class="ch-add__grid">
             @foreach($addable as $c)
                 <button type="button" class="ch-add__tile" data-add-pick="{{ $c['id'] }}">

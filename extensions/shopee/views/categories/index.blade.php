@@ -33,14 +33,11 @@
     @if($categories->count() === 0)
         <section class="sheet" aria-label="Categories">
             @if($hasSearch)
-                <x-ui.empty icon="search" title="No categories here" line="Nothing matches that name or ID. Clear the search to see the whole tree.">
+                <x-ui.empty icon="search" title="No categories here">
                     <x-ui.button :href="$indexUrl">Clear search</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="layers" title="No categories here"
-                    :line="$canManageShopee
-                        ? 'Nothing has been cached yet. Click Fetch categories to pull the tree from Shopee.'
-                        : 'Nothing has been cached yet. Someone with the manage tier needs to fetch the tree from Shopee.'" />
+                <x-ui.empty icon="layers" title="No categories here" />
             @endif
         </section>
     @else

@@ -91,7 +91,7 @@
     @endif
     @if($api_error ?? false)
         <x-slot:banners>
-            <x-ui.banner state="warn"><strong>Could not refresh from TikTok.</strong> The figures below are the last ones synced.</x-ui.banner>
+            <x-ui.banner state="warn"><strong>Could not refresh from TikTok.</strong></x-ui.banner>
         </x-slot:banners>
     @endif
 

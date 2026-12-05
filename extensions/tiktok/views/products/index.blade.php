@@ -33,7 +33,7 @@
     @endif
     @if(($liveTabError ?? null) !== null)
         <x-slot:banners>
-            <x-ui.banner state="warn">@include('partials.channel-answer', ['channel' => 'TikTok Shop', 'raw' => $liveTabError, 'settingsRoute' => 'ext.tiktok.index', 'kit' => true]) The live tabs and statuses are unavailable right now; the list below is unaffected.</x-ui.banner>
+            <x-ui.banner state="warn">@include('partials.channel-answer', ['channel' => 'TikTok Shop', 'raw' => $liveTabError, 'settingsRoute' => 'ext.tiktok.index', 'kit' => true])</x-ui.banner>
         </x-slot:banners>
     @endif
 
@@ -121,12 +121,7 @@
 @if($products->count() === 0)
     <section class="sheet" aria-label="TikTok Shop products">
         <x-ui.empty :icon="$hasFilters ? 'search' : 'box'"
-            :title="$hasFilters ? 'Nothing matches those filters' : ($tiktokTab !== 'all' ? 'Nothing holds this status' : 'No products on this store yet')"
-            :line="$hasFilters
-                ? 'Try clearing the search, or the filters on the left.'
-                : ($tiktokTab !== 'all'
-                    ? 'No listing on this store holds this status right now.'
-                    : 'This store carries nothing yet. Add products from your Master Catalog and they will land here, ready to configure and push to TikTok Shop.')">
+            :title="$hasFilters ? 'Nothing matches those filters' : ($tiktokTab !== 'all' ? 'Nothing holds this status' : 'No products on this store yet')">
             @if($hasFilters)
                 <x-ui.button :href="route('ext.tiktok.products.index')">Clear filters</x-ui.button>
             @elseif($tiktokTab !== 'all')

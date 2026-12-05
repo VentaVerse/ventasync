@@ -5,7 +5,7 @@
     $stores = collect($card->stores);
     $pending = $stores->filter(fn ($s) => ($s->status ?? 'active') === 'setup_pending')->count();
     $line = $stores->isEmpty()
-        ? $card->tagline
+        ? null
         : number_format($stores->count()) . ' ' . \Illuminate\Support\Str::plural('store', $stores->count()) . ' connected' . ($pending > 0 ? ', ' . number_format($pending) . ' still needing setup' : '') . '.';
 @endphp
 <x-blotter.page :title="$card->name" :header="true" :line="$line" :trail="[['Channels', route('channels.index')]]">
@@ -20,9 +20,7 @@
     @if($stores->isEmpty())
         <section class="sheet" aria-label="{{ $card->name }} stores">
             <x-ui.empty icon="plug" title="No stores connected"
-                :line="$card->addStore
-                    ? 'Nobody has connected a ' . $card->name . ' store yet. Add store on the Channels page connects the first one.'
-                    : 'Nobody has connected a ' . $card->name . ' store yet.'">
+                :line="'Nobody has connected a ' . $card->name . ' store yet.'">
                 @if($card->addStore)
                     <x-ui.button :href="route('channels.index')">Channels</x-ui.button>
                 @endif

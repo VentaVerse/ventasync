@@ -154,7 +154,6 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
             new ChannelCard(
                 id: $this->id,
                 name: 'Lazada',
-                tagline: 'Lazada marketplace channel. Products, orders, returns.',
                 icon: 'lazada',
                 accent: '#0f146d',
                 permission: 'view_lazada/dashboard',

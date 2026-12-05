@@ -12,7 +12,6 @@ import { openMedia, mediaOnPage } from '../ui/media-fields.js';
         var markEl = form.querySelector('[data-wm-mark]');
         var browseBtn = form.querySelector('[data-wm-browse]');
         var preview = form.querySelector('[data-wm-preview]');
-        var note = form.querySelector('[data-wm-preview-note]');
         var previewUrl = form.getAttribute('data-wm-preview-url');
         if (!pick || !pathEl) return;
 
@@ -89,14 +88,9 @@ import { openMedia, mediaOnPage } from '../ui/media-fields.js';
 
                 preview.onload = function () {
                     preview.hidden = false;
-                    if (note) note.hidden = true;
                 };
                 preview.onerror = function () {
                     preview.hidden = true;
-                    if (note) {
-                        note.hidden = false;
-                        note.textContent = 'No preview yet: pick a mark, and have at least one product picture in the catalog.';
-                    }
                 };
                 preview.src = url.toString();
             }, 220);

@@ -330,7 +330,6 @@
 }
 
 /* Import: the items not in the Master Catalog, each with Link and Import. */
-.chp-import__lead { margin-bottom: var(--space-3); font-size: var(--text-small); }
 .chp-import__table .chp-import__sku { width: 150px; }
 .chp-import__table .chp-import__link { width: 380px; }
 .chp-import__table .chp-import__act { width: 96px; text-align: right; }

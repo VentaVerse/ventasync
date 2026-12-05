@@ -59,8 +59,8 @@
 @if($orders->count() === 0)
     @php
         $openCartEmptyDesc = $openCartHasFilters
-            ? 'Nothing matches those filters. Clear them to see the full list.'
-            : 'Nothing has synced from this storefront yet. Orders appear here as soon as the OpenCart sync brings them in.';
+            ? 'Nothing matches those filters.'
+            : 'Nothing has synced from this storefront yet.';
 
         $emptyFiltered = (isset($active_tab) && strtoupper((string) $active_tab) !== 'ALL')
             || collect(request()->except(array_merge(array_keys($panelHiddenParams ?? []), ['page'])))

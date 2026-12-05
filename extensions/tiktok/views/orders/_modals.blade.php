@@ -26,7 +26,6 @@
             <div class="modal__body">
                 <p class="note">Order <strong class="mono" id="ttShipOrderNo"></strong></p>
                 <div id="ttShipParcel" class="tt-hidden"></div>
-                <p class="note">TikTok is told the parcel has left, and that cannot be undone from here.</p>
             </div>
             <div class="modal__foot">
                 <x-ui.button id="btnCloseTtShip2">Cancel</x-ui.button>

@@ -105,11 +105,11 @@
         @if($reviews->isEmpty())
             <section class="sheet" aria-label="Reviews">
                 @if($hasFilters)
-                    <x-ui.empty icon="search" title="No reviews match those filters" line="Try a different search, any rating, or a wider date range.">
+                    <x-ui.empty icon="search" title="No reviews match those filters">
                         <x-ui.button :href="$resetUrl">Clear filters</x-ui.button>
                     </x-ui.empty>
                 @else
-                    <x-ui.empty icon="inbox" title="No reviews stored yet" line="Use Fetch reviews to pull what Shopee and Lazada already hold for your listings.">
+                    <x-ui.empty icon="inbox" title="No reviews stored yet">
                         @if($canManage)
                             <x-ui.button variant="primary" data-open="rv-fetch">Fetch reviews</x-ui.button>
                         @endif
@@ -207,7 +207,6 @@
                     <x-ui.input type="date" name="date_to" id="rv-to" label="To" required mono />
                 </div>
                 <x-ui.select name="channel" id="rv-channel" label="Channel" :options="['all' => 'Shopee and Lazada', 'shopee' => 'Shopee only', 'lazada' => 'Lazada only']" value="all" />
-                <p class="note">Fetching runs in the background and can take a few minutes. Reload this page afterwards to see what came in.</p>
             </form>
             <x-slot:foot>
                 <x-ui.button data-close>Cancel</x-ui.button>

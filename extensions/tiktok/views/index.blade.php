@@ -58,9 +58,6 @@
         @endif
     </x-slot:actions>
     <x-slot:banners>
-        @unless($canManageTiktok)
-            <x-ui.banner state="info"><strong>You can look, not change.</strong> Settings, status mapping and the API record are readable with the TikTok view permission. Editing credentials, authorising the shop and clearing logs need the manage tier.</x-ui.banner>
-        @endunless
         @if($result && $resultTab !== 'explorer')
             @include('partials.channel-last-result', ['result' => $result, 'channel' => 'TikTok Shop', 'mode' => 'note'])
         @endif
@@ -127,10 +124,8 @@
                             @endif
                         @elseif($hasTok && $expired)
                             <x-ui.badge state="bad">Token expired</x-ui.badge>
-                            @unless($sb)<span class="ink-3">Refresh it under Do it by hand, or authorise again.</span>@endunless
                         @else
                             <x-ui.badge state="warn">No token</x-ui.badge>
-                            <span class="ink-3">{{ $sb ? 'Save the sandbox keys, then authorise above.' : 'Authorise above.' }}</span>
                         @endif
                         <span class="ink-3">{{ $csSetupState }}</span>
                     </span>
@@ -178,8 +173,7 @@
             <details class="ch-hand">
                 <summary>Do it by hand</summary>
                 @if($canManageTiktok)
-                    <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'tt-exchange-'.$env"
-                        :line="$sb ? null : 'Only needed when the automatic exchange did not run, for example if you copied the redirect URL out of the address bar.'">
+                    <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'tt-exchange-'.$env">
                         <form method="POST" action="{{ route('ext.tiktok.token_get') }}" class="set-sheet__row ch-inline-form" novalidate>
                             @csrf
                             <x-ui.input name="code" :id="$p.'code'" label="Auth code"
@@ -201,32 +195,17 @@
                             </div>
                         </x-ui.settings-sheet>
                     @endif
-                    <x-ui.settings-sheet title="Refresh an expired token" :id="'tt-refresh-'.$env"
-                        :line="$sb ? null : 'TikTok access tokens last about seven days. The scheduled job renews them, so this is here for when that job has not run.'">
+                    <x-ui.settings-sheet title="Refresh an expired token" :id="'tt-refresh-'.$env">
                         <form method="POST" action="{{ route('ext.tiktok.token_refresh') }}" class="set-sheet__row">
                             @csrf
                             <x-ui.button type="submit" size="row">{{ $sb ? 'Refresh sandbox token' : 'Refresh access token' }}</x-ui.button>
                         </form>
                     </x-ui.settings-sheet>
-                @else
-                    <p class="note">Authorising, fetching the shop and refreshing tokens need the TikTok manage permission.</p>
                 @endif
             </details>
         </div>
     @endforeach
 
-    <details class="ch-hand">
-        <summary>First time here?</summary>
-        <section class="sheet" aria-label="First time here?">
-            <ol class="note">
-                <li>Register a developer account at <span class="mono">partner.tiktokshop.com</span>. This is the seller side. <span class="mono">developers.tiktok.com</span> is a different platform and will not sync shops, orders or products.</li>
-                <li>Create an app in the Partner Center. It gives you an App Key and an App Secret.</li>
-                <li>Paste the Redirect URI shown above into that app's settings, exactly as it appears.</li>
-                <li>Put the App Key and App Secret in the fields above and save.</li>
-                <li>Authorise the shop, then fetch the shop so the shop cipher is stored.</li>
-            </ol>
-        </section>
-    </details>
 </div>
 
 <div id="tt-tab-newlistings" class="ch-set__panel" @if($csSection !== 'newlistings') hidden @endif>
@@ -235,12 +214,12 @@
 
 <div id="tt-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
     @foreach([
-        ['order', 'Order status mapping', 'When a TikTok order is synced, its TikTok status becomes the sales order status chosen here.', route('ext.tiktok.order_status_map'), 'TikTok status', collect($tikTokStatuses)->mapWithKeys(fn ($k) => [$k => $k])->all(), $orderStatusMap, 'Save order mapping'],
-        ['return', 'Return status mapping', 'When a TikTok Shop return is synced, its status becomes the sales order status chosen here. Leave a row unmapped to make it change nothing.', route('ext.tiktok.return_status_map'), 'TikTok return status', $tikTokReturnStatuses ?? [], $returnStatusMap ?? [], 'Save return mapping'],
-    ] as [$mapKind, $mapTitle, $mapLine, $mapAction, $mapHead, $mapRows, $mapCurrent, $mapSave])
+        ['order', 'Order status mapping', route('ext.tiktok.order_status_map'), 'TikTok status', collect($tikTokStatuses)->mapWithKeys(fn ($k) => [$k => $k])->all(), $orderStatusMap, 'Save order mapping'],
+        ['return', 'Return status mapping', route('ext.tiktok.return_status_map'), 'TikTok return status', $tikTokReturnStatuses ?? [], $returnStatusMap ?? [], 'Save return mapping'],
+    ] as [$mapKind, $mapTitle, $mapAction, $mapHead, $mapRows, $mapCurrent, $mapSave])
         <form method="POST" action="{{ $mapAction }}" novalidate @if($canManageTiktok) data-save-mode="beside" @endif>
             @csrf
-            <x-ui.settings-sheet :title="$mapTitle" :line="$mapLine" :id="'tt-map-'.$mapKind">
+            <x-ui.settings-sheet :title="$mapTitle" :id="'tt-map-'.$mapKind">
                 <div class="tscroll">
                     <table class="table table--phone-cards">
                         <caption class="sr-only">{{ $mapTitle }}</caption>
@@ -275,8 +254,7 @@
 
 @if($canManageTiktok)
 <div id="tt-tab-explorer" class="ch-set__panel" @if($csSection !== 'explorer') hidden @endif>
-    <x-ui.settings-sheet title="API explorer" id="tt-explorer"
-        line="Calls the TikTok Shop API directly with this shop's credentials. The signing fields (app key, timestamp, signature and shop cipher) are generated for you. Anything you run here is recorded in the API log.">
+    <x-ui.settings-sheet title="API explorer" id="tt-explorer">
         <div class="set-sheet__pad">
         <div class="api-explorer" data-ch-explorer>
             <div class="api-panel">
@@ -323,14 +301,6 @@
                         <div class="api-mini" data-ch-ex-name>None selected</div>
                         <div class="api-hint" data-ch-ex-desc></div>
                     </div>
-                    <div>
-                        <span class="ch-ex__label">If a call comes back wrong</span>
-                        <div class="api-hint">
-                            <p class="note">TikTok versions its paths, so /product/202309/... is the whole path, not a prefix.</p>
-                            <p class="note">Most endpoints need the shop cipher. It is added for you once Set up store on the Connection tab has run.</p>
-                            <p class="note">A POST sends the parameters as a JSON body. A GET sends them as query parameters.</p>
-                        </div>
-                    </div>
                 </div>
 
                 @if($result && $resultTab === 'explorer')
@@ -353,7 +323,6 @@
                     <x-ui.input name="api_path" id="api-explorer-path" label="API path" mono data-ch-ex-path :value="old('api_path', '/authorization/202309/shops')" placeholder="/authorization/202309/shops" help="A leading slash is added for you." />
                     <div class="field">
                         <span class="label">Parameters</span>
-                        <p class="note ch-ex__note">Fill the table and the JSON below is written for you. A value that parses as JSON is sent as JSON.</p>
                         <div class="tscroll">
                             <table class="table api-kv">
                                 <caption class="sr-only">Parameters</caption>
@@ -377,7 +346,6 @@
                     </x-ui.field>
                     <input type="hidden" name="params_json" data-ch-ex-hidden value="{{ old('params_json', '{}') }}">
                     <div class="form-acts ch-ex__acts">
-                        <span class="note">The response lands on the API log tab.</span>
                         <x-ui.button type="submit" variant="primary">Run request</x-ui.button>
                     </div>
                 </form>
@@ -386,8 +354,7 @@
         </div>
     </x-ui.settings-sheet>
 
-    <x-ui.settings-sheet title="Preset runs" id="tt-packs"
-        line="Each one runs a small set of related endpoints in order and records every call in the API log. Useful for checking a new connection end to end.">
+    <x-ui.settings-sheet title="Preset runs" id="tt-packs">
         <div class="set-sheet__row api-row-actions">
             @foreach($packs as $pack => $label)
                 <form method="POST" action="{{ route('ext.tiktok.packs_run') }}">
@@ -419,8 +386,7 @@
     ])
 
     @if($canManageTiktok)
-        <x-ui.settings-sheet title="Free up space" id="tt-purge"
-            line="Every synced TikTok order and order line keeps the full API response it came from. Clearing those payloads on older rows frees database space and changes nothing about the orders themselves.">
+        <x-ui.settings-sheet title="Free up space" id="tt-purge">
             <form method="POST" action="{{ route('ext.tiktok.purge_raw') }}" class="set-sheet__row ch-inline-form" novalidate>
                 @csrf
                 <x-ui.input name="days" id="tt-purge-days" label="Clear payloads older than" type="number" value="30" min="1" max="3650" required mono num suffix="days" help="Anything from 1 to 3650 days." />

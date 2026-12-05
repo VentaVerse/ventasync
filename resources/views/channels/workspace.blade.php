@@ -9,7 +9,7 @@
         return [($pct > 0 ? '+' : '') . $pct . '%', $pct < 0 ? 'down' : 'up', $pct < 0 ? 'bad' : 'good'];
     };
 @endphp
-<x-channel.page :title="\App\Support\StoreLabel::of($channelCard->name, $channelStoreLabel ?? null)" :line="$channelCard->tagline">
+<x-channel.page :title="\App\Support\StoreLabel::of($channelCard->name, $channelStoreLabel ?? null)">
     @if($channelAction)
         <x-slot:actions>
             @if($channelState === 'setup')
@@ -84,8 +84,7 @@
 
             @unless($channelTrend || $channelBestSellers)
                 <section class="sheet" aria-label="Sales">
-                    <x-ui.empty icon="chart" title="No sales recorded here yet"
-                        line="Revenue, orders and best sellers appear once this channel has imported its first orders. Syncing runs on a schedule, so a channel connected in the last few hours may still be catching up." />
+                    <x-ui.empty icon="chart" title="No sales recorded here yet" />
                 </section>
             @endunless
         </div>

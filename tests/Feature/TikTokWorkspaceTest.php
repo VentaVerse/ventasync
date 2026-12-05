@@ -370,7 +370,6 @@ class TikTokWorkspaceTest extends TestCase
         $response->assertSee('btnTtShip', false);
         $response->assertSee('data-parcel-for="' . $ids['AWAITING_SHIPMENT'] . '"', false);
         $response->assertSee('id="ttShipModal"', false);
-        $response->assertSee('TikTok is told the parcel has left, and that cannot be undone from here.', false);
         $response->assertDontSee('data-confirm="Ship this order?"', false);
     }
 

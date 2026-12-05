@@ -98,13 +98,11 @@
 @if($orders->count() === 0)
     @php
         if ($hasSearch) {
-            $lzEmptyDesc = 'Nothing matches that search. Clear it to see the full list.';
+            $lzEmptyDesc = 'Nothing matches that search.';
         } elseif ($active_tab !== 'ALL') {
             $lzEmptyDesc = 'No returns in ' . ($tabs[$active_tab] ?? $active_tab) . ' right now.';
         } else {
-            $lzEmptyDesc = $canManageLazadaOrders
-                ? 'Nothing has been synced yet. Sync returns to pull them from Lazada.'
-                : 'Nothing has been synced yet. Someone with permission to sync returns needs to pull them from Lazada first.';
+            $lzEmptyDesc = 'Nothing has been synced yet.';
         }
 
         $emptyFiltered = (isset($active_tab) && strtoupper((string) $active_tab) !== 'ALL')
@@ -238,7 +236,6 @@
                 <x-ui.input type="date" name="date_to" id="lzReturnTo" label="Pull orders to" mono
                     :value="request('date_to', now()->format('Y-m-d'))" />
             </div>
-            <p class="note fq-sync__note">Fetch pulls the returns opened between these dates. Update statuses ignores them and re-reads every return on file.</p>
         </form>
         <form method="POST" action="{{ route('ext.lazada.orders.fetch_returns') }}" id="formUpdateLazadaReturns">
             @csrf

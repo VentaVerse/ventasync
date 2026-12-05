@@ -223,7 +223,7 @@ class LazadaOrderDetailTest extends TestCase
         $response = $this->actingAs($this->viewer())->get('/channels/lazada/'.$this->lazadaStore->id.'/orders/'.$order->order_id);
 
         $response->assertOk();
-        $response->assertSee('No items synced yet. Items will be fetched on the next order sync.');
+        $response->assertSee('No items synced yet.');
         $response->assertSee('Lazada has not settled this order yet.');
         $response->assertSee('Not recorded');
         $response->assertDontSee('Lazada platform fees');

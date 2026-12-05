@@ -55,7 +55,7 @@
             @endif
             @if(! $setting->enabled)
                 <x-ui.banner state="warn" data-syncing-off>
-                    Syncing is off for {{ $storeName }}, so nothing is sent or checked from here.
+                    Syncing is off for {{ $storeName }}.
                     <x-slot:action><x-ui.button size="row" :href="route('ext.ventacart.settings.show', ['store' => $setting->id])">Settings</x-ui.button></x-slot:action>
                 </x-ui.banner>
             @endif

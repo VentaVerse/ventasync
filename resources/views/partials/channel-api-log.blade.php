@@ -1,13 +1,11 @@
 @php
     $modeLabels = \App\Support\ApiLogMode::labels();
-    $keepDays = \App\Support\ApiLogPanel::keepDays();
     $showErrors = request('log_show') === 'errors';
     $logQ = trim((string) request('log_q', ''));
     $filtered = $showErrors || $logQ !== '';
 @endphp
 
-<x-ui.settings-sheet title="Recording" id="api-log-recording"
-    :line="'Everything keeps each request sent to '.$logChannel.' and the answer. Errors only keeps the failed calls. Rows older than '.$keepDays.' days are removed nightly.'">
+<x-ui.settings-sheet title="Recording" id="api-log-recording">
     <div class="set-sheet__row">
         @if($canManage)
             <form method="POST" action="{{ $modeUrl }}" class="seg" role="group" aria-label="What the API log records">
@@ -60,11 +58,11 @@
     @if($logs->total() === 0)
         <section class="sheet" aria-label="Recent calls">
             @if($filtered)
-                <x-ui.empty icon="search" title="Nothing matches" line="No recorded call fits the current filter. Clear it to see everything that was kept.">
+                <x-ui.empty icon="search" title="Nothing matches">
                     <x-ui.button :href="request()->fullUrlWithQuery(['log_show' => null, 'log_q' => null, 'logPage' => null])">Clear filters</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="file" title="Nothing recorded yet" line="Calls appear here as soon as a sync runs, provided recording is on." />
+                <x-ui.empty icon="file" title="Nothing recorded yet" />
             @endif
         </section>
     @else

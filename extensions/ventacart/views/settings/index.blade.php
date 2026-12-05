@@ -41,7 +41,7 @@
          'state' => $csSetupState],
         ['title' => 'Turn syncing on', 'tone' => $store->enabled ? 'done' : 'todo',
          'hint' => 'Until this is on, the store stays configured and nothing is fetched or pushed. The switch is at the bottom of the connection form.',
-         'state' => $store->enabled ? 'Syncing' : 'Off, so nothing is fetched or pushed yet'],
+         'state' => $store->enabled ? 'Syncing' : 'Off'],
         ['title' => 'Map statuses', 'tone' => $statusMap->isNotEmpty() ? 'done' : 'todo',
          'hint' => 'Which sales order status a VentaCart order lands in. Fetch the store\'s statuses and set them under Status mapping.',
          'button' => ['label' => 'Status mapping', 'variant' => 'secondary', 'href' => route('ext.ventacart.settings.show', ['store' => $store->id, 'tab' => 'status'])],
@@ -72,11 +72,6 @@
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
     </x-slot:actions>
-    <x-slot:banners>
-        @unless($canManageVenta)
-            <x-ui.banner state="info"><strong>You can look, not change.</strong> The connection, status mapping and both logs are readable with the VentaCart view permission. Editing the connection, mapping statuses and clearing logs need the manage tier. The API token is not shown.</x-ui.banner>
-        @endunless
-    </x-slot:banners>
 
 <div class="ch-set__body"
      data-channel-settings
@@ -173,8 +168,7 @@
         </x-ui.settings-sheet>
     </form>
 
-    <x-ui.settings-sheet title="What connects here" id="vt-facts"
-        line="The token is issued by the VentaCart store itself, under its own API settings. It has to allow reading orders and writing products, stock and prices, or the pushes below will come back refused.">
+    <x-ui.settings-sheet title="What connects here" id="vt-facts">
         <div class="set-sheet__pad">
             <div class="kvs">
                 <div class="kv"><span class="ink-3">Store</span><span>{{ $storeName }}</span></div>
@@ -192,22 +186,18 @@
 </div>
 
 <div id="vt-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
-    <x-ui.settings-sheet title="Order status mapping" id="vt-status-map"
-        :line="'When an order is pulled from '.$storeName.', its VentaCart status becomes the sales order status chosen here. Fetching asks the store what statuses it has; anything already mapped keeps its mapping.'">
+    <x-ui.settings-sheet title="Order status mapping" id="vt-status-map">
         @if($canManageVenta && $store->enabled)
             <x-slot:tools>
                 <x-ui.button size="row" data-fetch-statuses>Fetch statuses from VentaCart</x-ui.button>
             </x-slot:tools>
         @endif
         @unless($store->enabled)
-            <x-ui.empty icon="layers" title="Syncing is off for this store" line="Turn syncing on under Connection before mapping statuses. Nothing is pulled from a paused store." />
+            <x-ui.empty icon="layers" title="Syncing is off for this store" />
         @else
             <div data-status-map>
                 @if($statusMap->isEmpty())
-                    <x-ui.empty icon="layers" title="Nothing mapped yet"
-                        :line="$canManageVenta
-                            ? 'Fetch the statuses from the store, then choose what each one becomes here.'
-                            : 'Someone with the manage tier needs to fetch the statuses from the store first.'" />
+                    <x-ui.empty icon="layers" title="Nothing mapped yet" />
                 @else
                     <div class="tscroll">
                         <table class="table table--phone-cards">
@@ -273,16 +263,13 @@
 <div id="vt-tab-sync" class="ch-set__panel" @if($csSection !== 'sync') hidden @endif>
     @php
         $syncTitle = 'Recording';
-        $syncLine = 'A run that pulled nothing is rarely worth keeping, and on a store syncing every few minutes those rows are almost all of them. Only runs that had a problem turns this into an exception list. How long the kept rows survive is set once for every channel in Settings, Website.';
         $syncLevelUrl = route('ext.ventacart.set_sync_log_level', $store->id);
         $syncClearUrl = route('ext.ventacart.clear_sync_logs', $store->id);
-        $syncEmptyLine = 'Runs appear here once the scheduled commands on the Scheduling tab have fired at least once.';
-        $syncNote = 'One line per scheduled or manual run against ' . $storeName . '. The counts are what the run itself reported.';
         $syncCanManage = $canManageVenta;
     @endphp
     <form method="POST" action="{{ $syncLevelUrl }}" novalidate @if($syncCanManage) data-save-mode="beside" @endif>
         @csrf
-        <x-ui.settings-sheet :title="$syncTitle" :line="$syncLine" id="vt-sync-recording">
+        <x-ui.settings-sheet :title="$syncTitle" id="vt-sync-recording">
             <x-slot:tools>
                 <x-ui.badge :state="$syncLevel === 'off' ? 'neutral' : 'good'">{{ $syncLevelLabel }}</x-ui.badge>
             </x-slot:tools>
@@ -303,7 +290,6 @@
         <div class="ch-log__head">
             <div>
                 <h2 class="set-sheet__title" id="vt-sync-runs">Recent runs</h2>
-                <p class="set-sheet__line">{{ $syncNote }}</p>
             </div>
             @if($syncLogCount > 0 && $syncCanManage)
                 <form method="POST" action="{{ $syncClearUrl }}" data-busy="Deleting the sync log" class="ch-log__tools">
@@ -320,7 +306,7 @@
 
         @if($storeSyncLogs->total() === 0)
             <section class="sheet" aria-label="Recent runs">
-                <x-ui.empty icon="history" title="Nothing has run yet" :line="$syncEmptyLine" />
+                <x-ui.empty icon="history" title="Nothing has run yet" />
             </section>
         @else
             <x-ui.table caption="Recent sync runs" phone="cards" :rows="false" class="ch-log__table">

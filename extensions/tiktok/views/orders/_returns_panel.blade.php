@@ -88,10 +88,9 @@
 
 @if($orders->count() === 0)
     @php
-        $emptyDesc = $hasSearch ? 'Nothing matches that search. Clear it to see the full list.'
+        $emptyDesc = $hasSearch ? 'Nothing matches that search.'
             : ($active_tab !== 'ALL' ? 'No returns in ' . ($tabs[$active_tab] ?? $active_tab) . ' right now.'
-            : ($canManage ? 'Nothing has been synced yet. Sync returns to pull them from TikTok Shop.'
-                : 'Nothing has been synced yet. Someone with permission to sync returns needs to pull them from TikTok Shop first.'));
+            : 'Nothing has been synced yet.');
         $emptyFiltered = $active_tab !== 'ALL' || $hasSearch;
     @endphp
     <section class="sheet" aria-label="TikTok Shop returns">
@@ -176,7 +175,6 @@
                 <x-ui.input type="date" name="date_to" id="ttReturnTo" label="Pull returns to" mono
                     :value="request('date_to', now()->format('Y-m-d'))" />
             </div>
-            <p class="note fq-sync__note">Pulls returns from TikTok Shop opened between these dates. Update statuses ignores the dates.</p>
         </form>
         <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}" id="ttReturnsUpdate">
             @csrf

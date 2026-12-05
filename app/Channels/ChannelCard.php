@@ -7,7 +7,6 @@ class ChannelCard
     public function __construct(
         public string $id,
         public string $name,
-        public string $tagline,
         public string $icon,
         public string $accent,
         public string $permission,

@@ -59,11 +59,6 @@
     @if($stored)
         <p class="note ch-cred__meta">
             <span class="mono">{{ number_format($length) }}</span> stored characters
-            @if($canReveal)
-                <span aria-hidden="true">&middot;</span>
-                <span x-show="! edited">read-only until you choose to edit</span>
-                <span x-show="edited" x-cloak>edited, not yet saved</span>
-            @endif
         </p>
     @endif
 </x-ui.field>

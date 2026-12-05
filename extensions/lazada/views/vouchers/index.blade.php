@@ -6,7 +6,7 @@
     $when = fn ($ms) => $ms ? \Illuminate\Support\Carbon::createFromTimestampMs((int) $ms, config('app.timezone'))->format('M j, Y H:i') : null;
     $line = $vouchers === null
         ? 'Lazada did not answer.'
-        : number_format($vouchers->count()) . ' ' . ($vouchers->count() === 1 ? 'voucher' : 'vouchers') . ' on Lazada right now, fetched as this page loaded.';
+        : number_format($vouchers->count()) . ' ' . ($vouchers->count() === 1 ? 'voucher' : 'vouchers') . ' on Lazada right now.';
 @endphp
 <x-channel.page title="Vouchers" :line="$line">
     @if($canManage)
@@ -30,14 +30,14 @@
 
     @if($vouchers === null)
         <section class="sheet" aria-label="Vouchers">
-            <x-ui.empty icon="alert" title="Lazada did not answer" line="The voucher list could not be fetched. Nothing shown here is guessed; reload to ask again." />
+            <x-ui.empty icon="alert" title="Lazada did not answer" />
         </section>
     @elseif($vouchers->isEmpty())
         <section class="sheet" aria-label="Vouchers">
             <x-ui.empty icon="receipt" title="No vouchers here"
                 :line="$status === 'all'
-                    ? 'The shop has no vouchers yet.' . ($canManage ? ' Click New voucher to create the first one.' : '')
-                    : 'No vouchers in that state. Switch the filter to see the rest.'">
+                    ? 'The shop has no vouchers yet.'
+                    : 'No vouchers in that state.'">
                 @if($status !== 'all')
                     <x-ui.button :href="route('ext.lazada.vouchers.index')">Show all</x-ui.button>
                 @endif
@@ -117,7 +117,6 @@
         <x-ui.modal id="voucher-new" title="Create a voucher" size="wide" :open="$errors->any()">
             <form method="POST" action="{{ route('ext.lazada.vouchers.store') }}" id="voucher-new-form" class="stack">
                 @csrf
-                <p class="note">A collectible shop voucher: customers collect it and spend it on anything in the shop. Give an amount off or a percent off, not both. Lazada wants the start in the future.</p>
                 <div class="grid grid--2">
                     <x-ui.input name="name" id="lv-name" label="Name (customers see this)" maxlength="50" />
                     <x-ui.input name="issued" id="lv-issued" type="number" label="How many customers can use it" step="1" min="1" placeholder="100" mono num />
