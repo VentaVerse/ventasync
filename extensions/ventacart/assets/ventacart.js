@@ -8,6 +8,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function isKit(el) { return el && el.classList.contains('overlay'); }
     function isOpen(el) { return el && (isKit(el) ? !el.hidden : el.classList.contains('active')); }
+    function busy(title) { document.dispatchEvent(new CustomEvent('busy:show', { detail: { title: title } })); }
+    function idle() { document.dispatchEvent(new CustomEvent('busy:hide')); }
     function showModal(el) {
         if (!el) return;
         if (isKit(el)) {
@@ -131,8 +133,6 @@ document.addEventListener('DOMContentLoaded', function () {
         var modal = document.getElementById('vtBookModal');
         if (!modal) return;
 
-        var overlay = document.getElementById('vtLoadingOverlay');
-        var overlayTitle = document.getElementById('vtLoadingTitle');
         var orderNoEl = document.getElementById('vtBookOrderNo');
         var step1 = document.getElementById('vtBookStep1');
         var step2 = document.getElementById('vtBookStep2');
@@ -184,8 +184,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var quoteTimer = null;
 
         function setOverlay(title) {
-            if (overlayTitle) overlayTitle.textContent = title;
-            showModal(overlay);
+            busy(title);
         }
 
         function showError(message) {
@@ -422,7 +421,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var max = 20;
 
             function done(message) {
-                hideModal(overlay);
+                idle();
                 if (message) document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: message } }));
                 location.reload();
             }
@@ -432,7 +431,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 getJson(awbUrl)
                     .then(function (data) {
                         if (data && data.ok && data.ready) {
-                            hideModal(overlay);
+                            idle();
                             window.open(awbUrl, '_blank');
                             location.reload();
                         } else if (attempts < max) {
@@ -472,18 +471,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(function (res) {
                     var d = res.data || {};
                     if (!d.ok) {
-                        hideModal(overlay);
+                        idle();
                         confirmBtn.disabled = false;
                         showError(d.message || 'The storefront could not book this parcel.');
                         showModal(modal);
                         return;
                     }
 
-                    if (overlayTitle) overlayTitle.textContent = 'Getting the waybill';
+                    busy('Getting the waybill');
                     waitForWaybill(d.awb_url);
                 })
                 .catch(function () {
-                    hideModal(overlay);
+                    idle();
                     confirmBtn.disabled = false;
                     showError('The booking did not go through: the request failed before the storefront answered.');
                     showModal(modal);
@@ -542,7 +541,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(function (res) {
                     var d = res.data || {};
                     if (!d.ok) {
-                        hideModal(overlay);
+                        idle();
                         manualConfirmBtn.disabled = false;
                         manualErrorEl.textContent = d.message || 'The store could not record this shipment.';
                         show(manualErrorEl);
@@ -552,7 +551,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     location.reload();
                 })
                 .catch(function () {
-                    hideModal(overlay);
+                    idle();
                     manualConfirmBtn.disabled = false;
                     manualErrorEl.textContent = 'The request failed before the store answered.';
                     show(manualErrorEl);
@@ -708,12 +707,10 @@ const { initChannelListings } = window.VentaSync;
 document.addEventListener('DOMContentLoaded', function () {
     var root = document.getElementById('ventacart-listings-page');
     if (!root) return;
-    var store = root.getAttribute('data-store-name') || 'the store';
 
     initChannelListings({
         overlaySelector: '#ventacart-listings-progress',
         bulkField: 'product_ids[]',
-        slowTitle: 'Talking to ' + store,
         bulkTitle: (count) => 'Working on ' + count + (count === 1 ? ' product' : ' products'),
         emptyMessage: 'Select at least one product first.',
     });

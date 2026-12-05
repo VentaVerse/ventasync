@@ -187,7 +187,7 @@
         </div>
     </form>
 
-    <x-channel.progress id="ventacart-listing-busy" title="Working" data-busy-overlay />
+    <x-channel.progress id="ventacart-listing-busy" title="Working" />
     @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.ventacart.description-templates.store', ['store' => $setting->id])])
 
     @if(!empty($catalogChange))

@@ -6,13 +6,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('form[data-unmatched-link]').forEach(initCatalogPicker);
 
-    document.querySelectorAll('form[data-slow-action]').forEach(function (form) {
-        form.addEventListener('submit', function (e) {
-            if (e.defaultPrevented) return;
-            overlay.hidden = false;
-        });
-    });
-
     initPager();
     initLazyThumbs();
 

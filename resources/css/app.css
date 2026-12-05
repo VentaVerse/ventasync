@@ -30,7 +30,7 @@
 @import './components/channel-band.css';
 @import './components/channel-menubar.css';
 @import './components/palette.css';
-@import './components/order-modals.css';
+@import './components/channel-progress.css';
 @import './components/order-fetch.css';
 @import './components/invoice-request.css';
 @import './components/description-preview.css';

@@ -179,7 +179,7 @@ class HandoverCourierStripTest extends TestCase
 
         $this->assertStringContainsString('data-busy="Packing this order on Lazada"', $html);
         $this->assertStringContainsString('data-busy-count="Packing :n orders on Lazada"', $html);
-        $this->assertStringContainsString('id="lzLoadingOverlay" class="modal-backdrop" data-busy-overlay', $html);
+        $this->assertStringContainsString('id="lzLoadingOverlay" class="overlay chp-progress" data-busy-overlay hidden', $html);
         $this->assertStringContainsString('data-busy-title', $html);
     }
 
@@ -201,6 +201,6 @@ class HandoverCourierStripTest extends TestCase
             ->getContent();
 
         $this->assertStringContainsString('data-busy="Marking shipped on TikTok Shop"', $html);
-        $this->assertStringContainsString('id="ttLoadingOverlay" class="modal-backdrop" data-busy-overlay', $html);
+        $this->assertStringContainsString('id="ttLoadingOverlay" class="overlay chp-progress" data-busy-overlay hidden', $html);
     }
 }

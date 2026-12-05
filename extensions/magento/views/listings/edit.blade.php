@@ -167,7 +167,7 @@
         </div>
     </form>
 
-    <x-channel.progress id="magento-listing-busy" title="Working" data-busy-overlay />
+    <x-channel.progress id="magento-listing-busy" title="Working" />
 
     @include('partials.channel-description-pick-modal', ['storeUrl' => route('ext.magento.description-templates.store', ['store' => $setting->id])])
 

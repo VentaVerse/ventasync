@@ -54,15 +54,5 @@
 </div>
 
 <div class="fq-overlays">
-    <div id="spLoadingOverlay" class="modal-backdrop">
-        <div class="modal co-modal co-modal--sm">
-            <div class="co-progress">
-                <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>
-                <div>
-                    <div id="spLoadingTitle" class="co-progress__title">Fetching orders</div>
-                    <div class="co-progress__note">Please keep this tab open.</div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <x-channel.progress id="spLoadingOverlay" title="Fetching orders" />
 </div>

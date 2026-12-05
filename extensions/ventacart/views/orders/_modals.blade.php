@@ -14,7 +14,7 @@
             <div id="vtBookStep1">
                 <p class="note">Who will carry this parcel?</p>
                 <div id="vtBookCouriersLoading" class="co-modal__loading">
-                    <span class="co-spinner" aria-hidden="true"></span>
+                    <span class="chp-spinner" aria-hidden="true"></span>
                     <span>Asking the couriers</span>
                 </div>
                 <div id="vtBookCouriers" class="co-modal__choices vt-hidden"></div>
@@ -121,15 +121,5 @@
 </div>
 
 <div class="fq-overlays">
-<div id="vtLoadingOverlay" class="modal-backdrop" data-busy-overlay>
-    <div class="modal co-modal co-modal--sm">
-        <div class="co-progress">
-            <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>
-            <div>
-                <div id="vtLoadingTitle" class="co-progress__title" data-busy-title>Working</div>
-                <div class="co-progress__note">Please keep this tab open.</div>
-            </div>
-        </div>
-    </div>
-</div>
+<x-channel.progress id="vtLoadingOverlay" title="Working" />
 </div>

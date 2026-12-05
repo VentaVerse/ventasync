@@ -333,7 +333,7 @@ class VentaCartFulfillmentTest extends TestCase
         $this->assertStringContainsString('id="vtBookParcel"', $pack);
         $this->assertStringContainsString(route('ext.ventacart.orders.book', [$store->id, $toPack->id]), $pack);
         $this->assertStringNotContainsString('Cancel booking', $pack);
-        $this->assertStringContainsString('id="vtLoadingOverlay" class="modal-backdrop" data-busy-overlay', $pack);
+        $this->assertStringContainsString('id="vtLoadingOverlay" class="overlay chp-progress" data-busy-overlay hidden', $pack);
         $this->assertStringContainsString('data-busy="Fetching orders"', $pack);
 
         $handover = $this->actingAs($this->packer())

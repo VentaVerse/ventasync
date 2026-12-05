@@ -1,12 +1,5 @@
-function makeProgress(overlaySelector) {
-    return function showProgress(title) {
-        const overlay = document.querySelector(overlaySelector);
-        if (!overlay) return;
-        const titleEl = overlay.querySelector('[data-progress-title]');
-        if (titleEl && title) titleEl.textContent = title;
-        overlay.hidden = false;
-        overlay.classList.add('active');
-    };
+function showProgress(title) {
+    document.dispatchEvent(new CustomEvent('busy:show', { detail: { title: title } }));
 }
 
 function tickedIds(attr) {
@@ -55,7 +48,7 @@ function injectIds(form, ids, fieldName) {
     });
 }
 
-function initBulkForms(config, showProgress) {
+function initBulkForms(config) {
     document.querySelectorAll('form[data-bulk-form]').forEach((form) => {
         form.addEventListener('submit', function (e) {
             if (e.defaultPrevented) return;
@@ -102,17 +95,6 @@ function initBulkForms(config, showProgress) {
             }
 
             submit();
-        });
-    });
-}
-
-function initSlowActions(config, showProgress) {
-    document.querySelectorAll('form[data-slow-action]').forEach((form) => {
-        const only = form.getAttribute('data-slow-action');
-        form.addEventListener('submit', function (e) {
-            if (e.defaultPrevented) return;
-            if (only && e.submitter && e.submitter.name !== only) return;
-            showProgress(config.slowTitle);
         });
     });
 }
@@ -371,14 +353,7 @@ function initBulkConfirms() {
 export function initChannelListings(config) {
     if (!document.querySelector(config.overlaySelector)) return;
 
-    const showProgress = makeProgress(config.overlaySelector);
-
-    document.addEventListener('busy:show', function (e) {
-        showProgress((e.detail && e.detail.title) || '');
-    });
-
-    initBulkForms(config, showProgress);
-    initSlowActions(config, showProgress);
+    initBulkForms(config);
     document.querySelectorAll('form[data-unmatched-link]').forEach(initCatalogPicker);
     initBulkVerbs();
     initBulkConfirms();

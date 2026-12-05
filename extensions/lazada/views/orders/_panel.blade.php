@@ -440,17 +440,7 @@
     <x-channel.order-fetch channel="lazada" :store-id="\Extensions\Lazada\Models\LazadaStore::defaultStore()?->id" form-id="formFetchLazadaOrders" channel-label="Lazada"
         :begin-url="route('ext.lazada.orders.fetch_run_begin')" :step-url="route('ext.lazada.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.lazada.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.lazada.orders.fetch_run_state', ['run' => 0])" />
 @endif
-<div id="lzLoadingOverlay" class="modal-backdrop" data-busy-overlay>
-    <div class="modal co-modal co-modal--sm">
-        <div class="co-progress">
-            <span class="co-spinner co-spinner--lg" aria-hidden="true"></span>
-            <div>
-                <div id="lzLoadingTitle" class="co-progress__title" data-busy-title>Fetching orders</div>
-                <div class="co-progress__note">Please keep this tab open.</div>
-            </div>
-        </div>
-    </div>
-</div>
+<x-channel.progress id="lzLoadingOverlay" title="Fetching orders" />
 
 </div>
 

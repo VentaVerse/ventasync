@@ -21,6 +21,8 @@ document.addEventListener('DOMContentLoaded', function () {
         initFetchReturnsOverlay();
     }
 
+    function busy(title) { document.dispatchEvent(new CustomEvent('busy:show', { detail: { title: title } })); }
+    function idle() { document.dispatchEvent(new CustomEvent('busy:hide')); }
     function isKit(el) { return el.classList.contains('overlay'); }
     function isOpen(el) { return isKit(el) ? !el.hidden : el.classList.contains('active'); }
     function showModal(el) {
@@ -83,8 +85,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function initFetchUpdateOverlay() {
-        var overlay = document.getElementById('lzLoadingOverlay');
-        var title = document.getElementById('lzLoadingTitle');
         var fetchForm = document.getElementById('formFetchLazadaOrders');
         if (!fetchForm) return;
 
@@ -103,29 +103,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (!dateFrom || !dateTo || !dateFrom.value || !dateTo.value) {
                 e.preventDefault();
-                hideModal(overlay);
                 document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: 'Please provide both From and To dates.' } }));
                 return;
             }
 
-            if (title) {
-                title.textContent = (clickedBtn === 'update') ? 'Updating orders' : 'Fetching orders';
-            }
-            showModal(overlay);
+            busy((clickedBtn === 'update') ? 'Updating orders' : 'Fetching orders');
         });
     }
 
     function initFetchReturnsOverlay() {
-        var overlay = document.getElementById('lzLoadingOverlay');
-        var title = document.getElementById('lzLoadingTitle');
         var form = document.getElementById('formFetchLazadaReturns');
-        if (!form || !overlay) return;
+        if (!form) return;
 
         form.addEventListener('submit', function (e) {
             if (e.defaultPrevented) return;
 
-            if (title) title.textContent = 'Fetching returns';
-            showModal(overlay);
+            busy('Fetching returns');
         });
     }
 
@@ -298,7 +291,6 @@ document.addEventListener('DOMContentLoaded', function () {
     initChannelListings({
         overlaySelector: '#lazada-listings-progress',
         bulkField: 'product_ids[]',
-        slowTitle: 'Talking to Lazada',
         bulkTitle: (count) => 'Working on ' + count + (count === 1 ? ' listing' : ' listings'),
         emptyMessage: 'Select at least one listing first.',
     });

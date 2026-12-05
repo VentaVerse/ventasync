@@ -8,7 +8,6 @@ document.addEventListener('DOMContentLoaded', function () {
         initChannelListings({
             overlaySelector: channel[0],
             bulkField: 'ids[]',
-            slowTitle: 'Talking to ' + channel[1],
             bulkTitle: (count) => 'Working on ' + count + (count === 1 ? ' product' : ' products'),
             emptyMessage: 'Select at least one product first.',
         });
