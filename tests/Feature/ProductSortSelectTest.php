@@ -82,7 +82,7 @@ class ProductSortSelectTest extends TestCase
         $this->seedProduct('Alpha Older', 'SRT-1');
 
         $html = $this->actingAs($this->viewer())
-            ->get(route('products.index', ['sort' => 'status', 'dir' => 'asc']))->assertOk()->getContent();
+            ->get(route('products.index', ['sort' => 'updated', 'dir' => 'asc']))->assertOk()->getContent();
 
         $this->assertStringContainsString('Sorted by column', $html,
             'the select must not claim Newest first over a status-ordered table');
