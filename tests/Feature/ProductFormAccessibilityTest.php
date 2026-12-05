@@ -36,20 +36,6 @@ class ProductFormAccessibilityTest extends TestCase
         $this->assertStringNotContainsString("createEl('th', { className: 'fm-vcol-sku' }", $source);
     }
 
-    public function test_the_association_is_wired(): void
-    {
-        $js = File::get(resource_path('js/field-a11y.js'));
-
-        $this->assertStringContainsString("setAttribute('aria-describedby'", $js);
-        $this->assertStringContainsString("setAttribute('aria-invalid', 'true')", $js);
-        $this->assertStringContainsString("setAttribute('aria-required', 'true')", $js);
-
-        $this->assertStringContainsString("!control.hasAttribute('aria-describedby')", $js);
-        $this->assertStringContainsString("!control.hasAttribute('aria-required')", $js);
-
-        $this->assertStringContainsString("import './field-a11y'", File::get(resource_path('js/app.js')));
-    }
-
     public function test_the_rich_text_editor_is_named_and_keeps_a_focus_ring(): void
     {
         $wysiwyg = File::get(base_path('resources/views/catalog/products/partials/wysiwyg.blade.php'));

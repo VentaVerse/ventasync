@@ -79,9 +79,7 @@ function initBulkForms(config, showProgress) {
             }
             if (!ids.length) {
                 const message = form.getAttribute('data-bulk-empty') || config.emptyMessage;
-                if (typeof window.showFlashError === 'function') {
-                    window.showFlashError(message);
-                }
+                document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: message } }));
                 return;
             }
 

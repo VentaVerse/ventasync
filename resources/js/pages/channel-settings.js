@@ -263,9 +263,7 @@ function initExplorer(root) {
             const path = pathInput ? pathInput.value.trim() : '';
             const build = SAMPLE_DATA[path];
             if (!build) {
-                if (typeof window.showFlashError === 'function') {
-                    window.showFlashError('No sample values for ' + path + '. Pick an endpoint from the list first.');
-                }
+                document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: 'No sample values for ' + path + '. Pick an endpoint from the list first.' } }));
                 return;
             }
             const data = build();

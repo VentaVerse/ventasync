@@ -1,6 +1,6 @@
 {
-  "_chart-B2W21Knc.js": {
-    "file": "assets/chart-B2W21Knc.js",
+  "_chart-DYZ-Wi61.js": {
+    "file": "assets/chart-DYZ-Wi61.js",
     "name": "chart",
     "dynamicImports": [
       "node_modules/uplot/dist/uPlot.esm.js"
@@ -13,7 +13,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-DKH_-Eov.css",
+    "file": "assets/app-TRqnGM53.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -67,7 +67,7 @@
     ]
   },
   "resources/css/ui/admin.css": {
-    "file": "assets/admin-CzT50ENX.css",
+    "file": "assets/admin-X6mlvYmC.css",
     "src": "resources/css/ui/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -94,12 +94,12 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CgEigpN7.js",
+    "file": "assets/app-6CFb6W2z.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_chart-B2W21Knc.js"
+      "_chart-DYZ-Wi61.js"
     ]
   },
   "resources/js/media-library/index.js": {
@@ -109,24 +109,24 @@
     "isEntry": true
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-D_28ynjV.js",
+    "file": "assets/admin-SlPDdJmY.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,
     "imports": [
-      "_chart-B2W21Knc.js"
+      "_chart-DYZ-Wi61.js"
     ],
     "dynamicImports": [
       "resources/js/ui/rich-text/editor.js"
     ]
   },
   "resources/js/ui/rich-text/editor.js": {
-    "file": "assets/editor-DK8aDbZZ.js",
+    "file": "assets/editor-B_a7xaa4.js",
     "name": "editor",
     "src": "resources/js/ui/rich-text/editor.js",
     "isDynamicEntry": true,
     "imports": [
-      "_chart-B2W21Knc.js"
+      "_chart-DYZ-Wi61.js"
     ]
   }
 }

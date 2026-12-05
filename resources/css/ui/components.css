@@ -710,18 +710,3 @@ form.is-dirty .form-acts[data-when-dirty] { display: flex; }
 .chart .u-cursor-pt { position: absolute; top: 0; left: 0; border-radius: 50%; border: 0 solid; pointer-events: none; will-change: transform; background-clip: padding-box !important; }
 .chart .u-axis.u-off, .chart .u-select.u-off, .chart .u-cursor-x.u-off, .chart .u-cursor-y.u-off, .chart .u-cursor-pt.u-off { display: none; }
 
-/* ---------------------------------------------------------------- sortable lists */
-.sortable__list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.sortable__item { display: flex; align-items: center; gap: 8px; min-height: var(--row-h); padding: 4px 0; border-bottom: 1px solid var(--line); background: var(--surface); transition: background-color var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease); }
-.sortable__body { flex: 1; min-width: 0; }
-.sortable__grip {
-  flex: none; display: inline-flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-mark);
-  background: transparent; color: var(--ink-3); cursor: grab; touch-action: none;
-}
-.sortable__grip:hover { background: var(--hover); color: var(--ink); }
-.sortable__grip:focus-visible { color: var(--ink); background: var(--hover); }
-.sortable.is-sorting, .sortable.is-sorting * { cursor: grabbing; user-select: none; }
-.sortable__item.is-dragging { position: relative; z-index: var(--z-raised); background: var(--brand-wash); box-shadow: var(--shadow-float); border-radius: var(--radius-mark); }
-.sortable[aria-busy="true"] .sortable__grip { opacity: .6; }
-@media (pointer: coarse) { .sortable__grip { width: var(--hit-touch); height: var(--hit-touch); } }

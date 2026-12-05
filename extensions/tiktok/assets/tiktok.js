@@ -93,9 +93,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (!dateFrom || !dateTo || !dateFrom.value || !dateTo.value) {
                     e.preventDefault();
                     hideModal(overlay);
-                    if (window.showFlashError) {
-                        window.showFlashError('Please provide both From and To dates.');
-                    }
+                    document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: 'Please provide both From and To dates.' } }));
                     return;
                 }
             }

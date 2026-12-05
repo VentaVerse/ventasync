@@ -6,7 +6,7 @@
      styles adds the page's own Vite entries after the shell's. --}}
 @props(['title' => config('app.name', 'VentaSync'), 'header' => false, 'line' => null, 'trail' => [], 'stamp' => null, 'styles' => []])
 @push('admin-scripts')
-    <div class="palette-host" data-confirm-own>
+    <div class="palette-host">
         <x-blotter.palette />
     </div>
 @endpush

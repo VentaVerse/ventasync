@@ -1,9 +1,7 @@
 /*
  * The admin's ways into the shared media library (its hook window.MediaLibrary, its settings
- * printed by the media-library component): withMedia() and openMedia() for any script, openers held
- * (aria-disabled) until the library's script has arrived, and the one-picture image field
- * (a brand's or a category's picture), whose Choose button opens the library for one file.
- * Each field keeps storing the library path in its hidden input, as before.
+ * printed by the media-library component): withMedia() and openMedia() for any script, and openers
+ * held (aria-disabled) until the library's script has arrived.
  */
 
 var pending = null;
@@ -79,44 +77,6 @@ export function openMedia(options) {
     });
 }
 
-function setUpImageField(field) {
-    var input = field.querySelector('[data-image-path]');
-    var img = field.querySelector('[data-image-img]');
-    var name = field.querySelector('[data-image-name]');
-    var none = field.querySelector('[data-image-none]');
-    var remove = field.querySelector('[data-image-remove]');
-    var choose = field.querySelector('[data-media-pick="field"]');
-    var chooseLabel = field.querySelector('[data-image-choose-label]');
-
-    function show(item) {
-        input.value = item ? item.path : '';
-        if (img) {
-            if (item && item.thumb) { img.src = item.thumb; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
-        }
-        if (name) name.textContent = item ? item.name : '';
-        if (none) none.hidden = !!(item && item.thumb);
-        if (remove) remove.hidden = !item;
-        if (chooseLabel) chooseLabel.textContent = item ? 'Change' : 'Choose a photo';
-        var form = input.form;
-        if (form) form.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-
-    if (choose) {
-        choose.addEventListener('click', function () {
-            openMedia({
-                mode: 'single',
-                kind: choose.getAttribute('data-media-kind') || 'default',
-                value: input.value || null,
-                title: choose.getAttribute('data-media-title') || undefined,
-                opener: choose,
-                onChoose: function (items) { show(items[0] || null); },
-            });
-        });
-    }
-    if (remove) remove.addEventListener('click', function () { show(null); if (choose) choose.focus(); });
-}
-
 document.addEventListener('DOMContentLoaded', function () {
-    Array.prototype.slice.call(document.querySelectorAll('[data-image-field]')).forEach(setUpImageField);
     if (mediaOnPage()) Array.prototype.slice.call(document.querySelectorAll('[data-media-pick]')).forEach(holdUntilReady);
 });

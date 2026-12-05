@@ -203,17 +203,4 @@ class HandoverCourierStripTest extends TestCase
         $this->assertStringContainsString('data-busy="Marking shipped on TikTok Shop"', $html);
         $this->assertStringContainsString('id="ttLoadingOverlay" class="modal-backdrop" data-busy-overlay', $html);
     }
-
-    public function test_the_busy_overlay_module_is_bundled_after_the_confirm_dialog(): void
-    {
-        $app = file_get_contents(resource_path('js/app.js'));
-        $this->assertNotFalse($app);
-
-        $confirmAt = strpos($app, "import './confirm-modal';");
-        $busyAt = strpos($app, "import './busy-overlay';");
-
-        $this->assertNotFalse($confirmAt);
-        $this->assertNotFalse($busyAt);
-        $this->assertGreaterThan($confirmAt, $busyAt);
-    }
 }

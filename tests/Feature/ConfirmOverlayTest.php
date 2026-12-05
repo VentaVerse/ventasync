@@ -63,17 +63,4 @@ class ConfirmOverlayTest extends TestCase
             implode(', ', $unguarded)
         ));
     }
-
-    public function test_the_confirm_dialog_still_lets_the_event_through(): void
-    {
-        $source = File::get(resource_path('js/confirm-modal.js'));
-
-        $start = strpos($source, "document.addEventListener('submit'");
-        $next = strpos($source, 'document.addEventListener(', $start + 1);
-        $submitHandler = substr($source, $start, $next === false ? null : $next - $start);
-
-        $this->assertStringNotContainsString('stopPropagation', $submitHandler,
-            'the submit handler must let the event reach per-form validation listeners');
-        $this->assertStringNotContainsString('stopImmediatePropagation', $submitHandler);
-    }
 }

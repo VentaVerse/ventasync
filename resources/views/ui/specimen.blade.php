@@ -75,7 +75,6 @@
         <hr class="sheet__rule">
         <div class="btns">
             <x-ui.button data-open="demo-modal">Open a modal</x-ui.button>
-            <x-ui.button data-open="demo-drawer">Open a drawer</x-ui.button>
             <x-ui.button data-toast-show="good" data-toast-text="3 products were updated.">Show a toast</x-ui.button>
             <x-ui.button data-toast-show="bad" data-toast-text="The price list could not be saved.">Show an error toast</x-ui.button>
             <x-ui.button variant="ghost" href="#" data-confirm="Delete 3 products?" data-confirm-label="Delete 3 products" data-confirm-text="Their stock history is kept.">Ask to confirm</x-ui.button>
@@ -99,18 +98,6 @@
         />
     </section>
 
-    <section class="sheet" aria-labelledby="sort-title">
-        <div class="sheet__head">
-            <h2 class="sheet__title" id="sort-title">Menu order</h2>
-            <span class="sheet__meta">Drag a handle, or focus it and use the arrow keys.</span>
-        </div>
-        <x-ui.sortable label="Menu items">
-            @foreach (['Shoes', 'Bags', 'Accessories', 'Sale', 'New arrivals'] as $i => $item)
-                <x-ui.sortable-item :id="$i + 1" :name="$item">{{ $item }}</x-ui.sortable-item>
-            @endforeach
-        </x-ui.sortable>
-    </section>
-
     <x-ui.modal id="demo-modal" title="Add a variation type">
         <x-ui.input name="demo_type" label="Name" value="Color" />
         <x-slot:foot>
@@ -119,19 +106,6 @@
         </x-slot:foot>
     </x-ui.modal>
 
-    <x-ui.drawer id="demo-drawer" title="Order 1042">
-        <section>
-            <div class="kvs">
-                <div class="kv"><span>Placed</span><span class="mono">2026-11-20</span></div>
-                <div class="kv"><span>Total</span><span class="mono">{{ $currency }}86.00</span></div>
-                <div class="kv"><span>Status</span><x-ui.badge state="info">Processing</x-ui.badge></div>
-            </div>
-        </section>
-        <section><p class="note">Two lines, one shipment.</p></section>
-        <x-slot:foot>
-            <x-ui.button data-close>Close</x-ui.button>
-        </x-slot:foot>
-    </x-ui.drawer>
 
     <div class="specimens">
         @foreach (['light' => 'Light', 'dark' => 'Dark'] as $theme => $themeLabel)

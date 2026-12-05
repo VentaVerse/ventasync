@@ -7,7 +7,7 @@
     $chTitle = $title ?? \App\Support\StoreLabel::of($channelCard->name, $channelStoreLabel ?? null);
 @endphp
 @push('admin-scripts')
-    <div class="palette-host" data-confirm-own>
+    <div class="palette-host">
         <x-blotter.palette />
     </div>
     @stack('scripts')
@@ -20,7 +20,7 @@
         @stack('styles')
     </x-slot:head>
     <x-slot:band>
-        <div class="ch-band" data-confirm-own style="--ch: {{ \App\Support\ChannelAccent::raw($chAccent) }}; --ch-deep: {{ \App\Support\ChannelAccent::deep($chAccent) }}; --ch-cta: {{ \App\Support\ChannelAccent::cta($chAccent) }}; --ch-lift: {{ \App\Support\ChannelAccent::onDark($chAccent) }};">
+        <div class="ch-band" style="--ch: {{ \App\Support\ChannelAccent::raw($chAccent) }}; --ch-deep: {{ \App\Support\ChannelAccent::deep($chAccent) }}; --ch-cta: {{ \App\Support\ChannelAccent::cta($chAccent) }}; --ch-lift: {{ \App\Support\ChannelAccent::onDark($chAccent) }};">
             @include('partials.shell-tools')
             @include('partials.channel-menubar')
         </div>

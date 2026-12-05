@@ -1,15 +1,14 @@
 /*
  * The admin screens' behavior: theme switch, nav, mobile nav, menus, tabs, modals and drawers,
- * confirms, toasts, the save pattern with its leave guard, bulk select, charts and sortable
- * lists. Plain JavaScript driven by data attributes, so a page needs no script of its own. An
- * ES module that sets no global: scripts talk to it through events on document.
+ * confirms, toasts, the save pattern with its leave guard, bulk select and charts. Plain
+ * JavaScript driven by data attributes, so a page needs no script of its own. An ES module
+ * that sets no global: scripts talk to it through events on document.
  */
 import './media-fields.js';
 import './rich-text.js';
 import './settings.js';
 import './thumb-zoom.js';
 import { mountCharts } from './chart.js';
-import { mountSortables } from './sortable.js';
 import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './save-state.js';
 
 (function () {
@@ -633,81 +632,6 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
         }
     });
 
-    /* ---------------------------------------------------------------- drag to reorder a flat list */
-    // A flat list (order statuses): its form carries data-reorder-form and data-flat, its rows
-    // data-sort-id, and a grip ([data-grip]) drags a row before or after another. Each drop posts
-    // the whole order as ids[].
-    (function () {
-        var form = doc.querySelector('[data-reorder-form][data-flat]');
-        if (!form) return;
-        var rows = function () { return all('tr[data-sort-id]'); };
-        var dragged = null;
-        var target = null;
-        var mode = '';
-
-        function finish() {
-            if (dragged) {
-                dragged.removeAttribute('draggable');
-                dragged.classList.remove('is-dragging');
-            }
-            rows().forEach(function (r) { r.classList.remove('is-drop-before', 'is-drop-after'); });
-            dragged = null;
-            target = null;
-        }
-
-        doc.addEventListener('pointerdown', function (ev) {
-            var grip = ev.target.closest('[data-grip]');
-            if (!grip || ev.button > 0) return;
-            var tr = grip.closest('tr[data-sort-id]');
-            if (tr) tr.setAttribute('draggable', 'true');
-        });
-        doc.addEventListener('pointerup', function () {
-            if (!dragged) rows().forEach(function (r) { r.removeAttribute('draggable'); });
-        });
-        doc.addEventListener('dragstart', function (ev) {
-            var tr = ev.target.closest && ev.target.closest('tr[data-sort-id][draggable="true"]');
-            if (!tr) return;
-            dragged = tr;
-            tr.classList.add('is-dragging');
-            ev.dataTransfer.effectAllowed = 'move';
-            ev.dataTransfer.setData('text/plain', tr.getAttribute('data-sort-id') || '');
-        });
-        doc.addEventListener('dragover', function (ev) {
-            if (!dragged) return;
-            var tr = ev.target.closest && ev.target.closest('tr[data-sort-id]');
-            rows().forEach(function (r) { r.classList.remove('is-drop-before', 'is-drop-after'); });
-            target = null;
-            if (!tr || tr === dragged) return;
-            var box = tr.getBoundingClientRect();
-            mode = ev.clientY - box.top < box.height / 2 ? 'before' : 'after';
-            target = tr;
-            ev.preventDefault();
-            ev.dataTransfer.dropEffect = 'move';
-            tr.classList.add(mode === 'after' ? 'is-drop-after' : 'is-drop-before');
-        });
-        doc.addEventListener('drop', function (ev) {
-            if (!dragged || !target) return;
-            ev.preventDefault();
-            var moving = dragged.getAttribute('data-sort-id');
-            var targetId = target.getAttribute('data-sort-id');
-            var current = rows().map(function (r) { return r.getAttribute('data-sort-id'); });
-            var ids = current.filter(function (id) { return id !== moving; });
-            ids.splice(ids.indexOf(targetId) + (mode === 'after' ? 1 : 0), 0, moving);
-            finish();
-            if (ids.join(',') === current.join(',')) return;
-            all('input[name="ids[]"]', form).forEach(function (i) { i.remove(); });
-            ids.forEach(function (id) {
-                var input = doc.createElement('input');
-                input.type = 'hidden';
-                input.name = 'ids[]';
-                input.value = id;
-                form.appendChild(input);
-            });
-            form.submit();
-        });
-        doc.addEventListener('dragend', finish);
-    })();
-
     /* ---------------------------------------------------------------- arranging a tree */
     // A tree list ([data-tree], naming the id of its order field) has rows tr[data-tree-id]
     // with data-depth, in tree order: a row's branch is the rows right below it that sit deeper,
@@ -952,17 +876,6 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
         sync();
     });
 
-    /* ---------------------------------------------------------------- fields shown for one value of a select */
-    // data-reveal-for names the select (by id) and data-reveal-value the value that shows the
-    // element. Without this script the element carries no hidden mark of its own, so every field shows.
-    all('[data-reveal-for]').forEach(function (el) {
-        var select = doc.getElementById(el.getAttribute('data-reveal-for'));
-        if (!select) return;
-        function sync() { el.hidden = select.value !== el.getAttribute('data-reveal-value'); }
-        select.addEventListener('change', sync);
-        sync();
-    });
-
     /* ---------------------------------------------------------------- copy a field's value */
     // data-copy names an element by id: an input or textarea gives its value, any other element
     // (a pre, a span) its text. The button then reads "Copied" and carries is-copied for two
@@ -1015,115 +928,8 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
     doc.addEventListener('focusin', function (ev) { if (ev.target.matches && ev.target.matches('[data-select-all]')) ev.target.select(); });
     doc.addEventListener('click', function (ev) { if (ev.target.matches && ev.target.matches('[data-select-all]')) ev.target.select(); });
 
-    /* ---------------------------------------------------------------- API key access */
-    // [data-access] holds the presets (radios named preset) and the rows ([data-row], each a
-    // group of None / Read / Read and write radios). A preset fills every row: Read only at Read,
-    // Full access at the highest level, using only levels marked data-grant. Under a preset the
-    // field rows stay in view under Advanced; one changed by hand turns the preset to Custom,
-    // unless the rows still match a preset. With data-keep-levels (a key's own page), picking
-    // Custom again puts back the levels the page loaded with. [data-when] shows
-    // what belongs to the preset; [data-sum] lists the rows at each level; [data-adv-count]
-    // counts the field rows that are on. The server turns the same choice into scopes.
-    all('[data-access]').forEach(function (box) {
-        var rows = all('[data-row]', box);
-        var loaded = rows.map(function (row) { return level(row); });
-        function radios(row) { return all('input[type="radio"]', row); }
-        function level(row) {
-            var on = radios(row).filter(function (r) { return r.checked; })[0];
-            return on ? on.value : 'none';
-        }
-        function target(row, preset) {
-            var order = preset === 'full' ? ['rw', 'r'] : ['r'];
-            for (var i = 0; i < order.length; i++) {
-                var hit = radios(row).filter(function (r) { return r.value === order[i] && r.hasAttribute('data-grant'); })[0];
-                if (hit) return order[i];
-            }
-            return 'none';
-        }
-        function outside(row) { return target(row, 'full') === 'none'; }
-        function matches(preset) { return rows.every(function (row) { return level(row) === target(row, preset); }); }
-        function show(preset) {
-            box.setAttribute('data-preset-now', preset);
-            all('[data-when]', box).forEach(function (el) { el.hidden = el.getAttribute('data-when').split(' ').indexOf(preset) < 0; });
-        }
-        function choose(preset) {
-            var radio = box.querySelector('input[name="preset"][value="' + preset + '"]');
-            if (radio) radio.checked = true;
-            show(preset);
-        }
-        function summarize() {
-            var names = { rw: [], r: [] };
-            rows.forEach(function (row) {
-                var at = level(row);
-                if (names[at] && !outside(row)) names[at].push(row.getAttribute('data-label'));
-            });
-            all('[data-sum]', box).forEach(function (out) {
-                var list = names[out.getAttribute('data-sum')] || [];
-                out.textContent = list.join(', ');
-                var line = out.closest('li');
-                if (line) line.classList.toggle('is-none', list.length === 0);
-            });
-            var count = box.querySelector('[data-adv-count]');
-            if (count) {
-                var on = rows.filter(function (row) { return row.hasAttribute('data-field') && level(row) !== 'none'; }).length;
-                count.textContent = on ? '(' + on + ' on)' : '';
-            }
-        }
-        box.addEventListener('change', function (ev) {
-            var input = ev.target;
-            if (input.name === 'preset') {
-                if (input.value !== 'custom' || box.hasAttribute('data-keep-levels')) {
-                    rows.forEach(function (row, i) {
-                        var want = input.value === 'custom' ? loaded[i] : target(row, input.value);
-                        radios(row).forEach(function (r) { r.checked = r.value === want; });
-                    });
-                }
-                show(input.value);
-            } else if (input.closest('[data-row]')) {
-                var now = box.getAttribute('data-preset-now');
-                if (now !== 'custom') choose(matches('read') ? 'read' : (matches('full') ? 'full' : 'custom'));
-            }
-            summarize();
-        });
-    });
-
-    /* ---------------------------------------------------------------- extensions */
-    // Upload opens the file picker; the zip chosen is posted at once and the page comes back
-    // with the answer as a toast.
-    doc.addEventListener('click', function (ev) {
-        var pick = ev.target.closest('[data-ext-pick]');
-        if (!pick) return;
-        var form = pick.closest('[data-ext-upload]');
-        var input = form && form.querySelector('[data-ext-zip]');
-        if (input && pick.getAttribute('aria-busy') !== 'true') input.click();
-    });
-    doc.addEventListener('change', function (ev) {
-        var input = ev.target.closest('[data-ext-zip]');
-        if (!input || !input.files || !input.files.length) return;
-        var form = input.closest('[data-ext-upload]');
-        var pick = form.querySelector('[data-ext-pick]');
-        if (pick) pick.setAttribute('aria-busy', 'true');
-        form.submit();
-    });
-    // A saved secret: Change opens an empty input for a new value; Keep saved closes it again,
-    // so nothing is sent and the saved value stays.
-    doc.addEventListener('click', function (ev) {
-        var change = ev.target.closest('[data-secret-change]');
-        var keep = ev.target.closest('[data-secret-keep]');
-        var box = (change || keep) && (change || keep).closest('[data-secret]');
-        if (!box) return;
-        var input = box.querySelector('[data-secret-new] input');
-        box.querySelector('[data-secret-saved]').hidden = !!change;
-        box.querySelector('[data-secret-new]').hidden = !change;
-        input.disabled = !change;
-        input.value = '';
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        (change ? input : box.querySelector('[data-secret-change]')).focus({ preventScroll: true });
-    });
-
-    /* ---------------------------------------------------------------- charts and sortable lists */
+    /* ---------------------------------------------------------------- charts */
     mountCharts(doc);
-    mountSortables(doc);
 
     /* ---------------------------------------------------------------- opened on load (a form that came back with errors) */
     all('.overlay[data-open-on-load]').forEach(function (o) { openOverlay(o, null); });

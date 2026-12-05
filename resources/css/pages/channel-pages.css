@@ -28,7 +28,7 @@
 .ch-hand[open] > summary { margin-bottom: var(--space-3); }
 .ch-hand > .set-sheet:not(:first-of-type) { margin-top: var(--stack-gap); }
 .ch-inline-form { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; }
-.ch-inline-form > .field { flex: 1 1 260px; display: flex; flex-direction: column; gap: var(--label-gap); }
+.ch-inline-form > .field { flex: 1 1 260px; }
 
 /* A stored credential: the masked value with its reveal beside it. */
 .ch-cred__box { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -131,7 +131,6 @@
 .api-kv .input { height: var(--control-h-row); }
 .ch-ex__label { display: block; margin-bottom: 4px; color: var(--ink-2); font-size: var(--text-small); font-weight: var(--w-label); }
 .ch-ex__form { display: flex; flex-direction: column; gap: var(--field-gap); margin-top: var(--space-4); }
-.ch-ex__form .field { display: flex; flex-direction: column; gap: var(--label-gap); }
 .ch-ex__note { font-size: var(--text-small); }
 .ch-ex__acts { align-items: center; margin-top: 0; }
 .ch-ex__acts .note { margin-right: auto; font-size: var(--text-small); }
@@ -162,7 +161,6 @@
 .ch-add__back .icon { width: 14px; height: 14px; }
 .ch-add__head { display: flex; align-items: center; gap: 10px; }
 .ch-add__title { font-weight: var(--w-title); }
-.ch-add .field { display: flex; flex-direction: column; gap: var(--label-gap); }
 .ch-logo { position: relative; width: 44px; height: 44px; border-radius: var(--radius-control); border: 1px solid var(--line); background: #fff; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex: none; }
 .ch-logo--sm { width: 32px; height: 32px; }
 .ch-logo__ltr { color: var(--ink-2); font-weight: var(--w-title); }

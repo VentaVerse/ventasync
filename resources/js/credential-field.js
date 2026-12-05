@@ -67,7 +67,7 @@ export default function credentialField({ channel, store, field, mask }) {
                 const body = await res.json();
 
                 if (!res.ok || !body.ok) {
-                    window.showFlashError?.(body.message ?? 'That credential could not be shown.');
+                    document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: body.message ?? 'That credential could not be shown.' } }));
                     return;
                 }
 
@@ -84,7 +84,7 @@ export default function credentialField({ channel, store, field, mask }) {
 
                 this.timer = setTimeout(() => this.hide(), REMASK_AFTER_MS);
             } catch (e) {
-                window.showFlashError?.('That credential could not be shown.');
+                document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: 'That credential could not be shown.' } }));
             } finally {
                 this.busy = false;
             }

@@ -43,7 +43,7 @@ class UiKitTest extends TestCase
         $this->assertStringContainsString('<section class="specimens__pane" data-theme="dark"', $html);
         $this->assertStringContainsString('data-chart', $html);
         $this->assertStringContainsString('data-chart-data', $html);
-        $this->assertStringContainsString('data-sortable-list', $html);
+        $this->assertStringNotContainsString('data-sortable-list', $html);
         $this->assertStringContainsString('class="stat stat--wide stat--link"', $html);
         $this->assertStringContainsString('Page 1 of 10', $html);
         $this->assertStringContainsString('<form method="POST" action="'.route('logout').'">', $html);
@@ -122,7 +122,7 @@ class UiKitTest extends TestCase
         $this->assertStringContainsString("field.dispatchEvent(new Event('input', { bubbles: true }));", $js);
         $this->assertStringContainsString("tr.querySelector('[data-tree-path]')", $js);
         $this->assertStringContainsString("tr.querySelector('[data-tree-children]')", $js);
-        $this->assertStringContainsString("doc.querySelector('[data-reorder-form][data-flat]')", $js, 'the flat list keeps its drag');
+        $this->assertStringNotContainsString('data-reorder-form', $js, 'no page draws a flat list to drag');
         $this->assertStringNotContainsString('data-place', $js, 'the old drop-into-a-parent post is gone');
 
         $css = (string) file_get_contents(resource_path('css/ui/pages.css'));
@@ -246,14 +246,11 @@ class UiKitTest extends TestCase
             'chart, empty' => ['<x-ui.chart caption="Sales" />'],
             'checkbox' => ['<x-ui.checkbox label="Pick" />'],
             'confirm' => ['<x-ui.confirm />'],
-            'drawer' => ['<x-ui.drawer id="d" title="Order">Body</x-ui.drawer>'],
             'empty' => ['<x-ui.empty title="Nothing yet" />'],
             'field' => ['<x-ui.field for="f">Control</x-ui.field>'],
             'flash' => ['<x-ui.flash />'],
             'form' => ['<x-ui.form id="f">Fields</x-ui.form>'],
             'icon' => ['<x-ui.icon name="check" />'],
-            'image-field' => ['<x-ui.image-field name="image" label="Image" />'],
-            'image-shown' => ['<x-ui.image-shown />'],
             'input' => ['<x-ui.input name="name" />'],
             'menu-item' => ['<x-ui.menu-item>Edit</x-ui.menu-item>'],
             'modal' => ['<x-ui.modal id="m" title="Title">Body</x-ui.modal>'],
@@ -263,7 +260,6 @@ class UiKitTest extends TestCase
             'select' => ['<x-ui.select name="s" />'],
             'settings-sheet' => ['<x-ui.settings-sheet title="Mail server">Rows</x-ui.settings-sheet>'],
             'settings-shell' => ['<x-ui.settings-shell>Pane</x-ui.settings-shell>'],
-            'sortable' => ['<x-ui.sortable label="Items"><x-ui.sortable-item id="1" name="One">One</x-ui.sortable-item></x-ui.sortable>'],
             'stat-tile' => ['<x-ui.stat-tile label="Sales" />'],
             'switch' => ['<x-ui.switch name="on" label="On" />'],
             'table' => ['<x-ui.table caption="Rows"><x-slot:head><tr><th>A</th></tr></x-slot:head></x-ui.table>'],
@@ -376,7 +372,7 @@ class UiKitTest extends TestCase
 
     public function test_every_kit_part_has_a_test(): void
     {
-        $tested = array_merge(array_keys(self::parts()), ['pager', 'sortable-item']);
+        $tested = array_merge(array_keys(self::parts()), ['pager']);
         foreach (File::files(resource_path('views/components/ui')) as $file) {
             $this->assertContains($file->getBasename('.blade.php'), $tested, $file->getFilename().' has no render test');
         }

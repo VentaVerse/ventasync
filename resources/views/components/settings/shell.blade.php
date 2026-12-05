@@ -26,7 +26,7 @@
     $setClass = trim(($wide ? 'set-wide' : '').($setOwnHead ? ' set-shell--record' : ''));
 @endphp
 @push('admin-scripts')
-    <div class="palette-host" data-confirm-own>
+    <div class="palette-host">
         <x-blotter.palette />
     </div>
     @stack('scripts')

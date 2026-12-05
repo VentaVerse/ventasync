@@ -16,8 +16,6 @@
 @import './pages/product-video.css' layer(vocabulary);
 @import './pages/invoices.css' layer(vocabulary);
 @import './pages/reports.css' layer(vocabulary);
-@import './pages/channel-common.css' layer(vocabulary);
-@import './pages/licenses.css' layer(vocabulary);
 @import './pages/orders.css';
 @import './pages/fulfillment.css';
 @import './pages/fulfillment-tabs.css';
@@ -28,8 +26,6 @@
 @import './pages/taxonomy.css';
 @import './pages/stock.css';
 @import './components/currency-dual.css' layer(vocabulary);
-@import './components/nav-progress.css' layer(vocabulary);
-@import './components/toolbar.css' layer(vocabulary);
 /* Drawn over or around the kit's own page: unlayered, so they hold against the kit's element rules. */
 @import './components/channel-band.css';
 @import './components/channel-menubar.css';

@@ -423,7 +423,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             function done(message) {
                 hideModal(overlay);
-                if (message && window.showFlashError) window.showFlashError(message);
+                if (message) document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: message } }));
                 location.reload();
             }
 

@@ -23,11 +23,11 @@ function postJson(url, body) {
 }
 
 function flashOk(message) {
-    if (typeof window.showFlashSuccess === 'function') window.showFlashSuccess(message);
+    document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'good', text: message } }));
 }
 
 function flashFail(message) {
-    if (typeof window.showFlashError === 'function') window.showFlashError(message);
+    document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: message } }));
 }
 
 function busy(button, label) {

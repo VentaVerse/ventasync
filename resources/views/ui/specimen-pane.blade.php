@@ -334,11 +334,6 @@
         <x-ui.select :id="'grp-old-'.$p" name="group" label="Customer group" :options="['1' => 'Retail', '2' => 'Reseller']" value="9" stale="Wholesale (deleted)" />
         <x-ui.input :id="'rowin-'.$p" name="row_input" label="Row size" value="12" size="row" mono num />
         <x-ui.select :id="'rowsel-'.$p" name="row_select" label="Row size select" :options="['a' => 'Ascending', 'd' => 'Descending']" size="row" />
-        <x-ui.image-field :name="'logo_'.$p" label="Logo" value="catalog/brand/logo.png" help="A path in the media library." note="Square pictures look best." />
-        <div class="field">
-            <span class="label">Picture, read only</span>
-            <x-ui.image-shown path="catalog/brand/logo.png" />
-        </div>
     </div>
     <hr class="sheet__rule">
     <x-ui.field :for="'desc-'.$p" label="Description">
@@ -373,15 +368,6 @@
         <x-ui.chart title="Loading" :caption="'Loading chart, '.$p" loading :height="160" />
         <x-ui.chart title="No data" :caption="'Empty chart, '.$p" :height="160" />
     </div>
-</section>
-
-<section class="sheet" aria-labelledby="sorts-{{ $p }}">
-    <div class="sheet__head"><h3 class="sheet__title" id="sorts-{{ $p }}">Sortable list</h3></div>
-    <x-ui.sortable :label="'Slides, '.$p">
-        @foreach (['Holiday sale', 'Free shipping', 'New season'] as $i => $slide)
-            <x-ui.sortable-item :id="$i + 1" :name="$slide"><span>{{ $slide }}</span> <span class="rowsub mono">#{{ $i + 1 }}</span></x-ui.sortable-item>
-        @endforeach
-    </x-ui.sortable>
 </section>
 
 <x-ui.table :caption="'No rows, '.$p" class="specimen__table">

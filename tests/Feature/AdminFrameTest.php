@@ -228,4 +228,37 @@ class AdminFrameTest extends TestCase
         $this->assertGreaterThan(100, $read);
         $this->assertSame([], $found);
     }
+
+    public function test_the_retired_scripts_styles_and_kit_parts_stay_gone(): void
+    {
+        foreach ([
+            'resources/js/confirm-modal.js', 'resources/js/nav-progress.js', 'resources/js/hint-place.js',
+            'resources/js/field-a11y.js', 'resources/js/legacy-flash.js', 'resources/js/pages/gap-jump.js',
+            'resources/js/ui/sortable.js', 'resources/css/components/nav-progress.css', 'resources/css/components/toolbar.css',
+            'resources/css/pages/licenses.css', 'resources/css/pages/channel-common.css',
+            'resources/views/components/ui/drawer.blade.php', 'resources/views/components/ui/image-field.blade.php',
+            'resources/views/components/ui/image-shown.blade.php', 'resources/views/components/ui/sortable.blade.php',
+            'resources/views/components/ui/sortable-item.blade.php',
+        ] as $path) {
+            $this->assertFileDoesNotExist(base_path($path));
+        }
+
+        $app = File::get(resource_path('js/app.js'));
+        foreach (['confirm-modal', 'nav-progress', 'hint-place', 'field-a11y', 'legacy-flash', 'gap-jump', 'registerMediaPicker'] as $gone) {
+            $this->assertStringNotContainsString($gone, $app);
+        }
+
+        $kit = File::get(resource_path('js/ui/admin.js'));
+        foreach (['[data-access]', 'data-ext-pick', 'data-secret-change', 'data-reveal-for', 'data-reorder-form', 'mountSortables'] as $gone) {
+            $this->assertStringNotContainsString($gone, $kit);
+        }
+
+        $guard = File::get(resource_path('js/pages/unsaved-guard.js'));
+        $this->assertStringContainsString('[data-guard-stale]', $guard);
+        $this->assertStringNotContainsString('beforeunload', $guard);
+        $this->assertStringNotContainsString('data-guard-leave', $guard);
+        $this->assertStringNotContainsString('confirm:accepted', $guard);
+
+        $this->assertStringNotContainsString('.ak-', File::get(resource_path('css/ui/pages.css')));
+    }
 }
