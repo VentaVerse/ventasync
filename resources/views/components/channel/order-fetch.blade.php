@@ -13,28 +13,27 @@
         <div class="of-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-of-bar><div class="of-bar__fill" data-of-fill></div></div>
         <span class="of-strip__count" data-of-count></span>
         <span class="of-strip__verdict" data-of-verdict hidden></span>
-        <button type="button" class="btn btn--secondary btn--row" data-of-open>Open</button>
+        <button type="button" class="btn btn--secondary btn--row" data-of-open data-open="of-sheet-{{ $channel }}">Open</button>
         <button type="button" class="btn btn--secondary btn--row" data-of-retry hidden>Try again</button>
         <button type="button" class="btn btn--secondary btn--row" data-of-stop>Stop</button>
         <button type="button" class="btn btn--primary btn--row" data-of-close hidden>Close</button>
     </div>
 
-    <div class="modal-backdrop of-backdrop" data-of-sheet hidden>
-        <div class="modal co-modal co-modal--sm of-run" role="dialog" aria-modal="true" aria-labelledby="of-sheet-title-{{ $channel }}">
-            <h2 class="of-run__title" id="of-sheet-title-{{ $channel }}" data-of-sheet-title>Fetching orders from {{ $channelLabel }}</h2>
-            <p class="of-run__sub" data-of-sheet-sub></p>
-            <div class="of-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-of-bar><div class="of-bar__fill" data-of-fill></div></div>
-            <div class="of-run__count"><span data-of-count></span><span class="of-run__page" data-of-page></span></div>
-            <p class="of-run__verdict" data-of-verdict hidden></p>
-            <ul class="of-ledger" data-of-ledger></ul>
-            <div class="of-run__foot">
-                <button type="button" class="btn btn--secondary btn--row" data-of-startover hidden>Start over</button>
-                <button type="button" class="btn btn--secondary btn--row" data-of-retry hidden>Try again</button>
-                <button type="button" class="btn btn--secondary btn--row" data-of-stop>Stop after this page</button>
-                <button type="button" class="btn btn--secondary btn--row" data-of-minimise>Keep working</button>
-                <button type="button" class="btn btn--primary btn--row" data-of-continue hidden>Continue</button>
-                <button type="button" class="btn btn--primary btn--row" data-of-close hidden>Close</button>
-            </div>
+    <x-ui.modal :id="'of-sheet-'.$channel" :title="'Fetching orders from '.$channelLabel">
+        <div class="of-run">
+        <p class="of-run__sub" data-of-sheet-sub></p>
+        <div class="of-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-of-bar><div class="of-bar__fill" data-of-fill></div></div>
+        <div class="of-run__count"><span data-of-count></span><span class="of-run__page" data-of-page></span></div>
+        <p class="of-run__verdict" data-of-verdict hidden></p>
+        <ul class="of-ledger" data-of-ledger></ul>
         </div>
-    </div>
+        <x-slot:foot>
+            <x-ui.button data-of-startover data-close hidden>Start over</x-ui.button>
+            <x-ui.button data-of-retry hidden>Try again</x-ui.button>
+            <x-ui.button data-of-stop>Stop after this page</x-ui.button>
+            <x-ui.button data-of-minimise data-close>Keep working</x-ui.button>
+            <x-ui.button variant="primary" data-of-continue hidden>Continue</x-ui.button>
+            <x-ui.button variant="primary" data-of-close data-close hidden>Close</x-ui.button>
+        </x-slot:foot>
+    </x-ui.modal>
 </div>

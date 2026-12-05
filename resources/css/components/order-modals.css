@@ -1,5 +1,5 @@
-/* The channel order dialogs not yet on the kit's overlay: the fetch run, the busy cover and the
-   invoice request. Scoped to their own backdrop, so the kit's .modal is left alone. */
+/* The channel order panels' busy covers, not yet on the kit's overlay. Scoped to their own
+   backdrop, so the kit's .modal is left alone. */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -22,25 +22,6 @@
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
-.modal-backdrop > .modal--sm { max-width: 400px; }
-.modal-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-.modal-header h3 { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
-.modal-close {
-  margin-left: auto;
-  border: 0;
-  background: none;
-  font-size: 20px;
-  line-height: 1;
-  color: var(--ink-3);
-  cursor: pointer;
-}
-.modal-close:hover { color: var(--ink); }
 
 .co-modal__choices { display: flex; gap: 8px; }
 .co-modal__choices .btn { flex: 1; }

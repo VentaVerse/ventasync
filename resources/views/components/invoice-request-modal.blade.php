@@ -21,7 +21,7 @@
 <button type="button"
         class="btn-invoice-req"
         title="Customer requested an invoice. Click for details."
-        onclick="document.getElementById('{{ $modalId }}').classList.add('active')">
+        data-open="{{ $modalId }}">
     <svg class="btn-invoice-req__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 1.5h7.5L13 4v10a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z"/>
         <path d="M5.5 6.5h5"/>
@@ -31,13 +31,7 @@
     Invoice
 </button>
 
-<div id="{{ $modalId }}" class="modal-backdrop">
-    <div class="modal" style="max-width:560px;">
-        <div class="modal-header">
-            <h3>Invoice Request</h3>
-            <button type="button" class="modal-close"
-                    onclick="document.getElementById('{{ $modalId }}').classList.remove('active')">&times;</button>
-        </div>
+<x-ui.modal :id="$modalId" title="Invoice request">
         <div class="inv-modal-body">
             <div class="inv-row">
                 <span class="inv-row__label">Customer</span>
@@ -84,5 +78,7 @@
                 @endif
             </div>
         </div>
-    </div>
-</div>
+    <x-slot:foot>
+        <x-ui.button data-close>Close</x-ui.button>
+    </x-slot:foot>
+</x-ui.modal>

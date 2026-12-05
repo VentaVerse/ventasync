@@ -22,7 +22,7 @@
         var stepUrl = root.getAttribute('data-step-url');
         var stopUrl = root.getAttribute('data-stop-url');
         var strip = root.querySelector('[data-of-strip]');
-        var sheet = root.querySelector('[data-of-sheet]');
+        var sheet = root.querySelector('.overlay');
         var bars = root.querySelectorAll('[data-of-bar]');
         var fills = root.querySelectorAll('[data-of-fill]');
         var counts = root.querySelectorAll('[data-of-count]');
@@ -30,7 +30,7 @@
         var ledger = root.querySelector('[data-of-ledger]');
         var pageEl = root.querySelector('[data-of-page]');
         var sub = root.querySelector('[data-of-sheet-sub]');
-        var titles = [root.querySelector('[data-of-title]'), root.querySelector('[data-of-sheet-title]')];
+        var titles = [root.querySelector('[data-of-title]'), sheet.querySelector('.modal__title')];
 
         var run = null;
         var driving = false;
@@ -155,19 +155,16 @@
         }
 
         function showSheet(open) {
-            sheet.hidden = !open;
-            sheet.classList.toggle('active', !!open);
+            if (open === sheet.hidden) root.querySelector(open ? '[data-of-open]' : '.modal__head [data-close]').click();
         }
 
         root.addEventListener('click', function (e) {
             var t = e.target.closest('button');
             if (!t) return;
-            if (t.hasAttribute('data-of-open')) { showSheet(true); }
-            else if (t.hasAttribute('data-of-minimise')) { showSheet(false); }
-            else if (t.hasAttribute('data-of-stop')) { stopAsked = true; if (!driving && run) post(url(stopUrl, run.id), {}).then(apply); t.disabled = true; window.setTimeout(function () { t.disabled = false; }, 1500); }
-            else if (t.hasAttribute('data-of-close')) { showSheet(false); window.location.reload(); }
+            if (t.hasAttribute('data-of-stop')) { stopAsked = true; if (!driving && run) post(url(stopUrl, run.id), {}).then(apply); t.disabled = true; window.setTimeout(function () { t.disabled = false; }, 1500); }
+            else if (t.hasAttribute('data-of-close')) { window.location.reload(); }
             else if (t.hasAttribute('data-of-retry') || t.hasAttribute('data-of-continue')) { if (run) { run.status = 'running'; draw(); drive(true); } }
-            else if (t.hasAttribute('data-of-startover')) { showSheet(false); strip.hidden = true; root.hidden = true; run = null; if (form) { var b = form.querySelector('[type="submit"]'); if (b) b.focus(); } }
+            else if (t.hasAttribute('data-of-startover')) { strip.hidden = true; root.hidden = true; run = null; if (form) { var b = form.querySelector('[type="submit"]'); if (b) window.setTimeout(function () { b.focus(); }, 0); } }
         });
 
         var resumable = root.getAttribute('data-resumable');
