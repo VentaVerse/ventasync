@@ -44,7 +44,7 @@ class LogoImageTest extends TestCase
 
         $fitted = LogoImage::fitted('company/wide.png', LogoImage::NAV);
 
-        $this->assertSame('cache/company/wide-368x88fit.png', $fitted, 'the box is in the name, in the one flat cache');
+        $this->assertSame('cache/company/wide-368x80fit.png', $fitted, 'the box is in the name, in the one flat cache');
         $this->assertSame([368, 61], $this->sizeOf($fitted));
     }
 
@@ -54,7 +54,7 @@ class LogoImageTest extends TestCase
 
         $fitted = LogoImage::fitted('company/mark.png', LogoImage::NAV);
 
-        $this->assertSame([88, 88], $this->sizeOf($fitted), 'a square mark lands at twice the box height, square');
+        $this->assertSame([80, 80], $this->sizeOf($fitted), 'a square mark lands at twice the box height, square');
     }
 
     public function test_the_mark_keeps_its_transparency(): void
@@ -84,14 +84,32 @@ class LogoImageTest extends TestCase
         $this->assertNotSame($nav, $login, 'the two places have their own room and their own copy');
 
         $row = Setting::query()->first() ?? Setting::query()->create([]);
-        $row->forceFill(['logo_nav_h' => 72])->save();
+        $row->forceFill(['logo_nav_h' => 30])->save();
         LogoImage::forget();
 
-        $this->assertSame('cache/company/two-368x144fit.png',
+        $this->assertSame('cache/company/two-368x60fit.png',
             LogoImage::fitted('company/two.png', LogoImage::NAV),
             'the box names the file, so a new height asks for a name nothing has written yet');
         $this->assertSame($login, LogoImage::fitted('company/two.png', LogoImage::LOGIN),
             'and the other place is untouched by it');
+    }
+
+    public function test_the_sidebar_height_never_outgrows_the_header_row(): void
+    {
+        $this->assertSame(40, LogoImage::LIMITS[LogoImage::NAV][1]);
+        $this->assertSame(40, LogoImage::DEFAULTS[LogoImage::NAV]);
+        $this->assertSame([16, 400], LogoImage::LIMITS[LogoImage::LOGIN]);
+
+        $row = Setting::query()->first() ?? Setting::query()->create([]);
+        $row->forceFill(['logo_nav_h' => 72, 'logo_login_h' => 300])->save();
+        LogoImage::forget();
+
+        $this->assertSame(40, LogoImage::height(LogoImage::NAV), 'a stored height past the cap is clamped on read');
+        $this->assertSame(300, LogoImage::height(LogoImage::LOGIN));
+
+        $shell = (string) file_get_contents(resource_path('css/ui/shell.css'));
+        $this->assertStringNotContainsString('.nav__brand:has(', $shell, 'the logo row grows with its logo again');
+        $this->assertStringContainsString('max-height: calc(var(--header-h) - 12px)', $shell);
     }
 
     public function test_the_width_is_the_columns_own_and_never_a_field(): void
@@ -129,17 +147,17 @@ class LogoImageTest extends TestCase
     {
         $fitted = LogoImage::shipped(LogoImage::NAV);
 
-        $this->assertSame('cache/brand/ventasync-368x88fit.png', $fitted);
+        $this->assertSame('cache/brand/ventasync-368x80fit.png', $fitted);
         $this->assertStringContainsString($fitted, LogoImage::url(null, LogoImage::NAV));
 
         [, $h] = $this->sizeOf($fitted);
-        $this->assertLessThanOrEqual(88, $h, 'the shipped mark is inside twice the box it was given');
+        $this->assertLessThanOrEqual(80, $h, 'the shipped mark is inside twice the box it was given');
 
         $row = Setting::query()->first() ?? Setting::query()->create([]);
-        $row->forceFill(['logo_nav_h' => 80])->save();
+        $row->forceFill(['logo_nav_h' => 30])->save();
         LogoImage::forget();
 
-        $this->assertSame('cache/brand/ventasync-368x160fit.png', LogoImage::shipped(LogoImage::NAV));
+        $this->assertSame('cache/brand/ventasync-368x60fit.png', LogoImage::shipped(LogoImage::NAV));
     }
 
     public function test_the_drawn_size_is_the_fitted_file_not_the_box(): void
@@ -150,7 +168,7 @@ class LogoImageTest extends TestCase
 
         $this->assertSame([184, 31], [$shown['width'], $shown['height']],
             'the size on the tag is the copy that is served, short of the box');
-        $this->assertStringContainsString('wide-368x88fit.png', $shown['url']);
+        $this->assertStringContainsString('wide-368x80fit.png', $shown['url']);
     }
 
     public function test_an_unmeasurable_file_falls_back_to_the_box(): void
@@ -192,12 +210,12 @@ class LogoImageTest extends TestCase
     {
         $this->logo('company/tall.png', 1000, 1000);
         $row = Setting::query()->first() ?? Setting::query()->create([]);
-        $row->forceFill(['logo_nav_h' => 80, 'logo_login_h' => 150])->save();
+        $row->forceFill(['logo_nav_h' => 36, 'logo_login_h' => 150])->save();
         LogoImage::forget();
 
         $nav = LogoImage::show('company/tall.png', LogoImage::NAV);
-        $this->assertSame([80, 80], [$nav['width'], $nav['height']], 'drawn at the set height');
-        $this->assertSame([160, 160], $this->sizeOf(str_replace(asset('storage') . '/', '', $nav['url'])), 'from a copy twice as sharp');
+        $this->assertSame([36, 36], [$nav['width'], $nav['height']], 'drawn at the set height');
+        $this->assertSame([72, 72], $this->sizeOf(str_replace(asset('storage') . '/', '', $nav['url'])), 'from a copy twice as sharp');
         $this->assertSame($nav['url'] . ' 2x', $nav['srcset']);
 
         $login = LogoImage::show('company/tall.png', LogoImage::LOGIN);

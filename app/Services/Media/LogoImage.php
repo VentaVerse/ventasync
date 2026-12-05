@@ -10,7 +10,7 @@ final class LogoImage
     public const LOGIN = 'login';
 
     public const DEFAULTS = [
-        self::NAV => 44,
+        self::NAV => 40,
         self::LOGIN => 96,
     ];
 
@@ -19,7 +19,10 @@ final class LogoImage
         self::LOGIN => 420,
     ];
 
-    public const LIMITS = ['h' => [16, 400]];
+    public const LIMITS = [
+        self::NAV => [16, 40],
+        self::LOGIN => [16, 400],
+    ];
 
     public const DENSITY = 2;
 
@@ -37,7 +40,7 @@ final class LogoImage
             foreach (self::DEFAULTS as $key => $height) {
                 self::$boxes[$key] = [
                     self::WIDTHS[$key],
-                    self::clamp((int) self::setting('logo_' . $key . '_h', $height), self::LIMITS['h']),
+                    self::clamp((int) self::setting('logo_' . $key . '_h', $height), self::LIMITS[$key]),
                 ];
             }
         }

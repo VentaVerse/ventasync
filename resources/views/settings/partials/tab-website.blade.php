@@ -56,7 +56,7 @@
     ] as $place => $label)
         <x-ui.input name="logo_{{ $place }}_h" id="st-logo-{{ $place }}-h" type="number" :label="$label" num mono suffix="px"
             :value="\App\Services\Media\LogoImage::height($place)"
-            :min="\App\Services\Media\LogoImage::LIMITS['h'][0]" :max="\App\Services\Media\LogoImage::LIMITS['h'][1]" :readonly="$ro" />
+            :min="\App\Services\Media\LogoImage::LIMITS[$place][0]" :max="\App\Services\Media\LogoImage::LIMITS[$place][1]" :readonly="$ro" />
     @endforeach
 </x-ui.settings-sheet>
 

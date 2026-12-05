@@ -68,8 +68,8 @@ class SettingController extends Controller
             'image_thumb_size'    => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\ImageCache::LIMITS['thumb'])],
             'image_preview_size'  => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\ImageCache::LIMITS['preview'])],
             'image_push_size'     => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\ImageCache::LIMITS['push'])],
-            'logo_nav_h'          => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\LogoImage::LIMITS['h'])],
-            'logo_login_h'        => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\LogoImage::LIMITS['h'])],
+            'logo_nav_h'          => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\LogoImage::LIMITS[\App\Services\Media\LogoImage::NAV])],
+            'logo_login_h'        => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\LogoImage::LIMITS[\App\Services\Media\LogoImage::LOGIN])],
         ])->validate();
         foreach ([
             'image_thumb_size', 'image_preview_size', 'image_push_size',
@@ -156,6 +156,10 @@ class SettingController extends Controller
                         $input[$field] = $value;
                     }
 
+                    continue;
+                }
+
+                if (in_array($field, ['logo_nav_h', 'logo_login_h'], true) && ! ($writable && $request->request->has($field))) {
                     continue;
                 }
 
