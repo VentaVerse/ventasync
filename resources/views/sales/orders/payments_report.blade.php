@@ -5,7 +5,6 @@
     use App\Support\Money;
 
     $list = route('orders.payments_report');
-    $defaultCode = Money::defaultCode();
     $symbol = Money::defaultSymbol();
 
     $count = $rows->count();
@@ -31,8 +30,7 @@
         ['label' => 'Received', 'values' => $months->map(fn ($g) => round((float) $g->sum('total_paid'), 2))->values()->all()],
     ];
 @endphp
-<x-blotter.page title="Accounts receivable" :header="true"
-    :line="'Orders added to receivables, and what is still owed on each. Every figure is in '.$defaultCode.'; an order taken in another currency is converted at the rate recorded on that order.'">
+<x-blotter.page title="Accounts receivable" :header="true">
 
     <div class="ltools">
         <nav class="seg" aria-label="Filter by settlement">

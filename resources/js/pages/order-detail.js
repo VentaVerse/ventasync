@@ -204,12 +204,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!card) return;
     const select = card.querySelector('[data-status-select]');
     const submit = card.querySelector('[data-status-submit]');
-    const note = card.querySelector('[data-status-note]');
-    if (!select || !submit || !note) return;
+    if (!select || !submit) return;
 
     const currentSubtract = select.getAttribute('data-current-subtract') === '1';
     const units = parseInt(select.getAttribute('data-units') || '0', 10);
-    const fallback = note.getAttribute('data-note-default') || note.textContent;
 
     function describe() {
         const opt = select.options[select.selectedIndex];
@@ -217,16 +215,12 @@ document.addEventListener('DOMContentLoaded', function () {
         const willSubtract = opt && opt.getAttribute('data-subtract') === '1';
         const unchanged = opt && opt.value === select.getAttribute('data-current');
         if (unchanged || willSubtract === currentSubtract) {
-            note.textContent = fallback;
-            note.classList.remove('is-move');
             submit.removeAttribute('data-confirm');
             submit.removeAttribute('data-confirm-label');
             return;
         }
         const verb = willSubtract ? 'deducts' : 'restores';
         const amount = units + (units === 1 ? ' unit' : ' units');
-        note.textContent = 'Moving to ' + target + ' ' + verb + ' ' + amount + ' of stock the moment you update.';
-        note.classList.add('is-move');
         submit.setAttribute('data-confirm', 'Move this order to ' + target + '? It ' + verb + ' ' + amount + ' of stock.');
         submit.setAttribute('data-confirm-label', 'Update status');
     }
