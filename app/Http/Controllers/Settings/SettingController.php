@@ -54,7 +54,7 @@ class SettingController extends Controller
             'timezone'                    => ['required', 'string', 'timezone'],
             'activity_log_retention_days' => ['required', 'integer', 'min:' . min(7, $this->activityCap()), 'max:' . $this->activityCap()],
             'logo'                        => ['nullable', 'image', 'max:2048'],
-            'favicon'                     => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif,svg,webp,ico,x-icon,vnd.microsoft.icon', 'max:512'],
+            'favicon'                     => ['nullable', 'file', 'mimes:png,ico', 'max:512'],
             'mail_mailer'         => ['required', 'in:smtp,sendmail'],
             'mail_host'           => ['nullable', 'string', 'max:190'],
             'mail_port'           => ['nullable', 'integer', 'between:1,65535'],

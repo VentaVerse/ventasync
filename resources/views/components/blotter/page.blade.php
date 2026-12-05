@@ -13,6 +13,7 @@
 <x-layouts::admin :title="$title" :header="$header" :line="$line" :trail="$trail" :stamp="$stamp" :styles="[...\App\Support\AdminShell::appStyles(), ...$styles]">
     <x-slot:head>
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        @include('partials.app-icon')
         @include('partials.extension-assets')
     </x-slot:head>
     @isset($actions)

@@ -2,14 +2,14 @@
     $marks = [
         [
             'key' => 'logo', 'title' => 'Logo', 'line' => 'Shown in the sidebar and on the sign-in screen.',
-            'path' => $setting->logo_path, 'accept' => 'image/png,image/jpeg,image/webp,image/svg+xml',
-            'maxKb' => 2048, 'kinds' => 'PNG, JPG, WebP or SVG', 'help' => 'PNG, JPG, WebP or SVG, up to 2 MB.',
+            'path' => $setting->logo_path, 'accept' => 'image/png,image/jpeg,image/webp',
+            'maxKb' => 2048, 'kinds' => 'PNG, JPG or WebP', 'help' => 'PNG, JPG or WebP, up to 2 MB.',
             'remove' => 'Remove logo', 'confirm' => 'Remove the uploaded logo?', 'confirmText' => 'The sidebar and the sign-in screen go back to the VentaSync logo.',
         ],
         [
             'key' => 'favicon', 'title' => 'Browser icon', 'line' => 'The small icon on the browser tab.',
-            'path' => $setting->favicon_path, 'accept' => 'image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,.ico',
-            'maxKb' => 512, 'kinds' => 'PNG, SVG or ICO', 'help' => 'A square PNG, SVG or ICO, up to 512 KB.',
+            'path' => $setting->favicon_path, 'accept' => 'image/png,image/x-icon,image/vnd.microsoft.icon,.ico',
+            'maxKb' => 512, 'kinds' => 'PNG or ICO', 'help' => 'A square PNG or ICO, up to 512 KB.',
             'remove' => 'Remove browser icon', 'confirm' => 'Remove the uploaded browser icon?', 'confirmText' => 'The browser tab goes back to the VentaSync icon.',
         ],
     ];

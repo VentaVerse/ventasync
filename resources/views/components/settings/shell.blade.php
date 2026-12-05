@@ -37,6 +37,7 @@
         @if (\App\Support\Fulfillment\PackingCheck::enabled())
             <meta name="packing-check" content="{{ url('/channels/fulfillment/packing-check') }}">
         @endif
+        @include('partials.app-icon')
         @include('partials.extension-assets')
         @stack('styles')
     </x-slot:head>

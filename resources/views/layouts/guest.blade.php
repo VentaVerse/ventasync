@@ -3,16 +3,13 @@
     $authLogo = filled($appSetting->logo_path ?? null)
         ? \App\Services\Media\LogoImage::show($appSetting->logo_path, \App\Services\Media\LogoImage::LOGIN)
         : null;
-    $authFavicon = !empty($appSetting->favicon_path ?? null)
-        ? asset('storage/' . $appSetting->favicon_path)
-        : asset('images/brand/ventasync-icon.png');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
 <head>
     <x-layouts::admin.head :title="$title.' - '.$authCompany" :theme-key="\App\Support\AdminShell::THEME_KEY" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="icon" type="image/png" href="{{ $authFavicon }}">
+    @include('partials.app-icon')
     {{ $head ?? '' }}
 </head>
 <body class="auth">
