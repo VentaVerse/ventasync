@@ -3,8 +3,6 @@
         <x-ui.banner state="good" class="auth__status">{{ session('status') }}</x-ui.banner>
     @endif
 
-    <p class="auth__line">Enter the email address on your account and we will send you a link to choose a new password.</p>
-
     <form class="auth__form" method="POST" action="{{ route('password.email') }}">
         @csrf
 

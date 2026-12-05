@@ -198,7 +198,7 @@
                     </div>
                 </div>
                 @if ($recentOrders->isEmpty())
-                    <p class="dnote">No orders yet. They appear here as each channel syncs.</p>
+                    <p class="dnote">No orders yet.</p>
                 @else
                     <div class="tscroll">
                         <table class="table table--dash table--phone-columns">

@@ -1,6 +1,4 @@
 <x-guest-layout title="Confirm your password">
-    <p class="auth__line">This area needs your password once more before you continue.</p>
-
     <form class="auth__form" method="POST" action="{{ route('password.confirm') }}">
         @csrf
 

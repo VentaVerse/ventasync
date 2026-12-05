@@ -72,10 +72,8 @@
                         <div class="sheet__head"><h2 class="sheet__title" id="group-default-title">Default</h2></div>
                         @if ($group?->is_default)
                             <x-ui.badge state="info" data-default>Default</x-ui.badge>
-                            <p class="note note--after">A customer with no group buys as this group. Make another group the default to change this.</p>
                         @else
                             <x-ui.switch name="is_default" label="Default group" :checked="false" />
-                            <p class="note note--after">A customer with no group buys as the default group. There is always exactly one.</p>
                         @endif
                     </section>
                 </aside>

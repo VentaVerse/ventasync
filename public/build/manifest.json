@@ -13,7 +13,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-B0M_t09L.css",
+    "file": "assets/app-D02w7t7N.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -58,7 +58,7 @@
     ]
   },
   "resources/css/pages/settings.css": {
-    "file": "assets/settings-EvSXtngw.css",
+    "file": "assets/settings-Jg5fc6Ll.css",
     "src": "resources/css/pages/settings.css",
     "isEntry": true,
     "name": "settings",
@@ -94,7 +94,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-X71UJJe4.js",
+    "file": "assets/app-CBDlcPXv.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -103,7 +103,7 @@
     ]
   },
   "resources/js/media-library/index.js": {
-    "file": "assets/index-DGmN13Di.js",
+    "file": "assets/index-D1A6VA-_.js",
     "name": "index",
     "src": "resources/js/media-library/index.js",
     "isEntry": true

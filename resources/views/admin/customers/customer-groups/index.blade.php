@@ -40,11 +40,11 @@
     @if ($groups->total() === 0)
         <section class="sheet" aria-label="Customer groups">
             @if ($filtered)
-                <x-ui.empty icon="search" title="No customer groups match this search" line="Try another name.">
+                <x-ui.empty icon="search" title="No customer groups match this search">
                     <x-ui.button :href="$list">Clear search</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="users" title="No customer groups yet" line="A customer group is a set of buyers that can have its own prices.">
+                <x-ui.empty icon="users" title="No customer groups yet">
                     @if ($mayEdit)
                         <x-ui.button variant="primary" icon="plus" :href="Customers::url('customer-groups.create')">New customer group</x-ui.button>
                     @endif

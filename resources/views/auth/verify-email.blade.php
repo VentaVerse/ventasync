@@ -3,7 +3,7 @@
         <x-ui.banner state="good" class="auth__status">A new verification link is sent to your email address.</x-ui.banner>
     @endif
 
-    <p class="auth__line">Open the link we emailed you to verify your address. If it did not arrive, send another.</p>
+    <p class="auth__line">Open the link we emailed you to verify your address.</p>
 
     <form class="auth__form" method="POST" action="{{ route('verification.send') }}">
         @csrf

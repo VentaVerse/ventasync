@@ -35,9 +35,9 @@
                 </div>
                 @if (! empty($poBal['note']))<p class="kv-block__note">{{ $poBal['note'] }}</p>@endif
             @elseif ($poBal)
-                <p class="kv-block__note">{{ $card['channel']->name }} did not answer. Nothing is guessed, so no balance is shown.</p>
+                <p class="kv-block__note">{{ $card['channel']->name }} did not answer.</p>
             @else
-                <p class="kv-block__note">Reading the balance from {{ $card['channel']->name }}. It shows on your next look.</p>
+                <p class="kv-block__note">Reading the balance from {{ $card['channel']->name }}.</p>
             @endif
             @if ($poSum && $poSum['not_paid_count'] > 0)
                 <a class="kv dpay__bad" href="{{ $card['url'] }}">

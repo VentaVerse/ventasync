@@ -61,11 +61,11 @@
     @if ($customers->total() === 0)
         <section class="sheet" aria-label="Customers">
             @if ($filtered)
-                <x-ui.empty icon="search" title="No matches" line="Try another name or fewer filters.">
+                <x-ui.empty icon="search" title="No matches">
                     <x-ui.button :href="$list">Clear filters</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="users" title="No customers" line="Customers who sign up in the store, and the ones you add, show here.">
+                <x-ui.empty icon="users" title="No customers">
                     @if ($mayCreate)
                         <x-ui.button variant="primary" icon="plus" :href="Customers::url('customers.create')">New customer</x-ui.button>
                     @endif

@@ -14,5 +14,4 @@
     </form>
 
     <p class="auth__links"><a class="link" href="{{ route('password.request') }}">Forgot password?</a></p>
-    <p class="auth__links note">Use your assigned username, not your email address.</p>
 </x-guest-layout>

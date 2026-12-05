@@ -25,9 +25,9 @@
         </div>
         @if (! empty($bal['note']))<p class="note">{{ $bal['note'] }}</p>@endif
     @elseif ($bal)
-        <p class="note">{{ $card['channel']->name }} did not answer, so no balance is shown.</p>
+        <p class="note">{{ $card['channel']->name }} did not answer.</p>
     @else
-        <p class="note">Reading the balance from {{ $card['channel']->name }}. It shows on your next look.</p>
+        <p class="note">Reading the balance from {{ $card['channel']->name }}.</p>
     @endif
     @if ($sum && $sum['not_paid_count'] > 0)
         <a class="kv mp-panel__due" href="{{ $card['unpaid_url'] ?? $card['url'] }}">
