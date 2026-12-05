@@ -46,7 +46,7 @@
             <nav class="seg" aria-label="Channel">
                 @foreach($channels as $key => $definition)
                     <a class="seg__opt" href="{{ route('ext.opencart.reviews.index', array_merge(request()->except('channel', 'page'), ['channel' => $key])) }}" @if($channel === $key) aria-current="true" @endif>
-                        <span>{{ $definition['label'] }}</span>@if(($channelCounts[$key] ?? 0) > 0)<span class="fq-count">{{ number_format($channelCounts[$key]) }}</span>@endif
+                        <span>{{ $definition['label'] }}</span>@if(($channelCounts[$key] ?? 0) > 0)<span class="seg__count">{{ number_format($channelCounts[$key]) }}</span>@endif
                     </a>
                 @endforeach
             </nav>

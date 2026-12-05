@@ -88,7 +88,7 @@ class VentaCartOrdersPanelTest extends TestCase
             $this->assertStringContainsString('<span>' . $label . '</span>', $strip, $label . ' is missing from the strip');
         }
 
-        $this->assertSame(7, substr_count($strip, '<span class="fq-count is-zero">0</span>'));
+        $this->assertSame(7, substr_count($strip, '<span class="seg__count is-zero">0</span>'));
         $this->assertSame(7, substr_count($strip, 'href="'));
 
         $this->assertStringNotContainsString('<span>Other</span>', $strip);
@@ -146,12 +146,12 @@ class VentaCartOrdersPanelTest extends TestCase
         $response = $this->actingAs($this->viewer())->get(route('ext.ventacart.orders.index', $store->id));
         $html = $response->getContent();
 
-        $this->assertMatchesRegularExpression('/<span>To Ship<\/span>\s*<span class="fq-count">3<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>To Pack<\/span>\s*<span class="fq-count">2<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>To Handover<\/span>\s*<span class="fq-count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>Unpaid<\/span>\s*<span class="fq-count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>Delivered<\/span>\s*<span class="fq-count">1<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="fq-count">5<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>To Ship<\/span>\s*<span class="seg__count">3<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>To Pack<\/span>\s*<span class="seg__count">2<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>To Handover<\/span>\s*<span class="seg__count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Unpaid<\/span>\s*<span class="seg__count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Delivered<\/span>\s*<span class="seg__count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>All<\/span>\s*<span class="seg__count">5<\/span>/', $html);
 
         $steps = VentaCartExtension::stepCounts($store->id);
         $this->assertSame(2, $steps['to_pack']);
@@ -208,7 +208,7 @@ class VentaCartOrdersPanelTest extends TestCase
             ->get(route('ext.ventacart.orders.index', ['store' => $store->id, 'tab' => 'OTHER']))
             ->getContent();
 
-        $this->assertMatchesRegularExpression('/<span>Other<\/span>\s*<span class="fq-count">1<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/<span>Other<\/span>\s*<span class="seg__count">1<\/span>/', $html);
         $this->assertStringContainsString('Odd Buyer', $html);
     }
 

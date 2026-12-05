@@ -107,7 +107,7 @@ class MagentoListingsPageTest extends TestCase
             ->assertOk();
         $html = $page->getContent();
         foreach (['Published', 'Draft', 'Missing'] as $label) {
-            $this->assertMatchesRegularExpression('#<span>' . $label . '</span>\s*<span class="fq-count">1</span>#', $html);
+            $this->assertMatchesRegularExpression('#<span>' . $label . '</span>\s*<span class="seg__count">1</span>#', $html);
         }
         $page->assertDontSee('Pending review')->assertDontSee('Private')
             ->assertSee('Draft strap')->assertDontSee('Live strap');

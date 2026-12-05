@@ -130,7 +130,7 @@ class TikTokListingStatusMenuTest extends TestCase
 
         $page = $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'uploaded']))->assertOk();
         $page->assertSee('class="seg fq-seg"', false);
-        $this->assertMatchesRegularExpression('/tiktok_tab=live"[^>]*>\s*<span>Live<\/span>\s*<span class="fq-count">2</s', $page->getContent(), 'the tab counts only what the menu chose');
+        $this->assertMatchesRegularExpression('/tiktok_tab=live"[^>]*>\s*<span>Live<\/span>\s*<span class="seg__count">2</s', $page->getContent(), 'the tab counts only what the menu chose');
 
         $this->actingAs($user)->get(route('ext.tiktok.products.index', ['sync_status' => 'uploaded', 'tiktok_tab' => 'deactivated']))
             ->assertOk()->assertDontSee('Listed without a category');

@@ -202,7 +202,7 @@
                                 <span class="fq-dot fq-dot--{{ $fhDot[0] }}" role="img" aria-label="{{ $fhDot[1] }}" title="{{ $fhDot[1] }}"></span>
                             @endif
                             @if($fhTotal !== null)
-                                <span @class(['tab__count', 'fq-chan__n', 'is-zero' => $fhTotal === 0])>{{ number_format($fhTotal) }}</span>
+                                <span @class(['tab__count', 'tab__count--'.($fhDot[0] ?? '') => $fhDot && $fhTotal > 0, 'is-zero' => $fhTotal === 0])>{{ number_format($fhTotal) }}</span>
                             @endif
                         </a>
                     @endforeach
@@ -223,7 +223,7 @@
                                         <span class="fq-dot fq-dot--{{ $fhDot[0] }}" role="img" aria-label="{{ $fhDot[1] }}" title="{{ $fhDot[1] }}"></span>
                                     @endif
                                     @if($fhN !== null)
-                                        <span @class(['tab__count', 'is-zero' => $fhN === 0])>{{ number_format($fhN) }}</span>
+                                        <span @class(['tab__count', 'tab__count--'.($fhDot[0] ?? '') => $fhDot && $fhN > 0, 'is-zero' => $fhN === 0])>{{ number_format($fhN) }}</span>
                                     @endif
                                 </a>
                             @endforeach
