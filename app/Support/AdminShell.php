@@ -50,7 +50,7 @@ class AdminShell
         ];
     }
 
-    public static function logo(): ?string
+    public static function logo(): ?array
     {
         try {
             $uploaded = \App\Models\Setting::singleton()->logo_path ?? null;
@@ -58,7 +58,7 @@ class AdminShell
             return null;
         }
 
-        return filled($uploaded) ? \App\Services\Media\LogoImage::show($uploaded, \App\Services\Media\LogoImage::NAV)['url'] : null;
+        return filled($uploaded) ? \App\Services\Media\LogoImage::show($uploaded, \App\Services\Media\LogoImage::NAV) : null;
     }
 
     public static function appStyles(): array

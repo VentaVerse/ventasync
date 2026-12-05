@@ -21,6 +21,8 @@ final class LogoImage
 
     public const LIMITS = ['h' => [16, 400]];
 
+    public const DENSITY = 2;
+
     private static ?array $boxes = null;
 
     public static function forget(): void
@@ -73,14 +75,28 @@ final class LogoImage
 
     private static function measured(string $url, string $absolute, string $place): array
     {
+        [$boxW, $boxH] = self::box($place);
         $size = is_file($absolute) ? @getimagesize($absolute) : false;
         if ($size === false || empty($size[0]) || empty($size[1])) {
-            [$w, $h] = self::box($place);
-
-            return ['url' => $url, 'width' => $w, 'height' => $h];
+            return ['url' => $url, 'width' => $boxW, 'height' => $boxH, 'srcset' => null];
         }
 
-        return ['url' => $url, 'width' => (int) $size[0], 'height' => (int) $size[1]];
+        $density = max(1, $size[0] / $boxW, $size[1] / $boxH);
+        $x = rtrim(rtrim(number_format($density, 3, '.', ''), '0'), '.');
+
+        return [
+            'url' => $url,
+            'width' => max(1, (int) round($size[0] / $density)),
+            'height' => max(1, (int) round($size[1] / $density)),
+            'srcset' => $url . ' ' . $x . 'x',
+        ];
+    }
+
+    private static function copyBox(string $place): array
+    {
+        [$w, $h] = self::box($place);
+
+        return [$w * self::DENSITY, $h * self::DENSITY];
     }
 
     public static function shipped(string $place): ?string
@@ -90,7 +106,7 @@ final class LogoImage
             return null;
         }
 
-        [$w, $h] = self::box($place);
+        [$w, $h] = self::copyBox($place);
         $target = ImageCache::DIR . '/brand/ventasync-' . $w . 'x' . $h . 'fit.png';
 
         $disk = Storage::disk('public');
@@ -119,7 +135,7 @@ final class LogoImage
             return null;
         }
 
-        [$w, $h] = self::box($place);
+        [$w, $h] = self::copyBox($place);
         $info = pathinfo($path);
         $dir = ($info['dirname'] ?? '.') === '.' ? '' : $info['dirname'] . '/';
         $target = ImageCache::DIR . '/' . $dir . $info['filename'] . '-' . $w . 'x' . $h . 'fit.png';

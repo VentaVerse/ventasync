@@ -61,7 +61,7 @@ class UiKitTest extends TestCase
         $withLogo = Blade::render('<x-layouts::admin.nav :items="[]" home="/home" :brand="$brand" :logo="$logo" />', ['brand' => 'Shop "One"', 'logo' => '/images/logo.png?v=1&x=2']);
 
         $this->assertStringContainsString('<img class="nav__logo" src="/images/logo.png?v=1&amp;x=2" alt="Shop &quot;One&quot;">', $withLogo);
-        $this->assertStringContainsString('<span class="nav__plate"><img class="nav__logo"', $withLogo);
+        $this->assertStringNotContainsString('nav__plate', $withLogo);
         $this->assertStringNotContainsString('nav__name', $withLogo);
         $this->assertStringNotContainsString('nav__mark', $withLogo);
 

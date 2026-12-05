@@ -18,7 +18,7 @@
 <main class="auth__main" id="content" tabindex="-1">
     <div class="auth__brand">
         @if ($authLogo)
-            <img class="auth__logo" src="{{ $authLogo['url'] }}" width="{{ $authLogo['width'] }}" height="{{ $authLogo['height'] }}" alt="{{ $authCompany }}">
+            <img class="auth__logo" src="{{ $authLogo['url'] }}" @if ($authLogo['srcset']) srcset="{{ $authLogo['srcset'] }}" @endif width="{{ $authLogo['width'] }}" height="{{ $authLogo['height'] }}" alt="{{ $authCompany }}">
         @endif
         <span class="auth__name">VentaSync</span>
     </div>

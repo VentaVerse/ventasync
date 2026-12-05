@@ -184,7 +184,7 @@ class AdminFrameTest extends TestCase
         $this->assertNotNull(AdminShell::logo());
 
         $logo = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<img class="nav__logo" src="[^"]*company/mark[^"]*" alt="VentaSync">#', $logo);
+        $this->assertMatchesRegularExpression('#<img class="nav__logo" src="[^"]*company/mark[^"]*" (?:srcset="[^"]*company/mark[^"]* [\d.]+x" )?width="\d+" height="\d+" alt="VentaSync">#', $logo);
     }
 
     public function test_the_sign_in_page_is_the_kit_s_auth_pattern(): void

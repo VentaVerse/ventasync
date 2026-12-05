@@ -21,7 +21,7 @@
      The app passes its own parts as props, usually from one wrapper component of its own:
      nav (the entries this user may open, each [key, label, url, icon, route, params,
      families, children, badge]), home (the brand link), brand (the app's name), logo (an image
-     URL drawn in place of the brand's letter mark), user (the signed-in
+     URL, or [url, width, height, srcset] drawn at that size, in place of the brand's letter mark), user (the signed-in
      user, else the request's), accountUrl, passwordUrl and logoutUrl (each drawn only when
      given), theme (light, dark or system, the default before a choice is kept), themeKey (the
      browser storage key) and styles (the app's further Vite entries).
