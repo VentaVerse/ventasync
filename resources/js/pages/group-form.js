@@ -1,3 +1,5 @@
+let categoryComboSeq = 0;
+
 export function initCategoryCombo(root) {
     const mode = root.getAttribute('data-combo-mode') || 'local';
     const searchUrl = root.getAttribute('data-combo-search-url');
