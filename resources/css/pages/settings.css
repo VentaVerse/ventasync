@@ -17,15 +17,13 @@
 /* Branding: the saved mark, with Remove beside it, and the file to replace it. */
 .set-mark__now { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .set-mark__pic {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 52px; height: 52px; padding: 4px 8px;
-  border: 1px solid var(--line); border-radius: var(--radius-control);
-  background: var(--sunken);
-  font-size: var(--text-caption); color: var(--ink-3);
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  min-width: 52px; height: 52px; padding: 6px 10px;
+  border: 1px solid var(--line-2); border-radius: var(--radius-control);
+  background: var(--surface);
 }
-.set-mark__pic img { display: block; height: 40px; width: auto; max-width: 160px; object-fit: contain; }
+.set-mark__pic img { display: block; height: 40px; width: auto; max-width: 184px; object-fit: contain; }
 #sheet-favicon .set-mark__pic img { height: 32px; }
-.set-mark__pic .st-brandnow:not([hidden]) ~ .set-mark__none { display: none; }
 .set-mark__what { font-size: var(--text-small); color: var(--ink-2); }
 .set-file { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; }
 .set-file .btn { cursor: pointer; }
@@ -103,19 +101,4 @@
 /* Branding: the saved logo or icon beside its file picker. */
 @layer components {
   .st-file__input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .st-brandnow {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    align-self: flex-start;
-    max-width: 100%;
-    gap: 8px;
-    margin-top: 6px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-control);
-    background: var(--canvas);
-  }
-  .st-brandnow[hidden] { display: none; }
-  .st-brand__cap { font-size: 12px; color: var(--ink-3); }
 }

@@ -110,10 +110,8 @@
         const errorLine = document.getElementById(input.id + '-error');
         const reset = document.querySelector('[data-file-reset="' + input.id + '"]');
         const preview = input.dataset.imagePreview ? document.getElementById(input.dataset.imagePreview) : null;
-        const box = preview ? preview.closest('.st-brandnow') : null;
-        const saved = { src: preview ? preview.getAttribute('src') : '', caption: '', shown: box ? !box.hidden : false };
-        const captionEl = preview && preview.parentNode ? preview.parentNode.querySelector('.st-brand__cap') : null;
-        if (captionEl) saved.caption = captionEl.textContent;
+        const captionEl = preview ? document.querySelector('[data-preview-caption="' + preview.id + '"]') : null;
+        const saved = { src: preview ? preview.getAttribute('src') : '', caption: captionEl ? captionEl.textContent : '' };
 
         function say(message) {
             if (!errorLine) return;
@@ -127,7 +125,6 @@
             if (reset) reset.hidden = true;
             if (preview) preview.setAttribute('src', saved.src);
             if (captionEl) captionEl.textContent = saved.caption;
-            if (box) box.hidden = !saved.shown;
         }
 
         if (reset) {
@@ -178,21 +175,16 @@
                 readout.title = file ? file.name : '';
             }
 
-            const targetId = input.dataset.imagePreview;
-            if (!targetId || !file) return;
-
-            const img = document.getElementById(targetId);
-            if (!img) return;
+            if (!preview) return;
+            if (!file) {
+                restore();
+                return;
+            }
 
             const reader = new FileReader();
             reader.onload = function (ev) {
-                img.src = ev.target.result;
-                const box = img.closest('.st-brandnow');
-                if (box) box.hidden = false;
-                const caption = img.parentNode
-                    ? img.parentNode.querySelector('.st-brand__cap')
-                    : null;
-                if (caption) caption.textContent = 'Not saved yet';
+                preview.src = ev.target.result;
+                if (captionEl) captionEl.textContent = 'Not saved yet';
             };
             reader.readAsDataURL(file);
         });

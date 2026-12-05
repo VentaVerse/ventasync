@@ -19,12 +19,9 @@
         <div class="set-sheet__row">
             <span class="set-mark__now">
                 <span class="set-mark__pic">
-                    <span class="st-brandnow">
-                        <img id="st-{{ $mark['key'] }}-img" alt="{{ $mark['title'] }}" src="{{ $mark['path'] ? asset('storage/'.$mark['path']) : asset($mark['shipped']) }}">
-                        <span class="st-brand__cap sr-only">{{ $mark['path'] ? 'Saved' : 'The VentaSync '.($mark['key'] === 'logo' ? 'logo' : 'icon') }}</span>
-                    </span>
+                    <img id="st-{{ $mark['key'] }}-img" alt="{{ $mark['title'] }}" src="{{ $mark['path'] ? asset('storage/'.$mark['path']) : asset($mark['shipped']) }}">
                 </span>
-                <span class="set-mark__what">{{ $mark['path'] ? 'Saved '.strtolower($mark['title']) : 'The VentaSync '.($mark['key'] === 'logo' ? 'logo' : 'icon').' is shown.' }}</span>
+                <span class="set-mark__what" data-preview-caption="st-{{ $mark['key'] }}-img" aria-live="polite">{{ $mark['path'] ? 'Saved '.strtolower($mark['title']) : 'The VentaSync '.($mark['key'] === 'logo' ? 'logo' : 'icon').' is shown.' }}</span>
             </span>
             @if ($mark['path'] && ! $ro)
                 <x-ui.button size="row" variant="ghost" type="submit" name="remove" :value="$mark['key']"

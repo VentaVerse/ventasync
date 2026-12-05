@@ -58,7 +58,7 @@
     ]
   },
   "resources/css/pages/settings.css": {
-    "file": "assets/settings-BpR0iGxR.css",
+    "file": "assets/settings-EvSXtngw.css",
     "src": "resources/css/pages/settings.css",
     "isEntry": true,
     "name": "settings",
@@ -94,7 +94,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-pHl7mHDV.js",
+    "file": "assets/app-CQkJuLjy.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
