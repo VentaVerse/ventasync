@@ -29,6 +29,5 @@
             <input class="input" type="search" id="category_search" autocomplete="off" placeholder="Search categories">
             <div class="fm-ta__list" id="category_list"></div>
         </div>
-        <p class="note note--under">Pick as many as apply.</p>
     </div>
 </section>

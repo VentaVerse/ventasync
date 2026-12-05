@@ -144,10 +144,7 @@
                         <h2 class="sheet__title" id="order-form-lines-title">Lines</h2>
                         <span class="note sheet__tools" id="of-count">{{ $countText }}</span>
                     </div>
-                    @if ($locked)
-                        <p class="note oform__locked">Lines come from the store, so they are read only here.</p>
-                    @endif
-                    <p class="note oform__none" id="of-empty" @if ($rows->isNotEmpty()) hidden @endif>No products on this order yet. Search the catalog below to add one.</p>
+                    <p class="note oform__none" id="of-empty" @if ($rows->isNotEmpty()) hidden @endif>No products on this order yet.</p>
                     <div class="tscroll">
                         <table class="table otable">
                             <caption class="sr-only">Lines</caption>
@@ -195,9 +192,6 @@
                             </dd>
                         </div>
                     </dl>
-                    @if ($keptTotals->isNotEmpty())
-                        <p class="note note--after">The rows above were saved with the order in {{ $defaultCode }}. Saving with lines keeps only the Sub-total and the Total, both from the lines.</p>
-                    @endif
                     <input type="hidden" name="total" id="of-total-input" value="{{ $fixed($sum) }}">
                 </section>
             </div>

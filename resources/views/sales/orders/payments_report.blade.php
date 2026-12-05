@@ -56,11 +56,11 @@
     @if ($count === 0)
         <section class="sheet" aria-label="Receivables">
             @if ($hasSearch)
-                <x-ui.empty icon="search" title="Nothing matches that search" line="Try part of a customer name, or the order number on its own.">
+                <x-ui.empty icon="search" title="Nothing matches that search">
                     <x-ui.button :href="route('orders.payments_report', ['filter' => $filter])">Clear search</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="wallet" title="No orders here" line="An order appears once payment tracking is switched on for it, from the order record." />
+                <x-ui.empty icon="wallet" title="No orders here" />
             @endif
         </section>
     @else
@@ -85,7 +85,6 @@
         <section class="sheet" aria-labelledby="ar-chart-title">
             <div class="sheet__head">
                 <h2 class="sheet__title" id="ar-chart-title">Invoiced and received by month</h2>
-                <span class="sheet__meta">By the month each order was created</span>
             </div>
             <x-ui.chart caption="Invoiced and received by month" :labels="$chartLabels" :series="$chartSeries" :prefix="$symbol" :decimals="2" :height="240" />
         </section>

@@ -41,7 +41,7 @@
 
     @if ($history->isEmpty())
         <section class="sheet" aria-label="Stock history">
-            <x-ui.empty icon="history" title="No stock movements yet" line="Every change to this product's quantity, from an order, a sync or a manual edit, is recorded here." />
+            <x-ui.empty icon="history" title="No stock movements yet" />
         </section>
     @else
         <x-ui.table caption="Stock history" phone="cards" :rows="false" class="table-stock-history">

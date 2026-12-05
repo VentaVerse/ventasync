@@ -16,7 +16,7 @@
 
     @if ($sales->isEmpty())
         <section class="sheet" aria-label="Sales history">
-            <x-ui.empty icon="chart" title="No sales yet" line="Once this product sells, every order line shows up here with its cost and margin." />
+            <x-ui.empty icon="chart" title="No sales yet" />
         </section>
     @else
         @php

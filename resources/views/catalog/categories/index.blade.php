@@ -37,11 +37,11 @@
     @if ($rows === [])
         <section class="sheet" aria-label="Categories">
             @if ($filtered)
-                <x-ui.empty icon="search" title="No categories match this search" line="Try another name or path.">
+                <x-ui.empty icon="search" title="No categories match this search">
                     <x-ui.button :href="$list">Clear search</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="box" title="No categories yet" line="Categories sort products into a tree.">
+                <x-ui.empty icon="box" title="No categories yet">
                     @if ($mayEdit)
                         <x-ui.button variant="primary" icon="plus" :href="route('categories.create')">New category</x-ui.button>
                     @endif

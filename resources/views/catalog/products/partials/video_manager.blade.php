@@ -25,7 +25,6 @@
             <x-ui.button variant="ghost" size="row" data-pv-remove :hidden="! $pvHas">Remove</x-ui.button>
             <input type="file" id="pv-file" class="sr-only" accept="video/mp4,video/quicktime" data-pv-input>
         </div>
-        <p class="note note--under">MP4 or MOV.</p>
         <p class="field__error" id="pv-error" role="status" hidden></p>
 
         <div class="pv__now" data-pv-now @unless($pvHas) hidden @endunless>

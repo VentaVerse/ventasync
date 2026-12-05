@@ -26,7 +26,7 @@
     <input type="hidden" name="images_json" data-pim-json value="{{ json_encode(array_values($pimInitial)) }}">
     @error('images_json')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
     <ol class="photos" data-pim-grid aria-label="Images, in order"></ol>
-    <x-ui.empty icon="image" title="No images yet" line="Add images from the media library." class="empty--flush" data-pim-empty />
+    <x-ui.empty icon="image" title="No images yet" class="empty--flush" data-pim-empty />
 </section>
 
 @include('catalog.products.partials.video_manager', $creating

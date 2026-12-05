@@ -22,7 +22,7 @@
 .otable td.num .note, .otable td.num .money-secondary { display: block; }
 .otable td .pname .oname { color: var(--ink); }
 .otable td .pname a.oname:hover { text-decoration: underline; text-underline-offset: 3px; }
-.oview__none, .oform__none, .oform__locked { padding: 0 var(--sheet-pad) var(--space-4); }
+.oview__none, .oform__none { padding: 0 var(--sheet-pad) var(--space-4); }
 .oform__none[hidden] { display: none; }
 
 /* A figure the manage tier edits in place: it reads as text with a dotted rule under it. */

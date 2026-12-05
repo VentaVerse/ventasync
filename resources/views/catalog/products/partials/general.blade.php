@@ -46,9 +46,6 @@
             </div>
         @endif
     </div>
-    @if ($costLocked)
-        <p class="note pcost__lock" id="cost-lock-note">Cost is set when a purchase order is received.</p>
-    @endif
     <div class="grid grid--4 pcost">
         <x-ui.input name="price" id="product_price" label="Selling price" inputmode="decimal" mono num required :prefix="$symbol"
             :value="$creating ? '0' : $trim($product->price)" />

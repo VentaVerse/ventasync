@@ -20,11 +20,9 @@
             @error('currency_code')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
         </div>
         <x-ui.input name="currency_rate" id="of-rate" label="Exchange rate" type="number" step="0.00000001" min="0.00000001" mono num :value="$currentRate" />
-        <p class="note note--under" id="of-rate-hint"></p>
         @if ($isForeign ?? false)
             <p class="note note--under">
                 Placed in {{ $order->currency_code }} at {{ rtrim(rtrim(number_format((float) $order->currency_value, 8, '.', ''), '0'), '.') }}.
-                A new rate converts every line again and rewrites what is stored, so change it only if the saved rate was wrong.
             </p>
         @endif
     </div>

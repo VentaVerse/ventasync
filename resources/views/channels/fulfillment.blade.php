@@ -46,10 +46,6 @@
         $fhReturnsN = (int) ($fhReturnsTotal ?? 0);
         $fhLine = number_format($fhReturnsN) . ' ' . ($fhReturnsN === 1 ? 'return' : 'returns')
             . ((($active_tab ?? 'ALL') !== 'ALL' && isset($tabs[$active_tab])) ? ' in ' . $tabs[$active_tab] : '') . '.';
-    } elseif ($fhWork) {
-        $fhLine = $fhWork . ', ' . $fhLink . '.';
-    } else {
-        $fhLine = 'Work orders across every channel.';
     }
 
     $fhStates = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
@@ -103,15 +99,13 @@
                     <span class="fqh-state__sep" aria-hidden="true">&middot;</span>
                     <span @class(['fqh-state__link', 'is-bad' => $fhLinkBad])>{{ $fhLink }}</span>
                 </p>
-            @else
-                <p class="phead__line">{{ $fhLine }}</p>
             @endif
         </div>
     </div>
 
     @if(empty($hasOrderTabs))
         <section class="sheet" aria-label="Fulfillment">
-            <x-ui.empty icon="truck" title="No channel orders available" line="Add a store, or ask for the orders permission for a channel that is already connected.">
+            <x-ui.empty icon="truck" title="No channel orders available">
                 @if(\App\Support\Navigation::allows('extensions.index'))
                     <x-ui.button :href="route('extensions.index')">Open Extensions</x-ui.button>
                 @endif
@@ -247,7 +241,7 @@
                         </div>
                     </div>
                     @if(empty($fh['feed']))
-                        <x-ui.empty class="empty--flush" icon="inbox" title="No orders yet today" line="Nothing has come in yet today." />
+                        <x-ui.empty class="empty--flush" icon="inbox" title="No orders yet today" />
                     @else
                         <div class="tscroll">
                             <table class="table fq-feed">

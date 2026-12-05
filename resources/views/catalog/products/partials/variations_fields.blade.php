@@ -55,11 +55,9 @@
     <div id="data-table-wrap" class="pf-hide fm-vars__grid">
         @if(isset($product))
             <div class="fm-vars__lock">
-                <p class="note" id="vars-cost-lock-note">Cost and Additional are set when a purchase order is received.</p>
                 <x-ui.button size="row" id="vars-cost-override-btn">Edit by hand</x-ui.button>
             </div>
         @endif
-        <p id="vars-cost-note" class="note fm-vars__note pf-hide"></p>
         <div class="tscroll tscroll--edge" tabindex="0" role="region" aria-label="Variations">
             <table class="table table--edit fm-vars__table" id="data-table">
                 <caption class="sr-only">Variations</caption>
@@ -486,7 +484,6 @@ function applyCostLock(input) {
 
 (function bindVariationCostLock() {
     const btn = document.getElementById('vars-cost-override-btn');
-    const note = document.getElementById('vars-cost-lock-note');
     if (!btn) return;
 
     const applyAll = () => $tbody.querySelectorAll('.js-cost, .js-addl').forEach(applyCostLock);
@@ -497,13 +494,11 @@ function applyCostLock(input) {
                 if (!ok) return;
                 variationCostLocked = false;
                 applyAll();
-                if (note) note.textContent = 'Editing by hand. Saving will overwrite the purchase-order figures.';
                 btn.textContent = 'Lock';
             });
         } else {
             variationCostLocked = true;
             applyAll();
-            if (note) note.textContent = 'Cost and Additional are set when a purchase order is received.';
             btn.textContent = 'Edit by hand';
         }
     });
@@ -821,7 +816,6 @@ $variationsRoot.addEventListener('change', (e) => { if (e.isTrusted) beforeSubmi
 function recalcProductQty() {
     const qtyInput = document.getElementById('product_quantity') || document.querySelector('input[name="quantity"]');
     if (!qtyInput) return;
-    const hint = document.getElementById('qty_hint');
 
     if (mode !== 'none' && opt1Values.length > 0) {
         let total = 0;
@@ -832,11 +826,9 @@ function recalcProductQty() {
         qtyInput.readOnly = true;
         qtyInput.value = total;
         qtyInput.title = 'Worked out from the variation quantities';
-        if (hint) hint.classList.remove('pf-hide');
     } else {
         qtyInput.readOnly = false;
         qtyInput.title = '';
-        if (hint) hint.classList.add('pf-hide');
     }
     const affix = qtyInput.closest('.affix');
     if (affix) affix.classList.toggle('affix--ro', qtyInput.readOnly);
@@ -1320,24 +1312,6 @@ if (EXISTING_TYPE) {
 }
 
 function refreshCostFormula() {
-    const note = document.getElementById('vars-cost-note');
-    const { pct, add } = parentCostFormula();
-    const applies = pct !== 0 || add !== 0;
-
-    if (note) {
-        note.classList.toggle('pf-hide', !applies);
-        if (applies) {
-            const parts = [];
-            if (pct !== 0) parts.push('this product\u2019s ' + pct + '% cost share');
-            if (add !== 0) parts.push('its own additional cost, which starts at the product\u2019s ' + add);
-            note.textContent = 'Cost is what you pay per unit. Every variation also carries '
-                + parts.join(' and ')
-                + ', so the figure under each amount is what the unit really costs. A variation with no cost of its own costs what the product costs.';
-        } else {
-            note.textContent = '';
-        }
-    }
-
     $tbody.querySelectorAll('tr').forEach(calcRowMetrics);
 }
 

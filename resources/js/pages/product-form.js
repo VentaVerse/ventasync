@@ -318,7 +318,6 @@ document.addEventListener('DOMContentLoaded', function () {
         calc();
 
         const overrideBtn = document.getElementById('cost-override-btn');
-        const lockNote = document.getElementById('cost-lock-note');
         const costFields = [amtEl, pctEl, addEl];
         let unlocked = false;
 
@@ -332,7 +331,6 @@ document.addEventListener('DOMContentLoaded', function () {
                             el.removeAttribute('tabindex');
                             el.closest('.affix')?.classList.remove('affix--ro');
                         });
-                        if (lockNote) lockNote.textContent = 'Editing by hand. Saving will overwrite the purchase-order figure.';
                         overrideBtn.textContent = 'Lock';
                         unlocked = true;
                     });
@@ -342,7 +340,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         el.setAttribute('tabindex', '-1');
                         el.closest('.affix')?.classList.add('affix--ro');
                     });
-                    if (lockNote) lockNote.textContent = 'Cost is set when a purchase order is received.';
                     overrideBtn.textContent = 'Edit by hand';
                     unlocked = false;
                 }

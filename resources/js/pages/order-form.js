@@ -32,7 +32,6 @@
     const codeHidden = document.getElementById('of-currency-code');
     const idHidden = document.getElementById('of-currency-id');
     const rateInput = document.getElementById('of-rate');
-    const rateHint = document.getElementById('of-rate-hint');
 
     function selected() {
         const opt = currencySelect.options[currencySelect.selectedIndex];
@@ -68,13 +67,6 @@
         }
 
         rateInput.readOnly = cur.isDefault;
-
-        const effective = selected();
-
-        rateHint.textContent = effective.isDefault
-            ? 'The default currency. Its rate is always 1, and this order stores one figure per amount.'
-            : '1 ' + effective.code + ' = ' + money(defaultSymbol, effective.rate) + '. Each amount is stored twice: '
-              + 'as typed in ' + effective.code + ', and converted to ' + defaultCode + '.';
     }
 
     currencySelect.addEventListener('change', function () {
@@ -475,38 +467,3 @@
         if (!results.hidden && !ev.target.closest('[data-line-lookup]')) close();
     });
 })();
-
-
-document.addEventListener('DOMContentLoaded', function () {
-    const form = document.querySelector('form[data-of-root]');
-    if (!form) return;
-    const select = form.querySelector('[data-status-select]');
-    const note = form.querySelector('[data-status-note]');
-    if (!select || !note) return;
-    const currentSubtract = select.getAttribute('data-current-subtract') === '1';
-
-    function unitsOnPage() {
-        let n = 0;
-        form.querySelectorAll('input[name$="[quantity]"]').forEach(function (i) { n += parseInt(i.value, 10) || 0; });
-        return n;
-    }
-
-    function describe() {
-        const opt = select.options[select.selectedIndex];
-        const willSubtract = opt && opt.getAttribute('data-subtract') === '1';
-        if (!opt || willSubtract === currentSubtract) {
-            note.hidden = true;
-            note.textContent = '';
-            return;
-        }
-        const units = unitsOnPage();
-        if (units === 0) { note.hidden = true; note.textContent = ''; return; }
-        note.hidden = false;
-        note.textContent = 'Saving with ' + opt.textContent.trim() + (willSubtract ? ' deducts ' : ' restores ') + units + (units === 1 ? ' unit' : ' units') + ' of stock.';
-    }
-
-    select.addEventListener('change', describe);
-    form.addEventListener('input', describe);
-    form.addEventListener('change', describe);
-    describe();
-});

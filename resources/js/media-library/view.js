@@ -145,9 +145,7 @@ export function createRefusal({ modal, onClose }) {
         h('header', { class: 'mlib-head' }, h('div', { class: 'mlib-heading' }, title)),
         h('div', { class: 'mlib-state mlib-state--refused' },
             h('span', { class: 'mlib-state__icon' }, icon('lock')),
-            h('p', { class: 'mlib-state__title', text: 'You need permission to see the media library' }),
-            // Each app names its permissions on its own screen, so the sentence names none of them.
-            h('p', { class: 'mlib-state__text', text: 'Ask an admin to let your group view the media library, then open the library again.' })),
+            h('p', { class: 'mlib-state__title', text: 'You need permission to see the media library' })),
         modal ? h('footer', { class: 'mlib-foot mlib-foot--end' }, done) : null));
 
     done.addEventListener('click', () => onClose?.());
@@ -788,7 +786,7 @@ export function createView({ api, config, options, modal, onDone }) {
         els.folders.className = S.q ? 'mlib-folders is-results' : 'mlib-folders is-rows';
         els.folders.replaceChildren(...rowsFor(S.folders, Boolean(S.q)));
         if (S.q && S.foldersMore) {
-            els.folders.append(h('p', { class: 'mlib-folders__more', text: 'More folders match. Type more of the name to narrow them.' }));
+            els.folders.append(h('p', { class: 'mlib-folders__more', text: 'More folders match.' }));
         }
     }
 
@@ -839,7 +837,7 @@ export function createView({ api, config, options, modal, onDone }) {
             return;
         }
         if (S.q) {
-            stateBox('', 'search', h('p', { class: 'mlib-state__title' }, 'Nothing named ', h('q', { text: S.q })), 'Search looks through every folder by file name.',
+            stateBox('', 'search', h('p', { class: 'mlib-state__title' }, 'Nothing named ', h('q', { text: S.q })), '',
                 h('button', { type: 'button', class: 'btn btn--secondary', onclick: () => clearSearch() }, 'Clear search'));
             return;
         }
@@ -850,7 +848,7 @@ export function createView({ api, config, options, modal, onDone }) {
             return;
         }
         stateBox('', 'image', h('p', { class: 'mlib-state__title', text: `No pictures in ${nameOf(S.path)}` }),
-            can.upload ? 'Drop pictures here, or upload them from your device.' : '',
+            '',
             can.upload ? h('button', { type: 'button', class: 'btn btn--secondary', onclick: () => els.file.click() }, icon('upload'), 'Upload pictures') : null);
     }
 
@@ -1279,7 +1277,6 @@ export function createView({ api, config, options, modal, onDone }) {
         const fieldId = `${id}-import-url`;
         const input = h('input', {
             class: 'input', type: 'url', inputmode: 'url', placeholder: 'https://example.com/photo.jpg', autocomplete: 'off', id: fieldId,
-            'aria-describedby': `${fieldId}-help`,
         });
         const go = button('btn btn--primary', 'Import', () => submit());
 
@@ -1318,8 +1315,7 @@ export function createView({ api, config, options, modal, onDone }) {
             }
         });
         d.body.append(h('div', { class: 'field' },
-            h('label', { class: 'label', for: fieldId, text: 'Picture address' }), input,
-            h('p', { class: 'mlib-text mlib-text--quiet', id: `${fieldId}-help`, text: 'A JPG, PNG or WebP picture the server can reach on the web.' })));
+            h('label', { class: 'label', for: fieldId, text: 'Picture address' }), input));
         d.actions.append(button('btn btn--ghost', 'Cancel', () => d.close()), go);
         input.focus();
     }

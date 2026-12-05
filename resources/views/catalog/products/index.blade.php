@@ -96,11 +96,11 @@
     @if ($total === 0)
         <section class="sheet" aria-label="Products">
             @if ($filtered)
-                <x-ui.empty icon="search" title="No products match these filters" line="Try another search or status.">
+                <x-ui.empty icon="search" title="No products match these filters">
                     <x-ui.button :href="$list">Clear filters</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="box" title="No products yet" line="Products you add are listed here.">
+                <x-ui.empty icon="box" title="No products yet">
                     @unless ($planFull)
                         <x-ui.button variant="primary" icon="plus" :href="route('products.create')">New product</x-ui.button>
                     @endunless

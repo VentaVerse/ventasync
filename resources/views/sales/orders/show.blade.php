@@ -81,7 +81,7 @@
                         <strong>{{ $order->currency_code }}</strong> order. 1 {{ $order->currency_code }} = <span class="mono">{{ $defaultSymbol }}{{ rtrim(rtrim(number_format($orderRate, 8, '.', ''), '0'), '.') }}</span>.
                         Based on <span class="mono">{{ \Illuminate\Support\Carbon::parse($order->date_added)->format('Y-m-d') }}</span> currency rate.
                     @else
-                        <strong>{{ $order->currency_code }}</strong> order. Exchange rate not yet recorded, so the amounts below are shown exactly as they were stored.
+                        <strong>{{ $order->currency_code }}</strong> order. Exchange rate not yet recorded.
                     @endif
                 </x-ui.banner>
             @endif

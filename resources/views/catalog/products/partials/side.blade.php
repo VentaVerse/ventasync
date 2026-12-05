@@ -10,7 +10,6 @@
     <section class="sheet card" aria-labelledby="product-status-title">
         <div class="sheet__head"><h2 class="sheet__title" id="product-status-title">Status</h2></div>
         <x-ui.switch name="status" label="Enabled" :checked="$creating ? true : (string) $product->status === '1'" />
-        <p class="note note--after">Off keeps it out of every store's listings.</p>
         @error('status')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
     </section>
 
@@ -28,18 +27,16 @@
                 <x-ui.input name="reorder_level" id="f-reorder-level" type="number" min="0" label="Reorder level" mono num
                     :value="$creating ? '0' : (string) ($product->reorder_level ?? 0)" />
             </div>
-            <p class="note note--under pf-hide" id="qty_hint">Worked out from the Variation quantities.</p>
             @if ($stockBreakdown !== null)
                 <p class="note note--under">{{ $stockBreakdown }}</p>
             @endif
-            <p class="note note--under">Reorder level 0 turns the low-stock alert off.</p>
         </div>
     </section>
 
     <section class="sheet card" aria-labelledby="product-shipping-title">
         <div class="sheet__head"><h2 class="sheet__title" id="product-shipping-title">Shipping</h2></div>
         @if ($parcelIncomplete)
-            <p class="note pside__warn" role="status">This product is missing its weight or size. Fill these four fields and the channel pages stop flagging it.</p>
+            <p class="note pside__warn" role="status">This product is missing its weight or size.</p>
         @endif
         <div class="grid grid--2 grid--keep">
             @foreach (['weight' => ['Weight', '0.5'], 'length' => ['Length', '10'], 'width' => ['Width', '5'], 'height' => ['Height', '3']] as $field => [$label, $hint])
@@ -47,6 +44,5 @@
                     :value="$creating ? '' : $trim($product->{$field} ?? '0')" />
             @endforeach
         </div>
-        <p class="note note--after">Weight and size are set once, here, and ride every listing.</p>
     </section>
 </aside>

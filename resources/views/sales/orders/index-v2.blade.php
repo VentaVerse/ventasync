@@ -72,7 +72,7 @@
 
     @if ($total === 0)
         <section class="sheet" aria-label="Orders">
-            <x-ui.empty icon="receipt" title="No orders" :line="$filtered ? 'Nothing matches these filters.' : 'Orders you add or take in from a store are listed here.'">
+            <x-ui.empty icon="receipt" title="No orders" :line="$filtered ? 'Nothing matches these filters.' : null">
                 @if ($filtered)
                     <x-ui.button :href="$list">Clear filters</x-ui.button>
                 @elseif ($mayManage && ! $ordersFull)

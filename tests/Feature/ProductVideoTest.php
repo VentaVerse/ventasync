@@ -227,7 +227,7 @@ class ProductVideoTest extends TestCase
 
         $page->assertSee('Video')
             ->assertSee('This video was made or helped by AI')
-            ->assertSee('MP4 or MOV.');
+            ->assertDontSee('MP4 or MOV.');
 
         foreach (['Shopee', 'Lazada', 'TikTok', '30 MB', '10 to 60 seconds'] as $coupling) {
             $page->assertDontSee($coupling);

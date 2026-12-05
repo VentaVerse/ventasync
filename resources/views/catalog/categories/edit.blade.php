@@ -70,7 +70,6 @@
                 <section class="sheet card" aria-labelledby="category-status-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="category-status-title">Status</h2></div>
                     <x-ui.switch name="status" label="Enabled" :checked="$creating ? true : (string) $category->status === '1'" />
-                    <p class="note note--after">Off hides this category from the storefront.</p>
                     @error('status')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
                 </section>
             </aside>
