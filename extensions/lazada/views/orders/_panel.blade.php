@@ -163,7 +163,6 @@
         @endif
     </x-slot:end>
 </x-fulfillment.search-line>
-<p class="note">Lazada sends customer names already masked, so the rows show "J*******e" and a name typed here will not match. Order number, product and the date range all search normally.</p>
 
 @if($orders->count() === 0)
     @php
