@@ -44,7 +44,6 @@ class SettingsNav
             'items' => array_map(fn (array $item) => [
                 'key' => $item['key'],
                 'label' => $item['label'],
-                'line' => $item['line'],
                 'icon' => $item['icon'],
                 'keywords' => $item['keywords'] ?? [],
                 'url' => static::url($item),

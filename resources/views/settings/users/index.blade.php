@@ -40,11 +40,11 @@
     @if ($total === 0)
         <section class="sheet" aria-label="Users">
             @if ($filtered)
-                <x-ui.empty icon="search" title="No users match this search" line="Try another name, username or email.">
+                <x-ui.empty icon="search" title="No users match this search">
                     <x-ui.button :href="$list">Clear search</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="users" title="No users yet" line="Add the people who sign in, each in the group that fits their job.">
+                <x-ui.empty icon="users" title="No users yet">
                     @if ($canManage && ! $planFull)
                         <x-ui.button variant="primary" icon="plus" :href="route('users.create')">New user</x-ui.button>
                     @endif

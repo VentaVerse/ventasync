@@ -26,7 +26,7 @@
 
     @if ($rows->isEmpty())
         <section class="sheet" aria-label="Extensions">
-            <x-ui.empty icon="plug" title="No extensions on this server" line="An extension is a folder under extensions/ with an extension.json. Upload a package to add one.">
+            <x-ui.empty icon="plug" title="No extensions on this server">
                 @if ($canUpload)
                     <x-ui.button variant="primary" icon="upload" data-open="ext-install">Install extension</x-ui.button>
                 @endif
@@ -124,7 +124,6 @@
                 <x-ui.modal :id="$wipe" :title="'Delete '.$ext['name'].'\'s data?'">
                     <form method="POST" action="{{ route('extensions.delete_data', $ext['id']) }}" id="{{ $wipe }}-form" class="ext-wipe">
                         @csrf
-                        <p class="note">These go for good. This cannot be undone.</p>
                         <dl class="ext-wipe__list">
                             @foreach ($ext['data'] as $table => $count)
                                 <div><dt>{{ $table }}</dt><dd class="mono">{{ number_format($count) }}</dd></div>
@@ -145,7 +144,6 @@
         <x-ui.modal id="ext-install" title="Install extension" :open="$uploadFailed">
             <form method="POST" action="{{ route('extensions.install') }}" enctype="multipart/form-data" id="ext-install-form" class="ext-wipe">
                 @csrf
-                <p class="note">An .erpx or .zip package with an extension.json, up to 50 MB. Its files are unpacked, its migrations run, and it arrives disabled.</p>
                 <span class="set-file">
                     <label class="btn btn--secondary btn--row" for="st-ext-file"><x-ui.icon name="upload" />Choose file</label>
                     <span class="set-file__name" data-file-name-for="st-ext-file">No file chosen</span>

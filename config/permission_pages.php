@@ -6,12 +6,12 @@ return [
         'dashboard' => ['label' => 'Dashboard', 'solo' => true],
         'sales' => ['label' => 'Sales'],
         'fulfillment' => ['label' => 'Fulfillment', 'solo' => true],
-        'channels' => ['label' => 'Channels', 'note' => 'All channels lists only the channels this group can read.'],
+        'channels' => ['label' => 'Channels'],
         'catalog' => ['label' => 'Master Catalog'],
         'customers' => ['label' => 'Customers'],
         'purchasing' => ['label' => 'Purchasing'],
         'warehousing' => ['label' => 'Warehousing'],
-        'reports' => ['label' => 'Reports', 'note' => 'Reports only show figures, so Read is the most they need.'],
+        'reports' => ['label' => 'Reports'],
         'finance' => ['label' => 'Finance'],
         'activity' => ['label' => 'Activity Log', 'solo' => true],
         'ai' => ['label' => 'AI Tools', 'solo' => true],
@@ -20,7 +20,6 @@ return [
 
     'pages' => [
         'dashboard' => ['section' => 'dashboard', 'label' => 'Dashboard', 'tiers' => ['view'], 'route' => 'dashboard',
-            'note' => 'Without it, the user lands on the first page they can open.',
             'controllers' => ['App\Http\Controllers\DashboardController']],
 
         'sales/order' => ['section' => 'sales', 'label' => 'Orders', 'route' => 'orders.index',
@@ -34,7 +33,6 @@ return [
             'controllers' => ['App\Support\Customers\Http\CustomerGroupPagesController', 'App\Support\Customers\Http\CustomerGroupController']],
 
         'fulfillment' => ['section' => 'fulfillment', 'label' => 'Fulfillment', 'route' => 'channels.fulfillment',
-            'note' => 'Shows only the channels this group can read.',
             'routes' => ['channels.fulfillment'],
             'controllers' => ['App\Http\Controllers\Fulfillment\\']],
 
@@ -64,7 +62,6 @@ return [
         'warehousing/warehouse_transfer' => ['section' => 'warehousing', 'label' => 'Transfers', 'route' => 'ext.warehousing.transfers.index', 'extension' => 'warehousing',
             'controllers' => ['Extensions\Warehousing\Controllers\WarehouseTransferController']],
         'warehousing/warehouse_stock' => ['section' => 'warehousing', 'label' => 'Inventory', 'route' => 'ext.warehousing.stock.index', 'extension' => 'warehousing',
-            'note' => 'Includes stock adjustments.',
             'controllers' => ['Extensions\Warehousing\Controllers\WarehouseStockController']],
         'warehousing/warehouse' => ['section' => 'warehousing', 'label' => 'Warehouses', 'route' => 'ext.warehousing.warehouses.index', 'extension' => 'warehousing',
             'controllers' => ['Extensions\Warehousing\Controllers\WarehouseController']],
@@ -83,7 +80,6 @@ return [
             'routes' => ['ext.reports.stock', 'ext.reports.stock.*']],
 
         'finance/petty_cash' => ['section' => 'finance', 'label' => 'Petty Cash', 'route' => 'ext.finance.petty_cash.index', 'extension' => 'finance',
-            'note' => 'Includes its settings.',
             'controllers' => ['Extensions\Finance\Controllers\PettyCashLedgerController', 'Extensions\Finance\Controllers\PettyCashSettingsController']],
 
         'audit/activity_log' => ['section' => 'activity', 'label' => 'Activity Log', 'route' => 'ext.audit.activity-log.index', 'extension' => 'audit',
@@ -124,7 +120,6 @@ return [
 
     'channels' => [
         'section' => 'channels',
-        'note' => 'Its orders, listings, categories and settings.',
         'order' => ['lazada', 'shopee', 'tiktok', 'ventacart', 'opencart', 'pedallion', 'magento', 'woocommerce', 'shopify'],
     ],
 
@@ -136,8 +131,6 @@ return [
         'settings/email' => ['mail_mailer', 'mail_host', 'mail_port', 'mail_username', 'mail_password', 'mail_encryption',
             'from_email', 'mail_from_address', 'mail_from_name', 'clear_mail_password'],
     ],
-
-    'warned' => ['settings/user_group', 'settings/user', 'settings/api_client', 'settings/extension'],
 
     'legacy' => [
         'settings/setting' => 'settings/general',

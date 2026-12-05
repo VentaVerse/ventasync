@@ -52,14 +52,9 @@
             <x-ui.save-actions :form="$formId" :save-label="$saveLabel" />
         @endunless
     </x-slot:actions>
-    @if ($failed || $locked)
+    @if ($failed)
         <x-slot:banners>
-            @if ($failed)
-                <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved.</strong> {{ $errors->first('perm') ?: 'Check the fields marked below.' }}</x-ui.banner>
-            @endif
-            @if ($locked)
-                <x-ui.banner state="info">Administrator holds every page at its highest level. It cannot be changed or deleted.</x-ui.banner>
-            @endif
+            <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved.</strong> {{ $errors->first('perm') ?: 'Check the fields marked below.' }}</x-ui.banner>
         </x-slot:banners>
     @endif
 
@@ -75,7 +70,6 @@
             <div class="ug-sum__fig">
                 <span class="ug-sum__n mono">{{ $total }}</span>
                 <span class="ug-sum__unit">pages</span>
-                <span class="ug-sum__was">Each page is None, Read or Read/Write.</span>
             </div>
             <ul class="ug-sum__levels" aria-label="Pages at each level">
                 @foreach (['rw' => 'Read/Write', 'read' => 'Read', 'none' => 'None'] as $lv => $label)
@@ -86,10 +80,6 @@
                     </li>
                 @endforeach
             </ul>
-            <dl class="ug-sum__legend">
-                <div><dt>Read</dt><dd>Open the page and see everything on it.</dd></div>
-                <div><dt>Read/Write</dt><dd>Also add, change and delete anything on it.</dd></div>
-            </dl>
         </div>
 
         <section class="ug-block" aria-labelledby="ug-group-title">
@@ -104,10 +94,6 @@
             <div class="ug-pages__head">
                 <div class="ug-pages__text">
                     <h2 class="ug-pages__title">Pages</h2>
-                    <div class="ug-rule @if ($locked) ug-rule--lock @endif">
-                        <x-ui.icon :name="$locked ? 'lock' : 'info'" />
-                        <p>{{ $locked ? 'Administrator holds every page. Nothing here can be changed.' : "A group can't be given more than the person editing it holds." }}</p>
-                    </div>
                 </div>
                 @unless ($locked)
                     <div class="ug-pages__tools">
@@ -129,9 +115,6 @@
                             <div class="ug-block__head">
                                 <div class="ug-block__text">
                                     <h2 class="ug-block__title">{{ $section['label'] }} <span class="ug-sec__tally mono" data-ug-tally>{{ $open }} of {{ count($section['rows']) }}</span></h2>
-                                    @if ($section['note'])
-                                        <p class="ug-block__line">{{ $section['note'] }}</p>
-                                    @endif
                                 </div>
                                 @unless ($locked)
                                     <div class="ug-block__tools">
@@ -153,12 +136,6 @@
                                 <div class="ug-row" data-ug-row data-level="{{ $row['level'] }}" data-key="{{ $row['key'] }}">
                                     <div class="ug-row__text">
                                         <span class="ug-row__name">{{ $row['label'] }}</span>
-                                        @if ($row['note'])
-                                            <span class="ug-row__note">{{ $row['note'] }}</span>
-                                        @endif
-                                        @if ($row['warning'] !== '')
-                                            <span class="ug-row__warn">Read/Write {{ $row['warning'] }}.</span>
-                                        @endif
                                     </div>
                                     <div class="ug-seg @unless ($row['writable']) ug-seg--ro @endunless" role="radiogroup" aria-label="{{ $label }}">
                                         @foreach ($choices as $value => $text)

@@ -13,7 +13,7 @@
     @endif
 
     <x-ui.form :id="$formId" :action="route('settings.invoices.update')" method="PUT">
-        <x-ui.settings-sheet title="Numbers" line="Each invoice takes the next number in the series.">
+        <x-ui.settings-sheet title="Numbers">
             <x-ui.input name="prefix" id="iv-prefix" label="Invoice prefix" :value="$settings->prefix" required maxlength="24" mono placeholder="INV-" :readonly="! $canManage" />
             <div class="set-sheet__row">
                 <span>Last number given</span>
@@ -21,7 +21,7 @@
             </div>
         </x-ui.settings-sheet>
 
-        <x-ui.settings-sheet title="PDF" line="What the printed invoice shows.">
+        <x-ui.settings-sheet title="PDF">
             <x-ui.switch name="print_logo" id="iv-print-logo" label="Print the logo on the PDF" :checked="(bool) $settings->print_logo" :disabled="! $canManage" />
         </x-ui.settings-sheet>
     </x-ui.form>

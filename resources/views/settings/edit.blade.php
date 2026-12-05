@@ -26,7 +26,7 @@
                 <x-ui.banner state="bad" data-save-failed><strong>Nothing was saved.</strong> Check the fields marked below.</x-ui.banner>
             @endif
             @if ($pane['saves'] && $ro)
-                <x-ui.banner state="info">Read only. Saving needs Read/Write on this page.</x-ui.banner>
+                <x-ui.banner state="info">Read only.</x-ui.banner>
             @endif
         </x-slot:banners>
     @endif

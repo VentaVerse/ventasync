@@ -49,14 +49,13 @@
         @include('settings.api.partials.scopes', [
             'scopes' => $scopes,
             'current' => $creating ? [] : $current,
-            'line' => $creating ? 'The token opens exactly what is granted here and nothing else.' : 'Changes apply to the current token when you save. The token stays the same.',
         ])
 
         <x-ui.settings-sheet title="Expiry" id="api-expiry-title" class="api-expiry">
             <label class="switch" for="st-api-no-expiry">
                 <input type="checkbox" role="switch" id="st-api-no-expiry" name="no_expiry" value="1" data-toggle-disables="st-api-expires" @checked($noExpiry)>
                 <span class="switch__track" aria-hidden="true"></span>
-                <span class="set-flag"><span>No expiry</span><span class="set-flag__note">The token works until it is rotated or the application is revoked.</span></span>
+                <span>No expiry</span>
             </label>
             <x-ui.input type="date" name="expires_at" id="st-api-expires" label="Stop working on" :value="$expiresValue" mono
                 help="The token stops working at the end of this day." :disabled="$noExpiry" />

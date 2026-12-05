@@ -6,9 +6,8 @@
     $total = $currencies->total();
     $cronLine = '/usr/bin/php '.base_path('artisan').' currencies:update-rates';
     $rateOf = fn ($c) => rtrim(rtrim(number_format((float) $c->exchange_rate, 8, '.', ''), '0'), '.');
-    $line = 'A rate says how much of '.$defaultCode.' one unit of that currency is worth.';
 @endphp
-<x-settings.shell active="currencies" :line="$line">
+<x-settings.shell active="currencies">
     @if ($canManage)
         <x-slot:actions>
             <form method="POST" action="{{ route('currencies.update_rates') }}">
@@ -37,11 +36,11 @@
     @if ($total === 0)
         <section class="sheet" aria-label="Currencies">
             @if ($filtered)
-                <x-ui.empty icon="search" title="No currencies match this search" line="Try another code or name.">
+                <x-ui.empty icon="search" title="No currencies match this search">
                     <x-ui.button :href="$list">Clear search</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="wallet" title="No currencies yet" line="Add the currencies you sell and buy in. One is the default every figure is reported in.">
+                <x-ui.empty icon="wallet" title="No currencies yet">
                     @if ($canManage)
                         <x-ui.button variant="primary" icon="plus" :href="route('currencies.create')">New currency</x-ui.button>
                     @endif
@@ -110,8 +109,7 @@
         <x-ui.pager class="fixed-pager" :paginator="$currencies" :default="50" />
     @endif
 
-    <x-ui.settings-sheet title="Keeping rates up to date" class="set-after"
-        line="Rates come from the European Central Bank through frankfurter.app, once every business day at about 16:00 CET. Refresh rates does it now for every active currency except the default. Add this line to your cron jobs to do it daily at 17:00.">
+    <x-ui.settings-sheet title="Keeping rates up to date" class="set-after">
         <div class="set-sheet__pad">
             <div class="set-code">
                 <textarea id="st-cron-cmd" class="set-code__text" rows="1" readonly aria-label="Rate refresh command" spellcheck="false" data-select-all>{{ $cronLine }}</textarea>

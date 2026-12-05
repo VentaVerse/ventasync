@@ -4,10 +4,9 @@
     $filtered = ($q ?? '') !== '';
     $total = $statuses->total();
     $bulkForm = 'st-os-bulk-form';
-    $line = 'Each channel maps its own statuses onto these in its settings.';
     $tones = ['success' => ['good', 'Done'], 'warning' => ['warn', 'Attention'], 'info' => ['info', 'In progress'], 'danger' => ['bad', 'Stopped'], 'neutral' => ['neutral', 'None']];
 @endphp
-<x-settings.shell active="order_statuses" :line="$line">
+<x-settings.shell active="order_statuses">
     @if ($canManage)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="route('order_statuses.create')">New status</x-ui.button>
@@ -32,11 +31,11 @@
     @if ($total === 0)
         <section class="sheet" aria-label="Order statuses">
             @if ($filtered)
-                <x-ui.empty icon="search" title="No statuses match this search" line="Try another name.">
+                <x-ui.empty icon="search" title="No statuses match this search">
                     <x-ui.button :href="$list">Clear search</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="receipt" title="No order statuses yet" line="Add the statuses your orders move through, and which ones take stock and count as revenue.">
+                <x-ui.empty icon="receipt" title="No order statuses yet">
                     @if ($canManage)
                         <x-ui.button variant="primary" icon="plus" :href="route('order_statuses.create')">New status</x-ui.button>
                     @endif

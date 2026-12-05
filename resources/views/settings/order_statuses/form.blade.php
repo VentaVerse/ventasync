@@ -6,8 +6,8 @@
     $saveLabel = $creating ? 'Create status' : 'Save';
     $line = $creating ? null : 'ID '.$orderStatus->order_status_id.'.';
     $flags = [
-        'subtract_stock' => ['Subtract stock', 'Stock comes off the product when an order reaches this status.'],
-        'add_revenue' => ['Counts as revenue', 'Orders at this status count in sales totals and reports.'],
+        'subtract_stock' => 'Subtract stock',
+        'add_revenue' => 'Counts as revenue',
     ];
 @endphp
 <x-settings.shell active="order_statuses" :heading="$title" :line="$line" :trail="[['Order statuses', $list]]">
@@ -40,12 +40,12 @@
         </x-ui.settings-sheet>
 
         <x-ui.settings-sheet title="What it does" id="status-flags-title">
-            @foreach ($flags as $flag => [$label, $note])
+            @foreach ($flags as $flag => $label)
                 <label class="switch" for="st-os-{{ $flag }}">
-                    <input type="checkbox" role="switch" id="st-os-{{ $flag }}" name="{{ $flag }}" value="1" aria-describedby="st-os-{{ $flag }}-note"
+                    <input type="checkbox" role="switch" id="st-os-{{ $flag }}" name="{{ $flag }}" value="1"
                         @checked(old($flag, $creating ? false : (bool) $orderStatus->{$flag}))>
                     <span class="switch__track" aria-hidden="true"></span>
-                    <span class="set-flag"><span>{{ $label }}</span><span class="set-flag__note" id="st-os-{{ $flag }}-note">{{ $note }}</span></span>
+                    <span>{{ $label }}</span>
                 </label>
             @endforeach
         </x-ui.settings-sheet>

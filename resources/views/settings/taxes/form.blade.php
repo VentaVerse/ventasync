@@ -36,7 +36,7 @@
             <x-ui.input name="rate" id="iv-rate-rate" label="Rate" :value="$rateValue" mono num inputmode="decimal" required placeholder="12" suffix="%" />
         </x-ui.settings-sheet>
 
-        <x-ui.settings-sheet title="Default" id="tax-rate-default-title" line="The default rate gives invoices their VAT breakdown.">
+        <x-ui.settings-sheet title="Default" id="tax-rate-default-title">
             @if ($isDefault || $isFirst)
                 <div class="set-sheet__pad"><x-ui.badge state="good">Default</x-ui.badge></div>
                 @if (! $isDefault)

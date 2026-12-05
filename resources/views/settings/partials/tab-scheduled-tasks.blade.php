@@ -1,9 +1,8 @@
 @php
     $cronLine = '* * * * * /usr/bin/php ' . base_path('artisan') . ' schedule:run >> /dev/null 2>&1';
     $commands = \App\Support\ScheduledCommands::all();
-    $tz = config('app.timezone');
 @endphp
-<x-ui.settings-sheet title="Cron line" line="Add this line to your hosting panel's cron jobs once, set to every minute. Every task below runs from it.">
+<x-ui.settings-sheet title="Cron line">
     <div class="set-sheet__pad">
         <div class="set-code">
             <textarea id="st-cron-line" class="set-code__text" rows="1" readonly aria-label="Cron line" spellcheck="false" data-select-all>{{ $cronLine }}</textarea>
@@ -12,7 +11,7 @@
     </div>
 </x-ui.settings-sheet>
 
-<x-ui.settings-sheet title="Tasks" :line="'What the cron line starts, and when each runs next. Times are in '.$tz.'.'">
+<x-ui.settings-sheet title="Tasks">
     @if ($commands === [])
         <div class="set-sheet__pad"><p class="note">No task is scheduled.</p></div>
     @else

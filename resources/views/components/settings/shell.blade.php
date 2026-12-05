@@ -1,7 +1,7 @@
 {{-- A settings page: the Settings list (config/settings-nav.php, only what this user may open)
      beside the page's own content, in the kit's settings shell, inside VentaSync's frame.
-     active: the list item this page belongs to; its label and line are the pane's heading
-       unless heading and line are given.
+     active: the list item this page belongs to; its label is the pane's heading unless heading
+       is given. line: a line of figures under the heading.
      landing: the list's own page, /settings, which shows General beside the list; a phone
        shows the list alone.
      trail: a page under an item (a user, a new currency), [[label, url]]: the pane's header
@@ -20,7 +20,6 @@
 @php
     $setItem = \App\Support\SettingsNav::find($active);
     $setHeading = $heading ?? $setItem['label'] ?? null;
-    $setLine = $heading === null ? ($line ?? $setItem['line'] ?? null) : $line;
     $setTitle = $landing ? 'Settings' : ($title ?? $setHeading ?? 'Settings');
     $setOwnHead = $trail !== [] && $setHeading !== null;
     $setClass = trim(($wide ? 'set-wide' : '').($setOwnHead ? ' set-shell--record' : ''));
@@ -42,7 +41,7 @@
         @stack('styles')
     </x-slot:head>
     <x-ui.settings-shell :groups="\App\Support\SettingsNav::shellGroups($active)" :list-url="route('settings.hub')" :landing="$landing"
-        :heading="$setOwnHead ? null : $setHeading" :line="$setOwnHead ? null : $setLine" :class="$setClass">
+        :heading="$setOwnHead ? null : $setHeading" :line="$setOwnHead ? null : $line" :class="$setClass">
         @if (isset($actions) && ! $setOwnHead)
             <x-slot:actions>{{ $actions }}</x-slot:actions>
         @endif
@@ -51,7 +50,7 @@
                 <div class="phead__body">
                     <a class="phead__back" href="{{ $trail[0][1] }}"><x-ui.icon name="chevron-left" />{{ $trail[0][0] }}</a>
                     <h1 class="phead__title">{{ $setHeading }}</h1>
-                    @if (filled($setLine))<p class="phead__line">{{ $setLine }}</p>@endif
+                    @if (filled($line))<p class="phead__line">{{ $line }}</p>@endif
                 </div>
                 @isset($actions)
                     <div class="phead__acts">{{ $actions }}</div>

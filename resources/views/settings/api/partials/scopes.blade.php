@@ -2,7 +2,7 @@
     $current = $current ?? [];
     $levels = ['none' => 'None', 'read' => 'Read', 'write' => 'Read & write'];
 @endphp
-<x-ui.settings-sheet title="Permissions" id="api-scopes-title" :line="$line" data-scope-matrix>
+<x-ui.settings-sheet title="Permissions" id="api-scopes-title" data-scope-matrix>
     <x-slot:tools>
         <div class="menu-wrap ug-setall">
             <button type="button" class="btn btn--ghost btn--row" aria-haspopup="true" aria-expanded="false"
@@ -32,7 +32,6 @@
         <div class="ug-row api-scope" data-scope-row>
             <div class="ug-row__text">
                 <span class="ug-row__name" id="st-scope-{{ $key }}">{{ $meta['label'] }} <code class="api-scope__key">{{ $key }}</code></span>
-                <span class="ug-row__note">{{ $meta['description'] }}</span>
             </div>
             <div class="ug-seg" role="radiogroup" aria-labelledby="st-scope-{{ $key }}">
                 @foreach ($offered as $value => $label)

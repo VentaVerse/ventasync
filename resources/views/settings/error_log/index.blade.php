@@ -54,7 +54,7 @@
     ];
 @endphp
 <x-settings.shell active="logs">
-    <x-ui.settings-sheet title="Error log" line="PHP warnings, notices and deprecations VentaSync caught. Fatal errors go to the Laravel log.">
+    <x-ui.settings-sheet title="Error log">
         @if ($canManage)
             <x-slot:tools>
                 <form method="POST" action="{{ route('error_log.test') }}">
@@ -75,12 +75,12 @@
         </div>
         <div class="set-sheet__row">
             <span>Writable</span>
-            <x-ui.badge :state="$writable ? 'good' : 'bad'">{{ $writable ? 'Yes' : 'No, nothing new can be recorded' }}</x-ui.badge>
+            <x-ui.badge :state="$writable ? 'good' : 'bad'">{{ $writable ? 'Yes' : 'No' }}</x-ui.badge>
         </div>
         @if (! $logExists)
-            <div class="set-sheet__pad"><p class="note">No error.log yet. It is made the first time VentaSync catches a PHP error.</p></div>
+            <div class="set-sheet__pad"><p class="note">No error.log yet.</p></div>
         @elseif ($entries->isEmpty())
-            <div class="set-sheet__pad"><p class="note">The file is empty.@if ($canManage) Write a test line to check that errors are recorded.@endif</p></div>
+            <div class="set-sheet__pad"><p class="note">The file is empty.</p></div>
         @else
             <div class="set-log" x-data="{ sev: '', term: '' }">
                 <div class="set-sheet__row set-log__tools">
@@ -116,7 +116,6 @@
                         </li>
                     @endforeach
                 </ol>
-                <div class="set-sheet__pad"><p class="note">The last {{ number_format($entries->count()) }} {{ Str::plural('line', $entries->count()) }} in the file, newest first.</p></div>
             </div>
         @endif
     </x-ui.settings-sheet>

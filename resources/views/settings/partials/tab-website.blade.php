@@ -1,21 +1,21 @@
 @php
     $marks = [
         [
-            'key' => 'logo', 'title' => 'Logo', 'line' => 'Shown in the sidebar and on the sign-in screen.',
+            'key' => 'logo', 'title' => 'Logo',
             'path' => $setting->logo_path, 'shipped' => 'images/brand/ventasync.png', 'accept' => 'image/png,image/jpeg,image/webp',
-            'maxKb' => 2048, 'kinds' => 'PNG, JPG or WebP', 'help' => 'PNG, JPG or WebP, up to 2 MB.',
+            'maxKb' => 2048, 'kinds' => 'PNG, JPG or WebP',
             'remove' => 'Remove logo', 'confirm' => 'Remove the uploaded logo?', 'confirmText' => 'The sidebar and the sign-in screen go back to the VentaSync logo.',
         ],
         [
-            'key' => 'favicon', 'title' => 'Browser icon', 'line' => 'The small icon on the browser tab.',
+            'key' => 'favicon', 'title' => 'Browser icon',
             'path' => $setting->favicon_path, 'shipped' => 'images/brand/ventasync-icon.png', 'accept' => 'image/png,image/x-icon,image/vnd.microsoft.icon,.ico',
-            'maxKb' => 512, 'kinds' => 'PNG or ICO', 'help' => 'A square PNG or ICO, up to 512 KB.',
+            'maxKb' => 512, 'kinds' => 'PNG or ICO',
             'remove' => 'Remove browser icon', 'confirm' => 'Remove the uploaded browser icon?', 'confirmText' => 'The browser tab goes back to the VentaSync icon.',
         ],
     ];
 @endphp
 @foreach ($marks as $mark)
-    <x-ui.settings-sheet :title="$mark['title']" :line="$mark['line']" :id="'sheet-'.$mark['key']">
+    <x-ui.settings-sheet :title="$mark['title']" :id="'sheet-'.$mark['key']">
         <div class="set-sheet__row">
             <span class="set-mark__now">
                 <span class="set-mark__pic">
@@ -40,13 +40,12 @@
                 </span>
                 <p class="field__error" id="st-{{ $mark['key'] }}-error" role="status" hidden></p>
                 @error($mark['key'])<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
-                <p class="note">{{ $mark['help'] }}</p>
             </div>
         @endunless
     </x-ui.settings-sheet>
 @endforeach
 
-<x-ui.settings-sheet title="Logo sizes" line="How tall the logo is drawn. Its width follows the column.">
+<x-ui.settings-sheet title="Logo sizes">
     @foreach ([
         \App\Services\Media\LogoImage::NAV => 'In the sidebar',
         \App\Services\Media\LogoImage::LOGIN => 'On the sign-in screen',
@@ -57,7 +56,7 @@
     @endforeach
 </x-ui.settings-sheet>
 
-<x-ui.settings-sheet title="Picture sizes" line="The square copies pages and pushes use. Originals are never changed.">
+<x-ui.settings-sheet title="Picture sizes">
     @foreach ([
         \App\Services\Media\ImageCache::THUMB => 'Thumbnail',
         \App\Services\Media\ImageCache::PREVIEW => 'Preview',

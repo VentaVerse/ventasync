@@ -265,7 +265,7 @@ class PermissionEscalationTest extends TestCase
         );
 
         $html = $this->actingAs($admin)->get(route('user_groups.edit', $group->id))->assertOk()->getContent();
-        $this->assertStringContainsString('Administrator holds every page at its highest level', $html);
+        $this->assertStringNotContainsString('Administrator holds every page at its highest level', $html);
         $this->assertDoesNotMatchRegularExpression('/<input[^>]*name="perm\[[^\]]+\]"(?![^>]*disabled)[^>]*>/', $html);
 
         $this->actingAs($admin)->delete(route('user_groups.destroy', $group->id))->assertSessionHas('error');

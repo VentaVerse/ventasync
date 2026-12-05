@@ -3,7 +3,7 @@
     $canManage = auth()->user()?->hasPermission('manage_settings/user_group') ?? false;
     $filtered = ($q ?? '') !== '';
     $total = $groups->total();
-    $line = $filtered || $total === 0 ? null : ($total === 1 ? '1 group.' : number_format($total).' groups.').' A group decides what everyone in it may open and change.';
+    $line = $filtered || $total === 0 ? null : ($total === 1 ? '1 group.' : number_format($total).' groups.');
 @endphp
 <x-settings.shell active="user_groups" :line="$line">
     @if ($canManage && ($total > 0 || $filtered))
@@ -30,11 +30,11 @@
     @if ($total === 0)
         <section class="sheet" aria-label="User groups">
             @if ($filtered)
-                <x-ui.empty icon="search" title="No groups match this search" line="Try another name.">
+                <x-ui.empty icon="search" title="No groups match this search">
                     <x-ui.button :href="$list">Clear search</x-ui.button>
                 </x-ui.empty>
             @else
-                <x-ui.empty icon="shield" title="No user groups yet" line="Make a group for each kind of job, then set what it may do.">
+                <x-ui.empty icon="shield" title="No user groups yet">
                     @if ($canManage)
                         <x-ui.button variant="primary" icon="plus" :href="route('user_groups.create')">New user group</x-ui.button>
                     @endif
@@ -68,9 +68,6 @@
                             @endif
                             @if ($isAdmin)<x-ui.badge state="info" data-full-access>Full access</x-ui.badge>@endif
                         </span>
-                        @if ($isAdmin)
-                            <span class="who__desc">Always keeps settings, users and user groups. Cannot be deleted.</span>
-                        @endif
                     </td>
                     <td class="num">
                         @if ($count > 0)<span class="mono">{{ number_format($count) }}</span>@else<span class="mono ink-3">0</span>@endif

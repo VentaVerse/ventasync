@@ -71,10 +71,6 @@
 .set-shell__pane > .ltools { margin-bottom: var(--space-4); }
 .set-shell__pane > .set-after { margin-top: 26px; }
 
-/* A switch with a line under its name. */
-.set-flag { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.set-flag__note { font-size: var(--text-caption); color: var(--ink-3); }
-
 /* A password changed on a saved user: the new one and the same again. */
 .set-pass { display: grid; gap: 8px; }
 

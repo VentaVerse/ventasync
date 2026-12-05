@@ -70,6 +70,9 @@ class SettingController extends Controller
             'image_push_size'     => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\ImageCache::LIMITS['push'])],
             'logo_nav_h'          => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\LogoImage::LIMITS[\App\Services\Media\LogoImage::NAV])],
             'logo_login_h'        => ['nullable', 'integer', 'between:' . implode(',', \App\Services\Media\LogoImage::LIMITS[\App\Services\Media\LogoImage::LOGIN])],
+        ], [], [
+            'logo_nav_h'   => 'sidebar logo height',
+            'logo_login_h' => 'sign-in logo height',
         ])->validate();
         foreach ([
             'image_thumb_size', 'image_preview_size', 'image_push_size',

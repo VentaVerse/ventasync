@@ -9,7 +9,7 @@
     @endif
 
     <x-ui.form :id="$formId" :action="route('settings.fulfillment.update')" method="PUT">
-        <x-ui.settings-sheet title="Packing check" line="The packer counts each item before the order can be booked.">
+        <x-ui.settings-sheet title="Packing check">
             <label class="switch" for="st-packing-check">
                 <input type="checkbox" role="switch" id="st-packing-check" name="packing_check" value="1" @checked($on) @disabled(! $canManage)>
                 <span class="switch__track" aria-hidden="true"></span>

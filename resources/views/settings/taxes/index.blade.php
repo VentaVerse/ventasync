@@ -13,7 +13,7 @@
     @endif
 
     <x-ui.form :id="$formId" :action="route('taxes.registration')" method="PUT">
-        <x-ui.settings-sheet title="Registration" line="How this business is registered for tax. Printed on invoices.">
+        <x-ui.settings-sheet title="Registration">
             <x-ui.select name="tax_status" id="iv-tax-status" label="Tax status" :options="['vat' => 'VAT registered', 'non_vat' => 'Non-VAT']" :value="$settings->tax_status" required :disabled="! $canManage" />
             <x-ui.input name="business_style" id="iv-business-style" label="Business style" :value="$settings->business_style" maxlength="255" :readonly="! $canManage" />
             <x-ui.input name="tin" id="iv-tin" label="TIN" :value="$settings->tin" maxlength="11" mono inputmode="numeric" placeholder="123456789" :readonly="! $canManage" />
@@ -21,14 +21,14 @@
         </x-ui.settings-sheet>
     </x-ui.form>
 
-    <x-ui.settings-sheet title="Tax rates" line="The default rate gives invoices their VAT breakdown.">
+    <x-ui.settings-sheet title="Tax rates">
         @if ($canManage)
             <x-slot:tools>
                 <x-ui.button size="row" icon="plus" :href="route('taxes.create')">New tax rate</x-ui.button>
             </x-slot:tools>
         @endif
         @if ($rates->isEmpty())
-            <div class="set-sheet__pad"><p class="note">No tax rates yet. Invoices show no VAT breakdown until a rate is the default.</p></div>
+            <div class="set-sheet__pad"><p class="note">No tax rates yet.</p></div>
         @else
             <div class="tscroll">
                 <table class="table table--phone-columns">

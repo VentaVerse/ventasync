@@ -68,7 +68,7 @@
                     </ul>
                 </div>
             @endforeach
-            <p class="set-shell__none" hidden data-settings-none>No setting matches. Clear the search to see them all.</p>
+            <p class="set-shell__none" hidden data-settings-none>No setting matches.</p>
         </nav>
     </div>
     <div class="set-shell__pane">

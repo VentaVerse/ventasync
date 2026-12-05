@@ -2,9 +2,8 @@
     $canManage = auth()->user()?->hasPermission('manage_settings/api_client') ?? false;
     $newToken = session('new_token');
     $total = $clients->count();
-    $line = 'Other software that talks to VentaSync. Each token opens only what it is granted.';
 @endphp
-<x-settings.shell active="api_clients" :line="$line">
+<x-settings.shell active="api_clients">
     @if ($canManage)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="route('api_clients.create')">New application</x-ui.button>
@@ -13,7 +12,7 @@
 
     @if ($total === 0)
         <section class="sheet" aria-label="API applications">
-            <x-ui.empty icon="key" title="No API applications yet" line="Add one for each piece of software that reads or writes through the API, with only the access it needs.">
+            <x-ui.empty icon="key" title="No API applications yet">
                 @if ($canManage)
                     <x-ui.button variant="primary" icon="plus" :href="route('api_clients.create')">New application</x-ui.button>
                 @endif

@@ -1,4 +1,4 @@
-<x-ui.settings-sheet title="Send a test" line="Sends one email with the saved settings.">
+<x-ui.settings-sheet title="Send a test">
     <div class="field set-test">
         <span class="label"><label for="st-test-to">Send to</label></span>
         <span class="set-test__line">

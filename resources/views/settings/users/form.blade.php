@@ -72,12 +72,10 @@
             @endif
         </x-ui.settings-sheet>
 
-        <x-ui.settings-sheet title="Access" id="user-access-title" line="The group decides what this person may open and change.">
+        <x-ui.settings-sheet title="Access" id="user-access-title">
             <x-ui.select name="user_group_id" id="st-user-group" label="User group" :options="$groupOptions" :value="$user?->user_group_id" placeholder="Choose a group" required />
             @if ($isAdmin)
-                <div class="set-sheet__pad"><p class="note">An Administrator account cannot be deleted. Move it to another group first to remove its access.</p></div>
-            @elseif ($isSelf)
-                <div class="set-sheet__pad"><p class="note">This is your own account, so it cannot delete itself.</p></div>
+                <div class="set-sheet__pad"><p class="note">An Administrator account cannot be deleted.</p></div>
             @endif
         </x-ui.settings-sheet>
     </x-ui.form>

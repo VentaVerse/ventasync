@@ -56,7 +56,6 @@ class PermissionCatalog
             $out['channel/' . $id] = $this->entry('channel/' . $id, [
                 'section' => config('permission_pages.channels.section', 'channels'),
                 'label' => (string) ($manifest['name'] ?? Str::headline($id)),
-                'note' => config('permission_pages.channels.note'),
                 'route' => 'ext.' . $id . '.dashboard',
                 'extension' => $id,
             ], $sections);
@@ -75,7 +74,6 @@ class PermissionCatalog
             'section' => (string) $page['section'],
             'section_label' => (string) ($sections[$page['section']]['label'] ?? Str::headline($page['section'])),
             'group' => $page['group'] ?? null,
-            'note' => $page['note'] ?? null,
             'route' => $route,
             'extension' => $page['extension'] ?? null,
             'tiers' => $page['tiers'] ?? ['view', 'manage'],
@@ -133,14 +131,12 @@ class PermissionCatalog
             $out[$id] = [
                 'id' => $id,
                 'label' => (string) $section['label'],
-                'note' => $section['note'] ?? null,
                 'solo' => (bool) ($section['solo'] ?? false),
                 'rows' => [],
             ];
         }
 
         foreach ($availableOnly ? $this->available() : $this->all() as $entry) {
-            $entry['warning'] = $this->warningFor($entry['key']);
             $out[$entry['section']]['rows'][] = $entry;
         }
 
@@ -153,7 +149,6 @@ class PermissionCatalog
             'area' => $s['id'],
             'label' => $s['label'],
             'machine' => false,
-            'note' => $s['note'],
             'rows' => $s['rows'],
         ], $this->sections());
     }
@@ -193,11 +188,6 @@ class PermissionCatalog
         }
 
         return null;
-    }
-
-    public function warningFor(string $key): string
-    {
-        return in_array($key, config('permission_pages.warned', []), true) ? 'can widen what others may do' : '';
     }
 
     public function isMachineArea(string $area): bool
