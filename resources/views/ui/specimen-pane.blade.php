@@ -233,6 +233,14 @@
 </x-ui.table>
 @endforeach
 
+<section class="sheet" aria-labelledby="zoom-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="zoom-{{ $p }}">Picture zoom</h3></div>
+    <div class="specimen__row">
+        <button type="button" class="thumb-zoom" aria-label="Show a larger picture of Sample product" data-zoom-name="Sample product"><img class="thumb" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Crect width='240' height='240' fill='%23E9EEF5'/%3E%3Ccircle cx='120' cy='104' r='54' fill='%23F2A33A'/%3E%3Crect x='44' y='170' width='152' height='22' rx='11' fill='%2375839C'/%3E%3C/svg%3E" alt="" width="36" height="36"></button>
+        <span class="rowsub">Hover, focus or tap the picture</span>
+    </div>
+</section>
+
 <section class="sheet" aria-labelledby="brand-{{ $p }}">
     <div class="sheet__head"><h3 class="sheet__title" id="brand-{{ $p }}">Brand and nav counts</h3></div>
     <div class="specimen__navs">

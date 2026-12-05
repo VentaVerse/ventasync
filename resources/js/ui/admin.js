@@ -7,6 +7,7 @@
 import './media-fields.js';
 import './rich-text.js';
 import './settings.js';
+import './thumb-zoom.js';
 import { mountCharts } from './chart.js';
 import { mountSortables } from './sortable.js';
 import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './save-state.js';
