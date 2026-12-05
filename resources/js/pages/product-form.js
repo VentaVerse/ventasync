@@ -300,6 +300,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const calc = function () {
             const p = parseFloat(priceEl.value) || 0;
+            if ([amtEl, pctEl, addEl].every(function (el) { return el.value.trim() === ''; })) {
+                outEl.value = '';
+                [unitEl, profitEl, marginEl, markupEl].forEach(function (el) { setFigure(el, '\u2013', false); });
+                return;
+            }
             const a = parseFloat(amtEl.value) || 0;
             const c = parseFloat(pctEl.value) || 0;
             const d = parseFloat(addEl.value) || 0;

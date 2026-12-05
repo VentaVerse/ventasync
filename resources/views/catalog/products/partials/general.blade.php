@@ -6,7 +6,7 @@
     $descError = $errors->first('description') ?: null;
     $symbol = \App\Support\Money::defaultSymbol();
     $costLocked = ! $creating;
-    $costValue = fn (string $field) => $creating ? '0' : $trim($product->{$field} ?? 0);
+    $costValue = fn (string $field) => $creating ? '' : \App\Support\Cost::field($product->{$field} ?? null);
 @endphp
 <section class="sheet" aria-labelledby="product-main-title">
     <div class="sheet__head"><h2 class="sheet__title" id="product-main-title">Product</h2></div>
@@ -58,7 +58,7 @@
     </div>
     <input type="hidden" name="cost" id="product_cost" value="{{ old('cost', $costValue('cost')) }}">
     <dl class="figs">
-        <div><dt>Unit cost</dt><dd class="mono" id="calc_unit">{{ number_format((float) $costValue('cost'), 2, '.', '') }}</dd></div>
+        <div><dt>Unit cost</dt><dd class="mono" id="calc_unit">{{ $costValue('cost') === '' ? "\u{2013}" : number_format((float) $costValue('cost'), 2, '.', '') }}</dd></div>
         <div><dt>Profit</dt><dd class="mono" id="calc_profit">0.00</dd></div>
         <div><dt>Margin</dt><dd class="mono" id="calc_margin">0.00%</dd></div>
         <div><dt>Markup</dt><dd class="mono" id="calc_markup">0.00%</dd></div>

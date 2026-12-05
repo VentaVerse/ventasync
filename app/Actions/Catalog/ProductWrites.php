@@ -9,6 +9,7 @@ use App\Services\Catalog\VariationWriter;
 use App\Services\Media\CatalogImageImporter;
 use App\Support\Actor;
 use App\Support\Api\Refused;
+use App\Support\Cost;
 use App\Support\LineCost;
 use App\Support\VariationRows;
 use Illuminate\Support\Facades\Validator;
@@ -492,9 +493,9 @@ final class ProductWrites
                 'height' => (float) $data['height'],
                 'status' => (($data['enabled'] ?? true) && $paths !== []) ? 1 : 0,
                 'quantity' => $quantity,
-                'cost_amount' => (float) ($data['cost_amount'] ?? 0),
-                'cost_percentage' => (float) ($data['cost_percentage'] ?? 0),
-                'cost_additional' => (float) ($data['cost_additional'] ?? 0),
+                'cost_amount' => Cost::input($data['cost_amount'] ?? null),
+                'cost_percentage' => Cost::input($data['cost_percentage'] ?? null),
+                'cost_additional' => Cost::input($data['cost_additional'] ?? null),
                 'brand_id' => $brandId,
                 'category_ids' => array_values(array_unique($categoryIds)),
                 'description' => (string) ($data['description'] ?? ''),
@@ -641,14 +642,14 @@ final class ProductWrites
             'sku' => trim((string) $row['sku']),
             'quantity' => (int) $row['quantity'],
             'absolute_price' => (float) $row['price'],
-            'cost_amount' => (float) ($row['cost_amount'] ?? 0),
+            'cost_amount' => Cost::input($row['cost_amount'] ?? null),
             'image_url' => trim((string) ($row['image_url'] ?? '')),
         ];
 
         $wire = [
             'sku' => trim((string) $data['sku']),
-            'cost_percentage' => (float) ($data['cost_percentage'] ?? 0),
-            'cost_additional' => (float) ($data['cost_additional'] ?? 0),
+            'cost_percentage' => Cost::input($data['cost_percentage'] ?? null),
+            'cost_additional' => Cost::input($data['cost_additional'] ?? null),
         ];
         if (count($types) === 1) {
             $wire['variation_type_name'] = $names[0];
@@ -699,7 +700,7 @@ final class ProductWrites
             'model'      => $product->sku,
             'sku'        => $product->sku,
             'price'      => (float) $product->price,
-            'cost'       => (float) $product->cost,
+            'cost'       => Cost::input($product->cost),
             'quantity'   => (int) $product->quantity,
             'status'     => (bool) $product->status,
         ];

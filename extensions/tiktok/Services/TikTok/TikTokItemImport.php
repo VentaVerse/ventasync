@@ -174,7 +174,7 @@ class TikTokItemImport
             'status' => 1,
             'quantity' => $this->qtyOf($s),
             'absolute_price' => $this->priceOf($s),
-            'cost_amount' => 0, 'cost_additional' => 0,
+            'cost_amount' => null, 'cost_additional' => null,
             'image' => '',
         ];
 

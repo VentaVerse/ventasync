@@ -186,11 +186,11 @@ class OrderController extends Controller
                     $qty = (int) ($p['quantity'] ?? 1);
                     $foreignPrice = (float) ($p['price'] ?? 0);
                     $foreignTotal = $foreignPrice * $qty;
-                    $foreignCost = (float) ($p['cost'] ?? 0);
+                    $foreignCost = \App\Support\Cost::input($p['cost'] ?? null);
 
                     $price = OrderCurrencyService::toBase($foreignPrice, $rate);
                     $lineTotal = OrderCurrencyService::toBase($foreignTotal, $rate);
-                    $cost = OrderCurrencyService::toBase($foreignCost, $rate);
+                    $cost = $foreignCost === null ? null : OrderCurrencyService::toBase($foreignCost, $rate);
 
                     $orderTotal += $lineTotal;
                     $orderForeignTotal += $foreignTotal;
@@ -316,7 +316,7 @@ class OrderController extends Controller
                         'variation_sku'              => $c->sku,
                         'variation_qty'              => (int) $c->quantity,
                         'absolute_price'          => (float) $c->absolute_price,
-                        'absolute_cost'           => LineCost::ownCombinationCost($c) ?? 0.0,
+                        'absolute_cost'           => LineCost::ownCombinationCost($c),
                         'variation_price'            => 0,
                         'price_prefix'            => '+',
                         'variation_cost'             => 0,
@@ -352,7 +352,7 @@ class OrderController extends Controller
 
             foreach ($optRows as $o) {
                 $o->is_combination = false;
-                $o->absolute_cost = LineCost::ownCost($o) ?? 0.0;
+                $o->absolute_cost = LineCost::ownCost($o);
                 unset($o->cost_amount, $o->cost_percentage, $o->cost_additional);
                 $variationValuesByProduct[$o->product_id][] = $o;
             }
@@ -568,11 +568,11 @@ class OrderController extends Controller
                     $qty = (int) ($p['quantity'] ?? 1);
                     $foreignPrice = (float) ($p['price'] ?? 0);
                     $foreignTotal = $foreignPrice * $qty;
-                    $foreignCost = (float) ($p['cost'] ?? 0);
+                    $foreignCost = \App\Support\Cost::input($p['cost'] ?? null);
 
                     $price = OrderCurrencyService::toBase($foreignPrice, $rate);
                     $lineTotal = OrderCurrencyService::toBase($foreignTotal, $rate);
-                    $cost = OrderCurrencyService::toBase($foreignCost, $rate);
+                    $cost = $foreignCost === null ? null : OrderCurrencyService::toBase($foreignCost, $rate);
 
                     $orderTotal += $lineTotal;
                     $orderForeignTotal += $foreignTotal;
@@ -653,13 +653,13 @@ class OrderController extends Controller
     {
         $request->validate([
             'order_product_id' => 'required|integer',
-            'cost'             => 'required|numeric|min:0',
+            'cost'             => 'present|nullable|numeric|min:0',
         ]);
 
         $updated = DB::table('order_products')
             ->where('order_id', (int) $id)
             ->where('order_product_id', (int) $request->order_product_id)
-            ->update(['cost' => (float) $request->cost]);
+            ->update(['cost' => \App\Support\Cost::input($request->input('cost'))]);
 
         return response()->json(['ok' => $updated > 0]);
     }
@@ -739,9 +739,7 @@ class OrderController extends Controller
 
         $products = DB::table('order_products')
             ->where('order_id', $order->order_id)
-            ->where(function ($q) {
-                $q->whereNull('cost')->orWhere('cost', 0);
-            })
+            ->whereNull('cost')
             ->get();
 
         $updated = 0;
@@ -754,7 +752,7 @@ class OrderController extends Controller
                 ->value('product_variation_value_id') ?? 0);
             $catalogCost = LineCost::resolve((int) $op->product_id, $variationValueId);
 
-            if ($catalogCost && $catalogCost > 0) {
+            if ($catalogCost !== null) {
                 DB::table('order_products')
                     ->where('order_product_id', $op->order_product_id)
                     ->update(['cost' => $catalogCost]);

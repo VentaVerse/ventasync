@@ -123,7 +123,7 @@ class OpenCartItemImport
                 'status' => 1,
                 'quantity' => max(0, (int) ($v['quantity'] ?? 0)),
                 'absolute_price' => round(max(0, $absolute), 4),
-                'cost_amount' => 0, 'cost_additional' => 0,
+                'cost_amount' => null, 'cost_additional' => null,
                 'image' => '',
             ];
         }

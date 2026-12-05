@@ -16,7 +16,11 @@
         </div>
         <div>
             <dt>Cost of goods</dt>
-            <dd @class(['mono', 'is-neg' => $orderProfit->cogs > 0])><x-money :php="-$orderProfit->cogs" :foreign="$cogsForeign !== null ? -$cogsForeign : null" :foreign-code="$order->currency_code" /></dd>
+            @if ($orderProfit->cogsMissing())
+                <dd class="mono">-</dd>
+            @else
+                <dd @class(['mono', 'is-neg' => $orderProfit->cogs > 0])><x-money :php="-$orderProfit->cogs" :foreign="$cogsForeign !== null ? -$cogsForeign : null" :foreign-code="$order->currency_code" /></dd>
+            @endif
         </div>
         @if ($orderProfit->shippingIncome() > 0)
             <div>
@@ -62,12 +66,18 @@
         <div class="oledger__total">
             <dt>
                 Net profit
-                <span class="oledger__rates">
-                    <span @class(['mono', $marginTone($orderProfit->margin())])>{{ number_format($orderProfit->margin(), 1) }}% margin</span>
-                    <span @class(['mono', $marginTone($orderProfit->markup())])>{{ number_format($orderProfit->markup(), 1) }}% markup</span>
-                </span>
+                @unless ($orderProfit->costMissing())
+                    <span class="oledger__rates">
+                        <span @class(['mono', $marginTone($orderProfit->margin())])>{{ number_format($orderProfit->margin(), 1) }}% margin</span>
+                        <span @class(['mono', $marginTone($orderProfit->markup())])>{{ number_format($orderProfit->markup(), 1) }}% markup</span>
+                    </span>
+                @endunless
             </dt>
-            <dd @class(['mono', 'is-neg' => $netProfit < 0])>{{ \App\Support\Money::base($netProfit) }}</dd>
+            @if ($orderProfit->costMissing())
+                <dd class="mono">-</dd>
+            @else
+                <dd @class(['mono', 'is-neg' => $netProfit < 0])>{{ \App\Support\Money::base($netProfit) }}</dd>
+            @endif
         </div>
     </dl>
     @if ($canManageOrders)

@@ -159,7 +159,7 @@ class MagentoItemImport
                 'status' => 1,
                 'quantity' => $v['quantity'],
                 'absolute_price' => $v['price'],
-                'cost_amount' => 0, 'cost_additional' => 0,
+                'cost_amount' => null, 'cost_additional' => null,
                 'image' => '',
             ];
         }

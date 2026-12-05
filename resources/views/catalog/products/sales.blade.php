@@ -73,7 +73,7 @@
                     $chanKey = $src === '' ? '' : strtok($src, ':');
                     $chanOpt = $src === '' ? null : (($sourceLabelsMap ?? [])[$src] ?? null);
                     $chanLabel = $src === '' ? 'Manual' : ($chanOpt['label'] ?? ucfirst($chanKey));
-                    $costed = $s->line_cost > 0;
+                    $costed = ! $s->cost_missing;
                 @endphp
                 <tr>
                     <td data-label="Order"><a class="rowlink mono" href="{{ route('orders.show', $s->order_id) }}">{{ $s->order_id }}</a></td>

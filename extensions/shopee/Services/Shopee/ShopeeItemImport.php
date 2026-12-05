@@ -195,7 +195,7 @@ class ShopeeItemImport
                     'status' => 1,
                     'quantity' => (int) data_get($m, 'stock_info_v2.summary_info.total_available_stock', 0),
                     'absolute_price' => (float) data_get($m, 'price_info.0.current_price', 0),
-                    'cost_amount' => 0, 'cost_additional' => 0,
+                    'cost_amount' => null, 'cost_additional' => null,
                     'image' => '',
                 ];
             }
@@ -219,7 +219,7 @@ class ShopeeItemImport
                     'status' => 1,
                     'quantity' => (int) data_get($m, 'stock_info_v2.summary_info.total_available_stock', 0),
                     'absolute_price' => (float) data_get($m, 'price_info.0.current_price', 0),
-                    'cost_amount' => 0, 'cost_additional' => 0,
+                    'cost_amount' => null, 'cost_additional' => null,
                     'image' => $imagePath,
                 ];
             }

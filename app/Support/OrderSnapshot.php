@@ -36,7 +36,7 @@ final class OrderSnapshot
                     continue;
                 }
                 $lines[$key] = [
-                    'cost' => (float) $op->cost,
+                    'cost' => Cost::input($op->cost),
                     'variations' => ($variations->get($op->order_product_id) ?? collect())->map(fn ($v) => [
                         'name' => (string) $v->name,
                         'value' => (string) $v->value,
@@ -75,11 +75,11 @@ final class OrderSnapshot
             ->where('store_name', '!=', '')->pluck('store_name', 'order_id')->map(fn ($n) => (string) $n)->all();
     }
 
-    public function cost(?string $sku, ?string $name, int $productId, int $variationValueId): float
+    public function cost(?string $sku, ?string $name, int $productId, int $variationValueId): ?float
     {
-        $saved = $this->lines[self::key($sku, $name)]['cost'] ?? 0.0;
+        $saved = $this->lines[self::key($sku, $name)]['cost'] ?? null;
 
-        return $saved > 0 ? $saved : LineCost::resolve($productId, $variationValueId);
+        return $saved !== null && $saved > 0 ? $saved : (LineCost::resolve($productId, $variationValueId) ?? $saved);
     }
 
     public function variations(?string $sku, ?string $name, ?string $storeText, int $variationValueId = 0): array

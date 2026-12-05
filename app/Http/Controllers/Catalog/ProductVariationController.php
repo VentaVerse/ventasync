@@ -129,7 +129,7 @@ class ProductVariationController extends Controller
                 $seenVariationValueIds[] = $variationValueId;
 
                 $absolutePrice = (float) ($v['absolute_price'] ?? 0);
-                $absoluteCost = (float) ($v['absolute_cost'] ?? 0);
+                $absoluteCost = \App\Support\Cost::input($v['absolute_cost'] ?? null);
 
                 $priceDelta = $absolutePrice - $basePrice;
                 $pricePrefix = $priceDelta >= 0 ? '+' : '-';
@@ -145,8 +145,8 @@ class ProductVariationController extends Controller
                     'cost' => $absoluteCost,
                     'cost_prefix' => '+',
                     'cost_amount' => $absoluteCost,
-                    'cost_percentage' => 0,
-                    'cost_additional' => 0,
+                    'cost_percentage' => $absoluteCost === null ? null : 0,
+                    'cost_additional' => $absoluteCost === null ? null : 0,
                     'absolute_cost' => $absoluteCost,
                 ];
 
@@ -224,7 +224,7 @@ class ProductVariationController extends Controller
                     'status' => array_key_exists('status', $v) ? (int) (bool) $v['status'] : 1,
                     'quantity' => (int) ($v['quantity'] ?? 0),
                     'absolute_price' => (float) ($v['absolute_price'] ?? 0),
-                    'absolute_cost' => (float) ($v['absolute_cost'] ?? 0),
+                    'absolute_cost' => \App\Support\Cost::input($v['absolute_cost'] ?? null),
                 ];
             }
             $this->syncOneTypeCombinations($id, $resolvedValues);
@@ -346,8 +346,8 @@ class ProductVariationController extends Controller
                     'variation_type_id' => $variationTypeId1, 'variation_value_id' => $ovId,
                     'sku' => '', 'quantity' => 0, 'subtract_stock' => 1,
                     'price' => 0, 'price_prefix' => '+', 'absolute_price' => 0,
-                    'cost' => 0, 'cost_prefix' => '+', 'cost_amount' => 0,
-                    'cost_percentage' => 0, 'cost_additional' => 0, 'absolute_cost' => 0,
+                    'cost' => null, 'cost_prefix' => '+', 'cost_amount' => null,
+                    'cost_percentage' => null, 'cost_additional' => null, 'absolute_cost' => null,
                     'points' => 0, 'points_prefix' => '+', 'weight' => 0, 'weight_prefix' => '+',
                 ]);
                 $pov1Map[strtolower($vName)] = $povId;
@@ -360,8 +360,8 @@ class ProductVariationController extends Controller
                     'variation_type_id' => $variationTypeId2, 'variation_value_id' => $ovId,
                     'sku' => '', 'quantity' => 0, 'subtract_stock' => 1,
                     'price' => 0, 'price_prefix' => '+', 'absolute_price' => 0,
-                    'cost' => 0, 'cost_prefix' => '+', 'cost_amount' => 0,
-                    'cost_percentage' => 0, 'cost_additional' => 0, 'absolute_cost' => 0,
+                    'cost' => null, 'cost_prefix' => '+', 'cost_amount' => null,
+                    'cost_percentage' => null, 'cost_additional' => null, 'absolute_cost' => null,
                     'points' => 0, 'points_prefix' => '+', 'weight' => 0, 'weight_prefix' => '+',
                 ]);
                 $pov2Map[strtolower($vName)] = $povId;
@@ -381,7 +381,7 @@ class ProductVariationController extends Controller
                 if (!$povId1 || !$povId2) continue;
 
                 $absPrice = (float) ($c['absolute_price'] ?? 0);
-                $absCost = (float) ($c['absolute_cost'] ?? 0);
+                $absCost = \App\Support\Cost::input($c['absolute_cost'] ?? null);
                 $qty = (int) ($c['quantity'] ?? 0);
                 $sku = (string) ($c['sku'] ?? '');
                 $image = trim((string) ($c['image'] ?? ''));
@@ -428,7 +428,8 @@ class ProductVariationController extends Controller
     {
         foreach ($povAgg as $povId => $agg) {
             $avgPrice = array_sum($agg['prices']) / count($agg['prices']);
-            $avgCost = array_sum($agg['costs']) / count($agg['costs']);
+            $costs = array_values(array_filter($agg['costs'], fn ($c) => $c !== null));
+            $avgCost = $costs === [] ? null : array_sum($costs) / count($costs);
             $totalQty = $agg['qty'];
 
             $priceDelta = $avgPrice - $basePrice;
@@ -443,8 +444,8 @@ class ProductVariationController extends Controller
                     'price_prefix' => $priceDelta >= 0 ? '+' : '-',
                     'cost' => $avgCost,
                     'cost_amount' => $avgCost,
-                    'cost_percentage' => 0,
-                    'cost_additional' => 0,
+                    'cost_percentage' => $avgCost === null ? null : 0,
+                    'cost_additional' => $avgCost === null ? null : 0,
                 ]);
         }
     }

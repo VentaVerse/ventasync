@@ -8,16 +8,15 @@ final class LineCost
 {
     private const EPSILON = 0.00005;
 
-    public static function resolve(int $productId, int $variationValueId = 0): float
+    public static function resolve(int $productId, int $variationValueId = 0): ?float
     {
         if ($productId <= 0) {
-            return 0.0;
+            return null;
         }
 
-
-        $parent = (float) (DB::table('products')
+        $parent = Cost::input(DB::table('products')
             ->where('product_id', $productId)
-            ->value('cost') ?? 0);
+            ->value('cost'));
 
         if ($variationValueId <= 0) {
             return $parent;
@@ -42,7 +41,7 @@ final class LineCost
             && (float) ($row->cost_percentage ?? 0) == 0.0
             && (float) ($row->cost_additional ?? 0) == 0.0;
         if ($delta > 0 && $pureLegacy) {
-            return ($row->cost_prefix ?? '+') === '-' ? $parent - $delta : $parent + $delta;
+            return ($row->cost_prefix ?? '+') === '-' ? ($parent ?? 0.0) - $delta : ($parent ?? 0.0) + $delta;
         }
 
         return $parent;

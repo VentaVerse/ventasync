@@ -65,7 +65,7 @@ final class StockReads
             'reorder_level' => $reorder,
             'is_low'        => $reorder > 0 && $qty <= $reorder,
             'below_by'      => $reorder > 0 ? max(0, $reorder - $qty) : 0,
-            'cost'          => (float) $product->cost,
+            'cost'          => \App\Support\Cost::input($product->cost),
             'price'         => (float) $product->price,
             'status'        => (bool) $product->status,
             'variations'    => $variations->map(fn (object $v) => [

@@ -166,7 +166,7 @@ class LazadaItemImport
                 'status' => strtolower((string) ($s['Status'] ?? 'active')) === 'active' ? 1 : 0,
                 'quantity' => (int) ($s['quantity'] ?? 0),
                 'absolute_price' => (float) ((($s['special_price'] ?? 0) > 0) ? $s['special_price'] : ($s['price'] ?? 0)),
-                'cost_amount' => 0, 'cost_additional' => 0,
+                'cost_amount' => null, 'cost_additional' => null,
                 'image' => $imagePath,
             ];
         };
