@@ -596,7 +596,7 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
 
         function sync() {
             var n = rows.filter(function (r) { return r.checked; }).length;
-            rows.forEach(function (r) { var tr = r.closest('tr'); if (tr) tr.classList.toggle('is-selected', r.checked); });
+            rows.forEach(function (r) { var tr = r.closest('.tgroup') || r.closest('tr'); if (tr) tr.classList.toggle('is-selected', r.checked); });
             if (bar) {
                 bar.hidden = n === 0;
                 var count = bar.querySelector('[data-bulk-n]');

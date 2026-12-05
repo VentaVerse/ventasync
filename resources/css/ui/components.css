@@ -320,6 +320,32 @@
 .table tbody tr:hover .rowmenu, .table tbody tr:focus-within .rowmenu, .rowmenu[aria-expanded="true"] { opacity: 1; }
 @media (hover: none) { .rowmenu { opacity: 1; } }
 
+/* grouped rows: one tbody per group, its head row a sunken band across the table that parts it from
+   the group above; cells marked tgroup__span sit beside the group's rows */
+.th-check { display: inline-flex; align-items: center; gap: var(--space-3); }
+.table--grouped .tgroup > tr > td { vertical-align: top; height: auto; }
+.table--grouped .tgroup__head > td {
+  padding-top: 9px; padding-bottom: 9px; vertical-align: middle;
+  background: var(--sunken); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line);
+}
+.table--grouped thead + .tgroup > .tgroup__head > td { border-top: 0; }
+.table--grouped td.tgroup__span { border-bottom: 0; }
+.table--grouped .tgroup.is-selected > tr > td { background: var(--brand-wash); }
+.table .tgroup:hover .rowmenu, .table .tgroup:focus-within .rowmenu { opacity: 1; }
+.tgroup__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px var(--space-5); min-width: 0; }
+.tgroup__lead, .tgroup__end { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-2); min-width: 0; }
+.tgroup__lead > .checkcell { align-self: center; margin-right: var(--space-1); }
+.tgroup__key { font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); }
+.tgroup__lead > .tgroup__key ~ .tgroup__key { margin-left: var(--space-3); }
+.tgroup__title { font-family: var(--font-mono); font-size: var(--text-mono); font-weight: var(--w-title); color: var(--ink); border-radius: 4px; }
+a.tgroup__title:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+.tgroup__val { font-size: var(--text-small); font-weight: var(--w-label); color: var(--ink); }
+.tgroup__note { font-size: var(--text-small); color: var(--ink-3); }
+.tgroup__link { margin-left: var(--space-3); font-size: var(--text-small); color: var(--brand-text); border-radius: 4px; }
+.tgroup__link:hover { color: var(--brand-text-hover); text-decoration: underline; text-underline-offset: 3px; }
+.tgroup__date { font-family: var(--font-mono); font-size: var(--text-mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tgroup__break { display: none; }
+
 /* the visible scroll edge: for editing grids whose columns are all needed */
 .tscroll--edge {
   background:
@@ -370,6 +396,38 @@
   .table--phone-cards td[data-label=""]::before { content: none; }
   .table--phone-cards td.is-wide, .table--phone-cards td.col-menu { grid-column: 1 / -1; }
   .table--phone-cards td.col-menu { flex-direction: row; justify-content: flex-end; width: auto; }
+
+  /* grouped cards: the head band stays the line between groups; each row's cells run across one
+     line, then the cells beside the rows follow, each on its own labeled line */
+  .table--grouped.table--phone-cards .tgroup {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 var(--space-3); padding: 0 0 14px;
+  }
+  .table--grouped.table--phone-cards .tgroup > tr { display: contents; }
+  .table--grouped.table--phone-cards .tgroup > tr > td { display: block; padding: 12px 0 0; border: 0; text-align: right; min-width: 0; width: auto; }
+  .table--grouped.table--phone-cards .tgroup > tr > td::before { content: none; }
+  .table--grouped.table--phone-cards .tgroup > tr > td:first-child { grid-column: 1; padding-left: var(--gutter); text-align: left; }
+  .table--grouped.table--phone-cards .tgroup > tr > td:not(.tgroup__span):last-child,
+  .table--grouped.table--phone-cards .tgroup > tr > td:not(.tgroup__span):has(+ .tgroup__span) { padding-right: var(--gutter); }
+  .table--grouped.table--phone-cards .tgroup > tr > td[colspan] { grid-column: 1 / -1; padding: 10px var(--gutter) 0; text-align: left; }
+  .table--grouped.table--phone-cards .tgroup > .tgroup__head > td {
+    padding: 10px var(--gutter); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line);
+  }
+  .table--grouped.table--phone-cards thead + .tgroup > .tgroup__head > td { border-top: 0; }
+  .table--grouped.table--phone-cards .tgroup > tr > td.tgroup__span {
+    grid-column: 1 / -1; order: 1; display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-2);
+    padding: 8px var(--gutter) 0; text-align: left;
+  }
+  .table--grouped.table--phone-cards .tgroup > tr > td.tgroup__span::before { content: attr(data-label); flex: 0 0 72px; font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); }
+  .table--grouped.table--phone-cards .tgroup > tr > td.tgroup__span[data-label=""]::before { content: none; }
+  .table--grouped.table--phone-cards .tgroup > tr > td:not(.tgroup__span) + td.tgroup__span { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  .tgroup__bar:has(> .tgroup__lead > .checkcell) { position: relative; padding-left: 34px; }
+  .tgroup__bar { row-gap: 2px; }
+  .tgroup__lead > .checkcell { position: absolute; left: -2px; top: -1px; margin: 0; }
+  .tgroup__lead > .tgroup__key { display: none; }
+  .tgroup__lead > .tgroup__key ~ .tgroup__key { margin-left: 0; }
+  .tgroup__break { display: block; flex-basis: 100%; height: 0; }
+  .tgroup__end { width: 100%; }
+  .tgroup__link { margin-left: var(--space-2); }
 }
 
 /* badges */

@@ -294,6 +294,56 @@ class UiKitTest extends TestCase
         $this->assertStringContainsString('name="per_page"', $html);
     }
 
+    public function test_a_grouped_table_holds_one_tbody_per_group_and_the_group_checkbox_in_its_head_row(): void
+    {
+        view()->share('errors', new ViewErrorBag);
+        $html = Blade::render(<<<'BLADE'
+            <x-ui.table grouped phone="cards" caption="Orders">
+                <x-slot:bulk><x-ui.bulk-bar>Print</x-ui.bulk-bar></x-slot:bulk>
+                <x-slot:head><tr><th><span class="th-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order" data-all-check /></label><span>Products</span></span></th><th>Total</th></tr></x-slot:head>
+                @foreach ([1, 2] as $g)
+                    <tbody class="tgroup"><tr class="tgroup__head"><td colspan="2"><div class="tgroup__bar"><div class="tgroup__lead"><label class="checkcell"><x-ui.checkbox bare label="Select" name="ids[]" :value="$g" data-row-check /></label><span class="tgroup__title">G{{ $g }}</span></div></div></td></tr>
+                    <tr><td>Line</td><td class="tgroup__span" rowspan="1" data-label="Total">9</td></tr></tbody>
+                @endforeach
+            </x-ui.table>
+            BLADE);
+
+        $this->assertStringContainsString('class="table table--phone-cards table--grouped"', $html);
+        $this->assertStringContainsString('data-bulk-scope', $html);
+        $this->assertSame(2, substr_count($html, '<tbody class="tgroup">'));
+        $this->assertSame(2, substr_count($html, '<tbody'));
+        $this->assertSame(1, substr_count($html, 'aria-label="Select every order"'));
+        $this->assertSame(2, substr_count($html, 'name="ids[]"'));
+        $this->assertMatchesRegularExpression('/<tr class="tgroup__head">.*?data-row-check.*?G1/s', $html);
+    }
+
+    public function test_a_grouped_table_works_without_any_checkbox(): void
+    {
+        view()->share('errors', new ViewErrorBag);
+        $html = Blade::render(<<<'BLADE'
+            <x-ui.table grouped phone="cards" caption="Orders">
+                <x-slot:head><tr><th>Products</th><th>Total</th></tr></x-slot:head>
+                <tbody class="tgroup"><tr class="tgroup__head"><td colspan="2"><div class="tgroup__bar"><div class="tgroup__lead"><span class="tgroup__title">G1</span></div></div></td></tr>
+                <tr><td>Line</td><td class="tgroup__span" rowspan="1" data-label="Total">9</td></tr></tbody>
+            </x-ui.table>
+            BLADE);
+
+        $this->assertStringContainsString('class="table table--phone-cards table--grouped"', $html);
+        $this->assertStringNotContainsString('data-bulk-scope', $html);
+        $this->assertStringNotContainsString('checkbox', $html);
+        $this->assertSame(1, substr_count($html, '<tbody'));
+        $this->assertStringContainsString('<tr class="tgroup__head">', $html);
+    }
+
+    public function test_a_table_that_is_not_grouped_keeps_its_one_tbody_and_row_hover(): void
+    {
+        view()->share('errors', new ViewErrorBag);
+        $html = Blade::render('<x-ui.table caption="Rows"><x-slot:head><tr><th>A</th></tr></x-slot:head><tr><td>1</td></tr></x-ui.table>');
+
+        $this->assertStringContainsString('<table class="table table--rows table--phone-columns">', $html);
+        $this->assertStringContainsString('<tbody><tr><td>1</td></tr></tbody>', $html);
+    }
+
     public function test_the_settings_shell_draws_the_groups_and_the_current_row_and_no_row_out(): void
     {
         view()->share('errors', new ViewErrorBag);

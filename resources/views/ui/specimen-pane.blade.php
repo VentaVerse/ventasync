@@ -162,6 +162,69 @@
         </tr>
     @endforeach
 </x-ui.table>
+@php
+    $groups = [
+        ['SO-1042', 'Ana Reyes', '2026-12-03 09:12', 'warn', 'To pack', [['Canvas tote', 'TOTE-01', 2, '24.00'], ['Linen apron', 'APRN-02', 1, '32.00']]],
+        ['SO-1043', 'Ben Cruz', '2026-12-03 10:40', 'good', 'Packed', [['Wool throw', 'THRW-03', 1, '88.00']]],
+    ];
+@endphp
+@foreach ([true, false] as $picks)
+<x-ui.table grouped phone="cards" :caption="'Orders by group'.($picks ? ', with picks, ' : ', ').$p" class="specimen__table">
+    @if ($picks)
+        <x-slot:bulk>
+            <x-ui.bulk-bar>
+                <x-ui.button size="row">Print</x-ui.button>
+            </x-ui.bulk-bar>
+        </x-slot:bulk>
+    @endif
+    <x-slot:head>
+        <tr>
+            <th>@if ($picks)<span class="th-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order" data-all-check /></label><span>Products</span></span>@else Products @endif</th>
+            <th class="num">Qty</th>
+            <th class="num">Price</th>
+            <th class="num">Total</th>
+            <th>Status</th>
+            <th class="col-menu"><span class="sr-only">Actions</span></th>
+        </tr>
+    </x-slot:head>
+    @foreach ($groups as $g => [$number, $who, $placed, $state, $status, $lines])
+        <tbody class="tgroup">
+            <tr class="tgroup__head">
+                <td colspan="6">
+                    <div class="tgroup__bar">
+                        <div class="tgroup__lead">
+                            @if ($picks)<label class="checkcell"><x-ui.checkbox bare :label="'Select order '.$number" name="ids[]" :value="$g" data-row-check /></label>@endif
+                            <span class="tgroup__key">Order</span>
+                            <a class="tgroup__title" href="#">{{ $number }}</a>
+                            <span class="tgroup__break" aria-hidden="true"></span>
+                            <span class="tgroup__key">Customer</span>
+                            <span class="tgroup__val">{{ $who }}</span>
+                            <span class="tgroup__note">{{ count($lines) }} {{ count($lines) === 1 ? 'item' : 'items' }}</span>
+                        </div>
+                        <div class="tgroup__end"><span class="tgroup__key">Placed</span><span class="tgroup__date">{{ $placed }}</span></div>
+                    </div>
+                </td>
+            </tr>
+            @foreach ($lines as $l => [$name, $sku, $qty, $price])
+                <tr>
+                    <td>{{ $name }}<span class="rowsub mono">{{ $sku }}</span></td>
+                    <td class="num"><span class="mono">&times;{{ $qty }}</span></td>
+                    <td class="num"><span class="mono">{{ $currency }}{{ $price }}</span></td>
+                    @if ($l === 0)
+                        <td class="num tgroup__span" rowspan="{{ count($lines) }}" data-label="Total"><span class="mono">{{ $currency }}{{ number_format(collect($lines)->sum(fn ($x) => $x[2] * (float) $x[3]), 2) }}</span></td>
+                        <td class="tgroup__span" rowspan="{{ count($lines) }}" data-label="Status"><x-ui.badge :state="$state">{{ $status }}</x-ui.badge></td>
+                        <td class="col-menu tgroup__span" rowspan="{{ count($lines) }}" data-label="">
+                            <x-ui.row-menu :label="'Actions for order '.$number" :id="'gm-'.$p.'-'.($picks ? 'a' : 'b').'-'.$g">
+                                <x-ui.menu-item href="#" icon="eye">View</x-ui.menu-item>
+                            </x-ui.row-menu>
+                        </td>
+                    @endif
+                </tr>
+            @endforeach
+        </tbody>
+    @endforeach
+</x-ui.table>
+@endforeach
 
 <section class="sheet" aria-labelledby="brand-{{ $p }}">
     <div class="sheet__head"><h3 class="sheet__title" id="brand-{{ $p }}">Brand and nav counts</h3></div>
