@@ -10,4 +10,4 @@
         $links[] = ['label' => $item['label'], 'count' => $item['count'], 'url' => $selfUrl(['courier' => $key], ['page']), 'current' => $active === (string) $key];
     }
 @endphp
-<x-fulfillment.segments :links="$links" label="Courier" lead="Courier" />
+<x-fulfillment.pills :links="$links" label="Courier" lead="Courier" size="step" />

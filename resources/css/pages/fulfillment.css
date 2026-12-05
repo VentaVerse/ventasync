@@ -1,69 +1,6 @@
-/* Kit pages: Fulfillment. The channel and store picker on the kit's stores strip, each channel's
+/* Kit pages: Fulfillment. Each channel's
    order queue in the kit's list shape, the parcel, buyer note and Variation marks, and the
    packing check, in the kit's tokens. */
-
-/* The channel's color, as a line only: light reads the accent at 3:1 on white or deeper, dark the
-   accent lifted for the dark sheet. The view passes both. */
-.fq-ch { --fq-ch-light: var(--line-2); --fq-ch-dark: var(--line-2); --fq-ch: var(--fq-ch-light); }
-[data-theme="dark"] .fq-ch { --fq-ch: var(--fq-ch-dark); }
-
-/* The start page: one card per store, each topped by its channel's line. */
-.fq-stores { margin-bottom: var(--stack-gap); padding: 0; overflow: hidden; }
-.fq-stores .stores { margin: 0; border-top: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.fq-stores--1 .stores { grid-template-columns: minmax(0, 1fr); }
-.fq-stores--2 .stores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.fq-stores--3 .stores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.fq-stores .store:last-child { border-right: 0; }
-.fq-stores .stores { margin-bottom: -1px; }
-.fq-stores .stores .store { border-bottom: 1px solid var(--line); }
-.fq-store { color: inherit; text-decoration: none; position: relative; padding-top: 17px; box-shadow: inset 0 3px 0 var(--fq-ch); }
-.fq-store:hover { text-decoration: none; }
-.fq-store:focus-visible { outline-offset: var(--focus-offset-inset); }
-.fq-store__logo { width: 32px; height: 32px; background: #fff; padding: 2px; overflow: hidden; }
-.fq-store__logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
-@media (max-width: 1023px) { .fq-stores:not(.fq-stores--1) .stores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 599px) { .fq-stores:not(.fq-stores--1) .stores { grid-template-columns: minmax(0, 1fr); } }
-.fq-store__n.is-clear { color: var(--ink-3); }
-.fq-store__n.is-due { color: var(--bad); }
-.fq-store__n.is-stale { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-2); }
-
-/* A store open: the cards fold into the channel tabs, then that channel's stores when it has more
-   than one. Each tab is a small card: logo, name and the connection dot, then its counts in the
-   channel's own stage words. The store row is the same cards, smaller and sunken, underlined in ink,
-   so it never reads as the status filter's segments below it. Both rows slide sideways rather than
-   wrap. The open-tab rules outweigh an extension's own .tabs a.tab[aria-current] rule. */
-.fq-nav { margin-bottom: var(--stack-gap); }
-.fq-chans { margin-bottom: 0; }
-.fq-nav .tabs { gap: 6px; align-items: stretch; }
-.fq-chan, .fq-storetab {
-  flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px;
-  padding: 9px 14px 10px; margin-bottom: -1px;
-  border: 1px solid var(--line); border-bottom-width: 3px; border-bottom-color: transparent;
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
-  background: var(--surface); color: var(--ink-2); text-decoration: none;
-  transition: border-color var(--motion-fast) var(--ease), background-color var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
-}
-.fq-nav .fq-chan:hover, .fq-nav .fq-storetab:hover { color: var(--ink); border-color: var(--line-2); border-bottom-color: transparent; text-decoration: none; }
-.fq-nav .tabs a.fq-chan[aria-current="page"] { color: var(--ink); border-color: var(--line-2); border-bottom-color: var(--fq-ch); }
-.fq-tab__top { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: var(--text-body); font-weight: var(--w-label); line-height: 22px; }
-.fq-tab__counts { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
-.fq-tab__n { display: inline-flex; align-items: center; gap: 5px; }
-.fq-tab__label { font-size: var(--text-caption); font-weight: var(--w-text); color: var(--ink-3); }
-.fq-nav .tab .tab__count { min-width: 20px; height: 18px; padding: 0 6px; font-size: 11.5px; }
-.fq-chan__mark { width: 22px; height: 22px; flex: none; padding: 2px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-tick); overflow: hidden; }
-.fq-chan__mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.fq-chan__mark--letter { display: inline-grid; place-items: center; padding: 0; background: var(--sunken); color: var(--ink-2); font-size: var(--text-caption); font-weight: var(--w-title); }
-.fq-chan__name, .fq-storetab__name { white-space: nowrap; }
-.fq-dot { width: 6px; height: 6px; flex: none; border-radius: var(--radius-round); }
-.fq-dot--bad { background: var(--bad); }
-.fq-dot--warn { background: var(--warn-fill); }
-
-.fq-storebar { display: flex; align-items: flex-end; gap: var(--space-3); min-width: 0; padding-top: var(--space-3); }
-.fq-storebar__label { flex: none; padding-bottom: 12px; font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); }
-.fq-storetabs { flex: 1 1 auto; min-width: 0; margin-bottom: 0; border-bottom: 0; }
-.fq-storetab { gap: 4px; padding: 7px 12px 8px; background: var(--sunken); }
-.fq-storetab .fq-tab__top { font-size: var(--text-small); line-height: 20px; }
-.fq-nav .tabs a.fq-storetab[aria-current="page"] { color: var(--ink); font-weight: var(--w-label); background: var(--surface); border-color: var(--line-2); border-bottom-color: var(--ink); }
 
 /* With no channel open: today's orders and today's top products side by side. */
 .fq-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--stack-gap); align-items: start; }
@@ -132,22 +69,16 @@
   .pc-line__img { width: 44px; height: 44px; }
 }
 
-/* A channel's order queue: the status segment, the search with the sub-steps beside it, one group
+/* A channel's order queue: the controls (fulfillment-tabs.css), one group
    per order (its head band, then a row per item, with the total, courier, status and one main button
    beside the first item), the pager. */
 .fq-queue { min-width: 0; font-family: var(--font-ui); }
 .fq-queue > .banner { margin-bottom: var(--space-3); }
-.fq-tools { margin-bottom: var(--space-3); }
-.fq-tools + .fq-tools { margin-bottom: var(--space-4); }
-.fq-tools__end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .fq-seg { max-width: 100%; }
 .fq-seg .seg__opt { text-decoration: none; }
 .fq-seg .icon { width: 14px; height: 14px; }
 .fq-seg__alarm { color: var(--bad); }
 .fq-seg__lead { align-self: center; padding: 0 var(--space-2); font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); }
-.fq-date { display: inline-flex; align-items: center; gap: var(--space-2); }
-.fq-date__label { font-size: var(--text-small); color: var(--ink-3); white-space: nowrap; }
-.fq-date .input { width: 150px; }
 .fq-queue > .fq-attention { margin-bottom: var(--space-3); }
 .fq-attention__lead { margin: 0 0 6px; }
 .fq-attention__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
@@ -252,10 +183,6 @@
 .fq-overlays { display: contents; }
 
 @media (max-width: 719px) {
-  .fq-tools__end { margin-left: 0; }
-  .fq-date { flex: 1 1 100%; }
-  .fq-date__label { min-width: 72px; }
-  .fq-date .input { width: 100%; }
   .fq-table .fq-col-items, .fq-table .fq-col-qty, .fq-table .fq-col-price, .fq-table .fq-col-total,
   .fq-table .fq-col-courier, .fq-table .fq-col-status, .fq-table .fq-col-pay, .fq-table .fq-col-act { width: auto; min-width: 0; }
   .fq-table td.fq-col-act { padding-top: 12px; }
@@ -269,5 +196,4 @@
   .fq-item__meta { flex-direction: column; gap: 0; }
   .fq-sync__dates { grid-template-columns: minmax(0, 1fr); }
 }
-.fq-tools > .ltools__search--wide { flex: 1 1 100%; max-width: none; }
 .fq-col-status .sla-chip { white-space: nowrap; }

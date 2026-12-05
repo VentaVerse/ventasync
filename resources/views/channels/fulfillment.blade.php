@@ -71,8 +71,7 @@
         default => $selectedChannelBase . '-orders-page',
     };
 @endphp
-<x-blotter.page :title="$fhTitle" :header="true" :line="$fhLine"
-    :trail="$selectedChannel ? [['Fulfillment', route('channels.fulfillment')]] : []">
+<x-blotter.page :title="$fhTitle">
     @if(\App\Support\Fulfillment\PackingCheck::enabled())
         @push('admin-head')
             <meta name="packing-check" content="{{ url('/channels/fulfillment/packing-check') }}">
@@ -81,6 +80,34 @@
     <x-slot:banners>
         @include('partials.channel-banners', ['bannerOnly' => $selectedChannel ?? null])
     </x-slot:banners>
+
+    @php
+        $fhColors = fn (?array $c) => $c === null ? null
+            : '--ch: ' . \App\Support\ChannelAccent::raw($c['accent'] ?? null)
+            . '; --ch-deep: ' . \App\Support\ChannelAccent::deep($c['accent'] ?? null)
+            . '; --ch-lift: ' . \App\Support\ChannelAccent::onDark($c['accent'] ?? null);
+    @endphp
+    <div class="fqh" @if($fhOpen) style="{{ $fhColors($fhOpen) }}" @endif>
+    <div class="phead fqh-top">
+        <div class="phead__body">
+            @if($selectedChannel)
+                <a class="phead__back" href="{{ route('channels.fulfillment', $fhIsReturns ? ['view' => 'returns'] : []) }}"><x-ui.icon name="chevron-left" />All channels</a>
+            @endif
+            <h1 class="phead__title">{{ $fhTitle }}</h1>
+            @if($fhIsReturns)
+                <p class="phead__line">{{ $fhLine }}</p>
+            @elseif($fhWork)
+                @php $fhLinkBad = $fhOpen !== null ? ($fhOpen['stalled'] ?? false) : $fhStalled !== []; @endphp
+                <p class="phead__line fqh-state">
+                    <span @class(['fqh-state__work', 'is-live' => $fhWaiting > 0])>{{ $fhWork }}</span>
+                    <span class="fqh-state__sep" aria-hidden="true">&middot;</span>
+                    <span @class(['fqh-state__link', 'is-bad' => $fhLinkBad])>{{ $fhLink }}</span>
+                </p>
+            @else
+                <p class="phead__line">{{ $fhLine }}</p>
+            @endif
+        </div>
+    </div>
 
     @if(empty($hasOrderTabs))
         <section class="sheet" aria-label="Fulfillment">
@@ -95,157 +122,85 @@
             $fhUrlOf = fn (array $c) => $fhIsReturns && str_contains($c['url'], '/channels/fulfillment')
                 ? $c['url'] . (str_contains($c['url'], '?') ? '&' : '?') . 'view=returns'
                 : $c['url'];
-            $fhAccentOf = fn (array $c) => '--fq-ch-light: ' . \App\Support\ChannelAccent::lineOnWhite($c['accent'] ?? null)
-                . '; --fq-ch-dark: ' . \App\Support\ChannelAccent::onDark($c['accent'] ?? null);
-            $fhCountOf = fn (array $c) => $fhIsReturns ? ($fhReturnsCounts[$c['id']] ?? null) : $c['waiting'];
-            $fhDotOf = fn (array $c) => $c['stalled'] ? ($c['state'] === 'setup' ? ['bad', 'Not connected'] : ['warn', 'Not syncing']) : null;
-            $fhPairsOf = function (array $stores) use ($fhCountOf, $fhIsReturns) {
-                $sum = [];
-                foreach ($stores as $c) {
-                    foreach ((! $fhIsReturns && ! empty($c['stages'])) ? $c['stages'] : [] as $s) {
-                        $sum[$s['key']] ??= ['label' => $s['label'], 'count' => 0, 'overdue' => 0];
-                        $sum[$s['key']]['count'] += (int) $s['count'];
-                        $sum[$s['key']]['overdue'] += (int) ($s['overdue'] ?? 0);
-                    }
-                }
-                $sum = array_values($sum);
-                if ($sum !== []) {
-                    return count($sum) > 2 ? [$sum[0], $sum[count($sum) - 1]] : $sum;
-                }
-                $n = array_filter(array_map($fhCountOf, $stores), fn ($v) => $v !== null);
-
-                return $n === [] ? [] : [['label' => $fhIsReturns ? 'returns' : 'waiting', 'count' => array_sum($n), 'overdue' => 0]];
-            };
+            $fhCards = [];
+            foreach ($fhChannels as $fhCard) {
+                $fhChannelId = strtok((string) $fhCard['id'], ':');
+                $fhMark = \App\Extensions\ExtensionImages::has($fhChannelId, 'logo.png');
+                $fhReturns = $fhIsReturns ? ($fhReturnsCounts[$fhCard['id']] ?? null) : null;
+                $fhStages = ! $fhIsReturns && ! empty($fhCard['stages']) ? $fhCard['stages'] : null;
+                $fhOrphan = $fhCard['stalled'] && $fhCard['state'] === 'setup' && $fhCard['waiting'] !== null && (int) $fhCard['waiting'] > 0;
+                $fhPairs = match (true) {
+                    $fhIsReturns => $fhReturns === null ? [] : [[$fhReturns, $fhReturns === 1 ? 'return' : 'returns']],
+                    $fhStages !== null => array_map(fn ($st) => [(int) $st['count'], $st['label']], $fhStages),
+                    $fhCard['waiting'] === null => [],
+                    default => [[(int) $fhCard['waiting'], 'waiting']],
+                };
+                $fhCards[] = $fhCard + [
+                    'channelId' => $fhChannelId,
+                    'mark' => $fhMark ? \App\Extensions\ExtensionImages::url($fhChannelId, 'logo.png') : null,
+                    'name' => $fhMark && ! empty($fhCard['store']) ? $fhCard['store'] : $fhCard['label'],
+                    'channelName' => \Illuminate\Support\Str::before($fhCard['label'], ': '),
+                    'href' => $fhUrlOf($fhCard),
+                    'isOpen' => $selectedChannel === $fhCard['id'],
+                    'returns' => $fhReturns,
+                    'stagesShown' => $fhStages,
+                    'orphan' => $fhOrphan,
+                    'pairs' => $fhPairs,
+                    'waitingNow' => array_sum(array_column($fhPairs, 0)),
+                ];
+            }
         @endphp
-        @if($fhOpen === null)
-        <nav class="sheet sheet--flush fq-stores fq-stores--{{ min(count($fhChannels), 4) }}" aria-label="Channels">
-            <div class="stores">
-                @foreach($fhChannels as $fhCard)
-                    @php
-                        $fhCardUrl = $fhUrlOf($fhCard);
-                        $fhChannelId = strtok((string) $fhCard['id'], ':');
-                        $fhMark = \App\Extensions\ExtensionImages::has($fhChannelId, 'logo.png');
-                        $fhCardName = $fhMark && ! empty($fhCard['store']) ? $fhCard['store'] : $fhCard['label'];
-                        $fhOrphan = $fhCard['stalled'] && $fhCard['state'] === 'setup' && $fhCard['waiting'] !== null && (int) $fhCard['waiting'] > 0;
-                        $fhCardReturns = $fhIsReturns ? ($fhReturnsCounts[$fhCard['id']] ?? null) : null;
-                        $fhStages = ! $fhIsReturns && ! empty($fhCard['stages']) ? $fhCard['stages'] : null;
-
-                        if ($fhCard['stalled']) {
-                            $fhBadge = [$fhCard['state'] === 'setup' ? 'bad' : 'warn', $fhOrphan ? 'Not connected, last known' : ($fhCard['state'] === 'setup' ? 'Not connected' : 'Not syncing')];
-                        } else {
-                            $fhBadge = ['good', 'Syncing'];
-                        }
-
-                        if ($fhIsReturns) {
-                            $fhLead = $fhCardReturns === null ? null : [$fhCardReturns, $fhCardReturns === 1 ? 'return' : 'returns'];
-                            $fhMore = $fhCardReturns === null ? ['No returns list'] : [];
-                        } elseif ($fhCard['waiting'] === null) {
-                            $fhLead = null;
-                            $fhMore = ['Not tracked'];
-                        } elseif ($fhStages) {
-                            $fhLead = [$fhStages[0]['count'], $fhStages[0]['count'] === 0 ? 'nothing to pack' : $fhStages[0]['label']];
-                            $fhMore = array_map(fn ($s) => number_format($s['count']) . ' ' . $s['label'], array_slice($fhStages, 1));
-                        } else {
-                            $fhLead = [(int) $fhCard['waiting'], $fhCard['waiting'] === 0 ? 'clear' : 'waiting'];
-                            $fhMore = [];
-                        }
-
-                        if (! $fhIsReturns && $fhCard['todayOrders'] !== null) {
-                            $fhMore[] = number_format($fhCard['todayOrders']) . ' today'
-                                . ($fhCard['todayRevenue'] !== null ? ', ' . \App\Support\Money::base((float) $fhCard['todayRevenue']) : '');
-                        }
-                    @endphp
-                    <a href="{{ $fhCardUrl }}" @class(['store', 'fq-store', 'fq-ch', 'is-stalled' => $fhCard['stalled']]) data-channel-card="{{ $fhCard['id'] }}" style="{{ $fhAccentOf($fhCard) }}">
-                        @if($fhMark)
-                            <span class="store__mark fq-store__logo" aria-hidden="true"><img src="{{ \App\Extensions\ExtensionImages::url($fhChannelId, 'logo.png') }}" alt=""></span>
-                        @else
-                            <span class="store__mark" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($fhCard['label'], 0, 1)) }}</span>
-                        @endif
-                        <span class="store__body">
-                            <span class="store__name">{{ $fhCardName }}</span>
-                            <x-ui.badge :state="$fhBadge[0]">{{ $fhBadge[1] }}</x-ui.badge>
-                            @foreach($fhMore as $fhLine2)
-                                <span class="store__more">{{ $fhLine2 }}</span>
-                            @endforeach
-                        </span>
-                        @if($fhLead !== null)
-                            <span class="store__wait"><span @class(['mono', 'fq-store__n', 'is-clear' => $fhLead[0] === 0, 'is-due' => $fhLead[0] > 0 && ! $fhIsReturns, 'is-stale' => $fhOrphan])>{{ number_format($fhLead[0]) }}</span>{{ $fhLead[1] }}</span>
-                        @endif
-                    </a>
-                @endforeach
-            </div>
-        </nav>
-        @else
-            @php
-                $fhGroups = [];
-                foreach ($fhChannels as $fhCard) {
-                    $fhBase = strtok((string) $fhCard['id'], ':');
-                    $fhGroups[$fhBase] ??= [
-                        'name' => \Illuminate\Support\Str::before($fhCard['label'], ': '),
-                        'stores' => [],
-                    ];
-                    $fhGroups[$fhBase]['stores'][] = $fhCard;
-                }
-                $fhOpenBase = strtok((string) $fhOpen['id'], ':');
-                $fhOpenStores = $fhGroups[$fhOpenBase]['stores'] ?? [];
-            @endphp
-            <div class="fq-nav">
-                <nav class="tabs fq-chans" aria-label="Channels">
-                    @foreach($fhGroups as $fhBase => $fhGroup)
-                        @php
-                            $fhIsOpenChannel = $fhBase === $fhOpenBase;
-                            $fhTarget = $fhIsOpenChannel ? $fhOpen : collect($fhGroup['stores'])
-                                ->sortByDesc(fn ($c) => $fhCountOf($c) ?? -1)
-                                ->first();
-                            $fhDots = array_filter(array_map($fhDotOf, $fhGroup['stores']));
-                            $fhSeveral = count($fhGroup['stores']) > 1;
-                            $fhDot = match (true) {
-                                $fhDots === [] => null,
-                                in_array('bad', array_column($fhDots, 0), true) => ['bad', $fhSeveral ? 'A store is not connected' : 'Not connected'],
-                                default => ['warn', $fhSeveral ? 'A store is not syncing' : 'Not syncing'],
-                            };
-                            $fhMark = \App\Extensions\ExtensionImages::has($fhBase, 'logo.png');
-                        @endphp
-                        <a href="{{ $fhUrlOf($fhTarget) }}" @class(['tab', 'fq-chan', 'fq-ch', 'is-open' => $fhIsOpenChannel]) data-channel="{{ $fhBase }}" style="{{ $fhAccentOf($fhTarget) }}"@if($fhIsOpenChannel) aria-current="page"@endif>
-                            <span class="fq-tab__top">
-                                @if($fhMark)
-                                    <span class="fq-chan__mark" aria-hidden="true"><img src="{{ \App\Extensions\ExtensionImages::url($fhBase, 'logo.png') }}" alt=""></span>
-                                @else
-                                    <span class="fq-chan__mark fq-chan__mark--letter" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($fhGroup['name'], 0, 1)) }}</span>
-                                @endif
-                                <span class="fq-chan__name">{{ $fhGroup['name'] }}</span>
-                                @if($fhDot)
-                                    <span class="fq-dot fq-dot--{{ $fhDot[0] }}" role="img" aria-label="{{ $fhDot[1] }}" title="{{ $fhDot[1] }}"></span>
-                                @endif
-                            </span>
-                            <x-fulfillment.tab-counts :pairs="$fhPairsOf($fhGroup['stores'])" empty="Not tracked" />
-                        </a>
-                    @endforeach
-                </nav>
-                @if(count($fhOpenStores) > 1)
-                    <div class="fq-storebar">
-                        <span class="fq-storebar__label" aria-hidden="true">Store</span>
-                        <nav class="tabs fq-storetabs" aria-label="{{ $fhGroups[$fhOpenBase]['name'] }} stores">
-                            @foreach($fhOpenStores as $fhCard)
-                                @php
-                                    $fhIsOpen = $fhCard['id'] === $fhOpen['id'];
-                                    $fhDot = $fhDotOf($fhCard);
-                                @endphp
-                                <a href="{{ $fhUrlOf($fhCard) }}" @class(['tab', 'fq-storetab', 'is-open' => $fhIsOpen]) data-channel-card="{{ $fhCard['id'] }}"@if($fhIsOpen) aria-current="page"@endif>
-                                    <span class="fq-tab__top">
-                                        <span class="fq-storetab__name">{{ $fhCard['store'] ?? $fhCard['label'] }}</span>
-                                        @if($fhDot)
-                                            <span class="fq-dot fq-dot--{{ $fhDot[0] }}" role="img" aria-label="{{ $fhDot[1] }}" title="{{ $fhDot[1] }}"></span>
-                                        @endif
-                                    </span>
-                                    <x-fulfillment.tab-counts :pairs="$fhPairsOf([$fhCard])" />
-                                </a>
-                            @endforeach
-                        </nav>
-                    </div>
-                @endif
+        @if($fhOpen !== null)
+            <div class="fqh-band" aria-hidden="true">
+                <span class="fqh-band__k">Open</span>
+                <span class="fqh-band__name">{{ $fhOpen['label'] }}</span>
+                @if($fhWork && ! $fhIsReturns)<span class="fqh-band__r">{{ $fhWork }}</span>@endif
             </div>
         @endif
+        <div class="fqh-row" data-store-cards>
+            <nav class="fqh-grid" aria-label="Stores" data-store-grid data-store-unit="{{ $fhIsReturns ? 'returns' : 'waiting' }}">
+                @foreach($fhCards as $fhCard)
+                    <x-fulfillment.store-card :card="$fhCard" :returns="$fhIsReturns" :style="$fhColors($fhCard)" />
+                @endforeach
+                <div class="fqh-more" data-store-more hidden>
+                    <button type="button" class="fqh-store fqh-store--more" aria-expanded="false" aria-controls="fqh-more-list" data-store-more-open>
+                        <span class="fqh-store__top">
+                            <span class="fqh-store__name">More (<span data-store-more-n>0</span>)</span>
+                            <x-ui.icon name="chevron-down" class="icon fqh-more__chev" />
+                        </span>
+                        <span class="fqh-store__figures">
+                            <span class="fqh-store__fig">
+                                <span class="fqh-store__fig-l"><span data-store-more-label>waiting</span></span>
+                                <span class="fqh-store__fig-n" data-store-more-total>0</span>
+                            </span>
+                        </span>
+                    </button>
+                    <div class="fqh-pop" id="fqh-more-list" data-store-more-list hidden>
+                        <label class="fqh-pop__find">
+                            <span class="sr-only">Find a store</span>
+                            <input class="input" type="search" placeholder="Find a store" autocomplete="off" data-store-more-find>
+                        </label>
+                        <ul class="fqh-pop__list">
+                            @foreach($fhCards as $fhCard)
+                                <li data-store-item="{{ $fhCard['id'] }}" data-store-find="{{ \Illuminate\Support\Str::lower($fhCard['label']) }}">
+                                    <a class="fqh-pop__item" href="{{ $fhCard['href'] }}" style="{{ $fhColors($fhCard) }}">
+                                        <span class="fqh-pop__mark" aria-hidden="true">
+                                            @if($fhCard['mark'])<img src="{{ $fhCard['mark'] }}" alt="">@else{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($fhCard['label'], 0, 1)) }}@endif
+                                        </span>
+                                        <span class="fqh-pop__text">
+                                            <span class="fqh-pop__name">{{ $fhCard['name'] }}</span>
+                                            <span @class(['fqh-pop__chan', 'is-bad' => $fhCard['stalled'] && $fhCard['state'] === 'setup', 'is-attn' => $fhCard['stalled'] && $fhCard['state'] !== 'setup'])>{{ $fhCard['channelName'] }}@if($fhCard['stalled']), {{ $fhCard['state'] === 'setup' ? 'not connected' : 'not syncing' }}@endif</span>
+                                        </span>
+                                        <span class="fqh-pop__counts">@forelse($fhCard['pairs'] as $fhPairI => $fhPair){{ $fhPairI > 0 ? ', ' : '' }}<span @class(['fqh-pop__n', 'is-due' => $fhPairI === 0 && $fhPair[0] > 0 && ! $fhIsReturns])>{{ number_format($fhPair[0]) }}</span> {{ $fhPair[1] }}@empty{{ $fhIsReturns ? 'No returns list' : 'Not tracked' }}@endforelse</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p class="fqh-pop__empty" data-store-more-none hidden>No store matches.</p>
+                    </div>
+                </div>
+            </nav>
+        </div>
 
         @if($fhPanel !== null)
             @php
@@ -273,7 +228,6 @@
                 @endif>
                 @include($fhPanelView, $fhPanelArgs)
             </div>
-            <x-slot:actions>@stack('fq-actions')</x-slot:actions>
         @else
             <div class="fq-split">
                 <section class="sheet sheet--flush" aria-labelledby="fq-today-title">
@@ -375,4 +329,5 @@
             </div>
         @endif
     @endif
+    </div>
 </x-blotter.page>

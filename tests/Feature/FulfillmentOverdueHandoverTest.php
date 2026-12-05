@@ -60,8 +60,8 @@ class FulfillmentOverdueHandoverTest extends TestCase
         $user = User::factory()->create(['user_group_id' => $group->id]);
         $html = $this->actingAs($user)->get('/channels/fulfillment?channel=shopee:' . $store->id)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<span class="tab__count tab__count--bad" title="2 past the ship-by time">4<\/span><span class="fq-tab__label">to handover<\/span>/', $html);
-        $this->assertMatchesRegularExpression('/<span class="tab__count">1<\/span><span class="fq-tab__label">to pack<\/span>/', $html);
+        $this->assertMatchesRegularExpression('/fqh-store__fig-l">to handover<\/span>\s*<span class="fqh-store__fig-n[^"]*">4</', $html);
+        $this->assertMatchesRegularExpression('/fqh-store__fig-l">to pack<\/span>\s*<span class="fqh-store__fig-n is-due[^"]*">1</', $html);
     }
 
     public function test_lazada_counts_overdue_from_the_same_ship_by_the_queue_chip_reads(): void

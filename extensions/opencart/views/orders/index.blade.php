@@ -22,7 +22,6 @@
         ])
     </div>
     <x-slot:actions>
-        @stack('fq-actions')
         @if($canManageOcOrders)
             <x-ui.button variant="primary" icon="plus" :href="route('orders.create')">New order</x-ui.button>
         @endif

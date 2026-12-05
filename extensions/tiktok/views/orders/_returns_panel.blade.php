@@ -47,22 +47,12 @@
     </x-ui.banner>
 @endif
 
-@push('fq-actions')
-    <x-ui.button icon="chevron-left" :href="$panelOrdersUrl">All orders</x-ui.button>
-    @if($canManage)
-        <x-ui.button variant="primary" data-open="tiktok-returns-sync">Sync returns</x-ui.button>
-    @endif
-@endpush
+<x-fulfillment.pills :links="$rtTabLinks" label="Return status" :aside-url="$panelOrdersUrl" aside-label="All orders" />
 
-<div class="ltools fq-tools">
-    <x-fulfillment.segments :links="$rtTabLinks" label="Return status" />
-    @unless($panelInHub ?? false)
-        <div class="fq-tools__end">@stack('fq-actions')</div>
-    @endunless
-</div>
-
-<div class="ltools fq-tools">
-    <form class="ltools__search ltools__search--wide" method="GET" action="{{ $panelBaseUrl }}" role="search" aria-label="TikTok Shop returns" id="orders-filter">
+<x-fulfillment.search-line :action="$panelBaseUrl" label="TikTok Shop returns" :value="$findFilter" placeholder="Return no, order no or product" find-label="Find a return by return number, order number or product" hint="Searches the return number, the order number, the customer and product names."
+    :filtered="(string) request()->query('opened_from', '') !== '' || (string) request()->query('opened_to', '') !== ''"
+    :clear-url="($hasSearch) ? $panelUrl(['tab' => $active_tab, 'per_page' => $perPage]) : null">
+    <x-slot:hidden>
         @foreach($panelHiddenParams as $k => $v)
             <input type="hidden" name="{{ $k }}" value="{{ $v }}">
         @endforeach
@@ -70,33 +60,31 @@
         @if($perPage !== 10)
             <input type="hidden" name="per_page" value="{{ $perPage }}">
         @endif
-        <label class="lsearch">
-            <span class="sr-only">Find a return by return number, order number or product</span>
-            <x-ui.icon name="search" />
-            <input class="input" type="search" name="q" value="{{ $findFilter }}" placeholder="Return no, order no or product" maxlength="200">
-        </label>
-        <label class="lfilter fq-date">
-            <span class="fq-date__label">Opened from</span>
+    </x-slot:hidden>
+    <x-slot:filters>
+        <label class="fqt-field">
+            <span class="fqt-field__label">Opened from</span>
             <input class="input mono" type="date" name="opened_from" value="{{ $openedFromFilter }}">
         </label>
-        <label class="lfilter fq-date">
-            <span class="fq-date__label">to</span>
+        <label class="fqt-field">
+            <span class="fqt-field__label">Opened to</span>
             <input class="input mono" type="date" name="opened_to" value="{{ $openedToFilter }}">
         </label>
-        <label class="lfilter">
-            <span class="sr-only">Sort returns</span>
+        <label class="fqt-field">
+            <span class="fqt-field__label">Sort</span>
             <select class="select" name="sort">
                 @foreach($sortLabels as $value => $label)
                     <option value="{{ $value }}" @selected(($sort ?? 'updated_desc') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
-        <x-ui.button type="submit">Search</x-ui.button>
-    </form>
-    @if($hasSearch)
-        <x-ui.button variant="ghost" class="ltools__clear" :href="$panelUrl(['tab' => $active_tab, 'per_page' => $perPage])">Clear search</x-ui.button>
-    @endif
-</div>
+    </x-slot:filters>
+    <x-slot:end>
+        @if($canManage)
+            <x-ui.button data-open="tiktok-returns-sync">Sync returns</x-ui.button>
+        @endif
+    </x-slot:end>
+</x-fulfillment.search-line>
 
 @if($orders->count() === 0)
     @php

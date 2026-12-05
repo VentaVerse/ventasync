@@ -8,5 +8,4 @@
     <div id="tiktok-returns-page">
         @include('ext-tiktok::orders._returns_panel', ['panelInHub' => true])
     </div>
-    <x-slot:actions>@stack('fq-actions')</x-slot:actions>
 </x-channel.page>

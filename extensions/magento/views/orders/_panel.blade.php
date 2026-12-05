@@ -42,22 +42,10 @@
     $wcSortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
 @endphp
 <div class="fq-queue">
-@push('fq-actions')
-    @if($canManageMagentoOrders)
-        <x-ui.button variant="primary" data-open="magento-sync">Sync orders</x-ui.button>
-    @endif
-@endpush
-
-@unless($panelInHub ?? false)
-    @if($canManageMagentoOrders)
-        <div class="ltools fq-tools">
-            <div class="fq-tools__end">@stack('fq-actions')</div>
-        </div>
-    @endif
-@endunless
-
-<div class="ltools fq-tools">
-        <form class="ltools__search ltools__search--wide" method="GET" action="{{ $panelBaseUrl }}" role="search" aria-label="Magento orders" id="orders-filter">
+<x-fulfillment.search-line :action="$panelBaseUrl" label="Magento orders" :value="$wcQ" placeholder="Order no, customer, product or tracking" find-label="Find an order by order number, customer, product or tracking"
+    :filtered="(string) request()->query('status', '') !== '' || (string) request()->query('placed_from', '') !== '' || (string) request()->query('placed_to', '') !== ''"
+    :clear-url="($wcHasFilters) ? $panelUrl() : null">
+    <x-slot:hidden>
             @foreach($panelHiddenParams as $panelHiddenKey => $panelHiddenValue)
                 <input type="hidden" name="{{ $panelHiddenKey }}" value="{{ $panelHiddenValue }}">
             @endforeach
@@ -66,13 +54,10 @@
             @if($wcPerPage !== 10)
                 <input type="hidden" name="per_page" value="{{ $wcPerPage }}">
             @endif
-            <label class="lsearch">
-                <span class="sr-only">Find an order by order number, customer, product or tracking</span>
-                <x-ui.icon name="search" />
-                <input class="input" type="search" name="q" value="{{ $wcQ }}" placeholder="Order no, customer, product or tracking" maxlength="200">
-            </label>
-            <label class="lfilter">
-                <span class="sr-only">Filter by status</span>
+    </x-slot:hidden>
+    <x-slot:filters>
+            <label class="fqt-field">
+            <span class="fqt-field__label">Status</span>
                 <select class="select" name="status">
                     <option value="">All statuses ({{ number_format((int) ($total_count ?? 0)) }})</option>
                     @foreach($wcStatuses as $wcS)
@@ -80,20 +65,21 @@
                     @endforeach
                 </select>
             </label>
-            <label class="lfilter fq-date">
-                <span class="fq-date__label">Placed from</span>
+            <label class="fqt-field">
+            <span class="fqt-field__label">Placed from</span>
                 <input class="input mono" type="date" name="placed_from" value="{{ $wcPlacedFrom }}">
             </label>
-            <label class="lfilter fq-date">
-                <span class="fq-date__label">to</span>
+            <label class="fqt-field">
+            <span class="fqt-field__label">Placed to</span>
                 <input class="input mono" type="date" name="placed_to" value="{{ $wcPlacedTo }}">
             </label>
-            <x-ui.button type="submit">Search</x-ui.button>
-        </form>
-        @if($wcHasFilters)
-            <x-ui.button variant="ghost" class="ltools__clear" :href="$panelUrl()">Clear search</x-ui.button>
+    </x-slot:filters>
+    <x-slot:end>
+        @if($canManageMagentoOrders)
+            <x-ui.button data-open="magento-sync">Sync</x-ui.button>
         @endif
-</div>
+    </x-slot:end>
+</x-fulfillment.search-line>
 
 @if($orders->count() === 0)
     @php
@@ -118,6 +104,7 @@
     <x-ui.table grouped :caption="'Magento orders' . ($wcScopeStep ? ' in ' . $wcScopeStep : '')" phone="cards" class="fq-table" data-order-selection>
         @if($canManageMagentoOrders)
             <x-slot:bulk>
+                <x-fulfillment.select-bar :step="$wcScopeStep" />
                 <x-ui.bulk-bar>
                     <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'magento']) }}" id="magento-bulk-form" class="fq-bulk">
                         @csrf
@@ -149,7 +136,7 @@
         @endif
         <x-slot:head>
             <tr>
-                <th class="fq-col-items">@if($canManageMagentoOrders)<span class="th-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label><span>Products</span></span>@else Products @endif</th>
+                <th class="fq-col-items">Products</th>
                 <th class="num fq-col-qty">Qty</th>
                 <th class="num fq-col-price">Price</th>
                 <th class="num fq-col-total" @if($wcSortMark('total')) aria-sort="{{ $wcSortMark('total') }}" @endif><a class="osort" href="{{ $wcSortUrl('total') }}">Total @if($sort === 'total')<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>

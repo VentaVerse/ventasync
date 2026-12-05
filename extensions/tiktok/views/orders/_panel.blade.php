@@ -81,24 +81,20 @@
     </x-ui.banner>
 @endif
 
-@push('fq-actions')
-    <x-ui.button :href="$panelReturnsUrl ?? route('ext.tiktok.orders.returns')">Returns and refunds</x-ui.button>
-    @if($canManageTiktokOrders)
-        <x-ui.button variant="primary" data-open="tiktok-sync">Sync orders</x-ui.button>
-    @endif
-@endpush
-
-<div class="ltools fq-tools">
-    <x-fulfillment.segments :links="$ttTabLinks" label="Order status" />
-    @unless($panelInHub ?? false)
-        <div class="fq-tools__end">@stack('fq-actions')</div>
-    @endunless
-</div>
+<x-fulfillment.pills :links="$ttTabLinks" label="Order status" :aside-url="$panelReturnsUrl ?? route('ext.tiktok.orders.returns')" aside-label="Returns and refunds" />
 
 @include('partials.order-attention-note', ['activeTab' => $active_tab, 'attention' => $attention ?? [], 'mappingUrl' => $attention_mapping_url ?? null])
 
-<div class="ltools fq-tools">
-    <form class="ltools__search ltools__search--wide" method="GET" action="{{ $panelBaseUrl }}" role="search" aria-label="TikTok orders" id="orders-filter">
+@if($active_tab === 'TO_SHIP')
+    <x-fulfillment.pills :links="$ttStepLinks" label="To Ship step" size="step" />
+    @if($pendingSub !== '')
+        <x-fulfillment.courier-strip :tally="$courier_tally ?? []" :self-url="$panelSelfUrl" />
+    @endif
+@endif
+<x-fulfillment.search-line :action="$panelBaseUrl" label="TikTok orders" :value="$findFilter" placeholder="Order no, customer, product or tracking" find-label="Find an order by order number, customer, product or tracking"
+    :filtered="(string) request()->query('placed_from', '') !== '' || (string) request()->query('placed_to', '') !== ''"
+    :clear-url="($hasSearch) ? $panelUrl(['tab' => $active_tab, 'per_page' => $perPage]) : null">
+    <x-slot:hidden>
         @foreach($panelHiddenParams as $panelHiddenKey => $panelHiddenValue)
             <input type="hidden" name="{{ $panelHiddenKey }}" value="{{ $panelHiddenValue }}">
         @endforeach
@@ -112,39 +108,31 @@
         @if($perPage !== 10)
             <input type="hidden" name="per_page" value="{{ $perPage }}">
         @endif
-        <label class="lsearch">
-            <span class="sr-only">Find an order by order number, customer, product or tracking</span>
-            <x-ui.icon name="search" />
-            <input class="input" type="search" name="q" value="{{ $findFilter }}" placeholder="Order no, customer, product or tracking" maxlength="200">
-        </label>
-        <label class="lfilter fq-date">
-            <span class="fq-date__label">Placed from</span>
+    </x-slot:hidden>
+    <x-slot:filters>
+        <label class="fqt-field">
+            <span class="fqt-field__label">Placed from</span>
             <input class="input mono" type="date" name="placed_from" value="{{ $placedFromFilter }}">
         </label>
-        <label class="lfilter fq-date">
-            <span class="fq-date__label">to</span>
+        <label class="fqt-field">
+            <span class="fqt-field__label">Placed to</span>
             <input class="input mono" type="date" name="placed_to" value="{{ $placedToFilter }}">
         </label>
-        <label class="lfilter">
-            <span class="sr-only">Sort orders</span>
+        <label class="fqt-field">
+            <span class="fqt-field__label">Sort</span>
             <select class="select" name="sort">
                 @foreach($ttSortLabels as $value => $label)
                     <option value="{{ $value }}" @selected(($sort ?? '') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
         </label>
-        <x-ui.button type="submit">Search</x-ui.button>
-    </form>
-    @if($active_tab === 'TO_SHIP')
-        <x-fulfillment.segments :links="$ttStepLinks" label="To Ship step" />
-        @if($pendingSub !== '')
-            <x-fulfillment.courier-strip :tally="$courier_tally ?? []" :self-url="$panelSelfUrl" />
+    </x-slot:filters>
+    <x-slot:end>
+        @if($canManageTiktokOrders)
+            <x-ui.button data-open="tiktok-sync">Sync</x-ui.button>
         @endif
-    @endif
-    @if($hasSearch)
-        <x-ui.button variant="ghost" class="ltools__clear" :href="$panelUrl(['tab' => $active_tab, 'per_page' => $perPage])">Clear search</x-ui.button>
-    @endif
-</div>
+    </x-slot:end>
+</x-fulfillment.search-line>
 
 @if($orders->count() === 0)
     @php
@@ -174,6 +162,7 @@
     @php \App\Support\Fulfillment\BuyerNotes::prime(collect($orders)->pluck('sales_order_id')); @endphp
     <x-ui.table grouped :caption="'TikTok orders' . ($active_tab !== 'ALL' && isset($tabs[$active_tab]) ? ' in ' . $tabs[$active_tab] : '')" phone="cards" class="fq-table" data-order-selection>
         <x-slot:bulk>
+            <x-fulfillment.select-bar :step="$tabs[$active_tab] ?? null" />
             <x-ui.bulk-bar>
                 <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'tiktok']) }}" id="tiktok-print-pick" class="fq-bulk" target="_blank">
                     @csrf
@@ -184,7 +173,7 @@
         </x-slot:bulk>
         <x-slot:head>
             <tr>
-                <th class="fq-col-items"><span class="th-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label><span>Products</span></span></th>
+                <th class="fq-col-items">Products</th>
                 <th class="num fq-col-qty">Qty</th>
                 <th class="num fq-col-price">Price</th>
                 <th class="num fq-col-total">Total</th>

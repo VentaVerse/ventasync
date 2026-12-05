@@ -167,9 +167,9 @@ class FulfillmentPolishTest extends TestCase
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/fq-store__n[^"]*">2<\/span>to pack</', $html);
-        $this->assertMatchesRegularExpression('/store__more">1 to handover</', $html);
-        $this->assertDoesNotMatchRegularExpression('/fq-store__n[^"]*">3<\/span>waiting</', $html, 'the one-number lead is gone from a channel with stages');
+        $this->assertMatchesRegularExpression('/fqh-store__fig-l">to pack<\/span>\s*<span class="fqh-store__fig-n is-due[^"]*">2</', $html);
+        $this->assertMatchesRegularExpression('/fqh-store__fig-l">to handover<\/span>\s*<span class="fqh-store__fig-n[^"]*">1</', $html);
+        $this->assertDoesNotMatchRegularExpression('/fqh-store__lead[^"]*">3</', $html, 'the one-number lead is gone from a channel with stages');
         $this->assertStringContainsString('3 orders waiting', $html);
     }
 
@@ -195,8 +195,8 @@ class FulfillmentPolishTest extends TestCase
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/fq-store__n is-clear">0<\/span>nothing to pack</', $html);
-        $this->assertMatchesRegularExpression('/store__more">1 to handover</', $html);
+        $this->assertMatchesRegularExpression('/fqh-store__fig-l">nothing to pack<\/span>\s*<span class="fqh-store__fig-n is-clear[^"]*">0</', $html);
+        $this->assertMatchesRegularExpression('/fqh-store__fig-l">to handover<\/span>\s*<span class="fqh-store__fig-n[^"]*">1</', $html);
     }
 
     public function test_an_item_picture_is_a_zoom_button_with_the_larger_cached_copy(): void

@@ -71,21 +71,15 @@
     }
 @endphp
 <div class="fq-queue">
-@push('fq-actions')
-    @if($canManageVentaOrders)
-        <x-ui.button variant="primary" data-open="ventacart-sync">Sync orders</x-ui.button>
-    @endif
-@endpush
+<x-fulfillment.pills :links="$vtTabLinks" label="Order status" />
 
-<div class="ltools fq-tools">
-    <x-fulfillment.segments :links="$vtTabLinks" label="Order status" />
-    @unless($panelInHub ?? false)
-        <div class="fq-tools__end">@stack('fq-actions')</div>
-    @endunless
-</div>
-
-<div class="ltools fq-tools">
-    <form class="ltools__search ltools__search--wide" method="GET" action="{{ $panelBaseUrl }}" role="search" aria-label="Storefront orders" id="orders-filter">
+@if($active_tab === 'TO_SHIP')
+    <x-fulfillment.pills :links="$vtStepLinks" label="To Ship step" size="step" />
+@endif
+<x-fulfillment.search-line :action="$panelBaseUrl" label="Storefront orders" :value="$vtQ" placeholder="Order no, customer, product or tracking" find-label="Find an order by order number, customer, product or tracking"
+    :filtered="(string) request()->query('placed_from', '') !== '' || (string) request()->query('placed_to', '') !== ''"
+    :clear-url="($vtHasFilters) ? $panelUrl() : null">
+    <x-slot:hidden>
         @foreach($panelHiddenParams as $panelHiddenKey => $panelHiddenValue)
             <input type="hidden" name="{{ $panelHiddenKey }}" value="{{ $panelHiddenValue }}">
         @endforeach
@@ -101,28 +95,23 @@
         @if($vtPerPage !== 10)
             <input type="hidden" name="per_page" value="{{ $vtPerPage }}">
         @endif
-        <label class="lsearch">
-            <span class="sr-only">Find an order by order number, customer, product or tracking</span>
-            <x-ui.icon name="search" />
-            <input class="input" type="search" name="q" value="{{ $vtQ }}" placeholder="Order no, customer, product or tracking" maxlength="200">
-        </label>
-        <label class="lfilter fq-date">
-            <span class="fq-date__label">Placed from</span>
+    </x-slot:hidden>
+    <x-slot:filters>
+        <label class="fqt-field">
+            <span class="fqt-field__label">Placed from</span>
             <input class="input mono" type="date" name="placed_from" value="{{ $vtPlacedFrom }}">
         </label>
-        <label class="lfilter fq-date">
-            <span class="fq-date__label">to</span>
+        <label class="fqt-field">
+            <span class="fqt-field__label">Placed to</span>
             <input class="input mono" type="date" name="placed_to" value="{{ $vtPlacedTo }}">
         </label>
-        <x-ui.button type="submit">Search</x-ui.button>
-    </form>
-    @if($active_tab === 'TO_SHIP')
-        <x-fulfillment.segments :links="$vtStepLinks" label="To Ship step" />
-    @endif
-    @if($vtHasFilters)
-        <x-ui.button variant="ghost" class="ltools__clear" :href="$panelUrl()">Clear search</x-ui.button>
-    @endif
-</div>
+    </x-slot:filters>
+    <x-slot:end>
+        @if($canManageVentaOrders)
+            <x-ui.button data-open="ventacart-sync">Sync</x-ui.button>
+        @endif
+    </x-slot:end>
+</x-fulfillment.search-line>
 
 @if($orders->count() === 0)
     @php
@@ -153,6 +142,7 @@
     <x-ui.table grouped :caption="'Storefront orders' . ($vtScopeStep ? ' in ' . $vtScopeStep : '')" phone="cards" class="fq-table" data-order-selection>
         @if($canManageVentaOrders)
             <x-slot:bulk>
+                <x-fulfillment.select-bar :step="$vtScopeStep" />
                 <x-ui.bulk-bar>
                     <form method="POST" action="{{ route('fulfillment.print.pick', ['channel' => 'ventacart']) }}" id="ventacart-bulk-form" class="fq-bulk">
                         @csrf
@@ -171,7 +161,7 @@
         @endif
         <x-slot:head>
             <tr>
-                <th class="fq-col-items">@if($canManageVentaOrders)<span class="th-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label><span>Products</span></span>@else Products @endif</th>
+                <th class="fq-col-items">Products</th>
                 <th class="num fq-col-qty">Qty</th>
                 <th class="num fq-col-price">Price</th>
                 <th class="num fq-col-total" @if($vtSortMark('total')) aria-sort="{{ $vtSortMark('total') }}" @endif><a class="osort" href="{{ $vtSortUrl('total') }}">Total @if($vtSortMark('total'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>

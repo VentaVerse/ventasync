@@ -17,5 +17,4 @@
             'panelInHub' => true,
         ])
     </div>
-    <x-slot:actions>@stack('fq-actions')</x-slot:actions>
 </x-channel.page>

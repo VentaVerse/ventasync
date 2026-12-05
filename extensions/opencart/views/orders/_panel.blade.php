@@ -33,20 +33,19 @@
     $fqTone = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
 @endphp
 <div class="fq-queue">
-<div class="ltools fq-tools">
-    <form class="ltools__search ltools__search--wide" method="GET" action="{{ $panelBaseUrl }}" role="search" aria-label="OpenCart orders" id="orders-filter">
+<x-fulfillment.search-line :action="$panelBaseUrl" label="OpenCart orders" :value="$openCartQ" placeholder="Order no, customer, product or tracking" find-label="Search orders"
+    :filtered="(string) request()->query('status', '') !== ''"
+    :clear-url="($openCartHasFilters) ? $panelUrl() : null">
+    <x-slot:hidden>
         @foreach($panelHiddenParams as $panelHiddenKey => $panelHiddenValue)
             <input type="hidden" name="{{ $panelHiddenKey }}" value="{{ $panelHiddenValue }}">
         @endforeach
         <input type="hidden" name="sort" value="{{ $sort }}">
         <input type="hidden" name="dir" value="{{ $dir }}">
-        <label class="lsearch">
-            <span class="sr-only">Search orders</span>
-            <x-ui.icon name="search" />
-            <input class="input" type="search" name="q" value="{{ $openCartQ }}" placeholder="Order no, customer, product or tracking" maxlength="200">
-        </label>
-        <label class="lfilter">
-            <span class="sr-only">Filter by status</span>
+    </x-slot:hidden>
+    <x-slot:filters>
+        <label class="fqt-field">
+            <span class="fqt-field__label">Status</span>
             <select class="select" name="status">
                 <option value="0">All statuses</option>
                 @foreach($statuses as $openCartS)
@@ -54,12 +53,8 @@
                 @endforeach
             </select>
         </label>
-        <x-ui.button type="submit">Search</x-ui.button>
-    </form>
-    @if($openCartHasFilters)
-        <x-ui.button variant="ghost" class="ltools__clear" :href="$panelUrl()">Clear search</x-ui.button>
-    @endif
-</div>
+    </x-slot:filters>
+</x-fulfillment.search-line>
 
 @if($orders->count() === 0)
     @php

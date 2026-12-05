@@ -658,7 +658,7 @@ class MultistoreWorkspaceTest extends TestCase
             $response->assertOk();
             $response->assertSee('id="'.$channel.'-orders-page"', false);
             $this->assertMatchesRegularExpression(
-                '/<form class="ltools__search[^"]*" method="GET" action="'.preg_quote(e(route('ext.'.$channel.'.orders.index', ['store' => $storeId])), '/').'"[^>]*id="orders-filter">/',
+                '/<form class="fqt-search__form" method="GET" action="'.preg_quote(e(route('ext.'.$channel.'.orders.index', ['store' => $storeId])), '/').'"[^>]*id="orders-filter">/',
                 $response->getContent()
             );
             $response->assertDontSee('<input type="hidden" name="channel"', false);

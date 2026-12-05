@@ -75,7 +75,7 @@ class ExtensionImagesTest extends TestCase
     public function test_the_hub_cards_carry_the_channels_mark(): void
     {
         $fulfillment = File::get(resource_path('views/channels/fulfillment.blade.php'));
-        $this->assertStringContainsString('fq-store__logo', $fulfillment);
+        $this->assertStringContainsString('fqh-store__mark', File::get(resource_path('views/components/fulfillment/store-card.blade.php')));
         $this->assertStringContainsString("ExtensionImages::has(\$fhChannelId, 'logo.png')", $fulfillment);
         $this->assertStringContainsString("\$fhMark && ! empty(\$fhCard['store']) ? \$fhCard['store'] : \$fhCard['label']", $fulfillment, 'with the mark the cap carries the store alone, else the full label');
 
