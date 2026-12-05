@@ -9,6 +9,7 @@ use App\Support\AdminShell;
 use App\Support\Navigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class AdminFrameTest extends TestCase
@@ -200,5 +201,31 @@ class AdminFrameTest extends TestCase
             $this->assertStringContainsString('name="'.$field.'"', $html);
         }
         $this->assertStringContainsString('href="'.route('password.request').'"', $html);
+    }
+
+    public function test_one_copy_and_one_select_all_serve_every_page(): void
+    {
+        $this->assertFileDoesNotExist(resource_path('js/invoice-copy.js'));
+
+        $found = [];
+        $read = 0;
+        foreach (array_merge([resource_path('views'), resource_path('js')], File::glob(base_path('extensions/*/views')) ?: [], File::glob(base_path('extensions/*/assets')) ?: []) as $dir) {
+            foreach (File::allFiles($dir) as $file) {
+                $source = (string) file_get_contents($file->getPathname());
+                $read++;
+                if (str_contains($source, 'data-copy-target')) {
+                    $found[] = $file->getFilename().' uses data-copy-target';
+                }
+                if (preg_match('/data-copy="\{\{\s*\$(?!modalId)/', $source) === 1) {
+                    $found[] = $file->getFilename().' puts the copied text in data-copy';
+                }
+                if (preg_match('/<(?!input|textarea)\w+[^>]*\bdata-select-all\b/', $source) === 1) {
+                    $found[] = $file->getFilename().' puts data-select-all on an element that cannot select';
+                }
+            }
+        }
+
+        $this->assertGreaterThan(100, $read);
+        $this->assertSame([], $found);
     }
 }

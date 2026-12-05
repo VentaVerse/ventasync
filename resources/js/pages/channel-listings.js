@@ -331,7 +331,7 @@ function initAllMatching() {
 
     scope.addEventListener('change', () => window.setTimeout(sync, 0));
     bar.addEventListener('click', (e) => {
-        if (e.target.closest('[data-select-all]')) { all = true; sync(); }
+        if (e.target.closest('[data-select-matching]')) { all = true; sync(); }
         if (e.target.closest('[data-bulk-clear]')) { all = false; window.setTimeout(sync, 0); }
     });
     sync();

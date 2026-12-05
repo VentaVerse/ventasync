@@ -964,9 +964,10 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
     });
 
     /* ---------------------------------------------------------------- copy a field's value */
-    // data-copy names the input or textarea (by id) whose value goes on the clipboard. The button
-    // then reads "Copied" for two seconds, told to screen readers through a polite live region.
-    // Where the clipboard is refused, the value is selected so it can be copied by hand.
+    // data-copy names an element by id: an input or textarea gives its value, any other element
+    // (a pre, a span) its text. The button then reads "Copied" and carries is-copied for two
+    // seconds, told to screen readers through a polite live region. Where the clipboard is
+    // refused, the value is selected so it can be copied by hand.
     var copyNote = null;
     function copied(b) {
         if (!copyNote) {
@@ -978,20 +979,32 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
         copyNote.textContent = '';
         setTimeout(function () { copyNote.textContent = 'Copied'; }, 50);
         var label = Array.prototype.filter.call(b.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0];
-        if (!label) return;
-        if (!b.hasAttribute('data-copy-label')) b.setAttribute('data-copy-label', label.textContent);
-        label.textContent = 'Copied';
+        b.classList.add('is-copied');
+        if (label && !b.hasAttribute('data-copy-label')) b.setAttribute('data-copy-label', label.textContent);
+        if (label) label.textContent = 'Copied';
         clearTimeout(b._copyTimer);
-        b._copyTimer = setTimeout(function () { label.textContent = b.getAttribute('data-copy-label'); }, 2000);
+        b._copyTimer = setTimeout(function () {
+            b.classList.remove('is-copied');
+            if (label) label.textContent = b.getAttribute('data-copy-label');
+        }, 2000);
     }
     doc.addEventListener('click', function (ev) {
         var b = ev.target.closest('[data-copy]');
         if (!b) return;
         var field = doc.getElementById(b.getAttribute('data-copy'));
         if (!field) return;
-        function byHand() { field.focus(); field.select(); }
+        var isField = field.matches('input, textarea');
+        var text = isField ? field.value : field.textContent;
+        function byHand() {
+            if (isField) { field.focus(); field.select(); return; }
+            var range = doc.createRange();
+            range.selectNodeContents(field);
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
         if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(field.value).then(function () { copied(b); }, byHand);
+            navigator.clipboard.writeText(text).then(function () { copied(b); }, byHand);
         } else {
             byHand();
             try { if (doc.execCommand('copy')) copied(b); } catch (e) { /* selected for a manual copy */ }

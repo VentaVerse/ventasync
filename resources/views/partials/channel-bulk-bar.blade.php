@@ -22,7 +22,7 @@
 @endphp
 <x-ui.bulk-bar data-bulkbar :data-bulk-matching="$everyMatching ? $matching : null">
     @if($everyMatching)
-        <span class="chp-bulk__all" data-bulk-all-offer hidden><button type="button" class="link" data-select-all>Select all {{ number_format($matching) }} matching</button></span>
+        <span class="chp-bulk__all" data-bulk-all-offer hidden><button type="button" class="link" data-select-matching>Select all {{ number_format($matching) }} matching</button></span>
         <span class="chp-bulk__all" data-bulk-all-on hidden>All <span class="mono">{{ number_format($matching) }}</span> matching selected.</span>
     @endif
     @if($edit)

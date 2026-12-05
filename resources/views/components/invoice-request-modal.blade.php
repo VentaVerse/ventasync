@@ -53,18 +53,18 @@
             @endif
             <div class="inv-row">
                 <span class="inv-row__label">TIN</span>
-                <span class="inv-row__value inv-row__value--mono">{{ $tin !== '' ? $tin : '-' }}</span>
+                <span class="inv-row__value inv-row__value--mono" id="{{ $modalId }}-tin">{{ $tin !== '' ? $tin : '-' }}</span>
                 @if($tin !== '')
-                    <button type="button" class="inv-copy-btn" data-copy="{{ $tin }}">Copy</button>
+                    <button type="button" class="inv-copy-btn" data-copy="{{ $modalId }}-tin">Copy</button>
                 @else
                     <span></span>
                 @endif
             </div>
             <div class="inv-row">
                 <span class="inv-row__label">Email</span>
-                <span class="inv-row__value {{ $email === '' ? 'inv-row__value--muted' : '' }}">{{ $email !== '' ? $email : '-' }}</span>
+                <span class="inv-row__value {{ $email === '' ? 'inv-row__value--muted' : '' }}" id="{{ $modalId }}-email">{{ $email !== '' ? $email : '-' }}</span>
                 @if($email !== '')
-                    <button type="button" class="inv-copy-btn" data-copy="{{ $email }}">Copy</button>
+                    <button type="button" class="inv-copy-btn" data-copy="{{ $modalId }}-email">Copy</button>
                 @else
                     <span></span>
                 @endif
@@ -76,9 +76,9 @@
             </div>
             <div class="inv-row">
                 <span class="inv-row__label">Address</span>
-                <span class="inv-row__value">{{ $fullAddr !== '' ? $fullAddr : '-' }}</span>
+                <span class="inv-row__value" id="{{ $modalId }}-address">{{ $fullAddr !== '' ? $fullAddr : '-' }}</span>
                 @if($fullAddr !== '')
-                    <button type="button" class="inv-copy-btn" data-copy="{{ $fullAddr }}">Copy</button>
+                    <button type="button" class="inv-copy-btn" data-copy="{{ $modalId }}-address">Copy</button>
                 @else
                     <span></span>
                 @endif

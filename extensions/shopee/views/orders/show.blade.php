@@ -171,17 +171,17 @@
                             <div class="kv"><span>Type</span><span>{{ ucfirst($invType) }}</span></div>
                         @endif
                         <div class="kv"><span>TIN</span><span class="cho-copy">
-                            <span @class(['mono' => $invTin !== ''])>{{ $invTin !== '' ? $invTin : 'Not recorded' }}</span>
-                            @if($invTin !== '')<button type="button" class="btn btn--ghost btn--row" data-copy="{{ $invTin }}">Copy</button>@endif
+                            <span id="cho-invoice-tin" @class(['mono' => $invTin !== ''])>{{ $invTin !== '' ? $invTin : 'Not recorded' }}</span>
+                            @if($invTin !== '')<button type="button" class="btn btn--ghost btn--row" data-copy="cho-invoice-tin">Copy</button>@endif
                         </span></div>
                         <div class="kv"><span>Email</span><span class="cho-copy">
-                            <span>{{ $invEmail !== '' ? $invEmail : 'Not recorded' }}</span>
-                            @if($invEmail !== '')<button type="button" class="btn btn--ghost btn--row" data-copy="{{ $invEmail }}">Copy</button>@endif
+                            <span id="cho-invoice-email">{{ $invEmail !== '' ? $invEmail : 'Not recorded' }}</span>
+                            @if($invEmail !== '')<button type="button" class="btn btn--ghost btn--row" data-copy="cho-invoice-email">Copy</button>@endif
                         </span></div>
                         <div class="kv"><span>Telephone</span><span>{{ $invPhone !== '' ? $invPhone : 'Not recorded' }}</span></div>
                         <div class="kv"><span>Address</span><span class="cho-copy">
-                            <span>{{ $invFull !== '' ? $invFull : 'Not recorded' }}</span>
-                            @if($invFull !== '')<button type="button" class="btn btn--ghost btn--row" data-copy="{{ $invFull }}">Copy</button>@endif
+                            <span id="cho-invoice-address">{{ $invFull !== '' ? $invFull : 'Not recorded' }}</span>
+                            @if($invFull !== '')<button type="button" class="btn btn--ghost btn--row" data-copy="cho-invoice-address">Copy</button>@endif
                         </span></div>
                     </div>
                 </section>

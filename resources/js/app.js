@@ -1,6 +1,5 @@
 import './bootstrap';
 import './sla-countdown';
-import './invoice-copy';
 import './credential-mask';
 import './packing-check';
 import './confirm-modal';

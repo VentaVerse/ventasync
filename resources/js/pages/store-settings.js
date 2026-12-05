@@ -65,30 +65,6 @@ function initColor(root) {
     });
 }
 
-function initCopy(root) {
-    root.querySelectorAll('[data-copy-target]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            const target = document.getElementById(button.getAttribute('data-copy-target'));
-            if (!target) return;
-
-            const text = (target.textContent || '').trim();
-            const done = function () {
-                const original = button.textContent;
-                button.textContent = 'Copied';
-                window.setTimeout(function () { button.textContent = original; }, 1500);
-            };
-
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(done).catch(function () {
-                    flashFail('Could not copy that. Select the command and copy it by hand.');
-                });
-                return;
-            }
-            flashFail('This browser will not let the page copy for you. Select the command and copy it by hand.');
-        });
-    });
-}
-
 function initTest(root, config) {
     const button = root.querySelector('[data-test-connection]');
     const result = root.querySelector('[data-test-result]');
@@ -409,7 +385,6 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     initColor(root);
-    initCopy(root);
     initTest(root, config);
     initStatusMap(root, config);
     initRuns(root, config);

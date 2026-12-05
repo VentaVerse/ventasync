@@ -1,58 +1,6 @@
 (function () {
     'use strict';
 
-    function textOf(el) {
-        if (!el) return '';
-        return 'value' in el && el.value !== undefined && el.tagName !== 'CODE'
-            ? String(el.value)
-            : String(el.textContent || '');
-    }
-
-    async function copy(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-            try {
-                await navigator.clipboard.writeText(text);
-                return true;
-            } catch (e) {
-            }
-        }
-        const scratch = document.createElement('textarea');
-        scratch.value = text;
-        scratch.setAttribute('readonly', 'readonly');
-        scratch.setAttribute('aria-hidden', 'true');
-        scratch.classList.add('sr-only');
-        document.body.appendChild(scratch);
-        scratch.select();
-        let ok = false;
-        try {
-            ok = document.execCommand('copy');
-        } catch (e) {
-            ok = false;
-        }
-        document.body.removeChild(scratch);
-        return ok;
-    }
-
-    document.addEventListener('click', function (ev) {
-        const btn = ev.target.closest('[data-copy-target]');
-        if (!btn) return;
-
-        ev.preventDefault();
-
-        const source = document.getElementById(btn.dataset.copyTarget);
-        if (!source) return;
-
-        const original = btn.dataset.copyLabel || btn.textContent.trim();
-        btn.dataset.copyLabel = original;
-
-        copy(textOf(source)).then(function (ok) {
-            btn.textContent = ok ? 'Copied' : 'Press Ctrl C';
-            window.setTimeout(function () {
-                btn.textContent = btn.dataset.copyLabel;
-            }, 1600);
-        });
-    });
-
     function applyToggle(box) {
         const field = document.getElementById(box.dataset.toggleDisables);
         if (!field) return;
