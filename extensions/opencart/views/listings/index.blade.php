@@ -32,7 +32,7 @@
         </x-slot:banners>
     @endif
 
-<div class="chp" id="opencart-listings-page" data-store-name="{{ $storeName }}">
+<div class="chp" id="opencart-listings-page">
 
 <div class="lsm-layout">
 @include('partials.listing-status-menu', ['menu' => $statusMenu])

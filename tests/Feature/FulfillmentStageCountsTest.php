@@ -20,7 +20,7 @@ use Extensions\TikTok\TikTokExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class FulfillmentOverdueHandoverTest extends TestCase
+class FulfillmentStageCountsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -41,7 +41,7 @@ class FulfillmentOverdueHandoverTest extends TestCase
         return collect($tab->stageCounts())->keyBy('key')->all();
     }
 
-    public function test_shopee_counts_a_handover_order_past_its_ship_by_as_overdue(): void
+    public function test_shopee_counts_its_handover_and_pack_stages(): void
     {
         $this->install('shopee', ShopeeExtension::class);
         $store = ShopeeStore::create(['mode' => 'live', 'store_name' => 'Main store']);
@@ -52,10 +52,8 @@ class FulfillmentOverdueHandoverTest extends TestCase
 
         $stages = $this->stages($this->app->getProvider(ShopeeExtension::class), $store->id);
         $this->assertSame(4, $stages['to_handover']['count']);
-        $this->assertSame(2, $stages['to_handover']['overdue'], 'two handover orders are past their ship-by; one with no ship-by is not counted');
-        $this->assertSame(0, $stages['to_pack']['overdue'], 'only the handover stage counts what is late');
 
-        $group = UserGroup::create(['name' => 'Overdue readers']);
+        $group = UserGroup::create(['name' => 'Stage readers']);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee'])->pluck('id')->all());
         $user = User::factory()->create(['user_group_id' => $group->id]);
         $html = $this->actingAs($user)->get('/channels/fulfillment?channel=shopee:' . $store->id)->assertOk()->getContent();
@@ -64,7 +62,7 @@ class FulfillmentOverdueHandoverTest extends TestCase
         $this->assertMatchesRegularExpression('/fqh-store__fig-l">to pack<\/span>\s*<span class="fqh-store__fig-n is-due[^"]*">1</', $html);
     }
 
-    public function test_lazada_counts_overdue_from_the_same_ship_by_the_queue_chip_reads(): void
+    public function test_lazada_counts_its_handover_stage_and_reads_a_millisecond_ship_by(): void
     {
         $this->install('lazada', LazadaExtension::class);
         $store = LazadaStore::create(['mode' => 'live', 'store_name' => 'Main store']);
@@ -79,11 +77,9 @@ class FulfillmentOverdueHandoverTest extends TestCase
 
         $stages = $this->stages($this->app->getProvider(LazadaExtension::class), $store->id);
         $this->assertSame(2, $stages['to_handover']['count']);
-        $this->assertSame(1, $stages['to_handover']['overdue']);
-        $this->assertSame(0, $stages['to_pack']['overdue']);
     }
 
-    public function test_tiktok_counts_an_awaiting_collection_order_past_its_sla_as_overdue(): void
+    public function test_tiktok_counts_its_awaiting_collection_orders_to_hand_over(): void
     {
         $this->install('tiktok', TikTokExtension::class);
         $store = TikTokStore::create(['mode' => 'live', 'store_name' => 'Main store']);
@@ -93,7 +89,5 @@ class FulfillmentOverdueHandoverTest extends TestCase
 
         $stages = $this->stages($this->app->getProvider(TikTokExtension::class), $store->id);
         $this->assertSame(2, $stages['to_handover']['count']);
-        $this->assertSame(1, $stages['to_handover']['overdue']);
-        $this->assertSame(0, $stages['to_pack']['overdue']);
     }
 }

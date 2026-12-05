@@ -62,7 +62,7 @@
         </x-slot:banners>
     @endif
 
-<div class="chp" id="ventacart-listings-page" data-store-name="{{ $storeName }}">
+<div class="chp" id="ventacart-listings-page">
 
 @include('partials.channel-state-filter', [
     'bucket' => $troubleFilter ?? null,

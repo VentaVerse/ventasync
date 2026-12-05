@@ -87,7 +87,6 @@ class OrderTab
                 'key' => (string) $stage['key'],
                 'label' => (string) $stage['label'],
                 'count' => (int) ($stage['counter'])(),
-                'overdue' => isset($stage['overdue']) ? (int) ($stage['overdue'])() : 0,
             ];
         }
 

@@ -204,17 +204,6 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
             return LazadaOrder::query()->where('store_id', $storeId)->whereIn('status', $statuses)->count();
         };
 
-        $lazadaOverdue = function (array $statuses) use ($storeId): int {
-            if (!Schema::hasTable('ch_lazada_orders')) {
-                return 0;
-            }
-            $now = time();
-
-            return LazadaOrder::query()->where('store_id', $storeId)->whereIn('status', $statuses)->with('products')
-                ->lazyById(200)
-                ->filter(fn (LazadaOrder $order) => ($at = $order->shipBy()) > 0 && $at < $now)
-                ->count();
-        };
 
         return
             new OrderTab(
@@ -237,7 +226,7 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
                 stages: [
                     ['key' => 'to_pack', 'label' => 'to pack', 'counter' => fn () => $lazadaStatusCount(['pending', 'repacked'])],
                     ['key' => 'to_arrange', 'label' => 'to arrange', 'counter' => fn () => $lazadaStatusCount(['packed'])],
-                    ['key' => 'to_handover', 'label' => 'to handover', 'counter' => fn () => $lazadaStatusCount(['ready_to_ship']), 'overdue' => fn () => $lazadaOverdue(['ready_to_ship'])],
+                    ['key' => 'to_handover', 'label' => 'to handover', 'counter' => fn () => $lazadaStatusCount(['ready_to_ship'])],
                 ],
                 dailyOrdersCounter: function () use ($storeId) {
                     if (!Schema::hasTable('ch_lazada_orders')) {

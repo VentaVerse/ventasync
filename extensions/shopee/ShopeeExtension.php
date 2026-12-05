@@ -213,17 +213,6 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
             return ShopeeOrder::query()->where('store_id', $storeId)->whereIn('status', $statuses)->count();
         };
 
-        $shopeeOverdue = function (array $statuses) use ($storeId): int {
-            if (!Schema::hasTable('ch_shopee_orders')) {
-                return 0;
-            }
-            $now = time();
-
-            return ShopeeOrder::query()->where('store_id', $storeId)->whereIn('status', $statuses)
-                ->lazyById(200)
-                ->filter(fn (ShopeeOrder $order) => ($at = $order->shipBy()) > 0 && $at < $now)
-                ->count();
-        };
 
         return
             new OrderTab(
@@ -245,7 +234,7 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
                 },
                 stages: [
                     ['key' => 'to_pack', 'label' => 'to pack', 'counter' => fn () => $shopeeStatusCount(['READY_TO_SHIP'])],
-                    ['key' => 'to_handover', 'label' => 'to handover', 'counter' => fn () => $shopeeStatusCount(['PROCESSED', 'RETRY_SHIP']), 'overdue' => fn () => $shopeeOverdue(['PROCESSED', 'RETRY_SHIP'])],
+                    ['key' => 'to_handover', 'label' => 'to handover', 'counter' => fn () => $shopeeStatusCount(['PROCESSED', 'RETRY_SHIP'])],
                 ],
                 dailyOrdersCounter: function () use ($storeId) {
                     if (!Schema::hasTable('ch_shopee_orders')) {

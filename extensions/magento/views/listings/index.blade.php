@@ -57,7 +57,7 @@
         </x-slot:banners>
     @endif
 
-<div class="chp" id="magento-listings-page" data-magento-listings data-store-name="{{ $storeName }}">
+<div class="chp" id="magento-listings-page" data-magento-listings>
 
 <div class="ltools chp-scope">
     <x-fulfillment.segments :links="$scopeLinks" :label="$storeName . ' listing status'" />
