@@ -2,13 +2,13 @@
     $marks = [
         [
             'key' => 'logo', 'title' => 'Logo', 'line' => 'Shown in the sidebar and on the sign-in screen.',
-            'path' => $setting->logo_path, 'accept' => 'image/png,image/jpeg,image/webp',
+            'path' => $setting->logo_path, 'shipped' => 'images/brand/ventasync.png', 'accept' => 'image/png,image/jpeg,image/webp',
             'maxKb' => 2048, 'kinds' => 'PNG, JPG or WebP', 'help' => 'PNG, JPG or WebP, up to 2 MB.',
             'remove' => 'Remove logo', 'confirm' => 'Remove the uploaded logo?', 'confirmText' => 'The sidebar and the sign-in screen go back to the VentaSync logo.',
         ],
         [
             'key' => 'favicon', 'title' => 'Browser icon', 'line' => 'The small icon on the browser tab.',
-            'path' => $setting->favicon_path, 'accept' => 'image/png,image/x-icon,image/vnd.microsoft.icon,.ico',
+            'path' => $setting->favicon_path, 'shipped' => 'images/brand/ventasync-icon.png', 'accept' => 'image/png,image/x-icon,image/vnd.microsoft.icon,.ico',
             'maxKb' => 512, 'kinds' => 'PNG or ICO', 'help' => 'A square PNG or ICO, up to 512 KB.',
             'remove' => 'Remove browser icon', 'confirm' => 'Remove the uploaded browser icon?', 'confirmText' => 'The browser tab goes back to the VentaSync icon.',
         ],
@@ -19,11 +19,10 @@
         <div class="set-sheet__row">
             <span class="set-mark__now">
                 <span class="set-mark__pic">
-                    <span class="st-brandnow" @unless ($mark['path']) hidden @endunless>
-                        <img id="st-{{ $mark['key'] }}-img" alt="{{ $mark['title'] }}" src="{{ $mark['path'] ? asset('storage/'.$mark['path']) : '' }}">
-                        <span class="st-brand__cap sr-only">{{ $mark['path'] ? 'Saved' : 'Not saved yet' }}</span>
+                    <span class="st-brandnow">
+                        <img id="st-{{ $mark['key'] }}-img" alt="{{ $mark['title'] }}" src="{{ $mark['path'] ? asset('storage/'.$mark['path']) : asset($mark['shipped']) }}">
+                        <span class="st-brand__cap sr-only">{{ $mark['path'] ? 'Saved' : 'The VentaSync '.($mark['key'] === 'logo' ? 'logo' : 'icon') }}</span>
                     </span>
-                    @unless ($mark['path'])<span class="set-mark__none">None</span>@endunless
                 </span>
                 <span class="set-mark__what">{{ $mark['path'] ? 'Saved '.strtolower($mark['title']) : 'The VentaSync '.($mark['key'] === 'logo' ? 'logo' : 'icon').' is shown.' }}</span>
             </span>

@@ -99,6 +99,11 @@ final class LogoImage
         return [$w * self::DENSITY, $h * self::DENSITY];
     }
 
+    public static function hasShipped(): bool
+    {
+        return is_file(public_path('images/brand/ventasync.png'));
+    }
+
     public static function shipped(string $place): ?string
     {
         $source = public_path('images/brand/ventasync.png');

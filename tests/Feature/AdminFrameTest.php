@@ -174,12 +174,13 @@ class AdminFrameTest extends TestCase
         $this->assertMatchesRegularExpression('#<div class="nav__foot">\s*<p class="bl-version">#', $html);
     }
 
-    public function test_the_sidebar_shows_the_uploaded_logo_and_the_letter_mark_without_one(): void
+    public function test_the_sidebar_shows_the_uploaded_logo_and_the_shipped_logo_without_one(): void
     {
         $user = $this->userWith();
 
         $plain = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
-        $this->assertStringContainsString('<span class="nav__mark" aria-hidden="true">V</span>', $plain);
+        $this->assertMatchesRegularExpression('#<img class="nav__logo" src="[^"]*brand/ventasync[^"]*" (?:srcset="[^"]*" )?width="\d+" height="\d+" alt="VentaSync">#', $plain);
+        $this->assertStringNotContainsString('class="nav__mark"', $plain);
 
         \App\Models\Setting::singleton()->update(['logo_path' => 'company/mark.png']);
         $this->assertNotNull(AdminShell::logo());
@@ -196,6 +197,7 @@ class AdminFrameTest extends TestCase
 
         $this->assertStringContainsString('<body class="auth">', $html);
         $this->assertStringContainsString('<h1 class="auth__title">Sign in</h1>', $html);
+        $this->assertMatchesRegularExpression('#<img class="auth__logo" src="[^"]*brand/ventasync[^"]*"#', $html);
         $this->assertStringContainsString('name="_token"', $html);
         foreach (['username', 'password', 'remember'] as $field) {
             $this->assertStringContainsString('name="'.$field.'"', $html);

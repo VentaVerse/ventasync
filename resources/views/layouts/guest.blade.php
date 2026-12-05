@@ -1,7 +1,7 @@
 @php
     $authCompany = ($appSetting->company_name ?? null) ?: 'VentaSync';
-    $authLogo = filled($appSetting->logo_path ?? null)
-        ? \App\Services\Media\LogoImage::show($appSetting->logo_path, \App\Services\Media\LogoImage::LOGIN)
+    $authLogo = filled($appSetting->logo_path ?? null) || \App\Services\Media\LogoImage::hasShipped()
+        ? \App\Services\Media\LogoImage::show($appSetting->logo_path ?? null, \App\Services\Media\LogoImage::LOGIN)
         : null;
 @endphp
 <!DOCTYPE html>
@@ -20,7 +20,9 @@
         @if ($authLogo)
             <img class="auth__logo" src="{{ $authLogo['url'] }}" @if ($authLogo['srcset']) srcset="{{ $authLogo['srcset'] }}" @endif width="{{ $authLogo['width'] }}" height="{{ $authLogo['height'] }}" alt="{{ $authCompany }}">
         @endif
-        <span class="auth__name">VentaSync</span>
+        @if (filled($appSetting->logo_path ?? null) || ! $authLogo)
+            <span class="auth__name">VentaSync</span>
+        @endif
     </div>
     <div class="auth__panel">
         <h1 class="auth__title">{{ $title }}</h1>

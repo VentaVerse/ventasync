@@ -55,10 +55,12 @@ class AdminShell
         try {
             $uploaded = \App\Models\Setting::singleton()->logo_path ?? null;
         } catch (\Throwable) {
-            return null;
+            $uploaded = null;
         }
 
-        return filled($uploaded) ? \App\Services\Media\LogoImage::show($uploaded, \App\Services\Media\LogoImage::NAV) : null;
+        return filled($uploaded) || \App\Services\Media\LogoImage::hasShipped()
+            ? \App\Services\Media\LogoImage::show($uploaded, \App\Services\Media\LogoImage::NAV)
+            : null;
     }
 
     public static function appStyles(): array
