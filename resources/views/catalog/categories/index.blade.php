@@ -13,7 +13,7 @@
     @if ($mayEdit && ! $firstUse)
         <x-slot:actions>
             @if ($reorder)
-                <x-ui.button type="submit" :form="$orderForm" data-when-dirty hidden>Save order</x-ui.button>
+                <x-ui.button type="submit" :form="$orderForm">Save order</x-ui.button>
             @endif
             <x-ui.button variant="primary" icon="plus" :href="route('categories.create')">New category</x-ui.button>
         </x-slot:actions>
