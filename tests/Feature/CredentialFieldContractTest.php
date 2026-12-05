@@ -84,7 +84,8 @@ class CredentialFieldContractTest extends TestCase
 
     public function test_nothing_clears_the_field_when_editing_begins(): void
     {
-        $js = file_get_contents(base_path('resources/js/credential-field.js'));
+        $js = (string) strstr((string) file_get_contents(base_path('resources/js/credential-field.js')), "document.addEventListener('DOMContentLoaded'", true);
+        $this->assertStringContainsString('credentialField', $js, 'the component comes first in the file, the mask pass for unmanaged fields after it');
 
         $this->assertStringNotContainsString('beforeinput', $js,
             'The field clears itself on the first keystroke again.');
@@ -144,9 +145,11 @@ class CredentialFieldContractTest extends TestCase
 
     public function test_only_one_handler_owns_a_managed_field(): void
     {
-        $this->assertStringContainsString('credentialManaged', file_get_contents(base_path('resources/js/credential-field.js')));
-        $this->assertStringContainsString("credentialManaged === '1'", file_get_contents(base_path('resources/js/credential-mask.js')),
-            'credential-mask.js still blanks fields that credentialField owns.');
+        $js = (string) file_get_contents(base_path('resources/js/credential-field.js'));
+        $this->assertStringContainsString("dataset.credentialManaged = '1'", $js);
+        $this->assertStringContainsString("credentialManaged === '1'", $js,
+            'the mask pass still blanks fields that credentialField owns.');
+        $this->assertFileDoesNotExist(base_path('resources/js/credential-mask.js'), 'one script drives x-channel.credential');
     }
 
     public function test_an_encrypted_value_comes_back_as_plaintext(): void

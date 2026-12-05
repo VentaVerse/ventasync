@@ -1,6 +1,5 @@
 import './bootstrap';
 import './sla-countdown';
-import './credential-mask';
 import './packing-check';
 import './busy-overlay';
 import './channel-order-fetch';
