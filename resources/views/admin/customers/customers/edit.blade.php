@@ -85,7 +85,7 @@
                     @if ($failed && $key === 'details') data-tab-start @endif>
                     {{ $tab['label'] }}
                     @if (($tab['count'] ?? null) !== null)
-                        <span class="tab__count">{{ number_format((int) $tab['count']) }}</span>
+                        <span @class(['tab__count', 'is-zero' => (int) $tab['count'] === 0])>{{ number_format((int) $tab['count']) }}</span>
                     @endif
                 </button>
             @endforeach

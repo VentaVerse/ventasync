@@ -264,7 +264,6 @@
 .tab:hover { color: var(--ink); }
 .tab:focus-visible { outline-offset: var(--focus-offset-inset); }
 .tab[aria-selected="true"] { color: var(--brand-text); border-bottom-color: var(--brand-mark); }
-.tab__count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .tab__error { width: 6px; height: 6px; border-radius: var(--radius-round); background: var(--bad); }
 @media (pointer: coarse) { .tab { min-height: var(--hit-touch); } }
 
@@ -285,6 +284,20 @@
 .seg__opt[aria-checked="true"], .seg__opt[aria-current="true"], .seg__opt[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-rest); }
 .seg__opt:focus-visible { outline-offset: var(--focus-offset-inset); }
 @media (pointer: coarse) { .seg__opt { min-height: var(--hit-touch); } }
+
+/* counts on tabs and segments: a bold number on a light pill, the open one inverted, a count that
+   needs attention in its tone, zero quiet and outlined */
+.tab__count, .seg__count {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 7px;
+  border-radius: var(--radius-round); background: color-mix(in srgb, var(--ink) 8%, transparent);
+  font-family: var(--font-mono); font-size: 12px; font-weight: var(--w-title); line-height: 1; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tab[aria-selected="true"] .tab__count, .tab[aria-current="page"] .tab__count, .tab[aria-current="true"] .tab__count,
+.seg__opt[aria-checked="true"] .seg__count, .seg__opt[aria-current="true"] .seg__count, .seg__opt[aria-current="page"] .seg__count { background: var(--ink); color: var(--surface); }
+.tab .tab__count--warn:not(.is-zero), .seg__opt .seg__count--warn:not(.is-zero) { background: var(--warn); color: var(--surface); }
+.tab .tab__count--bad:not(.is-zero), .seg__opt .seg__count--bad:not(.is-zero) { background: var(--bad); color: var(--surface); }
+.tab .tab__count.is-zero, .seg__opt .seg__count.is-zero { background: transparent; color: var(--ink-3); font-weight: var(--w-label); box-shadow: inset 0 0 0 1px var(--line-2); }
 
 /* tables */
 .tscroll { position: relative; overflow-x: auto; }

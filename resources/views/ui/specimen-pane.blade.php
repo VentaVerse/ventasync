@@ -84,10 +84,18 @@
             <div role="tabpanel" id="tp-var-{{ $p }}" aria-labelledby="t-var-{{ $p }}" hidden><p class="note">Four variations.</p></div>
             <div role="tabpanel" id="tp-pri-{{ $p }}" aria-labelledby="t-pri-{{ $p }}" hidden><p class="note">Specials &amp; Discounts fields.</p></div>
         </div>
+        <nav class="tabs" aria-label="Order status">
+            <a class="tab" href="{{ $here }}" aria-current="page">To ship <span class="tab__count">12</span></a>
+            <a class="tab" href="{{ $here }}">Unpaid <span class="tab__count tab__count--warn">3</span></a>
+            <a class="tab" href="{{ $here }}">Failed <span class="tab__count tab__count--bad">2</span></a>
+            <a class="tab" href="{{ $here }}">Returns <span class="tab__count is-zero">0</span></a>
+        </nav>
         <div class="seg" role="radiogroup" aria-label="Show">
-            <button type="button" class="seg__opt" role="radio" aria-checked="true">All</button>
-            <button type="button" class="seg__opt" role="radio" aria-checked="false">Enabled</button>
-            <button type="button" class="seg__opt" role="radio" aria-checked="false">Disabled</button>
+            <button type="button" class="seg__opt" role="radio" aria-checked="true">All <span class="seg__count">128</span></button>
+            <button type="button" class="seg__opt" role="radio" aria-checked="false">Enabled <span class="seg__count">121</span></button>
+            <button type="button" class="seg__opt" role="radio" aria-checked="false">Low stock <span class="seg__count seg__count--warn">5</span></button>
+            <button type="button" class="seg__opt" role="radio" aria-checked="false">Out of stock <span class="seg__count seg__count--bad">2</span></button>
+            <button type="button" class="seg__opt" role="radio" aria-checked="false">Disabled <span class="seg__count is-zero">0</span></button>
         </div>
     </div>
 </section>
