@@ -6,8 +6,8 @@
     <form class="auth__form" method="POST" action="{{ route('login') }}">
         @csrf
 
-        <x-ui.input name="username" id="username" label="Username" autocomplete="username" placeholder="Your assigned username" required autofocus />
-        <x-ui.input name="password" id="password" type="password" label="Password" autocomplete="current-password" placeholder="Your password" required />
+        <x-ui.input name="username" id="username" label="Username" autocomplete="username" required autofocus />
+        <x-ui.input name="password" id="password" type="password" label="Password" autocomplete="current-password" required />
         <x-ui.checkbox name="remember" label="Remember me" />
 
         <x-ui.button type="submit" variant="primary" class="auth__submit">Sign in</x-ui.button>
