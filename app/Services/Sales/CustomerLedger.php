@@ -90,7 +90,6 @@ final class CustomerLedger
                 $units = (int) $group->sum('quantity');
                 $revenue = (float) $group->sum('total');
                 $cost = (float) $group->sum(fn ($l) => (float) $l->cost * (int) $l->quantity);
-                $costMissing = $group->contains(fn ($l) => $l->cost === null);
 
                 return [
                     'product_id' => $first->product_id ? (int) $first->product_id : null,
@@ -101,18 +100,18 @@ final class CustomerLedger
                     'units' => $units,
                     'revenue' => round($revenue, 2),
                     'average_price' => $units > 0 ? round($revenue / $units, 2) : null,
-                    'margin' => $revenue > 0 && ! $costMissing ? round(($revenue - $cost) / $revenue * 100, 1) : null,
+                    'margin' => $revenue > 0 ? round(($revenue - $cost) / $revenue * 100, 1) : null,
                     'purchases' => $group->sortByDesc(fn ($l) => $orderById[$l->order_id]->date_added)->map(function ($l) use ($orderById, $priceNow) {
                         $price = (float) $l->price;
-                        $cost = $l->cost === null ? null : (float) $l->cost;
+                        $cost = (float) $l->cost;
 
                         return [
                             'date' => substr((string) $orderById[$l->order_id]->date_added, 0, 10),
                             'order_id' => (int) $l->order_id,
                             'quantity' => (int) $l->quantity,
                             'price' => round($price, 2),
-                            'cost' => $cost === null ? null : round($cost, 2),
-                            'margin' => $price > 0 && $cost !== null ? round(($price - $cost) / $price * 100, 1) : null,
+                            'cost' => round($cost, 2),
+                            'margin' => $price > 0 ? round(($price - $cost) / $price * 100, 1) : null,
                             'below_price_now' => $priceNow > 0 && $price > 0 ? round((1 - $price / $priceNow) * 100, 1) : null,
                         ];
                     })->values()->all(),
@@ -130,7 +129,6 @@ final class CustomerLedger
                 'revenue' => round($revenue, 2),
                 'cost' => round($cost, 2),
                 'margin' => $revenue > 0 ? round(($revenue - $cost) / $revenue * 100, 1) : null,
-                'lines_without_cost' => $countedLines->filter(fn ($l) => $l->cost === null)->count(),
             ],
             'products' => $products->all(),
             'orders' => $orders->map(fn ($o) => [

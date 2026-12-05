@@ -4,7 +4,6 @@ namespace App\Services\Catalog;
 
 use App\Models\Catalog\Product;
 use App\Services\ActivityLogger;
-use App\Support\Cost;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -52,8 +51,8 @@ final class ProductCostWriter
     {
         $before = $this->parentFields($product);
         $after = array_merge($before, $fields);
-        $unitBefore = Cost::input($product->cost);
-        $unitAfter = Cost::unit($after['cost_amount'], $after['cost_percentage'], (float) $product->price, $after['cost_additional']);
+        $unitBefore = (float) $product->cost;
+        $unitAfter = round($after['cost_amount'] + ($after['cost_percentage'] / 100 * (float) $product->price) + $after['cost_additional'], 4);
 
         DB::transaction(function () use ($product, $after, $unitAfter, $before) {
             $product->forceFill($after + ['cost' => $unitAfter, 'date_modified' => now()])->save();
@@ -102,27 +101,27 @@ final class ProductCostWriter
 
         $row = $combo ?? $pov;
         $before = [
-            'cost_amount' => Cost::input($row->cost_amount ?? null),
-            'cost_additional' => Cost::input($row->cost_additional ?? null),
+            'cost_amount' => (float) ($row->cost_amount ?? 0),
+            'cost_additional' => (float) ($row->cost_additional ?? 0),
         ];
         $after = array_merge($before, $fields);
-        $pct = Cost::input($product->cost_percentage ?? null);
-        $unitBefore = Cost::input($row->absolute_cost ?? null);
-        $unitAfter = Cost::unit($after['cost_amount'], $pct, (float) ($row->absolute_price ?? 0), $after['cost_additional']);
+        $pct = (float) ($product->cost_percentage ?? 0);
+        $unitBefore = (float) ($row->absolute_cost ?? 0);
+        $unitAfter = $this->unit($after['cost_amount'], (float) ($row->absolute_price ?? 0), $pct, $after['cost_additional']);
 
         DB::transaction(function () use ($combo, $pov, $after, $pct) {
             if ($combo) {
                 DB::table('product_variations')->where('id', $combo->id)->update($after + [
-                    'absolute_cost' => Cost::unit($after['cost_amount'], $pct, (float) $combo->absolute_price, $after['cost_additional']),
+                    'absolute_cost' => $this->unit($after['cost_amount'], (float) $combo->absolute_price, $pct, $after['cost_additional']),
                     'updated_at' => now(),
                 ]);
             }
             if ($pov) {
                 DB::table('product_variation_values')->where('product_variation_value_id', $pov->product_variation_value_id)->update($after + [
-                    'cost' => null,
+                    'cost' => 0,
                     'cost_prefix' => '+',
                     'cost_percentage' => $pct,
-                    'absolute_cost' => Cost::unit($after['cost_amount'], $pct, (float) $pov->absolute_price, $after['cost_additional']),
+                    'absolute_cost' => $this->unit($after['cost_amount'], (float) $pov->absolute_price, $pct, $after['cost_additional']),
                 ]);
             }
         });
@@ -147,11 +146,11 @@ final class ProductCostWriter
             return;
         }
 
-        $pct = Cost::input($product->cost_percentage);
+        $pct = (float) $product->cost_percentage;
 
         if ($variationId === null && $variationValueId === null) {
             DB::table('products')->where('product_id', $productId)->update([
-                'cost' => Cost::unit($product->cost_amount, $pct, (float) $product->price, $product->cost_additional),
+                'cost' => $this->unit((float) $product->cost_amount, (float) $product->price, $pct, (float) $product->cost_additional),
             ]);
 
             return;
@@ -165,28 +164,33 @@ final class ProductCostWriter
         }
     }
 
-    private function refreshVariations(int $productId, ?float $pct): void
+    private function refreshVariations(int $productId, float $pct): void
     {
         $this->refreshRows('product_variations', 'id', DB::table('product_variations')->where('product_id', $productId), $pct, false);
         $this->refreshRows('product_variation_values', 'product_variation_value_id', DB::table('product_variation_values')->where('product_id', $productId), $pct, true);
     }
 
-    private function refreshRows(string $table, string $key, $query, ?float $pct, bool $hasPercentage): void
+    private function refreshRows(string $table, string $key, $query, float $pct, bool $hasPercentage): void
     {
         foreach ($query->where('cost_amount', '>', 0)->get([$key, 'absolute_price', 'cost_amount', 'cost_additional']) as $row) {
             DB::table($table)->where($key, $row->{$key})->update(
-                ['absolute_cost' => Cost::unit($row->cost_amount, $pct, (float) $row->absolute_price, $row->cost_additional)]
+                ['absolute_cost' => $this->unit((float) $row->cost_amount, (float) $row->absolute_price, $pct, (float) $row->cost_additional)]
                 + ($hasPercentage ? ['cost_percentage' => $pct] : [])
             );
         }
     }
 
+    private function unit(float $amount, float $price, float $pct, float $add): float
+    {
+        return round($amount + ($pct / 100 * $price) + $add, 4);
+    }
+
     private function parentFields(Product $product): array
     {
         return [
-            'cost_amount' => Cost::input($product->cost_amount ?? null),
-            'cost_percentage' => Cost::input($product->cost_percentage ?? null),
-            'cost_additional' => Cost::input($product->cost_additional ?? null),
+            'cost_amount' => (float) ($product->cost_amount ?? 0),
+            'cost_percentage' => (float) ($product->cost_percentage ?? 0),
+            'cost_additional' => (float) ($product->cost_additional ?? 0),
         ];
     }
 
@@ -200,22 +204,20 @@ final class ProductCostWriter
         return ($name !== '' ? $name : 'product ' . $product->product_id) . ' (SKU: ' . (string) ($product->sku ?? '') . ')';
     }
 
-    private function log(Product $product, string $what, string $sku, array $before, array $after, ?float $unitBefore, ?float $unitAfter, string $reason, string $actor): void
+    private function log(Product $product, string $what, string $sku, array $before, array $after, float $unitBefore, float $unitAfter, string $reason, string $actor): void
     {
         $changes = [];
         foreach ($after as $key => $value) {
-            if ($before[$key] !== $value) {
+            if ((float) $before[$key] !== (float) $value) {
                 $changes[$key] = [$before[$key], $value];
             }
         }
-
-        $shown = fn (?float $unit) => $unit === null ? 'no cost' : number_format($unit, 2);
 
         ActivityLogger::log(
             'updated',
             'Product',
             (int) $product->product_id,
-            $actor . ' set ' . $what . ' from ' . $shown($unitBefore) . ' to ' . $shown($unitAfter) . '. Reason: ' . $reason,
+            $actor . ' set ' . $what . ' from ' . number_format($unitBefore, 2) . ' to ' . number_format($unitAfter, 2) . '. Reason: ' . $reason,
             $changes + [
                 'actor' => $actor,
                 'reason' => $reason,

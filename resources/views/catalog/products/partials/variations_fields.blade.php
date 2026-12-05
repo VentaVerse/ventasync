@@ -91,8 +91,8 @@
             'status' => (int) ($c['status'] ?? 1),
             'quantity' => $c['quantity'] ?? 0,
             'absolute_price' => $c['absolute_price'] ?? 0,
-            'cost_amount' => $c['cost_amount'] ?? null,
-            'cost_additional' => $c['cost_additional'] ?? null,
+            'cost_amount' => $c['cost_amount'] ?? 0,
+            'cost_additional' => $c['cost_additional'] ?? 0,
         ])->values();
     } elseif ($typedBack) {
         $seedVariationType = (object) ['variation_type_name' => old('variation_type_name')];
@@ -106,8 +106,8 @@
             'status' => (int) ($v['status'] ?? 1),
             'quantity' => $v['quantity'] ?? 0,
             'absolute_price' => $v['absolute_price'] ?? 0,
-            'cost_amount' => $v['cost_amount'] ?? null,
-            'cost_additional' => $v['cost_additional'] ?? null,
+            'cost_amount' => $v['cost_amount'] ?? 0,
+            'cost_additional' => $v['cost_additional'] ?? 0,
         ])->values();
         $seedValues2 = collect();
         $seedCombos = collect();
@@ -301,7 +301,7 @@ function renderOpt2List() {
 
 function addOpt1Value(name) {
     name = (name || '').trim();
-    opt1Values.push({ name, sku: '', image: '', status: 1, quantity: 0, absolute_price: 0, cost_amount: '', cost_additional: parentAdditionalText() });
+    opt1Values.push({ name, sku: '', image: '', status: 1, quantity: 0, absolute_price: 0, cost_amount: 0, cost_additional: parentCostFormula().add });
     renderOpt1List();
     renderTable();
     recalcProductQty();
@@ -321,7 +321,7 @@ function seedFirstColumnFromOneAxis() {
             status: v1.status === undefined ? 1 : v1.status,
             quantity: v1.quantity || 0,
             absolute_price: v1.absolute_price || 0,
-            cost_amount: costText(v1.cost_amount),
+            cost_amount: v1.cost_amount || 0,
             cost_additional: rowAdditional(v1),
         };
     });
@@ -363,9 +363,9 @@ function saveTableToState() {
             const priceInput = row.querySelector('.js-price');
             if (priceInput) opt1Values[i].absolute_price = parseFloat(priceInput.value || '0');
             const costInput = row.querySelector('.js-cost');
-            if (costInput) opt1Values[i].cost_amount = costValue(costInput.value);
+            if (costInput) opt1Values[i].cost_amount = parseFloat(costInput.value || '0');
             const addlInput = row.querySelector('.js-addl');
-            if (addlInput) opt1Values[i].cost_additional = costValue(addlInput.value);
+            if (addlInput) opt1Values[i].cost_additional = parseFloat(addlInput.value || '0');
         });
     } else if (renderedMode === 'two') {
         $tbody.querySelectorAll('tr').forEach(row => {
@@ -380,8 +380,8 @@ function saveTableToState() {
                 status: (row.querySelector('.js-enabled') || {}).checked ? 1 : 0,
                 quantity: parseInt(row.querySelector('.js-qty').value || '0', 10),
                 absolute_price: parseFloat(row.querySelector('.js-price').value || '0'),
-                cost_amount: costValue(row.querySelector('.js-cost').value),
-                cost_additional: costValue((row.querySelector('.js-addl') || {}).value),
+                cost_amount: parseFloat(row.querySelector('.js-cost').value || '0'),
+                cost_additional: parseFloat((row.querySelector('.js-addl') || {}).value || '0'),
             };
         });
     }
@@ -400,30 +400,9 @@ function costFormulaApplies() {
     return f.pct !== 0 || f.add !== 0;
 }
 
-function costText(v) {
-    return (v === undefined || v === null || v === '') ? '' : v;
-}
-
-function costValue(text) {
-    const t = String(text === undefined || text === null ? '' : text).trim();
-    return t === '' ? '' : (parseFloat(t) || 0);
-}
-
-function parentAdditionalText() {
-    const el = document.getElementById('cost_additional');
-    return el ? costValue(el.value) : '';
-}
-
-function parentCostBlank() {
-    return ['cost_amount', 'cost_percentage', 'cost_additional'].every((id) => {
-        const el = document.getElementById(id);
-        return !el || el.value.trim() === '';
-    });
-}
-
 function rowAdditional(v) {
     const raw = v ? v.cost_additional : undefined;
-    return raw === undefined ? parentAdditionalText() : costText(raw);
+    return (raw === undefined || raw === null || raw === '') ? parentCostFormula().add : (parseFloat(raw) || 0);
 }
 
 function variationUnitCost(amount, price, add) {
@@ -448,29 +427,11 @@ function calcRowMetrics(row) {
     const amount = parseFloat(costInput ? costInput.value : 0) || 0;
     const add    = parseFloat(addlInput ? addlInput.value : 0) || 0;
     const own    = amount > 0;
-    const blank  = !own && costValue(costInput ? costInput.value : '') === ''
-        && costValue(addlInput ? addlInput.value : '') === '' && parentCostBlank();
     const cost   = own ? variationUnitCost(amount, price, add) : parentUnitCost();
     const profit = price - cost;
     const margin = price > 0 ? (profit / price * 100) : 0;
     const markup = cost > 0 ? (profit / cost * 100) : 0;
     const cls    = profit >= 0 ? '' : 'fm-neg';
-
-    if (blank) {
-        ['.js-profit', '.js-margin', '.js-markup'].forEach((sel) => {
-            const el = row.querySelector(sel);
-            if (el) {
-                el.textContent = '\u2013';
-                el.className = 'fm-num ' + sel.slice(1);
-            }
-        });
-        const unitBlank = row.querySelector('.js-unitcost');
-        if (unitBlank) {
-            unitBlank.classList.add('pf-hide');
-            clearChildren(unitBlank);
-        }
-        return;
-    }
 
     const profitEl = row.querySelector('.js-profit');
     if (profitEl) {
@@ -502,7 +463,7 @@ function calcRowMetrics(row) {
 
 function buildAdditionalCell(add, rowName, idx) {
     const td = document.createElement('td');
-    const input = createInput('js-addl', 'number', costText(add), {
+    const input = createInput('js-addl', 'number', add || 0, {
         step: '0.01',
         'aria-label': labelFor('Additional cost', rowName, idx),
     });
@@ -548,7 +509,7 @@ function buildCostCell(amount, rowName, idx) {
     const td = document.createElement('td');
     const unitId = 'vcost-' + (costCellSeq++);
 
-    const input = createInput('js-cost', 'number', costText(amount), {
+    const input = createInput('js-cost', 'number', amount || 0, {
         step: '0.01',
         'aria-label': labelFor('Cost', rowName, idx),
         'aria-describedby': unitId,
@@ -829,7 +790,7 @@ function renderTable() {
         opt1Values.forEach((v1, i1) => {
             opt2Values.forEach((v2, i2) => {
                 const key = comboKey(i1, i2);
-                const d = comboData[key] || { sku: '', image: '', status: 1, quantity: 0, absolute_price: 0, cost_amount: '' };
+                const d = comboData[key] || { sku: '', image: '', status: 1, quantity: 0, absolute_price: 0, cost_amount: 0 };
                 $tbody.appendChild(buildComboRow(i1, i2, v1.name, v2.name, d));
             });
         });
@@ -911,8 +872,8 @@ function beforeSubmit() {
             addHidden('combinations[' + ci + '][status]', (row.querySelector('.js-enabled') || {}).checked ? 1 : 0);
             addHidden('combinations[' + ci + '][quantity]', (row.querySelector('.js-qty') || {}).value || 0);
             addHidden('combinations[' + ci + '][absolute_price]', (row.querySelector('.js-price') || {}).value || 0);
-            addHidden('combinations[' + ci + '][cost_amount]', (row.querySelector('.js-cost') || {}).value || '');
-            addHidden('combinations[' + ci + '][cost_additional]', (row.querySelector('.js-addl') || {}).value || '');
+            addHidden('combinations[' + ci + '][cost_amount]', (row.querySelector('.js-cost') || {}).value || 0);
+            addHidden('combinations[' + ci + '][cost_additional]', (row.querySelector('.js-addl') || {}).value || 0);
             ci++;
         });
     } else {
@@ -930,8 +891,8 @@ function beforeSubmit() {
             addHidden('values[' + idx + '][status]', (row.querySelector('.js-enabled') || {}).checked ? 1 : 0);
             addHidden('values[' + idx + '][quantity]', (row.querySelector('.js-qty') || {}).value || 0);
             addHidden('values[' + idx + '][absolute_price]', (row.querySelector('.js-price') || {}).value || 0);
-            addHidden('values[' + idx + '][cost_amount]', (row.querySelector('.js-cost') || {}).value || '');
-            addHidden('values[' + idx + '][cost_additional]', (row.querySelector('.js-addl') || {}).value || '');
+            addHidden('values[' + idx + '][cost_amount]', (row.querySelector('.js-cost') || {}).value || 0);
+            addHidden('values[' + idx + '][cost_additional]', (row.querySelector('.js-addl') || {}).value || 0);
 
             if (idx < opt1Values.length && opt1Values[idx].id) {
                 addHidden('values[' + idx + '][id]', opt1Values[idx].id);
@@ -1039,7 +1000,7 @@ function removeSecondAxis() {
         v1.status = first.status === undefined ? 1 : first.status;
         v1.quantity = first.quantity || 0;
         v1.absolute_price = first.absolute_price || 0;
-        v1.cost_amount = costText(first.cost_amount);
+        v1.cost_amount = first.cost_amount || 0;
     });
     opt2Values = [];
     renderOpt2List();
@@ -1050,7 +1011,7 @@ function removeSecondAxis() {
 
 $addRowBtn.addEventListener('click', () => {
     saveTableToState();
-    opt1Values.push({ name: '', sku: '', image: '', status: 1, quantity: 0, absolute_price: 0, cost_amount: '' });
+    opt1Values.push({ name: '', sku: '', image: '', status: 1, quantity: 0, absolute_price: 0, cost_amount: 0 });
     renderTable();
     const rows = $tbody.querySelectorAll('tr');
     const lastRow = rows[rows.length - 1];
@@ -1308,8 +1269,8 @@ if (EXISTING_TYPE) {
             image: v.image || '',
             quantity: v.quantity || 0,
             absolute_price: parseFloat(v.absolute_price) || 0,
-            cost_amount: costValue(v.cost_amount),
-            cost_additional: costValue(v.cost_additional),
+            cost_amount: parseFloat(v.cost_amount) || 0,
+            cost_additional: parseFloat(v.cost_additional) || 0,
         });
     });
 
@@ -1336,8 +1297,8 @@ if (EXISTING_TYPE) {
                         image: c.image || '',
                         quantity: c.quantity || 0,
                         absolute_price: parseFloat(c.absolute_price) || 0,
-                        cost_amount: costValue(c.cost_amount),
-                        cost_additional: costValue(c.cost_additional),
+                        cost_amount: parseFloat(c.cost_amount) || 0,
+                        cost_additional: parseFloat(c.cost_additional) || 0,
                     };
                 }
             });
@@ -1354,7 +1315,7 @@ function refreshCostFormula() {
     $tbody.querySelectorAll('tr').forEach(calcRowMetrics);
 }
 
-['cost_amount', 'cost_percentage', 'cost_additional'].forEach((id) => {
+['cost_percentage', 'cost_additional'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('input', refreshCostFormula);

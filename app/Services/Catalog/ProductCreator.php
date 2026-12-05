@@ -42,10 +42,10 @@ class ProductCreator
             $p->status = (int) ($data['status'] ?? 1);
 
             $p->price = (float) $data['price'];
-            $p->cost_amount = \App\Support\Cost::input($data['cost_amount'] ?? null);
-            $p->cost_percentage = \App\Support\Cost::input($data['cost_percentage'] ?? null);
-            $p->cost_additional = \App\Support\Cost::input($data['cost_additional'] ?? null);
-            $p->cost = \App\Support\Cost::unit($p->cost_amount, $p->cost_percentage, (float) $p->price, $p->cost_additional);
+            $p->cost_amount = (float) ($data['cost_amount'] ?? 0);
+            $p->cost_percentage = (float) ($data['cost_percentage'] ?? 0);
+            $p->cost_additional = (float) ($data['cost_additional'] ?? 0);
+            $p->cost = $p->cost_amount + ($p->cost_percentage / 100 * $p->price) + $p->cost_additional;
 
             $p->save();
             $id = (int) $p->product_id;

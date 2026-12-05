@@ -100,7 +100,7 @@ class SetOrderCurrencyRate extends Command
                         'foreign_total' => round((float) $op->total, OrderCurrencyService::MONEY_SCALE),
                         'price'         => OrderCurrencyService::toBase((float) $op->price, $rate),
                         'total'         => OrderCurrencyService::toBase((float) $op->total, $rate),
-                        'cost'          => $op->cost === null ? null : OrderCurrencyService::toBase((float) $op->cost, $rate),
+                        'cost'          => OrderCurrencyService::toBase((float) $op->cost, $rate),
                     ]);
             }
 

@@ -74,10 +74,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (settled) return;
             settled = true;
 
-            var blank = config.blank && input.value.trim() === '';
-            var raw = blank ? '' : (config.type === 'number' ? parseFloat(input.value) : input.value.trim());
+            var raw = config.type === 'number' ? parseFloat(input.value) : input.value.trim();
 
-            if (!blank && config.type === 'number' && (isNaN(raw) || raw < 0)) {
+            if (config.type === 'number' && (isNaN(raw) || raw < 0)) {
                 flash('Enter an amount of 0 or more. Nothing was changed.', 'fail');
                 finish();
                 return;
@@ -88,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
 
-            if (blank ? config.value === '' : String(raw) === String(config.value)) {
+            if (String(raw) === String(config.value)) {
                 finish();
                 return;
             }
@@ -131,12 +130,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (kind === 'cost') {
             openEditor(button, {
                 type: 'number',
-                blank: true,
-                value: button.dataset.cost === '' ? '' : (parseFloat(button.dataset.cost) || 0),
+                value: parseFloat(button.dataset.cost) || 0,
                 save: function (value) {
                     return send(baseUrl + '/' + orderId + '/update-product-cost', 'POST', {
                         order_product_id: button.dataset.opId,
-                        cost: value === '' ? null : value
+                        cost: value
                     });
                 },
                 applied: function () {

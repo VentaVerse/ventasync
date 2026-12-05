@@ -71,9 +71,9 @@ class ProductFormVariationsCreateTest extends TestCase
         $this->assertSame(4, (int) $povs['FORM-TEE-S']->quantity);
         $this->assertEqualsWithDelta(600, (float) $povs['FORM-TEE-L']->absolute_price, 0.0001);
         $this->assertEqualsWithDelta(255, (float) $povs['FORM-TEE-S']->absolute_cost, 0.0001);
-        $this->assertEqualsWithDelta(310, (float) $povs['FORM-TEE-L']->absolute_cost, 0.0001);
+        $this->assertEqualsWithDelta(315, (float) $povs['FORM-TEE-L']->absolute_cost, 0.0001);
         $this->assertEqualsWithDelta(10, (float) $povs['FORM-TEE-L']->cost_percentage, 0.0001);
-        $this->assertNull($povs['FORM-TEE-L']->cost_additional, 'a blank additional is no cost entered');
+        $this->assertEqualsWithDelta(5, (float) $povs['FORM-TEE-L']->cost_additional, 0.0001, 'a blank additional is the parent\'s');
 
         $combos = DB::table('product_variations')->where('product_id', $id)->orderBy('sort_order')->get();
         $this->assertSame(['FORM-TEE-S', 'FORM-TEE-L'], $combos->pluck('sku')->all());

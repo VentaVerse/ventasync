@@ -54,8 +54,8 @@ final class VariationSnapshot
                         'sku' => (string) ($v->sku ?? ''),
                         'quantity' => (int) $v->quantity,
                         'absolute_price' => (float) $v->absolute_price,
-                        'cost_amount' => \App\Support\Cost::input($combo->cost_amount ?? null),
-                        'cost_additional' => $combo ? \App\Support\Cost::input($combo->cost_additional) : null,
+                        'cost_amount' => (float) ($combo->cost_amount ?? 0),
+                        'cost_additional' => (float) ($combo->cost_additional ?? 0),
                         'image' => (string) ($combo->image ?? ''),
                         'status' => (int) ($combo->status ?? 1),
                     ];
@@ -92,8 +92,8 @@ final class VariationSnapshot
                     'sku' => (string) ($combo->sku ?? ''),
                     'quantity' => (int) $combo->quantity,
                     'absolute_price' => (float) $combo->absolute_price,
-                    'cost_amount' => \App\Support\Cost::input($combo->cost_amount),
-                    'cost_additional' => \App\Support\Cost::input($combo->cost_additional),
+                    'cost_amount' => (float) $combo->cost_amount,
+                    'cost_additional' => (float) $combo->cost_additional,
                     'image' => (string) ($combo->image ?? ''),
                     'status' => (int) $combo->status,
                 ];

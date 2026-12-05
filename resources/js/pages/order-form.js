@@ -157,13 +157,13 @@
 
     function fillHidden(cell, item, idx) {
         const price = unitPrice(item);
-        const cost = item.baseCost === null ? null : Math.round(toOrder(item.baseCost) * 100) / 100;
+        const cost = Math.round(toOrder(item.baseCost) * 100) / 100;
         cell.textContent = '';
         [
             ['product_id', item.product_id],
             ['name', labelOf(item)],
             ['sku', item.sku],
-            ['cost', cost === null ? '' : cost.toFixed(2)],
+            ['cost', cost.toFixed(2)],
             ['price', price.toFixed(2)],
             ['quantity', item.qty],
         ].forEach(function (pair) {
@@ -307,17 +307,12 @@
         return variation.price_prefix === '-' ? base - modifier : base + modifier;
     }
 
-    function costOf(value) {
-        return (value === null || value === undefined || value === '') ? null : (parseFloat(value) || 0);
-    }
-
     function variationCost(product, variation) {
         const abs = parseFloat(variation.absolute_cost) || 0;
         if (abs > 0) return abs;
-        const base = costOf(product.cost);
+        const base = parseFloat(product.cost) || 0;
         const modifier = parseFloat(variation.variation_cost) || 0;
-        if (base === null && modifier === 0) return null;
-        return variation.cost_prefix === '-' ? (base || 0) - modifier : (base || 0) + modifier;
+        return variation.cost_prefix === '-' ? base - modifier : base + modifier;
     }
 
     function close() {
@@ -333,7 +328,7 @@
             name: product.name || '',
             sku: product.sku || '',
             basePrice: parseFloat(product.price) || 0,
-            baseCost: costOf(product.cost),
+            baseCost: parseFloat(product.cost) || 0,
             currentBase: parseFloat(product.price) || 0,
             qty: 1,
             variation_value_id: null,

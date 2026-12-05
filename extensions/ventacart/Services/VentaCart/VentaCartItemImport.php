@@ -114,7 +114,7 @@ class VentaCartItemImport
                 'status' => 1,
                 'quantity' => (int) ($v['quantity'] ?? 0),
                 'absolute_price' => (float) ($v['price'] ?? 0),
-                'cost_amount' => null, 'cost_additional' => null,
+                'cost_amount' => 0, 'cost_additional' => 0,
                 'image' => '',
             ];
         }

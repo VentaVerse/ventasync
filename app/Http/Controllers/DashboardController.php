@@ -152,7 +152,7 @@ class DashboardController extends Controller
 
         $invRow = DB::table('products')
             ->where('status', 1)
-            ->selectRaw('COUNT(*) as products, SUM(quantity * COALESCE(cost, 0)) as at_cost, SUM(quantity * price) as at_sale')
+            ->selectRaw('COUNT(*) as products, SUM(quantity * cost) as at_cost, SUM(quantity * price) as at_sale')
             ->first();
         $stockProducts = (int) ($invRow->products ?? 0);
         $stockAtCost = (float) ($invRow->at_cost ?? 0);

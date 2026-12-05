@@ -14,7 +14,7 @@
 <section class="sheet sheet--flush" aria-labelledby="order-lines-title" data-panel="lines">
     <div class="sheet__head">
         <h2 class="sheet__title" id="order-lines-title">Lines</h2>
-        @if ($canManageOrders && $products->contains(fn ($p) => $p->cost === null))
+        @if ($canManageOrders && $products->contains(fn ($p) => ! $p->cost || (float) $p->cost == 0))
             <form method="POST" action="{{ route('orders.backfill_costs', $id) }}" class="sheet__tools">
                 @csrf
                 <x-ui.button size="row" type="submit">Fill missing costs from the catalog</x-ui.button>
@@ -48,14 +48,13 @@
                             $channelImg = trim($orderLineImages[$p->order_product_id] ?? '');
                             if ($channelImg !== '') { $imgSrc = $channelImg; }
                         }
-                        $hasCost = $p->cost !== null;
                         $unitCost = (float) ($p->cost ?? 0);
                         $cogs = $unitCost * (int) $p->quantity;
                         $lineTotal = (float) $p->total;
                         $profit = $lineTotal - $cogs;
                         $margin = $lineTotal > 0 ? ($profit / $lineTotal * 100) : 0;
                         $markup = $cogs > 0 ? ($profit / $cogs * 100) : 0;
-                        $costText = $hasCost ? \App\Support\Money::base($unitCost) : '-';
+                        $costText = $unitCost > 0 ? \App\Support\Money::base($unitCost) : '-';
                     @endphp
                     <tr class="oline-ro">
                         <td>
@@ -85,19 +84,19 @@
                         <td class="num" data-label="Total"><span class="mono"><x-money :php="$p->total" :foreign="$dual ? $p->foreign_total : null" :foreign-code="$order->currency_code" /></span></td>
                         <td class="num" data-cost data-label="Cost">
                             @if ($canManageOrders)
-                                <button type="button" class="od-edit mono" data-edit="cost" data-op-id="{{ $p->order_product_id }}" data-cost="{{ $hasCost ? $unitCost : '' }}"
-                                    aria-label="Edit unit cost, now {{ $hasCost ? \App\Support\Money::base($unitCost) : 'not set' }}">{{ $costText }}</button>
+                                <button type="button" class="od-edit mono" data-edit="cost" data-op-id="{{ $p->order_product_id }}" data-cost="{{ $unitCost }}"
+                                    aria-label="Edit unit cost, now {{ $unitCost > 0 ? \App\Support\Money::base($unitCost) : 'not set' }}">{{ $costText }}</button>
                             @else
                                 <span class="mono">{{ $costText }}</span>
                             @endif
-                            @if ($dual && $hasCost)
+                            @if ($dual && $unitCost > 0)
                                 <span class="money-secondary">{{ \App\Support\Money::foreign(\App\Services\OrderCurrencyService::toForeign($unitCost, $orderRate), $order->currency_code) }}</span>
                             @endif
                         </td>
-                        <td class="num" data-cost data-label="Profit"><span @class(['mono', 'is-neg' => $hasCost && $profit < 0])>{{ $hasCost ? \App\Support\Money::base($profit) : '-' }}</span></td>
+                        <td class="num" data-cost data-label="Profit"><span @class(['mono', 'is-neg' => $unitCost > 0 && $profit < 0])>{{ $unitCost > 0 ? \App\Support\Money::base($profit) : '-' }}</span></td>
                         <td class="num" data-cost data-label="Margin">
-                            <span @class(['mono', $hasCost ? $marginTone($margin) : null])>{{ $hasCost ? number_format($margin, 1).'%' : '-' }}</span>
-                            @if ($hasCost && $cogs > 0)<span class="note mono">{{ number_format($markup, 1) }}% markup</span>@endif
+                            <span @class(['mono', $unitCost > 0 ? $marginTone($margin) : null])>{{ $unitCost > 0 ? number_format($margin, 1).'%' : '-' }}</span>
+                            @if ($unitCost > 0)<span class="note mono">{{ number_format($markup, 1) }}% markup</span>@endif
                         </td>
                     </tr>
                 @endforeach

@@ -5,7 +5,6 @@ namespace App\Services\Catalog;
 use App\Rules\UniqueSku;
 use App\Services\StockHistoryLogger;
 use App\Support\Catalog\VariationMatcher;
-use App\Support\Cost;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -267,35 +266,34 @@ class VariationWriter
 
     private function parentCostFormula(int $productId, array $input): array
     {
-        $hasPct = array_key_exists('cost_percentage', $input);
-        $hasAdd = array_key_exists('cost_additional', $input);
-        $pct = $hasPct ? Cost::input($input['cost_percentage']) : null;
-        $add = $hasAdd ? Cost::input($input['cost_additional']) : null;
+        $pct = array_key_exists('cost_percentage', $input) ? (float) ($input['cost_percentage'] ?? 0) : null;
+        $add = array_key_exists('cost_additional', $input) ? (float) ($input['cost_additional'] ?? 0) : null;
 
-        if (! $hasPct || ! $hasAdd) {
+        if ($pct === null || $add === null) {
             $row = DB::table('products')
                 ->where('product_id', $productId)
                 ->first(['cost_percentage', 'cost_additional']);
 
-            if (! $hasPct) {
-                $pct = Cost::input($row->cost_percentage ?? null);
-            }
-            if (! $hasAdd) {
-                $add = Cost::input($row->cost_additional ?? null);
-            }
+            $pct ??= (float) ($row->cost_percentage ?? 0);
+            $add ??= (float) ($row->cost_additional ?? 0);
         }
 
         return [$pct, $add];
     }
 
-    private function rowCostAmount(array $row): ?float
+    private function variationUnitCost(float $amount, float $price, float $pct, float $add): float
     {
-        return Cost::input(array_key_exists('cost_amount', $row) ? $row['cost_amount'] : ($row['absolute_cost'] ?? null));
+        return round($amount + ($pct / 100 * $price) + $add, 4);
     }
 
-    private function rowCostAdditional(array $row, ?float $parentAdd): ?float
+    private function rowCostAdditional(array $row, float $parentAdd): float
     {
-        return array_key_exists('cost_additional', $row) ? Cost::input($row['cost_additional']) : $parentAdd;
+        $raw = $row['cost_additional'] ?? null;
+        if ($raw === null || $raw === '') {
+            return $parentAdd;
+        }
+
+        return (float) $raw;
     }
 
     private function saveOneType(int $productId, array $input, array $stored, array &$skuChanges = []): void
@@ -345,7 +343,7 @@ class VariationWriter
             // An absent status means enabled; do not switch a variation off when the caller says nothing.
             $status = array_key_exists('status', $v) ? (int) (bool) $v['status'] : 1;
 
-            $costAmount = $this->rowCostAmount($v);
+            $costAmount = (float) ($v['cost_amount'] ?? $v['absolute_cost'] ?? 0);
             $costAdd = $this->rowCostAdditional($v, $parentAdd);
 
             $data = [
@@ -357,12 +355,17 @@ class VariationWriter
                 'absolute_price' => (float) ($v['absolute_price'] ?? 0),
                 'weight' => 0,
                 'weight_prefix' => '+',
-                'cost' => null,
+                'cost' => 0,
                 'cost_prefix' => '+',
                 'cost_amount' => $costAmount,
                 'cost_percentage' => $parentPct,
                 'cost_additional' => $costAdd,
-                'absolute_cost' => Cost::unit($costAmount, $parentPct, (float) ($v['absolute_price'] ?? 0), $costAdd),
+                'absolute_cost' => $this->variationUnitCost(
+                    $costAmount,
+                    (float) ($v['absolute_price'] ?? 0),
+                    $parentPct,
+                    $costAdd
+                ),
             ];
 
             if (isset($existingPovs[$variationValueId])) {
@@ -504,7 +507,7 @@ class VariationWriter
             $sku = trim((string) ($combo['sku'] ?? ''));
 
             $comboPrice = (float) ($combo['absolute_price'] ?? 0);
-            $comboCostAmount = $this->rowCostAmount($combo);
+            $comboCostAmount = (float) ($combo['cost_amount'] ?? $combo['absolute_cost'] ?? 0);
             $comboCostAdd = $this->rowCostAdditional($combo, $parentAdd);
 
             $pair = $pov1['pov'] . '|' . $pov2['pov'];
@@ -520,7 +523,12 @@ class VariationWriter
                     'absolute_price' => $comboPrice,
                     'cost_amount' => $comboCostAmount,
                     'cost_additional' => $comboCostAdd,
-                    'absolute_cost' => Cost::unit($comboCostAmount, $parentPct, $comboPrice, $comboCostAdd),
+                    'absolute_cost' => $this->variationUnitCost(
+                        $comboCostAmount,
+                        $comboPrice,
+                        $parentPct,
+                        $comboCostAdd
+                    ),
                 ],
             ];
         }
@@ -560,12 +568,12 @@ class VariationWriter
                     'absolute_price' => 0,
                     'weight' => 0,
                     'weight_prefix' => '+',
-                    'cost' => null,
+                    'cost' => 0,
                     'cost_prefix' => '+',
-                    'cost_amount' => null,
-                    'cost_percentage' => null,
-                    'cost_additional' => null,
-                    'absolute_cost' => null,
+                    'cost_amount' => 0,
+                    'cost_percentage' => 0,
+                    'cost_additional' => 0,
+                    'absolute_cost' => 0,
                     'points' => 0,
                     'points_prefix' => '+',
                 ]);

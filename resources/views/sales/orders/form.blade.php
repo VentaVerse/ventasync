@@ -44,7 +44,7 @@
             'name' => (string) ($p['name'] ?? ''),
             'sku' => (string) ($p['sku'] ?? ''),
             'basePrice' => (float) ($p['price'] ?? 0) * $oldRate,
-            'baseCost' => \App\Support\Cost::input($p['cost'] ?? null) === null ? null : (float) $p['cost'] * $oldRate,
+            'baseCost' => (float) ($p['cost'] ?? 0) * $oldRate,
             'qty' => (int) ($p['quantity'] ?? 1),
             'variation_value_id' => $p['variation_value_id'] ?? null,
             'variation_type_name' => (string) ($p['variation_type_name'] ?? ''),
@@ -56,7 +56,7 @@
             'name' => (string) $p->name,
             'sku' => (string) $p->sku,
             'basePrice' => (float) $p->price,
-            'baseCost' => \App\Support\Cost::input($p->cost),
+            'baseCost' => (float) $p->cost,
             'qty' => (int) $p->quantity,
             'variation_value_id' => $p->variations->first()->product_variation_value_id ?? null,
             'variation_type_name' => (string) ($p->variations->first()->name ?? ''),
@@ -70,7 +70,7 @@
     $sum = 0.0;
     $rows = $lines->map(function ($l, $i) use ($cents, $fixed, $shown, $rate, $selSymbol, $selDefault, $selCode, &$sum) {
         $price = $cents($l['basePrice'] / $rate);
-        $cost = $l['baseCost'] === null ? null : $cents($l['baseCost'] / $rate);
+        $cost = $cents($l['baseCost'] / $rate);
         $lineAmount = $cents($price * $l['qty']);
         $sum += $price * $l['qty'];
         $vid = $l['variation_value_id'];
@@ -81,7 +81,7 @@
             'label' => $l['variation_value'] !== '' ? $l['name'].' - '.$l['variation_value'] : $l['name'],
             'product_id' => $l['product_id'],
             'sku' => $l['sku'],
-            'cost' => $cost === null ? '' : $fixed($cost),
+            'cost' => $fixed($cost),
             'price' => $fixed($price),
             'priceShown' => $shown($price),
             'qty' => $l['qty'],

@@ -83,7 +83,8 @@ final class VariationEditor
                 'sku' => $sku,
                 'quantity' => 0,
                 'absolute_price' => $price,
-                'cost_amount' => \App\Support\Cost::input($add['cost_amount'] ?? null),
+                'cost_amount' => (float) ($add['cost_amount'] ?? 0),
+                'cost_additional' => '',
                 'image' => (string) ($add['image'] ?? ''),
                 'status' => 1,
             ];

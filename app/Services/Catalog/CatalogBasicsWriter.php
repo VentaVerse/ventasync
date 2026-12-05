@@ -58,7 +58,9 @@ final class CatalogBasicsWriter
         if (isset($fields['price']) && abs((float) $fields['price'] - (float) $product->price) > 0.00001) {
             $price = (float) $fields['price'];
             $productUpdate['price'] = $price;
-            $productUpdate['cost'] = \App\Support\Cost::unit($product->cost_amount, $product->cost_percentage, $price, $product->cost_additional);
+            $productUpdate['cost'] = (float) ($product->cost_amount ?? 0)
+                + ((float) ($product->cost_percentage ?? 0) / 100 * $price)
+                + (float) ($product->cost_additional ?? 0);
             $changes['price'] = ['old' => (float) $product->price, 'new' => $price];
         }
 

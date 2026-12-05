@@ -137,7 +137,7 @@ class VariationsKeptOnSaveTest extends TestCase
         $rows = $this->rows($id);
 
         $this->assertSame(['id' => $rows['30cm']['id'], 'sku' => 'trs-30', 'quantity' => -2, 'price' => 180.0, 'image' => '', 'status' => 0,
-            'cost_amount' => 39.75, 'cost_additional' => 0.0, 'cost' => 43.35], $rows['30cm']);
+            'cost_amount' => 39.75, 'cost_additional' => 5.0, 'cost' => 48.35], $rows['30cm']);
         $this->assertSame('catalog/trs-15.jpg', $rows['15cm']['image']);
 
         $wire = $this->oneType();

@@ -16,8 +16,6 @@ final class OrderProfit
         public readonly bool $hasLines,
         public readonly float $customerShippingCharged = 0.0,
         public readonly bool $shippingPaidToSeller = false,
-        public readonly int $lineCount = 0,
-        public readonly int $uncostedLines = 0,
     ) {}
 
     public static function of(Order $order): self
@@ -26,7 +24,7 @@ final class OrderProfit
 
         $lines = DB::table('order_products')
             ->where('order_id', $orderId)
-            ->selectRaw('COUNT(*) AS n, COALESCE(SUM(total), 0) AS revenue, COALESCE(SUM(COALESCE(cost, 0) * quantity), 0) AS cogs, SUM(CASE WHEN cost IS NULL THEN 1 ELSE 0 END) AS uncosted')
+            ->selectRaw('COUNT(*) AS n, COALESCE(SUM(total), 0) AS revenue, COALESCE(SUM(cost * quantity), 0) AS cogs')
             ->first();
 
         $shippingCode = ChannelFeeNormalizer::CODES['shipping'][0];
@@ -84,19 +82,7 @@ final class OrderProfit
             hasLines: (int) $lines->n > 0,
             customerShippingCharged: max(0.0, $customerShipping),
             shippingPaidToSeller: app(CustomerShipping::class)->paidToSeller($order->channel),
-            lineCount: (int) $lines->n,
-            uncostedLines: (int) ($lines->uncosted ?? 0),
         );
-    }
-
-    public function costMissing(): bool
-    {
-        return $this->uncostedLines > 0;
-    }
-
-    public function cogsMissing(): bool
-    {
-        return $this->lineCount > 0 && $this->uncostedLines === $this->lineCount;
     }
 
     public function shippingCost(): float

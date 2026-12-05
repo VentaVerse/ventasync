@@ -508,9 +508,9 @@ if ($q !== '') {
                 'height' => (float) ($request->input('height', 0) ?? 0),
                 'status' => (int) $request->input('status', 1),
                 'price' => (float) $request->price,
-                'cost_amount' => \App\Support\Cost::input($request->cost_amount),
-                'cost_percentage' => \App\Support\Cost::input($request->cost_percentage),
-                'cost_additional' => \App\Support\Cost::input($request->cost_additional),
+                'cost_amount' => (float) ($request->cost_amount ?? 0),
+                'cost_percentage' => (float) ($request->cost_percentage ?? 0),
+                'cost_additional' => (float) ($request->cost_additional ?? 0),
                 'brand_id' => (int) ($resolvedBrandId ?? 0),
                 'category_ids' => $categoryIds,
                 'description' => (string) $request->input('description', ''),
@@ -588,7 +588,6 @@ if ($q !== '') {
             $revenue = (float) $s->total;
             $profit = $revenue - $cost;
             $s->line_cost = $cost;
-            $s->cost_missing = $s->cost === null;
             $s->profit = $profit;
             $s->margin = $revenue > 0 ? round(($profit / $revenue) * 100, 1) : 0;
             $s->markup = $cost > 0 ? round(($profit / $cost) * 100, 1) : 0;
@@ -756,8 +755,8 @@ if ($q !== '') {
                         'price_prefix' => (string)$r->price_prefix,
                         'price' => (string)$r->price,
                         'absolute_price' => (float)($r->absolute_price ?? 0),
-                        'absolute_cost' => \App\Support\Cost::input($r->absolute_cost),
-                        'cost_additional' => \App\Support\Cost::input($r->cost_additional),
+                        'absolute_cost' => (float)($r->absolute_cost ?? 0),
+                        'cost_additional' => (float)($r->cost_additional ?? 0),
                         'weight_prefix' => (string)($r->weight_prefix ?? '+'),
                         'weight' => (string)($r->weight ?? 0),
                         'sku' => (string)($r->sku ?? ''),
@@ -781,10 +780,8 @@ if ($q !== '') {
             foreach ($comboImages as $row) {
                 $variationIdByPovId[(int) $row->product_variation_value_id] ??= (int) $row->id;
                 $statusByPovId[(int) $row->product_variation_value_id] ??= (int) ($row->status ?? 1);
-                if (! array_key_exists((int) $row->product_variation_value_id, $costAmountByPovId)) {
-                    $costAmountByPovId[(int) $row->product_variation_value_id] = \App\Support\Cost::input($row->cost_amount);
-                    $costAddByPovId[(int) $row->product_variation_value_id] = \App\Support\Cost::input($row->cost_additional);
-                }
+                $costAmountByPovId[(int) $row->product_variation_value_id] ??= (float) ($row->cost_amount ?? 0);
+                $costAddByPovId[(int) $row->product_variation_value_id] ??= (float) ($row->cost_additional ?? 0);
 
                 if (trim((string) ($row->image ?? '')) === '') {
                     continue;
@@ -802,11 +799,10 @@ if ($q !== '') {
                     $existingValuesByPoId[$poId][$i]['id'] = $existingVariationTypes->count() === 1 ? ($variationIdByPovId[$povId] ?? null) : null;
                     $existingValuesByPoId[$poId][$i]['image'] = $imageByPovId[$povId] ?? '';
                     $existingValuesByPoId[$poId][$i]['status'] = $statusByPovId[$povId] ?? 1;
-                    $hasCombination = array_key_exists($povId, $costAmountByPovId);
-                    $existingValuesByPoId[$poId][$i]['cost_amount'] = $hasCombination
-                        ? $costAmountByPovId[$povId] : $value['absolute_cost'];
-                    $existingValuesByPoId[$poId][$i]['cost_additional'] = $hasCombination
-                        ? $costAddByPovId[$povId] : $value['cost_additional'];
+                    $existingValuesByPoId[$poId][$i]['cost_amount'] = $costAmountByPovId[$povId]
+                        ?? (float) $value['absolute_cost'];
+                    $existingValuesByPoId[$poId][$i]['cost_additional'] = $costAddByPovId[$povId]
+                        ?? (float) ($value['cost_additional'] ?? 0);
                 }
             }
 
@@ -847,9 +843,9 @@ if ($q !== '') {
                         'image' => (string) ($combo->image ?? ''),
                         'quantity' => (int) $combo->quantity,
                         'absolute_price' => (float) $combo->absolute_price,
-                        'absolute_cost' => \App\Support\Cost::input($combo->absolute_cost),
-                        'cost_amount' => \App\Support\Cost::input($combo->cost_amount),
-                        'cost_additional' => \App\Support\Cost::input($combo->cost_additional),
+                        'absolute_cost' => (float) $combo->absolute_cost,
+                        'cost_amount' => (float) ($combo->cost_amount ?? 0),
+                        'cost_additional' => (float) ($combo->cost_additional ?? 0),
                     ];
                 }
             }
@@ -988,10 +984,10 @@ if ($q !== '') {
             $p->height = (float) ($request->input('height', $p->height ?? 0) ?? 0);
             $p->brand_id = (int) ($resolvedBrandId ?? 0);
             $p->price = (float) $request->price;
-            $p->cost_amount = \App\Support\Cost::input($request->cost_amount);
-            $p->cost_percentage = \App\Support\Cost::input($request->cost_percentage);
-            $p->cost_additional = \App\Support\Cost::input($request->cost_additional);
-            $p->cost = \App\Support\Cost::unit($p->cost_amount, $p->cost_percentage, (float) $p->price, $p->cost_additional);
+            $p->cost_amount = (float) ($request->cost_amount ?? 0);
+            $p->cost_percentage = (float) ($request->cost_percentage ?? 0);
+            $p->cost_additional = (float) ($request->cost_additional ?? 0);
+            $p->cost = $p->cost_amount + ($p->cost_percentage / 100 * $p->price) + $p->cost_additional;
             $p->status = (int) $request->status;
             
             
@@ -1307,9 +1303,9 @@ if ($q !== '') {
                     'weight_prefix' => (string) ($v['weight_prefix'] ?? '+'),
                     'cost' => $optCost,
                     'cost_prefix' => $costPrefix,
-                    'cost_amount' => null,
-                    'cost_percentage' => null,
-                    'cost_additional' => null,
+                    'cost_amount' => 0,
+                    'cost_percentage' => 0,
+                    'cost_additional' => 0,
                 ];
 
                 if (isset($existingPov[$key])) {
