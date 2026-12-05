@@ -86,6 +86,7 @@
 .chp-table tr.is-picked td { background: var(--hover); }
 .chp-table tr.is-hover td { background: var(--hover); }
 .chp-table.is-picking tbody tr.is-pickable { cursor: pointer; }
+.chp-table .pname .thumb { width: 56px; height: 56px; }
 @media (max-width: 719px) {
   .chp-table .chp-prod { min-width: 0; }
   .chp-table .pname--child { padding-left: var(--space-3); }

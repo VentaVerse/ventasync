@@ -219,3 +219,5 @@
     color: var(--bad);
   }
 }
+
+.table-products .table .thumb { width: 56px; height: 56px; }
