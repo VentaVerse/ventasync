@@ -19,8 +19,9 @@
     <div class="auth__brand">
         @if ($authLogo)
             <img class="auth__logo" src="{{ $authLogo['url'] }}" @if ($authLogo['srcset']) srcset="{{ $authLogo['srcset'] }}" @endif width="{{ $authLogo['width'] }}" height="{{ $authLogo['height'] }}" alt="{{ $authCompany }}">
-        @else
-            <span class="auth__name">{{ $authCompany }}</span>
+        @endif
+        @if (filled($appSetting->company_name ?? null))
+            <span class="auth__name">{{ $appSetting->company_name }}</span>
         @endif
     </div>
     <div class="auth__panel">
