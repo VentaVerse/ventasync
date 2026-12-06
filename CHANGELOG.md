@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0-beta.5.1 (2026-12-06)
+
+### Bug fixes
+
+- The media library installs on MariaDB.
+
 ## 2.0.0-beta.5 (2026-12-06)
 
 ### New features
