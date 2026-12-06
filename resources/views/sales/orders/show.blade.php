@@ -50,7 +50,7 @@
             <form method="POST" action="{{ route('orders.invoice', $id) }}">
                 @csrf
                 <x-ui.button type="submit"
-                    data-confirm="Give order #{{ $id }} invoice number {{ $nextInvoice }}? Once given, it stays on this order."
+                    data-confirm="Generate invoice number {{ $nextInvoice }} for order #{{ $id }}?"
                     data-confirm-label="Generate">Generate invoice number</x-ui.button>
             </form>
         @endif
