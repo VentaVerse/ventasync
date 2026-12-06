@@ -141,13 +141,13 @@
             <div class="pform__main">
                 <section class="sheet sheet--flush" aria-labelledby="order-form-lines-title" data-panel="lines">
                     <div class="sheet__head">
-                        <h2 class="sheet__title" id="order-form-lines-title">Lines</h2>
+                        <h2 class="sheet__title" id="order-form-lines-title">Products</h2>
                         <span class="note sheet__tools" id="of-count">{{ $countText }}</span>
                     </div>
                     <p class="note oform__none" id="of-empty" @if ($rows->isNotEmpty()) hidden @endif>No products on this order yet.</p>
                     <div class="tscroll">
                         <table class="table otable">
-                            <caption class="sr-only">Lines</caption>
+                            <caption class="sr-only">Products</caption>
                             <thead>
                                 <tr>
                                     <th>Product</th>
