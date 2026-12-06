@@ -19,9 +19,8 @@
     <div class="auth__brand">
         @if ($authLogo)
             <img class="auth__logo" src="{{ $authLogo['url'] }}" @if ($authLogo['srcset']) srcset="{{ $authLogo['srcset'] }}" @endif width="{{ $authLogo['width'] }}" height="{{ $authLogo['height'] }}" alt="{{ $authCompany }}">
-        @endif
-        @if (filled($appSetting->logo_path ?? null) || ! $authLogo)
-            <span class="auth__name">VentaSync</span>
+        @else
+            <span class="auth__name">{{ $authCompany }}</span>
         @endif
     </div>
     <div class="auth__panel">
