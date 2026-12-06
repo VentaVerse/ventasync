@@ -1,6 +1,5 @@
 // The product form's pictures: the lineup in order (the first is Main), chosen from the shared
-// media library. Uploads made from here land in the product's brand folder, which the server
-// names (and makes when missing) for the brand the form holds at that moment.
+// media library. The library opens in the Main picture's folder, else where it was last used.
 // window.pimPickOne(done) stays for the Variation image cell and the description editor.
 
 import { openMedia, mediaOnPage } from '../ui/media-fields.js';
@@ -13,40 +12,8 @@ function init() {
     const empty = section.querySelector('[data-pim-empty]');
     const hidden = section.querySelector('[data-pim-json]');
     const browse = section.querySelector('[data-pim-browse]');
-    const folderUrl = section.getAttribute('data-folder-url') || '';
-    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-    let folder = section.getAttribute('data-folder') || undefined;
-    let folderBrand = section.getAttribute('data-folder-brand') || '';
-
     const urlOf = (path) => '/storage/' + String(path).split('/').map(encodeURIComponent).join('/');
     let items = JSON.parse(section.getAttribute('data-initial') || '[]').map((p) => ({ path: p, url: urlOf(p) }));
-
-    function brandNow() {
-        const el = document.getElementById('brand_id');
-        const n = parseInt(el ? String(el.value || '').trim() : '', 10);
-        return Number.isFinite(n) && n > 0 ? String(n) : '';
-    }
-
-    // Asked only when the brand differs from the one the folder was named for.
-    async function brandFolder() {
-        const brand = brandNow();
-        if (!folderUrl || brand === folderBrand) return folder;
-        try {
-            const resp = await fetch(folderUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' },
-                body: JSON.stringify({ brand_id: brand === '' ? null : Number(brand) }),
-            });
-            const data = await resp.json().catch(() => ({}));
-            if (resp.ok && typeof data.folder === 'string') {
-                folder = data.folder;
-                folderBrand = brand;
-            }
-        } catch (e) {
-            // The library still opens, where it last was.
-        }
-        return folder;
-    }
 
     function svg(d, size) {
         const ns = 'http://www.w3.org/2000/svg';
@@ -164,9 +131,13 @@ function init() {
         render();
     }
 
-    async function open(options) {
-        const where = await brandFolder();
-        openMedia(Object.assign({ kind: 'products', folder: where }, options));
+    function mainFolder() {
+        const main = items.length ? String(items[0].path) : '';
+        return main.includes('/') ? main.slice(0, main.lastIndexOf('/')) : undefined;
+    }
+
+    function open(options) {
+        openMedia(Object.assign({ kind: 'products', start: mainFolder() }, options));
     }
 
     if (browse) {

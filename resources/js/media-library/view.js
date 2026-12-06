@@ -119,6 +119,8 @@ export function provideManage(factory) {
  * - change(view): called when the selection or the focused picture changes
  * - uploadMenu(view): more items for Upload, which then opens a menu
  * - treeMenu({ path, anchor, view }): a folder's menu, from its actions button, its context menu or Shift+F10
+ * - canMoveTo(paths, folder) and moveTo(paths, folder): whether pictures or a folder dragged onto a
+ *   folder in the tree may go there, and the move itself
  */
 export function extend(view, hooks = {}) {
     Object.assign(view.hooks, hooks);
@@ -128,6 +130,17 @@ export function extend(view, hooks = {}) {
 
 export function manageHooksFor(view) {
     return manageFactory ? manageFactory(view) : null;
+}
+
+/** A picker dialog's share of the page's tools: the folder menu and moving by drag. */
+export function pickerHooksFor(view) {
+    const all = manageHooksFor(view);
+    if (!all) return null;
+    const hooks = {};
+    ['toolbar', 'treeMenu', 'canMoveTo', 'moveTo'].forEach((name) => {
+        if (all[name]) hooks[name] = all[name];
+    });
+    return Object.keys(hooks).length ? hooks : null;
 }
 
 /* ------------------------------------------------------- no permission */
@@ -204,6 +217,7 @@ export function createView({ api, config, options, modal, onDone }) {
     let searchTimer = 0;
     let observer = null;
     let dragDepth = 0;
+    let dragging = null;
 
     /* ----------------------------------------------------------- skeleton */
 
@@ -326,7 +340,10 @@ export function createView({ api, config, options, modal, onDone }) {
                 class: 'mlib-tree__item', role: 'treeitem', 'aria-level': level + 1, 'data-path': node.path,
                 'aria-selected': String(node.path === S.path && !S.q), 'aria-expanded': hasKids ? String(open) : null, tabindex: '-1',
             },
-            h('div', { class: 'mlib-tree__row', style: `--level: ${Math.min(level, 6)}` },
+            h('div', {
+                class: 'mlib-tree__row', style: `--level: ${Math.min(level, 6)}`,
+                draggable: view.hooks.moveTo && node.path !== ROOT && !node.fixed ? 'true' : null,
+            },
                 hasKids
                     ? h('span', { class: 'mlib-tree__toggle', 'aria-hidden': 'true' }, icon('chevron-right'))
                     : h('span', { class: 'mlib-tree__toggle mlib-tree__toggle--none', 'aria-hidden': 'true' }),
@@ -361,10 +378,18 @@ export function createView({ api, config, options, modal, onDone }) {
     const treeItems = () => [...els.tree.querySelectorAll('.mlib-tree__item')];
     const treeItem = (path) => treeItems().find((li) => li.dataset.path === path) || null;
 
+    /** One row is the tree's tab stop, and its actions button is the next one. */
+    function setTreeTabStop(current) {
+        treeItems().forEach((li) => {
+            li.tabIndex = li === current ? 0 : -1;
+            const more = li.firstElementChild?.querySelector('.mlib-tree__more');
+            if (more) more.tabIndex = li === current ? 0 : -1;
+        });
+    }
+
     function syncTreeTabStop() {
         const items = treeItems();
-        const current = items.find((li) => li.getAttribute('aria-selected') === 'true') || items[0];
-        items.forEach((li) => { li.tabIndex = li === current ? 0 : -1; });
+        setTreeTabStop(items.find((li) => li.getAttribute('aria-selected') === 'true') || items[0]);
     }
 
     function scrollTreeToCurrent() {
@@ -408,14 +433,13 @@ export function createView({ api, config, options, modal, onDone }) {
 
     els.tree.addEventListener('keydown', (e) => {
         const li = e.target.closest('.mlib-tree__item');
-        if (!li || e.target.tagName === 'INPUT') return;
+        if (!li || e.target.tagName === 'INPUT' || e.target.closest('.mlib-tree__more')) return;
         const items = treeItems();
         const i = items.indexOf(li);
         const path = li.dataset.path;
         const moveTo = (el) => {
             if (!el) return;
-            items.forEach((x) => { x.tabIndex = -1; });
-            el.tabIndex = 0;
+            setTreeTabStop(el);
             el.focus();
         };
         switch (e.key) {
@@ -447,6 +471,81 @@ export function createView({ api, config, options, modal, onDone }) {
         }
         e.preventDefault();
     });
+
+    /* --------------------------------------------------- moving by drag */
+
+    function markDrop(target) {
+        els.tree.querySelectorAll('.is-drop').forEach((li) => { if (li !== target) li.classList.remove('is-drop'); });
+        target?.classList.add('is-drop');
+    }
+
+    function startDrag(e, paths, el) {
+        dragging = { paths, el };
+        el.classList.add('is-dragging');
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            try {
+                e.dataTransfer.setData('text/plain', paths.join('\n'));
+            } catch {
+                // The paths stay with the view either way.
+            }
+        }
+    }
+
+    function endDrag() {
+        dragging?.el.classList.remove('is-dragging');
+        dragging = null;
+        markDrop(null);
+    }
+
+    /** The tree row under a drag that may take what is dragged, or null. */
+    function dropTarget(e) {
+        const li = e.target.closest?.('.mlib-tree__item');
+        if (!dragging || !li || !els.tree.contains(li) || !view.hooks.canMoveTo) return null;
+        return view.hooks.canMoveTo(dragging.paths, li.dataset.path) ? li : null;
+    }
+
+    els.grid.addEventListener('dragstart', (e) => {
+        const tile = e.target.closest?.('.mlib-tile');
+        if (!tile || !view.hooks.moveTo) return;
+        const path = tile.dataset.path;
+        startDrag(e, S.sel.has(path) ? S.sel.paths() : [path], tile);
+    });
+
+    els.tree.addEventListener('dragstart', (e) => {
+        const row = e.target.closest?.('.mlib-tree__row');
+        const li = row?.parentNode;
+        const node = li ? S.tree.get(li.dataset.path) : null;
+        if (!node || !view.hooks.moveTo || node.path === ROOT || node.fixed) {
+            e.preventDefault();
+            return;
+        }
+        startDrag(e, [node.path], li);
+    });
+
+    els.tree.addEventListener('dragover', (e) => {
+        if (!dragging) return;
+        const li = dropTarget(e);
+        markDrop(li);
+        if (!li) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    });
+
+    els.tree.addEventListener('dragleave', (e) => {
+        if (dragging && !(e.relatedTarget && els.tree.contains(e.relatedTarget))) markDrop(null);
+    });
+
+    els.tree.addEventListener('drop', (e) => {
+        const li = dropTarget(e);
+        const paths = dragging?.paths;
+        endDrag();
+        if (!li) return;
+        e.preventDefault();
+        view.hooks.moveTo(paths, li.dataset.path);
+    });
+
+    root.addEventListener('dragend', () => endDrag());
 
     els.filter.addEventListener('input', () => {
         S.filter = els.filter.value;
@@ -842,7 +941,7 @@ export function createView({ api, config, options, modal, onDone }) {
         const off = !choosable(f.path) || S.sel.disabled(f.path);
         return h('div', {
             class: `mlib-tile${off ? ' is-off' : ''}`, role: 'option', id: `${id}-tile-${index}`, 'data-index': index, 'data-path': f.path,
-            'aria-selected': String(picked), 'aria-disabled': off ? 'true' : null, tabindex: '-1',
+            'aria-selected': String(picked), 'aria-disabled': off ? 'true' : null, tabindex: '-1', draggable: view.hooks.moveTo ? 'true' : null,
             'aria-label': [f.name, isVideo(f) ? 'video' : null, length || null, dims ? `${f.width} by ${f.height}` : null, formatSize(f.size), added ? 'already added' : null,
                 unindexed(f) ? 'not indexed' : null, !choosable(f.path) ? 'cannot be chosen here' : null, S.q ? `in ${folderLabel(f.folder)}` : null].filter(Boolean).join(', '),
         },
@@ -1519,7 +1618,7 @@ export function createView({ api, config, options, modal, onDone }) {
 
     function startFolder() {
         const exists = (p) => S.tree.has(p);
-        const candidates = [values[0] ? dirname(values[0]) : null, lastFolder(kind, exists), options.folder, ROOT];
+        const candidates = [values[0] ? dirname(values[0]) : null, options.start, lastFolder(kind, exists), options.folder, ROOT];
         return candidates.find((p) => p && exists(p)) || ROOT;
     }
 

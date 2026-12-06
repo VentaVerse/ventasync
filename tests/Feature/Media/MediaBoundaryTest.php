@@ -50,7 +50,7 @@ class MediaBoundaryTest extends TestCase
         $library->makeFolder('catalog/Brand A', 'demo', $user);
         $uploaded = $library->upload([Images::upload('front.png', Images::png(300, 300))], 'catalog/Brand A', $user);
         $stored = $library->store(Images::jpeg(300, 300), 'side.jpg', 'catalog/Brand A/demo', $user);
-        $library->uploadForProduct([Images::upload('back.webp', Images::webp(20, 20))], null, $user);
+        $library->upload([Images::upload('back.webp', Images::webp(20, 20))], 'catalog/products', $user);
         $library->browse('catalog/Brand A');
         $library->browse('catalog', 1, 'newest', 'front');
         $library->tree();

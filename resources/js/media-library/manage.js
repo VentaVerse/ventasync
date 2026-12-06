@@ -4,7 +4,10 @@
  *
  * - the selection bar: Details (narrow screens), Rename (one picture, in place), Move to... and Delete;
  * - the side panel: the focused picture's details and what uses it;
- * - a menu on every folder: New folder, Rename, Move, Delete.
+ * - a menu on every folder: New folder, Rename, Move, Delete;
+ * - moving pictures and folders by dragging them onto a folder in the tree.
+ *
+ * A picker dialog gets the folder menu and moving by drag (pickerHooksFor in view.js).
  *
  * A tool is drawn only for someone who may use it; the server checks every request anyway. The
  * helpers at the top hold the rules the page shares with the server and need no browser.
@@ -249,9 +252,46 @@ export function createManageHooks(view) {
 
     /* ------------------------------------------------------------- move */
 
+    const movingWhat = (paths, folder) => (folder ? `folder ${tree().get(paths[0])?.name ?? basename(paths[0])}` : plural(paths.length, 'picture'));
+
+    /** Moves, then shows the folder that was open where it now is. `moved()` runs once the server agreed. */
+    async function runMove(paths, to, { folder, moved = () => {} }) {
+        const data = await api.move(paths, to);
+        moved();
+        if (!folder) forget(paths);
+        view.announce(`Moved ${movingWhat(paths, folder)} to ${tree().get(to)?.name ?? basename(to)}.`);
+        const here = view.state().path;
+        const from = Object.entries(data.moved || {}).find(([old]) => here === old || here.startsWith(`${old}/`));
+        await reload(from ? from[1] + here.slice(from[0].length) : null);
+        if (folder) view.focusFolder((data.moved || {})[paths[0]] || to);
+        else view.focusTile(null);
+    }
+
+    /** Whether these paths, dragged onto a folder in the tree, may go there. */
+    function canMoveTo(paths, to) {
+        const list = (paths || []).map(String);
+        if (!list.length || !tree().has(to)) return false;
+        if (list.some((p) => p === ROOT || tree().get(p)?.fixed)) return false;
+        return moveTargets(tree(), list).some((row) => row.path === to && row.reason === null);
+    }
+
+    async function moveTo(paths, to) {
+        if (!canMoveTo(paths, to)) return;
+        const folder = paths.length === 1 && tree().has(paths[0]);
+        try {
+            await runMove(paths, to, { folder });
+        } catch (e) {
+            const d = dialog({ title: 'Nothing was moved', refocus: folder ? folderFocus(paths[0]) : tileFocus(paths[0]) });
+            d.setError(firstMessage(e));
+            const done = button('btn btn--secondary', 'Close', () => d.close());
+            d.actions.append(done);
+            done.focus();
+        }
+    }
+
     function moveDialog(paths, { folder = false } = {}) {
         const rows = moveTargets(tree(), paths);
-        const what = folder ? `folder ${tree().get(paths[0])?.name ?? basename(paths[0])}` : plural(paths.length, 'picture');
+        const what = movingWhat(paths, folder);
         const d = dialog({ title: `Move ${what} to...`, refocus: folder ? folderFocus(paths[0]) : tileFocus(paths[0]) });
         let chosen = null;
 
@@ -287,15 +327,7 @@ export function createManageHooks(view) {
             go.setAttribute('aria-busy', 'true');
             d.setError('');
             try {
-                const data = await api.move(paths, chosen);
-                d.close();
-                if (!folder) forget(paths);
-                view.announce(`Moved ${what} to ${tree().get(chosen)?.name ?? basename(chosen)}.`);
-                const here = view.state().path;
-                const moved = Object.entries(data.moved || {}).find(([from]) => here === from || here.startsWith(`${from}/`));
-                await reload(moved ? moved[1] + here.slice(moved[0].length) : null);
-                if (folder) view.focusFolder((data.moved || {})[paths[0]] || chosen);
-                else view.focusTile(null);
+                await runMove(paths, chosen, { folder, moved: () => d.close() });
             } catch (e) {
                 d.setError(firstMessage(e));
                 go.disabled = false;
@@ -620,6 +652,10 @@ export function createManageHooks(view) {
             return b;
         };
         hooks.treeMenu = folderMenu;
+    }
+    if (can.move) {
+        hooks.canMoveTo = canMoveTo;
+        hooks.moveTo = moveTo;
     }
 
     return hooks;

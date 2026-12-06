@@ -4,18 +4,15 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Support\Media\ColumnReference;
-use App\Support\Media\Contracts\BrandNames;
 use App\Support\Media\Contracts\MediaSizes;
 use App\Support\Media\MediaReferences;
-use App\Support\MediaAdapters\CatalogBrandNames;
 use App\Support\MediaAdapters\SettingsMediaSizes;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 /**
  * VentaSync's side of the shared media library (App\Support\Media): copy sizes from Settings,
- * brand folders named from the Master Catalog's brands, the Master Catalog columns that hold
- * library paths, and the library's abilities granted by the Media library permission row.
+ * the Master Catalog columns that hold library paths, and the library's abilities granted by the Media library permission row.
  * Each channel registers its own listing pictures, which follow a move but never count as use;
  * watermark templates and descriptions are not registered. A picture only they hold may be deleted.
  */
@@ -32,7 +29,6 @@ class MediaServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->app->bind(BrandNames::class, CatalogBrandNames::class);
         $this->app->scoped(MediaSizes::class, SettingsMediaSizes::class);
 
         $this->app->extend(MediaReferences::class, function (MediaReferences $references): MediaReferences {

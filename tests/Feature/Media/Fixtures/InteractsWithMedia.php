@@ -24,7 +24,6 @@ trait InteractsWithMedia
             'media.url' => '/storage',
             'media.cache_dir' => 'cache',
             'media.fixed_folders' => ['products'],
-            'media.product_folder' => 'products',
             'media.webp_to_jpeg' => false,
             'media.slug_names' => false,
             'media.sizes' => ['thumb' => ['side' => 200], 'preview' => ['side' => 500]],

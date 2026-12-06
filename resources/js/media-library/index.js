@@ -3,9 +3,11 @@
  * description editor and the Media library page open the library through it, so none of them
  * needs to know how it is built.
  *
- *   MediaLibrary.open({ mode, limit, value, inUse, kind, folder, accept,
+ *   MediaLibrary.open({ mode, limit, value, inUse, kind, start, folder, accept,
  *                          title, where, opener, onChoose, onClose })
- *     opens the library in a dialog and returns { close() }. onChoose receives an array of
+ *     opens the library in a dialog and returns { close() }. It opens in the folder of `value`,
+ *     else `start`, else the last folder used for `kind`, else `folder`. The folder menu and
+ *     moving by drag are there for someone who may use them. onChoose receives an array of
  *     { path, url, thumb, name, folder, width, height, size, usedBy, type, mime, durationMs }
  *     (a video has a null thumb; accept with video extensions lets one be picked); onClose runs whenever
  *     the dialog closes.
@@ -20,7 +22,7 @@
 
 import { createApi } from './api.js';
 import { ensureIcons } from './icons.js';
-import { createView, createRefusal, extend, manageHooksFor } from './view.js';
+import { createView, createRefusal, extend, manageHooksFor, pickerHooksFor } from './view.js';
 import './manage.js';
 
 const CONFIG_ID = 'media-library-config';
@@ -74,6 +76,8 @@ function open(options = {}) {
     }
 
     const view = createView({ api: createApi(config), config, options, modal: true, onDone: (chosen) => close(chosen) });
+    const hooks = pickerHooksFor(view);
+    if (hooks) extend(view, hooks);
     dialog = view.root;
     teardown = () => view.destroy();
     document.body.append(dialog);

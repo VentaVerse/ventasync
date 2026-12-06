@@ -3,7 +3,6 @@
 namespace App\Support\Media;
 
 use App\Models\MediaFile;
-use App\Support\Media\Contracts\BrandNames;
 use App\Support\Media\Events\MediaDeleted;
 use App\Support\Media\Events\MediaUploaded;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -41,8 +40,6 @@ class MediaLibrary
     protected const BUILD_WAIT = 10;
 
     public const FOLDER_GONE = 'That folder no longer exists.';
-
-    protected const NO_BRAND = '_no_brand_';
 
     /** The longest extension a stored picture gets, so a cleaned name fits with any of them. */
     protected const LONGEST_EXTENSION = 4;
@@ -297,55 +294,6 @@ class MediaLibrary
         $type = $this->checkPicture(@getimagesizefromstring($bytes), strlen($bytes), $name, 'bytes');
 
         return $this->persist([[$bytes, $name, $type, 'bytes']], $folder, $by, $source, true)[0];
-    }
-
-    /**
-     * Uploads a product's pictures into its product folder. This is the one write that
-     * may make the brand's folder on the way. $brand is whatever the app's BrandNames
-     * binding reads a name from: a model, a key, or null for none.
-     *
-     * @param  array<int|string, UploadedFile>  $files
-     * @return list<string>
-     */
-    public function uploadForProduct(array $files, mixed $brand, ?Authenticatable $by = null): array
-    {
-        $this->assertInstalled();
-
-        $folder = $this->productFolder($brand);
-        if (! $this->isFixed($folder) && ! MediaPath::disk()->directoryExists($folder)) {
-            $this->makeFolder(dirname($folder), basename($folder), $by);
-        }
-
-        return $this->upload($files, $folder, $by);
-    }
-
-    /** Where a product's pictures go. Reads only: the folder may not exist yet. */
-    public function productFolder(mixed $brand): string
-    {
-        $root = MediaPath::root();
-        $mode = (string) config('media.product_folder');
-
-        if ($mode !== 'brand') {
-            return $root.'/'.$mode;
-        }
-
-        $name = $brand === null ? '' : trim((string) app(BrandNames::class)->name($brand));
-        if ($name === '') {
-            return $root.'/'.static::NO_BRAND;
-        }
-
-        $slug = Str::slug($name);
-        $wanted = array_filter([mb_strtolower($name), $slug], fn (string $value): bool => $value !== '');
-        $disk = MediaPath::disk();
-        if ($disk->directoryExists($root)) {
-            foreach ($disk->directories($root) as $child) {
-                if (in_array(mb_strtolower(basename($child)), $wanted, true)) {
-                    return $child;
-                }
-            }
-        }
-
-        return $root.'/'.($slug === '' ? static::NO_BRAND : $slug);
     }
 
     /**
@@ -1321,13 +1269,9 @@ class MediaLibrary
         return (string) ob_get_clean();
     }
 
-    /** A configured fixed folder, or the no-brand folder while product pictures go by brand. */
+    /** A configured fixed folder. */
     public function isFixed(string $path): bool
     {
-        if (config('media.product_folder') === 'brand' && $path === MediaPath::root().'/'.static::NO_BRAND) {
-            return true;
-        }
-
         foreach ($this->fixedNames() as $name) {
             if ($path === MediaPath::root().'/'.$name) {
                 return true;

@@ -4,7 +4,6 @@ namespace App\Support\Media;
 
 use App\Support\Media\Console\IndexMediaCommand;
 use App\Support\Media\Console\RecoverMediaCommand;
-use App\Support\Media\Contracts\BrandNames;
 use App\Support\Media\Contracts\MediaSizes;
 use App\Support\Media\Import\PinnedFetcher;
 use App\Support\Media\Import\UrlImporter;
@@ -17,15 +16,14 @@ use Illuminate\Support\ServiceProvider;
  * The media library's bindings, commands, rate limiters and routes. The app's own provider
  * registers what is particular to it: the places that store library paths (MediaReferences),
  * the Gate abilities media.view, media.upload, media.edit and media.delete, and, when it wants
- * them, its own MediaSizes and BrandNames.
+ * them, its own MediaSizes.
  */
 class MediaLibraryServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // An app may bind its own sizes or brand names, read from its settings, before this runs.
+        // An app may bind its own sizes, read from its settings, before this runs.
         $this->app->bindIf(MediaSizes::class, ConfigMediaSizes::class);
-        $this->app->bindIf(BrandNames::class, NamePropertyBrands::class);
         // Scoped so the count of copies made resets with each request or job.
         $this->app->scoped(MediaCache::class);
         // Scoped so whether the media table exists is asked once per request or job.

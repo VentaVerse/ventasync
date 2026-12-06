@@ -15,6 +15,8 @@ use Illuminate\Support\Str;
 
 class ProductCreator
 {
+    public const NO_BRAND_FOLDER = 'catalog/_no_brand_';
+
     public const MAX_IMAGES = 9;
 
     public function create(array $data, ?\Closure $variations = null, ?\Closure $images = null, array $by = []): int
@@ -181,7 +183,7 @@ class ProductCreator
             }
         }
 
-        return 'catalog/_no_brand_';
+        return self::NO_BRAND_FOLDER;
     }
 
     public function saveImages(int $productId, array $paths): void

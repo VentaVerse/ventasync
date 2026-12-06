@@ -5,16 +5,11 @@
     $pimInitial = is_array($pimOld) && $pimOld !== []
         ? array_values(array_filter(array_map(fn ($i) => is_array($i) ? (string) ($i['path'] ?? '') : (string) $i, $pimOld)))
         : ($productImages ?? []);
-    $pimBrandId = (int) ($creating ? old('brand_id', 0) : $product->brand_id);
-    $pimFolder = app(\App\Support\Media\MediaLibrary::class)->productFolder($pimBrandId > 0 ? $pimBrandId : null);
 @endphp
 <x-media-library />
 <section class="sheet" aria-labelledby="product-photos-title"
          data-product-images
-         data-initial="{{ json_encode(array_values($pimInitial)) }}"
-         data-folder="{{ $pimFolder }}"
-         data-folder-brand="{{ $pimBrandId > 0 ? $pimBrandId : '' }}"
-         data-folder-url="{{ route('products.media_folder') }}">
+         data-initial="{{ json_encode(array_values($pimInitial)) }}">
     <div class="sheet__head">
         <h2 class="sheet__title" id="product-photos-title">Images</h2>
         <span class="help" tabindex="0" role="img" data-tip="Drag a picture to reorder. The first is the one the catalog and the stores show, marked Main."

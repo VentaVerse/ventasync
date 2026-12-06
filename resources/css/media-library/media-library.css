@@ -136,12 +136,14 @@ dialog.mlib--small {
 .mlib-tree__more {
   display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0;
   border: 0; border-radius: var(--ml-radius-tick); background: none; color: var(--ml-ink-3);
-  opacity: 0; transition: opacity var(--ml-motion-fast) var(--ml-ease);
 }
 .mlib-tree__more .icon { width: 15px; height: 15px; }
-.mlib-tree__more:hover { background: var(--ml-line); color: var(--ml-ink); }
-.mlib-tree__row:hover .mlib-tree__more, .mlib-tree__item:focus-visible > .mlib-tree__row .mlib-tree__more,
-.mlib-tree__more[aria-expanded="true"] { opacity: 1; }
+.mlib-tree__more:hover, .mlib-tree__more[aria-expanded="true"] { background: var(--ml-line); color: var(--ml-ink); }
+.mlib-tree__more:focus { outline: none; }
+.mlib-tree__more:focus-visible { outline: var(--ml-focus-width) solid var(--ml-focus); outline-offset: 0; color: var(--ml-ink); }
+.mlib-tree__item.is-drop > .mlib-tree__row { background: var(--ml-brand-wash); color: var(--ml-ink); box-shadow: inset 0 0 0 2px var(--ml-brand-mark); }
+.mlib-tree__item.is-drop > .mlib-tree__row .mlib-tree__icon { color: var(--ml-brand-mark); }
+.mlib-tile.is-dragging, .mlib-tree__item.is-dragging > .mlib-tree__row { opacity: .45; }
 .mlib-tree__none { padding: 10px 8px; color: var(--ml-ink-3); font-size: var(--ml-text-small); }
 .mlib-tree__sk { height: 20px; margin: 6px 8px; border-radius: var(--ml-radius-tick); }
 .mlib-tree__sk:nth-child(3n + 2) { margin-left: 28px; width: 70%; }
@@ -615,7 +617,6 @@ dialog.mlib--small {
 }
 
 @media (pointer: coarse) {
-  .mlib-tree__more { opacity: 1; }
   .mlib[data-mode="multi"] .mlib-tile:not(.is-off) .mlib-tile__mark { opacity: 1; }
   .mlib-tree__row { height: 40px; }
   .mlib-menu__item { min-height: var(--ml-hit-touch); }

@@ -19,7 +19,6 @@ use Illuminate\Support\Facades\DB;
  *   category(?string $image = null): int               a category
  *   brand(?string $image = null): int                  a brand
  *   image(string $kind, int $key): ?string             the picture path a row holds now
- *   brandNamed(string $name): mixed                    a brand's id, which CatalogBrandNames reads the name from
  */
 final class Rows
 {
@@ -75,10 +74,5 @@ final class Rows
         $value = DB::table($table)->where($id, $key)->value($column);
 
         return $value === null ? null : (string) $value;
-    }
-
-    public static function brandNamed(string $name): mixed
-    {
-        return (int) DB::table('brands')->insertGetId(['name' => $name], 'brand_id');
     }
 }

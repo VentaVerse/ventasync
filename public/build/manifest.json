@@ -22,7 +22,7 @@
     ]
   },
   "resources/css/media-library/media-library.css": {
-    "file": "assets/media-library-GAWs-dYK.css",
+    "file": "assets/media-library-vvgiOx7P.css",
     "src": "resources/css/media-library/media-library.css",
     "isEntry": true,
     "name": "media-library",
@@ -94,7 +94,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CBDlcPXv.js",
+    "file": "assets/app-SNaLVjzP.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -103,7 +103,7 @@
     ]
   },
   "resources/js/media-library/index.js": {
-    "file": "assets/index-DXNf30oL.js",
+    "file": "assets/index-7XWZbwAX.js",
     "name": "index",
     "src": "resources/js/media-library/index.js",
     "isEntry": true

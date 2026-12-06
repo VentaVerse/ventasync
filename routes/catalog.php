@@ -37,9 +37,6 @@ Route::prefix('catalog')->group(function () {
         Route::put('/products/{id}', [ProductController::class, 'update'])->whereNumber('id')->name('products.update');
         Route::delete('/products/{id}', [ProductController::class, 'destroy'])->whereNumber('id')->name('products.destroy');
 
-        Route::post('/products/media-folder', \App\Http\Controllers\Catalog\ProductMediaFolderController::class)->name('products.media_folder')
-        ->defaults('permission_key', \App\Providers\MediaServiceProvider::PERMISSION);
-
         Route::post('/products/video/upload', [\App\Http\Controllers\Catalog\ProductVideoController::class, 'upload'])->name('products.video.upload');
         Route::post('/products/video/delete', [\App\Http\Controllers\Catalog\ProductVideoController::class, 'destroy'])->name('products.video.delete');
 

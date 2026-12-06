@@ -5,6 +5,7 @@ namespace App\Services\Media;
 use Illuminate\Support\Facades\Http;
 use App\Models\MediaFile;
 use App\Models\User;
+use App\Services\Catalog\ProductCreator;
 use App\Support\Media\MediaCache;
 use App\Support\Media\MediaLibrary;
 use App\Support\Media\MediaPath;
@@ -123,7 +124,7 @@ class CatalogImageImporter
         if ($disk->directoryExists($dir)) {
             return $dir;
         }
-        if ($library->isFixed($dir)) {
+        if ($dir === ProductCreator::NO_BRAND_FOLDER || $library->isFixed($dir)) {
             $disk->makeDirectory($dir);
             $library->forgetListing();
 
