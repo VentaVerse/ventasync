@@ -519,8 +519,7 @@ export function createManageHooks(view) {
         view.menu(anchor, [
             can.folder ? {
                 label: 'New folder', icon: 'folder-plus',
-                // In the tree when it is on screen; a phone has no tree to type in.
-                run: () => (view.treeShown() ? view.newFolder(path) : newFolderDialog(path)),
+                run: () => view.newFolder(path),
             } : null,
             can.rename && !atRoot ? {
                 label: 'Rename', icon: 'pencil', disabled: fixed, hint: fixed ? 'A fixed folder keeps its name' : null,
@@ -536,46 +535,6 @@ export function createManageHooks(view) {
                 run: () => deleteFolderDialog(path),
             } : null,
         ]);
-    }
-
-    function newFolderDialog(parent) {
-        const siblings = (tree().get(parent)?.children || []).map((p) => tree().get(p)?.name);
-        const d = dialog({ title: 'New folder', where: `In ${tree().get(parent)?.name ?? basename(parent)}`, refocus: folderFocus(parent) });
-        const input = h('input', { class: 'input', type: 'text', maxlength: String(folderMax), autocomplete: 'off', id: 'mlib-new-folder' });
-        const go = button('btn btn--primary', 'Make folder', () => submit());
-
-        async function submit() {
-            const name = phpTrim(input.value);
-            const problem = folderNameError(input.value, folderMax) || (nameTaken(name, siblings) ? `A folder named ${name} already exists here.` : null);
-            if (problem) {
-                d.setError(problem, input);
-                input.focus();
-                return;
-            }
-            go.disabled = true;
-            d.setError('', input);
-            try {
-                const data = await api.makeFolder(parent, name);
-                d.close();
-                view.announce(`Folder ${name} made.`);
-                await reload(data.path || `${parent}/${name}`);
-                view.focusFolder(data.path || `${parent}/${name}`);
-            } catch (e) {
-                d.setError(firstMessage(e), input);
-                go.disabled = false;
-                input.focus();
-            }
-        }
-
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                submit();
-            }
-        });
-        d.body.append(h('div', { class: 'field' }, h('label', { class: 'label', for: 'mlib-new-folder', text: 'Folder name' }), input));
-        d.actions.append(button('btn btn--ghost', 'Cancel', () => d.close()), go);
-        input.focus();
     }
 
     function renameFolderDialog(path) {

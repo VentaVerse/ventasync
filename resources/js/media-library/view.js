@@ -196,7 +196,7 @@ export function createView({ api, config, options, modal, onDone }) {
         path: ROOT, q: '', sort: 'newest', size: thumbSize(), filter: '', expanded: new Set([ROOT]),
         tree: new Map(), files: [], folders: [], foldersMore: false, page: 0, lastPage: 1, total: 0,
         error: null, moreError: null, loadingMore: false, token: 0,
-        uploads: [], uploadsDone: 0, running: false, creating: null, focus: 0, focused: null,
+        uploads: [], uploadsDone: 0, running: false, focus: 0, focused: null,
         known: new Map(), closed: false, menu: null,
         sel: new Selection({ mode, limit: mode === 'single' ? 1 : (options.limit ?? null), value: values, inUse: [...inUse] }),
     };
@@ -355,7 +355,6 @@ export function createView({ api, config, options, modal, onDone }) {
         els.tree.classList.toggle('has-menu', Boolean(view.hooks.treeMenu));
         els.tree.replaceChildren(...(top ? [top] : []));
         if (matched === 0) els.tree.append(h('li', { class: 'mlib-tree__none', role: 'none', text: 'No folder matches.' }));
-        if (S.creating !== null) drawNewFolderRow();
         syncTreeTabStop();
     }
 
@@ -474,87 +473,53 @@ export function createView({ api, config, options, modal, onDone }) {
 
     els.newFolder?.addEventListener('click', () => startNewFolder(S.path));
 
+    /** Asks for a folder name in a dialog, filled with "New folder", made with a button or Enter. */
     function startNewFolder(parent) {
         if (!can.folder) return;
-        S.creating = parent;
-        S.filter = '';
-        els.filter.value = '';
-        S.expanded.add(parent);
-        ancestors(parent).forEach((a) => S.expanded.add(a));
-        drawTree();
-        const input = els.tree.querySelector('.mlib-tree__new input');
-        input?.focus();
-        input?.scrollIntoView({ block: 'nearest' });
-    }
-
-    function drawNewFolderRow(error = '', value = '', busy = false) {
-        const parentLi = treeItem(S.creating);
-        if (!parentLi) return null;
-        let group = [...parentLi.children].find((c) => c.classList.contains('mlib-tree__group'));
-        if (!group) {
-            group = h('ul', { class: 'mlib-tree__group', role: 'group' });
-            parentLi.append(group);
-        }
-        group.querySelector('.mlib-tree__new')?.remove();
-        const level = Number(parentLi.getAttribute('aria-level'));
+        const node = S.tree.get(parent);
+        const siblings = (node?.children || []).map((c) => S.tree.get(c)?.name).filter(Boolean);
+        const d = dialog({ title: 'New folder', where: `In ${nameOf(parent)}`, refocus: () => (treeItem(parent) || els.newFolder || els.search)?.focus() });
+        const fieldId = `${id}-new-folder`;
         const input = h('input', {
-            class: 'input input--row', type: 'text', maxlength: String(limits.folderNameMax || 60), autocomplete: 'off',
-            'aria-label': `New folder in ${nameOf(S.creating)}`,
-            'aria-invalid': error ? 'true' : null, 'aria-describedby': error ? `${id}-folder-error` : null,
-            disabled: busy,
+            class: 'input', type: 'text', maxlength: String(limits.folderNameMax || 60), autocomplete: 'off', id: fieldId,
         });
-        input.value = value;
+        input.value = 'New folder';
+        const go = button('btn btn--primary', 'Make folder', () => submit());
+
+        async function submit() {
+            const name = phpTrim(input.value);
+            const problem = folderNameError(input.value, limits.folderNameMax) || (nameTaken(name, siblings) ? `A folder named ${name} already exists here.` : null);
+            if (problem) {
+                d.setError(problem, input);
+                input.focus();
+                return;
+            }
+            go.disabled = true;
+            d.setError('', input);
+            try {
+                const data = await api.makeFolder(parent, name);
+                if (S.closed) return;
+                d.close();
+                await loadTree().catch(() => {});
+                announce(`Folder ${name} made.`);
+                goFolder(data.path || `${node?.path ?? parent}/${name}`, { keepFocus: true });
+            } catch (e) {
+                d.setError(firstMessage(e), input);
+                go.disabled = false;
+                input.focus();
+            }
+        }
+
         input.addEventListener('keydown', (e) => {
-            e.stopPropagation();
             if (e.key === 'Enter') {
                 e.preventDefault();
-                createFolder(input.value);
-            }
-            if (e.key === 'Escape') {
-                e.preventDefault();
-                cancelNewFolder();
+                submit();
             }
         });
-        input.addEventListener('blur', () => {
-            setTimeout(() => {
-                if (S.creating !== null && !input.disabled && !input.value.trim() && document.activeElement !== input) cancelNewFolder(false);
-            }, 0);
-        });
-        group.prepend(h('li', { class: 'mlib-tree__new', role: 'none', style: `--level: ${Math.min(level, 6)}` },
-            h('span', { class: 'mlib-tree__new-row' }, icon('folder-plus', 'mlib-tree__icon'), input),
-            error ? h('p', { class: 'field__error mlib-tree__new-error', id: `${id}-folder-error`, role: 'alert' }, icon('alert'), error) : null));
-        return input;
-    }
-
-    function cancelNewFolder(refocus = true) {
-        const parent = S.creating;
-        S.creating = null;
-        drawTree();
-        if (refocus) treeItem(parent)?.focus();
-    }
-
-    async function createFolder(raw) {
-        const name = phpTrim(raw);
-        const parent = S.tree.get(S.creating);
-        let error = folderNameError(raw, limits.folderNameMax) || '';
-        const siblings = (parent?.children || []).map((c) => S.tree.get(c)?.name).filter(Boolean);
-        if (!error && nameTaken(name, siblings)) error = `A folder named ${name} already exists here.`;
-        if (error) {
-            drawNewFolderRow(error, raw)?.focus();
-            return;
-        }
-
-        drawNewFolderRow('', raw, true);
-        try {
-            const data = await api.makeFolder(S.creating, name);
-            S.creating = null;
-            await loadTree().catch(() => {});
-            announce(`Folder ${name} made.`);
-            goFolder(data.path || `${parent.path}/${name}`, { keepFocus: true });
-        } catch (e) {
-            if (S.closed) return;
-            drawNewFolderRow(firstMessage(e), raw)?.focus();
-        }
+        d.body.append(h('div', { class: 'field' }, h('label', { class: 'label', for: fieldId, text: 'Folder name' }), input));
+        d.actions.append(button('btn btn--ghost', 'Cancel', () => d.close()), go);
+        input.focus();
+        input.select();
     }
 
     /* --------------------------------------------------------- navigation */
@@ -1156,10 +1121,6 @@ export function createView({ api, config, options, modal, onDone }) {
             e.preventDefault();
             if (S.menu) {
                 closeMenu();
-                return;
-            }
-            if (S.creating !== null) {
-                cancelNewFolder();
                 return;
             }
             if (!els.drop.hidden) {

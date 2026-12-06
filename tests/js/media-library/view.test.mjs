@@ -111,3 +111,36 @@ test('a folder with no folders and no pictures says it has no pictures', async (
     assert.match(view.els.state.textContent, /No pictures in banners/);
     view.destroy();
 });
+
+test('New folder opens a dialog named New folder that a mouse alone can make', async () => {
+    const made = [];
+    const view = createView({
+        api: {
+            has: () => true,
+            tree: async () => nodes,
+            browse: async ({ folder }) => ({ files: [], folders: foldersIn(folder) || [], foldersMore: false, page: 1, lastPage: 1, total: 0 }),
+            usage: async () => ({ total: 0, label: null, uses: [] }),
+            makeFolder: async (parent, name) => {
+                made.push([parent, name]);
+                return { path: `${parent}/${name}` };
+            },
+        },
+        config: { root: 'media', can: { view: true, edit: true }, urls: { browse: '/b', tree: '/t', folder: '/f' }, limits: { folderNameMax: 60 } },
+        options: { mode: 'single', limit: null, folder: 'media/banners' },
+        modal: false,
+    });
+    document.body.append(view.root);
+    await view.start();
+
+    view.els.newFolder.click();
+    const dialog = document.body.querySelector('dialog.mlib-dialog');
+    assert.ok(dialog, 'a dialog opens');
+    assert.equal(view.els.tree.querySelector('input'), null, 'no text box is put in the tree');
+    assert.equal(dialog.querySelector('input').value, 'New folder');
+
+    [...dialog.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Make folder').click();
+    await new Promise((r) => setTimeout(r, 0));
+
+    assert.deepEqual(made, [['media/banners', 'New folder']]);
+    view.destroy();
+});

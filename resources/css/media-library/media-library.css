@@ -143,11 +143,6 @@ dialog.mlib--small {
 .mlib-tree__row:hover .mlib-tree__more, .mlib-tree__item:focus-visible > .mlib-tree__row .mlib-tree__more,
 .mlib-tree__more[aria-expanded="true"] { opacity: 1; }
 .mlib-tree__none { padding: 10px 8px; color: var(--ml-ink-3); font-size: var(--ml-text-small); }
-.mlib-tree__new { padding: 2px 4px 4px calc(4px + var(--level, 0) * 14px); }
-.mlib-tree__new-row { display: grid; grid-template-columns: 16px 16px minmax(0, 1fr); align-items: center; gap: 6px; }
-.mlib-tree__new-row::before { content: ""; }
-.mlib-tree__new .input { height: 30px; background: var(--ml-surface); }
-.mlib-tree__new-error { margin: 6px 0 2px 44px; }
 .mlib-tree__sk { height: 20px; margin: 6px 8px; border-radius: var(--ml-radius-tick); }
 .mlib-tree__sk:nth-child(3n + 2) { margin-left: 28px; width: 70%; }
 .mlib-tree__sk:nth-child(3n) { margin-left: 28px; width: 55%; }
