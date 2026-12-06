@@ -13,7 +13,7 @@ return new class extends Migration
             return;
         }
 
-        $collation = $this->pathCollation(DB::connection()->getDriverName(), (string) DB::connection()->getServerVersion());
+        $collation = $this->pathCollation();
 
         Schema::create('media_files', function (Blueprint $table) use ($collation) {
             $table->id();
@@ -42,12 +42,20 @@ return new class extends Migration
         Schema::dropIfExists('media_files');
     }
 
-    private function pathCollation(string $driver, string $version): ?string
+    private function pathCollation(): ?string
     {
-        if ($driver === 'mariadb' || ($driver === 'mysql' && stripos($version, 'mariadb') !== false)) {
-            return 'utf8mb4_nopad_bin';
+        if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return null;
         }
 
-        return $driver === 'mysql' ? 'utf8mb4_0900_bin' : null;
+        $available = collect(DB::select("SHOW COLLATION WHERE Charset = 'utf8mb4'"))->pluck('Collation')->all();
+
+        foreach (['utf8mb4_0900_bin', 'utf8mb4_nopad_bin', 'utf8mb4_bin'] as $collation) {
+            if (in_array($collation, $available, true)) {
+                return $collation;
+            }
+        }
+
+        return null;
     }
 };
