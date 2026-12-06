@@ -17,6 +17,8 @@
 - Settings > New listings sets what a new listing starts with (markup, couriers, watermark, description prefix and suffix, parcel). Add to store fills it in once; the category and brand are never filled in for you.
 - The Products page has a filter rail (Not ready, Added in last 7 days, Master Catalog change, Send failed, Not on the store yet, Markup, category and brand) and Select all shown for large selections.
 - The listing page no longer has a Fill from template button or a Product group card. A listing's description prefix and suffix and its watermark are set on the listing itself.
+- Listing pictures, watermarks and description templates pick from the media library, and a picture moved or renamed there stays on every listing that uses it.
+- Some minor improvements.
 
 ## 0.1.0
 

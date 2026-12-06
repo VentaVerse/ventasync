@@ -5,17 +5,37 @@
 ### New features
 
 - Magento 2 is a new Community channel, connected through an Integration made in the Magento Admin. It pushes products, stock and prices, imports products, and syncs orders with their status going back to the store.
+- A media library holds every picture in one place, in folders, for products, listings, watermarks and description templates. Moving or renaming a picture there updates every listing that uses it.
+- Customers and Customer groups pages keep each customer's details, TIN, addresses, orders and activity.
+- Edit listings changes many listings on a store at once, with a preview before anything is sent.
+- A channel's Products page filters by markup, category and brand, and edits the selected listings from the bulk bar. Add to store can select every product shown.
+- Settings > New listings sets what a store's new listings start with.
+- Categories are arranged by dragging them, or with the arrow keys, into any place and level of the tree.
+- VentaSync ships its own logo and browser icon, shown in the sidebar and on the sign-in page until you upload your own. The logo is drawn at the heights set under Logo sizes, and the browser icon can be an ICO file.
 
 ### Updates
 
+- Every admin page has a new look, shared with VentaCart: the sidebar, header, lists, forms, records and settings. Save sits in the page header and is always visible.
+- Permissions are set per page as None, Read or Read/Write. Existing user groups were moved over without gaining anything they did not have.
+- New and edit orders share one form, with an inline product lookup and the shipping address first. The orders list no longer has bulk delete.
+- Every chart is a bar chart. The profit trend shows revenue, cost and profit side by side.
+- Settings > Maintenance is now Scheduled tasks and Mail is now Email. The Logs pane shows only the Error log; activity history and store API logs keep their own pages.
+- The company name can be left blank. While it is, the sign-in page, invoices, purchase orders and pick and packing lists leave it out.
 - The category picker can confirm a parent category on Pedallion, VentaCart, WooCommerce and Magento, whose stores take a product at any level. Shopee, Lazada and TikTok still need the last level.
 - Product groups and listing templates are removed from every channel. A product is on a store when it has a listing; use the Products page filters and Edit listings to change many listings at once, and Settings > New listings for what a new listing starts with. Apply template is gone; Edit listings replaces it.
 - The bulk Push message says each reason once, with how many products it stopped, instead of naming every product. A single product is named. Each product's own reason stays on its error line.
-
 - Settings > Extensions lists each extension by its name only. The folder name and the description are gone, like the extension lists of OpenCart and Magento.
+- Some minor improvements.
 
 ### Bug fixes
 
+- Saving a product keeps each Variation and its id, instead of deleting and recreating Variations that did not change.
+- Global search returns only the kinds of records the user may view.
+- Nobody can grant or assign more than their own user group holds.
+- Saving Settings changes only the fields on pages the user may edit.
+- A product is never pushed twice at the same time; a second send for a store waits for the first to finish.
+- Parcel sizes keep two decimal places on every listing.
+- A product's stock history links an order only while that order exists, and shows the number of a deleted one.
 - A price changed through the API or the AI assistant now recalculates the cost when the cost includes a percentage of the price, for the product or the one variation whose price changed. Before, the cost kept the old price until the product was saved by hand.
 - Picking a VentaCart or WooCommerce category from the search opens the whole tree down to it, as it does on the other channels, instead of only the first column.
 
