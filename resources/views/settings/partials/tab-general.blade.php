@@ -4,7 +4,7 @@
     $timezones = array_combine(timezone_identifiers_list(), timezone_identifiers_list());
 @endphp
 <x-ui.settings-sheet title="Company">
-    <x-ui.input name="company_name" id="st-company-name" label="Company name" :value="$setting->company_name" required maxlength="255" :readonly="$ro" />
+    <x-ui.input name="company_name" id="st-company-name" label="Company name" :value="$setting->company_name" maxlength="255" :readonly="$ro" />
     <x-ui.input name="company_email" id="st-company-email" type="email" label="Email" :value="$setting->company_email" maxlength="255" :readonly="$ro"
         help="Where customers should reply. Not the address mail is sent from." />
     <x-ui.input name="telephone" id="st-telephone" type="tel" label="Telephone" :value="$setting->telephone" maxlength="32" :readonly="$ro" />

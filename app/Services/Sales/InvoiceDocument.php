@@ -24,7 +24,7 @@ class InvoiceDocument
             'order' => $order,
             'invoice' => $invoice,
             'seller' => [
-                'name' => (string) $company->company_name,
+                'name' => trim((string) $company->company_name),
                 'business_style' => trim((string) $settings->business_style),
                 'address' => $this->join([
                     $company->address_line1, $company->address_line2,

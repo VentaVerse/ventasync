@@ -112,7 +112,7 @@ class AppServiceProvider extends ServiceProvider
                 $setting = Setting::singleton();
 
                 Config::set('mail.from.address', $setting->from_email);
-                Config::set('mail.from.name', $setting->company_name);
+                Config::set('mail.from.name', $setting->company_name ?: config('app.name'));
 
                 if ($setting->timezone) {
                     Config::set('app.timezone', $setting->timezone);

@@ -41,7 +41,7 @@ class SettingController extends Controller
         $input = $this->allowedInput($request, $setting);
 
         $data = Validator::make($input, [
-            'company_name'                => ['required', 'string', 'max:255'],
+            'company_name'                => ['nullable', 'string', 'max:255'],
             'company_email'               => ['nullable', 'email', 'max:255'],
             'telephone'                   => ['nullable', 'string', 'max:32'],
             'address_line1'               => ['nullable', 'string', 'max:255'],

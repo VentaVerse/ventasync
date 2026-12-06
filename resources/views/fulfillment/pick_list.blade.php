@@ -3,7 +3,7 @@
 
 @section('content')
 @php
-    $companyName = $appSetting->company_name ?? 'VentaSync';
+    $companyName = $appSetting->company_name ?? null;
 @endphp
 <div class="pl-page">
     <div class="pl-masthead">
@@ -13,7 +13,7 @@
         </div>
         <div class="pl-masthead__meta">
             <div class="pl-mono">{{ $printedAt }}</div>
-            <div>{{ $companyName }}</div>
+            @if (filled($companyName))<div>{{ $companyName }}</div>@endif
         </div>
     </div>
 

@@ -51,7 +51,7 @@
     <tr>
         <td>
             @if($seller['logo'])<img class="logo" src="{{ $seller['logo'] }}" alt="">@endif
-            <div class="seller-name">{{ $seller['name'] }}</div>
+            @if($seller['name'] !== '')<div class="seller-name">{{ $seller['name'] }}</div>@endif
             @if($seller['business_style'] !== '')<div class="muted">{{ $seller['business_style'] }}</div>@endif
             @if($seller['address'] !== '')<div class="muted">{{ $seller['address'] }}</div>@endif
             @if($seller['contact'] !== '')<div class="muted">{{ $seller['contact'] }}</div>@endif

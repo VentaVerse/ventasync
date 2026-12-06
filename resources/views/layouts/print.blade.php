@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @php
-        $__companyName = $appSetting->company_name ?? 'VentaSync';
+        $__companyName = ($appSetting->company_name ?? null) ?: config('app.name');
     @endphp
     <title>@yield('title', 'Print') - {{ $__companyName }}</title>
     @vite(['resources/css/pages/print-lists.css'])
