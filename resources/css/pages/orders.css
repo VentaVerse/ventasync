@@ -25,6 +25,27 @@
 .oview__none, .oform__none { padding: 0 var(--sheet-pad) var(--space-4); }
 .oform__none[hidden] { display: none; }
 
+/* The order view's own cards: the total large beside the payment and shipping, the name with its
+   customer group, the two addresses, and the customer's note under the totals. */
+.ofacts { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; margin: 0; }
+.ofacts > div { min-width: 0; }
+.ofacts dt { font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); }
+.ofacts dd { margin: 2px 0 0; color: var(--ink); overflow-wrap: anywhere; }
+.ofacts__total dd { font-size: var(--text-figure); font-weight: var(--w-title); line-height: 1.1; letter-spacing: -0.02em; }
+.ofacts__total .money-secondary { display: block; margin-top: var(--space-1); font-size: var(--text-small); font-weight: var(--w-text); letter-spacing: 0; }
+@media (max-width: 719px) {
+  .ofacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ofacts > .ofacts__total { grid-column: 1 / -1; }
+}
+.owho { display: flex; flex-direction: column; gap: var(--space-1); }
+.owho__name { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; }
+.owho .note { overflow-wrap: anywhere; }
+.oaddrs { gap: var(--space-4) var(--space-6); }
+.oaddrs .label { margin: 0 0 var(--space-1); }
+.oaddrs .note { line-height: 1.55; overflow-wrap: anywhere; }
+.onotes { padding: var(--space-4) var(--sheet-pad); border-top: 1px solid var(--line); }
+.onotes .label { margin: 0 0 var(--space-1); }
+
 /* A figure the manage tier edits in place: it reads as text with a dotted rule under it. */
 .od-edit {
   display: inline; padding: 0 2px; margin: 0 -2px; border: 0; border-radius: var(--radius-mark);

@@ -1,8 +1,7 @@
-{{-- One order, the business record, in the kit's order shape. Main: Lines with the sale totals
-     under them, then Profit with the normalized fees, History, and VentaSync's Payments. Side:
-     Status, Customer, Shipping, Billing, Payment method, then VentaSync's Store card and the
-     customer's note. The store's own itemised breakdown lives on the channel's order page, which
-     the store order number opens. --}}
+{{-- One order, the business record. Main: the order's figures, Customer, Addresses, Products with
+     the sale totals and the customer's note under them, Profit, Payments, then Shipping and
+     Tracking. Side: Status, Store, History. The store's own itemised breakdown lives on the
+     channel's order page, which the store order number opens. --}}
 @php
     $id = (int) $order->order_id;
     $canManageOrders = auth()->user()?->hasPermission('manage_sales/order') ?? false;
@@ -88,20 +87,23 @@
         </x-slot:banners>
     @endif
 
-    <div class="pform pform--record pform--main-first pform--order oview"
+    <div class="pform pform--record pform--main-first oview"
          data-order-detail
          data-order-id="{{ $id }}"
          data-base-url="{{ url('/sales/orders') }}">
         <div class="pform__main">
-            @include('sales.orders.show.lines')
+            @include('sales.orders.show.order')
+            @include('sales.orders.show.customer')
+            @include('sales.orders.show.addresses')
+            @include('sales.orders.show.products')
             @include('sales.orders.show.profit')
-            @include('sales.orders.show.history')
             @include('sales.orders.show.payments')
+            @include('sales.orders.show.shipping')
         </div>
         <aside class="pform__side" aria-label="Order details">
             @include('sales.orders.show.status')
-            @include('sales.orders.show.customer')
             @include('sales.orders.show.store')
+            @include('sales.orders.show.history')
         </aside>
     </div>
 </x-blotter.page>

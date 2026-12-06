@@ -1,5 +1,5 @@
-{{-- The order's lines with their cost, profit and margin, and the sale totals as the table's foot.
-     The unit cost is edited in place by the manage tier. --}}
+{{-- The order's products with their cost, profit and margin, the sale totals as the table's foot,
+     and the customer's note under them. The unit cost is edited in place by the manage tier. --}}
 @php
     $lineImages = \App\Support\CatalogImages::forSkus($products->pluck('sku')->map(fn ($m) => trim((string) $m))->filter()->all());
     $feeCodes = array_column(\App\Services\Orders\ChannelFeeNormalizer::CODES, 0);
@@ -11,9 +11,9 @@
         : null;
     $saleRows = $orderTotals->reject(fn ($ot) => in_array($ot->code, $notSale, true));
 @endphp
-<section class="sheet sheet--flush" aria-labelledby="order-lines-title" data-panel="lines">
+<section class="sheet sheet--flush" aria-labelledby="order-products-title" data-panel="lines">
     <div class="sheet__head">
-        <h2 class="sheet__title" id="order-lines-title">Lines</h2>
+        <h2 class="sheet__title" id="order-products-title">Products</h2>
         @if ($canManageOrders && $products->contains(fn ($p) => ! $p->cost || (float) $p->cost == 0))
             <form method="POST" action="{{ route('orders.backfill_costs', $id) }}" class="sheet__tools">
                 @csrf
@@ -26,12 +26,12 @@
     @endif
     <div class="tscroll">
         <table class="table otable">
-            <caption class="sr-only">Lines</caption>
+            <caption class="sr-only">Products</caption>
             <thead>
                 <tr>
                     <th>Product</th>
-                    <th class="num">Quantity</th>
                     <th class="num">Price</th>
+                    <th class="num">Quantity</th>
                     <th class="num">Total</th>
                     <th class="num" data-cost>Cost</th>
                     <th class="num" data-cost>Profit</th>
@@ -79,8 +79,8 @@
                                 </span>
                             </div>
                         </td>
-                        <td class="num" data-label="Quantity"><span class="mono">{{ $p->quantity }}</span></td>
                         <td class="num" data-label="Price"><span class="mono"><x-money :php="$p->price" :foreign="$dual ? $p->foreign_price : null" :foreign-code="$order->currency_code" /></span></td>
+                        <td class="num" data-label="Quantity"><span class="mono">{{ $p->quantity }}</span></td>
                         <td class="num" data-label="Total"><span class="mono"><x-money :php="$p->total" :foreign="$dual ? $p->foreign_total : null" :foreign-code="$order->currency_code" /></span></td>
                         <td class="num" data-cost data-label="Cost">
                             @if ($canManageOrders)
@@ -117,4 +117,10 @@
             </tfoot>
         </table>
     </div>
+    @if ($order->customer_note)
+        <div class="onotes" data-panel="note">
+            <p class="label">Customer note</p>
+            <p class="note prewrap">{{ $order->customer_note }}</p>
+        </div>
+    @endif
 </section>

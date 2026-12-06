@@ -1,4 +1,4 @@
-<section class="sheet" aria-labelledby="order-history-title" data-panel="history">
+<section class="sheet card" aria-labelledby="order-history-title" data-panel="history">
     <div class="sheet__head"><h2 class="sheet__title" id="order-history-title">History</h2></div>
     @if ($history->count())
         <ol class="hist" aria-label="History">

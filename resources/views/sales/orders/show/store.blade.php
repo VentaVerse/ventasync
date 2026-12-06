@@ -1,5 +1,4 @@
-{{-- VentaSync's own side cards: where the order came from, with the store's order number opening
-     the channel's order page, and the customer's note. --}}
+{{-- Where the order came from, with the store's order number opening the channel's order page. --}}
 <section class="sheet card" aria-labelledby="order-store-title" data-panel="store">
     <div class="sheet__head"><h2 class="sheet__title" id="order-store-title">Store</h2></div>
     <div class="kvs">
@@ -13,9 +12,3 @@
         @endif
     </div>
 </section>
-@if ($order->customer_note)
-    <section class="sheet card" aria-labelledby="order-note-title" data-panel="note">
-        <div class="sheet__head"><h2 class="sheet__title" id="order-note-title">Customer note</h2></div>
-        <p class="note prewrap">{{ $order->customer_note }}</p>
-    </section>
-@endif
