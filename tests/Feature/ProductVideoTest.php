@@ -117,13 +117,12 @@ class ProductVideoTest extends TestCase
         $this->actingAs($manager)->put(route('products.update', $productId), [
             'name' => 'Pedal with a video', 'sku' => 'VID-3', 'price' => 100, 'quantity' => 1, 'status' => 1,
             'weight' => 1, 'length' => 1, 'width' => 1, 'height' => 1,
-            'video_path' => $path, 'video_name' => 'clip.mp4', 'video_ai' => '1',
+            'video_path' => $path, 'video_name' => 'clip.mp4',
         ])->assertRedirect();
 
         $row = ProductVideo::query()->where('product_id', $productId)->first();
         $this->assertNotNull($row, 'the product keeps its video');
         $this->assertSame($path, $row->path);
-        $this->assertTrue($row->ai_generated, 'the seller\'s answer on AI is kept, because Shopee asks for it');
         $this->assertSame(22, (int) round($row->duration_ms / 1000));
 
         $this->actingAs($manager)->put(route('products.update', $productId), [
@@ -218,7 +217,7 @@ class ProductVideoTest extends TestCase
         Storage::disk('public')->assertMissing($path);
     }
 
-    public function test_the_product_form_asks_the_question_shopee_penalises_a_wrong_answer_to(): void
+    public function test_the_product_form_shows_the_video_without_naming_a_channel(): void
     {
         $manager = $this->manager();
         $productId = $this->product('VID-5');
@@ -226,7 +225,7 @@ class ProductVideoTest extends TestCase
         $page = $this->actingAs($manager)->get(route('products.edit', $productId))->assertOk();
 
         $page->assertSee('Video')
-            ->assertSee('This video was made or helped by AI')
+            ->assertDontSee('This video was made or helped by AI')
             ->assertDontSee('MP4 or MOV.');
 
         foreach (['Shopee', 'Lazada', 'TikTok', '30 MB', '10 to 60 seconds'] as $coupling) {

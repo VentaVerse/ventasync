@@ -117,7 +117,6 @@ private function isWordStartMatch(string $haystack, string $term): bool
             'original_name' => (string) ($request->input('video_name') ?: basename($settled)),
             'bytes' => (int) $disk->size($settled),
             'duration_ms' => \App\Services\Media\ProductVideoFile::durationMs($disk->path($settled)),
-            'ai_generated' => $request->boolean('video_ai'),
         ]);
     }
 
@@ -335,7 +334,6 @@ if ($q !== '') {
             'images_json' => ['nullable', 'string'],
             'video_path'  => ['nullable', 'string', 'max:512'],
             'video_name'  => ['nullable', 'string', 'max:255'],
-            'video_ai'    => ['nullable', 'boolean'],
 
             'variation_types' => 'array',
             'variation_types.*.variation_type_id' => 'required|integer|min:1',
@@ -801,7 +799,6 @@ if ($q !== '') {
             'images_json' => ['nullable', 'string'],
             'video_path'  => ['nullable', 'string', 'max:512'],
             'video_name'  => ['nullable', 'string', 'max:255'],
-            'video_ai'    => ['nullable', 'boolean'],
 
             'variation_types' => 'array',
             'variation_types.*.variation_type_id' => 'required|integer|min:1',

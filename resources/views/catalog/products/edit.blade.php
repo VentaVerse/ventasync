@@ -52,7 +52,7 @@
         $root = explode('.', $key)[0];
         return match (true) {
             in_array($root, ['name', 'sku', 'brand_id', 'brand_name', 'description', 'status', 'quantity', 'reorder_level', 'weight', 'length', 'width', 'height', 'price', 'cost', 'cost_amount', 'cost_percentage', 'cost_additional'], true) => 'general',
-            in_array($root, ['images_json', 'video_path', 'video_name', 'video_ai'], true) => 'images',
+            in_array($root, ['images_json', 'video_path', 'video_name'], true) => 'images',
             in_array($root, ['category_ids', 'category_id', 'category_name'], true) => 'links',
             in_array($root, ['variation_types', 'variation_type_name', 'values', 'type1_name', 'type2_name', 'type1_values', 'type2_values', 'combinations', '_variations_format'], true) => 'variations',
             default => null,

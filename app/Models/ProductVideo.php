@@ -12,7 +12,6 @@ class ProductVideo extends Model
     protected $casts = [
         'bytes' => 'integer',
         'duration_ms' => 'integer',
-        'ai_generated' => 'boolean',
     ];
 
     public function summary(): array
@@ -23,7 +22,6 @@ class ProductVideo extends Model
             'name' => (string) $this->original_name,
             'size' => ProductVideoFile::megabytes((int) $this->bytes),
             'length' => $this->duration_ms !== null ? ProductVideoFile::seconds($this->duration_ms / 1000) : null,
-            'aiGenerated' => (bool) $this->ai_generated,
         ];
     }
 }

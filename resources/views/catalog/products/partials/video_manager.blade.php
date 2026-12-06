@@ -2,7 +2,6 @@
     $pvSaved = $productVideo ?? null;
     $pvPath = (string) old('video_path', $pvSaved['path'] ?? '');
     $pvName = (string) old('video_name', $pvSaved['name'] ?? '');
-    $pvAi = (bool) old('video_ai', $pvSaved['aiGenerated'] ?? false);
     $pvHas = $pvPath !== '';
 @endphp
 
@@ -35,7 +34,5 @@
                 <span class="pv__fact mono" data-pv-size>{{ $pvSaved['size'] ?? '' }}</span>
             </div>
         </div>
-
-        <x-ui.checkbox name="video_ai" label="This video was made or helped by AI" :checked="$pvAi" />
     </div>
 </section>
