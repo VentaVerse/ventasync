@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0-beta.5 (2026-12-06)
 
 ### New features
 
@@ -17,6 +17,7 @@
 
 - Every admin page has a new look, shared with VentaCart: the sidebar, header, lists, forms, records and settings. Save sits in the page header and is always visible.
 - Permissions are set per page as None, Read or Read/Write. Existing user groups were moved over without gaining anything they did not have.
+- The order page shows the order total, payment and shipping first, then the customer, the addresses and the products, with the status, store and history beside them. The products card is no longer called Lines. Generating an invoice number asks to Generate.
 - New and edit orders share one form, with an inline product lookup and the shipping address first. The orders list no longer has bulk delete.
 - Every chart is a bar chart. The profit trend shows revenue, cost and profit side by side.
 - Settings > Maintenance is now Scheduled tasks and Mail is now Email. The Logs pane shows only the Error log; activity history and store API logs keep their own pages.
