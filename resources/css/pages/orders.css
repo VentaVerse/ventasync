@@ -128,9 +128,6 @@
 [data-order-form] [data-panel="lines"] > .note { padding: 0 var(--sheet-pad) var(--space-4); }
 .otable td.num .note { white-space: nowrap; }
 [data-order-status] .textarea { min-height: 4.5rem; }
-[data-order-form] .oaddr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--field-gap) var(--space-3); }
-[data-order-form] .oaddr[hidden] { display: none; }
-[data-order-form] .oaddr > .field:has(> [data-field="company"], > [data-field="address_1"], > [data-field="address_2"]) { grid-column: 1 / -1; }
 [data-order-form] .textarea { min-height: 5rem; }
 
 /* The order page's own controls under the kit's: the status picker, the inline edit fields of a

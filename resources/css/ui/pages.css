@@ -867,24 +867,6 @@ textarea.input[data-grow] { field-sizing: content; min-height: 64px; max-height:
 .opick__name { min-width: 0; font-weight: var(--w-label); overflow-wrap: anywhere; }
 .opick .btn { margin-left: auto; }
 
-/* Order view and form below 1200px: one flow of cards. The view goes lines and totals, status,
-   the side cards, then history; the form goes lines, the side cards, then totals and addresses.
-   Two columns of side cards on a tablet, each as tall as its content. */
-@media (max-width: 1199px) {
-  .pform.pform--order { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: none; align-items: start; }
-  .pform.pform--order > .pform__main, .pform.pform--order > .pform__side { display: contents; }
-  .pform--order > .pform__main > *, .pform--order > .pform__side > * { margin-top: 0; min-width: 0; }
-  .pform--order > .pform__main > * { grid-column: 1 / -1; order: 4; }
-  .pform--order > .pform__side > * { order: 3; }
-  .pform--order > .pform__main > [data-panel="lines"] { order: 1; }
-  .pform--order > .pform__side > [data-panel="status"] { order: 2; }
-  .pform--order > .pform__main > [data-panel="history"] { order: 5; }
-  [data-order-form] .pform--order > .pform__side > * { order: 2; }
-}
-@media (max-width: 719px) {
-  .pform.pform--order { grid-template-columns: minmax(0, 1fr); }
-}
-
 /* The order list: From and To named on the date boxes; on a phone the row opens the order, so
    the row menu leaves and the customer takes its room. */
 .lfilter--date { display: inline-flex; align-items: center; gap: var(--space-2); }

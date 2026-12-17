@@ -1,8 +1,8 @@
 {{-- The one order form, for a new order ($order null, from create.blade.php) and for an edit (from
-     edit.blade.php). Main: Lines with the product lookup, then Totals. Side: Customer, Shipping,
-     Billing (Same as shipping), Payment method, Status, then VentaSync's Currency card. A channel
-     order's lines are read only; they still post as they are. The page script keeps the line
-     inputs and the total; the rows drawn here are what it draws, so the page opens clean. --}}
+     edit.blade.php). One column of cards: Customer, Shipping address, Billing address (Same as
+     shipping), Products with the product lookup, Shipping and totals, then Payment and status. A
+     channel order's lines are read only; they still post as they are. The page script keeps the
+     line inputs and the total; the rows drawn here are what it draws, so the page opens clean. --}}
 @php
     use App\Support\Money;
 
@@ -137,75 +137,75 @@
         @unless ($creating)
             @method('PUT')
         @endunless
-        <div class="pform pform--record pform--main-first pform--order">
-            <div class="pform__main">
-                <section class="sheet sheet--flush" aria-labelledby="order-form-lines-title" data-panel="lines">
-                    <div class="sheet__head">
-                        <h2 class="sheet__title" id="order-form-lines-title">Products</h2>
-                        <span class="note sheet__tools" id="of-count">{{ $countText }}</span>
-                    </div>
-                    <p class="note oform__none" id="of-empty" @if ($rows->isNotEmpty()) hidden @endif>No products on this order yet.</p>
-                    <div class="tscroll">
-                        <table class="table otable">
-                            <caption class="sr-only">Products</caption>
-                            <thead>
-                                <tr>
-                                    <th>Product</th>
-                                    <th class="num">Quantity</th>
-                                    <th class="num">Price</th>
-                                    <th class="num">Current price</th>
-                                    <th class="num">Total</th>
-                                    <th class="ocell-remove"><span class="sr-only">Remove</span></th>
-                                </tr>
-                            </thead>
-                            <tbody data-lines-body>
-                                @foreach ($rows as $row)
-                                    @include('sales.orders.form.line-row', ['line' => $row, 'ro' => $locked])
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    @unless ($locked)
-                        <template data-line-template>@include('sales.orders.form.line-row', ['line' => $template, 'ro' => false])</template>
-                        <div class="lookup" data-line-lookup>
-                            <label class="label" for="of-search">Add a product</label>
-                            <input class="input" type="search" id="of-search" autocomplete="off" placeholder="Name or SKU, two letters or more"
-                                   role="combobox" aria-expanded="false" aria-controls="of-results" aria-autocomplete="list">
-                            <ul class="lookup__results" id="of-results" role="listbox" aria-label="Products" hidden></ul>
-                            <p class="note oform__msg" id="of-pick-msg" role="status" aria-live="polite"></p>
-                        </div>
-                    @endunless
-                </section>
+        @include('sales.orders.form.parties')
 
-                <section class="sheet" aria-labelledby="order-form-totals-title" data-panel="totals">
-                    <div class="sheet__head"><h2 class="sheet__title" id="order-form-totals-title">Totals</h2></div>
-                    <dl class="figs figs--list" data-preview>
-                        <div data-total="sub_total"><dt>Sub-total</dt><dd class="mono" id="of-subtotal">{{ $selSymbol }}{{ $shown($sum) }}</dd></div>
-                        @foreach ($keptTotals as $ot)
-                            <div data-total-kept><dt>{{ $ot->title }}</dt><dd class="mono">{{ Money::base((float) $ot->value) }}</dd></div>
-                        @endforeach
-                        <div data-total="total">
-                            <dt>Total</dt>
-                            <dd class="mono">
-                                <span id="of-total">{{ $selSymbol }}{{ $shown($sum) }}</span>
-                                <span class="note mono" id="of-total-base" @if ($selDefault) hidden @endif>{{ $selDefault ? '' : Money::defaultSymbol().$shown($sum * $rate) }}</span>
-                            </dd>
-                        </div>
-                    </dl>
-                    <input type="hidden" name="total" id="of-total-input" value="{{ $fixed($sum) }}">
-                </section>
+        <section class="sheet sheet--flush" aria-labelledby="order-form-lines-title" data-panel="lines">
+            <div class="sheet__head">
+                <h2 class="sheet__title" id="order-form-lines-title">Products</h2>
+                <span class="note sheet__tools" id="of-count">{{ $countText }}</span>
             </div>
+            <p class="note oform__none" id="of-empty" @if ($rows->isNotEmpty()) hidden @endif>No products on this order yet.</p>
+            <div class="tscroll">
+                <table class="table otable">
+                    <caption class="sr-only">Products</caption>
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="num">Quantity</th>
+                            <th class="num">Price</th>
+                            <th class="num">Current price</th>
+                            <th class="num">Total</th>
+                            <th class="ocell-remove"><span class="sr-only">Remove</span></th>
+                        </tr>
+                    </thead>
+                    <tbody data-lines-body>
+                        @foreach ($rows as $row)
+                            @include('sales.orders.form.line-row', ['line' => $row, 'ro' => $locked])
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @unless ($locked)
+                <template data-line-template>@include('sales.orders.form.line-row', ['line' => $template, 'ro' => false])</template>
+                <div class="lookup" data-line-lookup>
+                    <label class="label" for="of-search">Add a product</label>
+                    <input class="input" type="search" id="of-search" autocomplete="off" placeholder="Name or SKU, two letters or more"
+                           role="combobox" aria-expanded="false" aria-controls="of-results" aria-autocomplete="list">
+                    <ul class="lookup__results" id="of-results" role="listbox" aria-label="Products" hidden></ul>
+                    <p class="note oform__msg" id="of-pick-msg" role="status" aria-live="polite"></p>
+                </div>
+            @endunless
+        </section>
 
-            <aside class="pform__side" aria-label="Order details">
-                @include('sales.orders.form.parties')
-                @include('sales.orders.form.status')
-                @include('sales.orders.partials._currency', [
-                    'currencies' => $currencies,
-                    'currentCode' => $selCode,
-                    'currentRate' => $rateShown,
-                    'currentId' => $selected->id ?? 0,
-                ])
-            </aside>
-        </div>
+        <section class="sheet" aria-labelledby="order-form-totals-title" data-panel="totals">
+            <div class="sheet__head"><h2 class="sheet__title" id="order-form-totals-title">Shipping and totals</h2></div>
+            <div class="grid grid--2">
+                <x-ui.input name="shipping_method" id="of-ship-method" label="Shipping method" :value="old('shipping_method', $order?->shipping_method)" autocomplete="off" />
+                @unless ($creating)
+                    <x-ui.input name="tracking_number" id="of-tracking" label="Tracking" :value="old('tracking_number', $order->tracking_number)" maxlength="32" mono autocomplete="off" />
+                @endunless
+            </div>
+            <dl class="figs figs--list" data-preview>
+                <div data-total="sub_total"><dt>Sub-total</dt><dd class="mono" id="of-subtotal">{{ $selSymbol }}{{ $shown($sum) }}</dd></div>
+                @foreach ($keptTotals as $ot)
+                    <div data-total-kept><dt>{{ $ot->title }}</dt><dd class="mono">{{ Money::base((float) $ot->value) }}</dd></div>
+                @endforeach
+                <div data-total="total">
+                    <dt>Total</dt>
+                    <dd class="mono">
+                        <span id="of-total">{{ $selSymbol }}{{ $shown($sum) }}</span>
+                        <span class="note mono" id="of-total-base" @if ($selDefault) hidden @endif>{{ $selDefault ? '' : Money::defaultSymbol().$shown($sum * $rate) }}</span>
+                    </dd>
+                </div>
+            </dl>
+            <input type="hidden" name="total" id="of-total-input" value="{{ $fixed($sum) }}">
+        </section>
+
+        @include('sales.orders.form.status', ['currency' => [
+            'currencies' => $currencies,
+            'currentCode' => $selCode,
+            'currentRate' => $rateShown,
+            'currentId' => $selected->id ?? 0,
+        ]])
     </form>
 </x-blotter.page>

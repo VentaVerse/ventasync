@@ -1,7 +1,9 @@
-{{-- The status the order is saved with, its tracking number on an edit, and the customer's note. --}}
-<section class="sheet card" aria-labelledby="order-form-status-title" data-panel="status">
-    <div class="sheet__head"><h2 class="sheet__title" id="order-form-status-title">Status</h2></div>
-    <div class="stack">
+{{-- Payment and status: the payment method, the status the order is saved with, the order's
+     currency and its rate, and the customer's note. --}}
+<section class="sheet" aria-labelledby="order-form-status-title" data-panel="status">
+    <div class="sheet__head"><h2 class="sheet__title" id="order-form-status-title">Payment and status</h2></div>
+    <div class="grid grid--2">
+        <x-ui.input name="payment_method" id="of-pay-method" label="Payment method" :value="old('payment_method', $order?->payment_method)" maxlength="128" autocomplete="off" />
         <div class="field">
             <span class="label"><label for="of-status">Status</label></span>
             <select class="select" id="of-status" name="order_status_id" @error('order_status_id') aria-invalid="true" @enderror>
@@ -9,10 +11,8 @@
             </select>
             @error('order_status_id')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
         </div>
-        @unless ($creating)
-            <x-ui.input name="tracking_number" id="of-tracking" label="Tracking" :value="old('tracking_number', $order->tracking_number)" maxlength="32" mono autocomplete="off" />
-        @endunless
-        <div class="field">
+        @include('sales.orders.partials._currency', $currency)
+        <div class="field span-all">
             <span class="label"><label for="of-customer-note">Customer note</label></span>
             <textarea class="input textarea" id="of-customer-note" name="customer_note" rows="3">{{ old('customer_note', $creating ? '' : $order->customer_note) }}</textarea>
         </div>
