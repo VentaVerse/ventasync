@@ -1,6 +1,5 @@
 @php
     $list = route('brands.index');
-    $mayEdit = auth()->user()?->hasPermission('manage_catalog/brand') ?? false;
     $filtered = $q !== '';
     $total = $brands->total();
     $firstUse = $total === 0 && ! $filtered;
@@ -8,11 +7,11 @@
     $line = ! $filtered && $total > 0 ? ($total === 1 ? '1 brand' : number_format($total).' brands').'.' : null;
 @endphp
 <x-blotter.page title="Brands" :header="true" :line="$line">
-    @if ($mayEdit && ! $firstUse)
+    @unless ($firstUse)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="route('brands.create')">New brand</x-ui.button>
         </x-slot:actions>
-    @endif
+    @endunless
 
     @unless ($firstUse)
         <div class="ltools">
@@ -37,32 +36,24 @@
                 </x-ui.empty>
             @else
                 <x-ui.empty icon="box" title="No brands yet">
-                    @if ($mayEdit)
-                        <x-ui.button variant="primary" icon="plus" :href="route('brands.create')">New brand</x-ui.button>
-                    @endif
+                    <x-ui.button variant="primary" icon="plus" :href="route('brands.create')">New brand</x-ui.button>
                 </x-ui.empty>
             @endif
         </section>
     @else
-        @if ($mayEdit)
-            <form id="{{ $bulkForm }}" method="POST" action="{{ route('brands.bulk_delete') }}">@csrf</form>
-        @endif
+        <form id="{{ $bulkForm }}" method="POST" action="{{ route('brands.bulk_delete') }}">@csrf</form>
         <x-ui.table caption="Brands" class="table-brands">
-            @if ($mayEdit)
-                <x-slot:bulk>
-                    <x-ui.bulk-bar>
-                        <x-ui.button size="row" variant="danger" type="submit" :form="$bulkForm"
-                            data-confirm="Delete the selected brands?"
-                            data-confirm-text="This cannot be undone."
-                            data-confirm-label="Delete">Delete</x-ui.button>
-                    </x-ui.bulk-bar>
-                </x-slot:bulk>
-            @endif
+            <x-slot:bulk>
+                <x-ui.bulk-bar>
+                    <x-ui.button size="row" variant="danger" type="submit" :form="$bulkForm"
+                        data-confirm="Delete the selected brands?"
+                        data-confirm-text="This cannot be undone."
+                        data-confirm-label="Delete">Delete</x-ui.button>
+                </x-ui.bulk-bar>
+            </x-slot:bulk>
             <x-slot:head>
                 <tr>
-                    @if ($mayEdit)
-                        <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every brand on this page" data-all-check /></label></th>
-                    @endif
+                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every brand on this page" data-all-check /></label></th>
                     <th>Brand</th>
                     <th class="num col-count">Products</th>
                     <th class="col-menu"><span class="sr-only">Actions</span></th>
@@ -77,9 +68,7 @@
                     $edit = route('brands.edit', $id);
                 @endphp
                 <tr data-brand="{{ $id }}">
-                    @if ($mayEdit)
-                        <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select '.$name" name="ids[]" :value="$id" :form="$bulkForm" data-row-check /></label></td>
-                    @endif
+                    <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select '.$name" name="ids[]" :value="$id" :form="$bulkForm" data-row-check /></label></td>
                     <td>
                         <div class="pname">
                             @if ($thumb !== '')
@@ -88,30 +77,24 @@
                                 <span class="thumb thumb--none" aria-hidden="true"><x-ui.icon name="image" /></span>
                             @endif
                             <span class="pname__text">
-                                @if ($mayEdit)
-                                    <a class="pname__name rowlink" href="{{ $edit }}">{{ $name }}</a>
-                                @else
-                                    <span class="pname__name">{{ $name }}</span>
-                                @endif
+                                <a class="pname__name rowlink" href="{{ $edit }}">{{ $name }}</a>
                             </span>
                         </div>
                     </td>
                     <td class="num"><span class="mono" data-products>{{ number_format((int) $brand->products_count) }}</span></td>
                     <td class="col-menu">
-                        @if ($mayEdit)
-                            <x-ui.row-menu :label="'Actions for '.$name" :id="'brand-menu-'.$id">
-                                <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
-                                <hr class="menu__sep">
-                                <form method="POST" action="{{ route('brands.destroy', $id) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.menu-item icon="trash" type="submit" danger
-                                        :data-confirm="'Delete '.$name.'?'"
-                                        data-confirm-text="This cannot be undone."
-                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                </form>
-                            </x-ui.row-menu>
-                        @endif
+                        <x-ui.row-menu :label="'Actions for '.$name" :id="'brand-menu-'.$id">
+                            <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                            <hr class="menu__sep">
+                            <form method="POST" action="{{ route('brands.destroy', $id) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.menu-item icon="trash" type="submit" danger
+                                    :data-confirm="'Delete '.$name.'?'"
+                                    data-confirm-text="This cannot be undone."
+                                    data-confirm-label="Delete">Delete</x-ui.menu-item>
+                            </form>
+                        </x-ui.row-menu>
                     </td>
                 </tr>
             @endforeach

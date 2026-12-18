@@ -20,7 +20,6 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/shopee/authorize', [ShopeeSettingsController::class, 'redirectToShopeeAuth'])->name('ext.shopee.authorize')
-        // A form page is a manage surface even though it is a GET; do not demote it to the view tier.
         ->defaults('permission_tier', 'manage');
 });
 
@@ -48,9 +47,9 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::get('/shopee/{store}/products/categories/path', [ShopeeProductController::class, 'categoryPath'])->name('ext.shopee.products.category_path');
         Route::get('/shopee/{store}/watermarks', [ShopeeWatermarkTemplateController::class, 'index'])->name('ext.shopee.watermarks.index');
         Route::get('/shopee/{store}/watermarks/preview', [ShopeeWatermarkTemplateController::class, 'preview'])->name('ext.shopee.watermarks.preview');
-        Route::get('/shopee/{store}/watermarks/create', [ShopeeWatermarkTemplateController::class, 'create'])->name('ext.shopee.watermarks.create')->defaults('permission_tier', 'manage');
+        Route::get('/shopee/{store}/watermarks/create', [ShopeeWatermarkTemplateController::class, 'create'])->name('ext.shopee.watermarks.create');
         Route::post('/shopee/{store}/watermarks', [ShopeeWatermarkTemplateController::class, 'store'])->name('ext.shopee.watermarks.store')->defaults('permission_tier', 'manage');
-        Route::get('/shopee/{store}/watermarks/{template}/edit', [ShopeeWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.shopee.watermarks.edit')->defaults('permission_tier', 'manage');
+        Route::get('/shopee/{store}/watermarks/{template}/edit', [ShopeeWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.shopee.watermarks.edit');
         Route::put('/shopee/{store}/watermarks/{template}', [ShopeeWatermarkTemplateController::class, 'update'])->whereNumber('template')->name('ext.shopee.watermarks.update')->defaults('permission_tier', 'manage');
         Route::delete('/shopee/{store}/watermarks/{template}', [ShopeeWatermarkTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.shopee.watermarks.destroy')->defaults('permission_tier', 'manage');
 
@@ -106,7 +105,7 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::post('/shopee/{store}/products/link-item', [ShopeeProductController::class, 'linkItem'])->name('ext.shopee.products.link_item');
         Route::post('/shopee/{store}/products/add-to-store', [ShopeeProductController::class, 'addToStore'])->name('ext.shopee.products.add_to_store');
         Route::match(['get', 'post'], '/shopee/{store}/products/{productId}/add-to-store', [ShopeeProductController::class, 'addToStoreMoved'])->whereNumber('productId')->name('ext.shopee.products.add_to_store_moved')->defaults('permission_tier', 'view');
-        Route::get('/shopee/{store}/listings/added', [\Extensions\Shopee\Controllers\ShopeeListingBulkEditController::class, 'added'])->name('ext.shopee.listings.added')->defaults('permission_key', 'shopee/product')->defaults('permission_tier', 'manage');
+        Route::get('/shopee/{store}/listings/added', [\Extensions\Shopee\Controllers\ShopeeListingBulkEditController::class, 'added'])->name('ext.shopee.listings.added')->defaults('permission_key', 'shopee/product');
         Route::post('/shopee/{store}/products/{productId}/remove-from-store', [ShopeeProductController::class, 'removeFromStore'])->whereNumber('productId')->name('ext.shopee.products.remove_from_store');
         Route::post('/shopee/{store}/products/rebuild-cache', [ShopeeProductController::class, 'rebuildCache'])->name('ext.shopee.products.rebuild_cache');
         Route::post('/shopee/{store}/products/{productId}/push-direct', [ShopeeProductController::class, 'pushDirect'])->name('ext.shopee.products.push_direct');

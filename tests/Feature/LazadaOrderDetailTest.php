@@ -274,9 +274,11 @@ class LazadaOrderDetailTest extends TestCase
         $response->assertDontSee('Price breakdown by order item');
     }
 
-    public function test_write_tier_controls_render_only_for_the_manage_tier(): void
+    public function test_the_refresh_control_shows_for_both_tiers_and_the_read_tier_pulls_nothing(): void
     {
         $order = $this->order();
+        $this->configureLazadaCredentials();
+        $viewer = $this->viewer();
         $refreshUrl = route('ext.lazada.orders.show', ['orderId' => $order->order_id, 'refresh' => 1]);
 
         $asManager = $this->actingAs($this->manager())->get('/channels/lazada/'.$this->lazadaStore->id.'/orders/'.$order->order_id);
@@ -284,14 +286,25 @@ class LazadaOrderDetailTest extends TestCase
         $asManager->assertSee($refreshUrl, false);
         $asManager->assertSee('Refresh from Lazada');
 
-        $asViewer = $this->actingAs($this->viewer())->get('/channels/lazada/'.$this->lazadaStore->id.'/orders/'.$order->order_id);
+        $asViewer = $this->actingAs($viewer)->get('/channels/lazada/'.$this->lazadaStore->id.'/orders/'.$order->order_id);
         $asViewer->assertOk();
-        $asViewer->assertDontSee($refreshUrl, false);
-        $asViewer->assertDontSee('Refresh from Lazada');
+        $asViewer->assertSee($refreshUrl, false);
+        $asViewer->assertSee('Refresh from Lazada');
 
         $asViewer->assertSee('Meridian Ceramic Pour-Over Dripper');
         $asViewer->assertSee('Order income');
         $asViewer->assertSee('LZDPH884120394');
+
+        Http::fake();
+        $before = LazadaOrder::query()->whereKey($order->getKey())->first()->getAttributes();
+
+        $this->actingAs($viewer)
+            ->get('/channels/lazada/'.$this->lazadaStore->id.'/orders/'.$order->order_id.'?refresh=1')
+            ->assertRedirect(route('ext.lazada.orders.show', ['orderId' => $order->order_id]))
+            ->assertSessionHas('error', "You don't have permission to change this.");
+
+        Http::assertNothingSent();
+        $this->assertSame($before, LazadaOrder::query()->whereKey($order->getKey())->first()->getAttributes());
     }
 
     public function test_the_waybill_and_tracking_are_read_tier_controls(): void

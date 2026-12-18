@@ -310,21 +310,34 @@ class LazadaWorkspaceTest extends TestCase
         return $out;
     }
 
-    public function test_a_viewer_reaches_orders_and_is_offered_no_write_control(): void
+    public function test_a_viewer_reaches_orders_sees_every_control_and_is_refused_each_write(): void
     {
-        $this->seedLazadaOrders();
+        $order = $this->seedLazadaOrders()['packed'];
+        $viewer = $this->lazadaOrdersOnlyOperator();
 
-        $response = $this->actingAs($this->lazadaOrdersOnlyOperator())->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=ALL');
+        $response = $this->actingAs($viewer)->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=ALL&per_page=50');
 
         $response->assertOk();
-        $response->assertDontSee('Sync orders');
-        $response->assertDontSee('Pack and print');
-        $response->assertDontSee('Arrange shipment');
-        $response->assertDontSee('Recreate package');
-        $response->assertDontSee('id="lzPackPrintModal"', false);
-
+        $response->assertSee('formFetchLazadaOrders', false);
+        $response->assertSee('id="btnUpdateOrders"', false);
+        $response->assertSee('Pack and print');
+        $response->assertSee('Arrange shipment');
+        $response->assertSee('Recreate package');
         $response->assertSee('Packing list');
         $response->assertSee('Pick list');
+
+        \Illuminate\Support\Facades\Http::fake();
+        $before = $order->fresh()->getAttributes();
+
+        foreach (['/rts', '/pack-print', '/recreate-package'] as $action) {
+            $this->actingAs($viewer)
+                ->post('/channels/lazada/'.$this->lazadaStore->id.'/orders/'.$order->order_id.$action)
+                ->assertRedirect()
+                ->assertSessionHas('error', "You don't have permission to change this.");
+        }
+
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+        $this->assertSame($before, $order->fresh()->getAttributes());
     }
 
     public function test_the_manage_tier_is_offered_every_action_its_statuses_allow(): void
@@ -367,7 +380,7 @@ class LazadaWorkspaceTest extends TestCase
             $this->actingAs($viewer)
                 ->post($writeRoute, ['date_from' => '2026-08-01', 'date_to' => '2026-08-07'])
                 ->assertRedirect()
-                ->assertSessionHas('error', "You don't have permission to do this action.");
+                ->assertSessionHas('error', "You don't have permission to change this.");
         }
 
         $this->actingAs($this->lazadaOrdersManager())
@@ -377,14 +390,23 @@ class LazadaWorkspaceTest extends TestCase
             ->assertSessionMissing('error');
     }
 
-    public function test_a_viewer_reaches_returns_and_is_not_offered_the_fetch(): void
+    public function test_a_viewer_reaches_returns_sees_the_fetch_and_is_refused_it(): void
     {
         $viewer = $this->lazadaOrdersOnlyOperator();
 
         $this->actingAs($viewer)->get('/channels/lazada/'.$this->lazadaStore->id.'/orders/returns')
             ->assertOk()
-            ->assertDontSee('formFetchLazadaReturns', false)
-            ->assertDontSee('Fetch returns');
+            ->assertSee('formFetchLazadaReturns', false)
+            ->assertSee('Fetch returns');
+
+        \Illuminate\Support\Facades\Http::fake();
+
+        $this->actingAs($viewer)
+            ->post('/channels/lazada/'.$this->lazadaStore->id.'/orders/returns/fetch', ['date_from' => '2026-08-01', 'date_to' => '2026-08-07'])
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+
+        \Illuminate\Support\Facades\Http::assertNothingSent();
 
         $this->actingAs($this->lazadaOrdersManager())->get('/channels/lazada/'.$this->lazadaStore->id.'/orders/returns')
             ->assertOk()

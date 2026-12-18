@@ -1,6 +1,4 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_tiktok/listing') ?? false;
-    $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
     $listed = (bool) $truth;
     [$statusLabel, $statusTone] = ($live && ($listingState ?? null))
         ? [$listingState->label(), $listingState->tone()]
@@ -19,7 +17,7 @@
         : ['label' => 'Not on TikTok Shop', 'tone' => 'neutral'];
     $title = ($product->name ?? '') !== '' ? $product->name : 'Product ' . $product->product_id;
     $stamp = new \Illuminate\Support\HtmlString('<span>TikTok Shop</span><span aria-hidden="true">&middot;</span><span>SKU <span class="mono">' . e(($product->sku ?? '') !== '' ? $product->sku : 'none') . '</span></span>');
-    $hasVerbs = $canManage && $listed && $live && in_array($live['status'] ?? null, ['ACTIVATE', 'SELLER_DEACTIVATED'], true);
+    $hasVerbs = $listed && $live && in_array($live['status'] ?? null, ['ACTIVATE', 'SELLER_DEACTIVATED'], true);
 @endphp
 <x-channel.page :title="$title" :stamp="$stamp" :trail="[['Products', $backUrl]]">
     <x-slot:actions>
@@ -42,12 +40,8 @@
                 @endif
             </x-ui.row-menu>
         @endif
-        @if($canManage)
-            <x-ui.button type="submit" form="listing-form">Save listing</x-ui.button>
-            <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to TikTok Shop</x-ui.button>
-        @else
-            <x-ui.button :href="$backUrl">Back</x-ui.button>
-        @endif
+        <x-ui.button type="submit" form="listing-form">Save listing</x-ui.button>
+        <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to TikTok Shop</x-ui.button>
     </x-slot:actions>
     @if($failed)
         <x-slot:banners>
@@ -65,16 +59,16 @@
                 <section class="sheet" aria-labelledby="tl-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="tl-content-title">Content on this channel</h2></div>
                     <div class="stack">
-                        <x-ui.input name="title" id="tl-title" label="Title" :value="old('title', \App\Channels\Listings\ListingContent::editable($listing->title ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
+                        <x-ui.input name="title" id="tl-title" label="Title" :value="old('title', \App\Channels\Listings\ListingContent::editable($listing->title ?? null, (string) $product->name))" maxlength="255" />
                         @include('partials.channel-description-pick', [
                             'id' => 'tl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                         @include('partials.channel-description-compose', [
                             'id' => 'tl-description', 'label' => 'Description', 'name' => 'description',
                             'value' => old('description', \App\Channels\Listings\ListingContent::editable($listing->description ?? null, (string) $coreDescription)),
-                            'rich' => true, 'disabled' => !$canManage, 'rows' => 6, 'maxlength' => null,
+                            'rich' => true, 'disabled' => false, 'rows' => 6, 'maxlength' => null,
                             'prefixFor' => 'tl-prefix', 'suffixFor' => 'tl-suffix',
                             'prefix' => $listing->description_prefix_id ?? null, 'suffix' => $listing->description_suffix_id ?? null,
                             'options' => $descriptionTemplates,
@@ -82,7 +76,7 @@
                         @include('partials.channel-description-pick', [
                             'id' => 'tl-suffix', 'label' => 'Description suffix', 'name' => 'description_suffix_id',
                             'selected' => (int) old('description_suffix_id', $listing->description_suffix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                     </div>
                 </section>
@@ -100,25 +94,24 @@
                     </div>
                     <div data-attributes-target>
                         @include('ext-tiktok::listings._attributes', [
-                            'rows' => $attrRows, 'saved' => $savedAttributes, 'template' => $attrTemplate, 'canManage' => $canManage,
+                            'rows' => $attrRows, 'saved' => $savedAttributes, 'template' => $attrTemplate,
                         ])
                     </div>
                 </section>
 
                 @include('partials.channel-images-card', [
                     'anchor' => 'tl-images', 'storeName' => 'TikTok Shop', 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
+                    'editable' => true, 'browseUrl' => $browseUrl,
                 ])
 
                 @include('partials.channel-video-card', [
                     'anchor' => 'tl-video', 'storeName' => 'TikTok Shop',
                     'productId' => (int) $product->product_id,
                     'uploadUrl' => route('products.video.upload'),
-                    'canManage' => $canManage,
                 ] + \App\Channels\Listings\ListingVideo::cardData((int) $product->product_id, $listing ?? null))
 
                 @include('partials.listing-variations-card', [
-                    'title' => 'Variations on TikTok Shop', 'storeName' => 'TikTok Shop', 'canManage' => $canManage,
+                    'title' => 'Variations on TikTok Shop', 'storeName' => 'TikTok Shop',
                 ])
             </div>
 
@@ -138,7 +131,7 @@
                 @endif
 
                 @include('partials.listing-price-card', [
-                    'id' => 'tl', 'storeName' => 'TikTok Shop', 'canManage' => $canManage,
+                    'id' => 'tl', 'storeName' => 'TikTok Shop',
                     'markupPercent' => $shown->markup_percent, 'markupFixed' => $shown->markup_fixed,
                     'price' => $listing->price ?? null, 'corePrice' => $corePrice,
                     'pushPrice' => $pushPrice, 'hasVariations' => $hasVariations,
@@ -148,7 +141,7 @@
                     <div class="sheet__head"><h2 class="sheet__title" id="tl-category-title">Category and brand</h2></div>
                     <div class="stack">
                         @include('partials.category-tree-pick', [
-                            'refreshUrl' => (! isset($canManage) || $canManage) ? route('ext.tiktok.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('tiktok'), 'list' => 'categories']) : null,
+                            'refreshUrl' => route('ext.tiktok.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('tiktok'), 'list' => 'categories']),
                             'name' => 'tiktok_category_id',
                             'id' => 'tl-category',
                             'label' => 'TikTok category',
@@ -159,7 +152,6 @@
                             'searchUrl' => route('ext.tiktok.products.searchCategories'),
                             'childrenUrl' => route('ext.tiktok.products.category_children'),
                             'pathUrl' => route('ext.tiktok.products.category_path'),
-                            'canManage' => $canManage,
                             'required' => true,
                             'requiredWord' => 'Pick a TikTok category from the list.',
                         ])
@@ -172,7 +164,7 @@
                                     <input type="hidden" name="brand_name" value="{{ old('brand_name', $listing->brand_name ?? '') }}" data-combo-label-store>
                                     <input type="search" class="input" id="tl-brand" autocomplete="off" data-combo-input
                                                 value="{{ old('brand_name', $listing->brand_name ?? '') }}"
-                                                placeholder="Type to search TikTok brands" @disabled(!$canManage)>
+                                                placeholder="Type to search TikTok brands">
                                     <div class="gf-combo__results" data-combo-results role="listbox" aria-label="TikTok brands" hidden></div>
                                 </div>
                             </div>
@@ -181,7 +173,7 @@
                 </section>
 
                 @include('partials.listing-parcel-card', [
-                    'id' => 'tl', 'canManage' => $canManage, 'listing' => $listing, 'catalog' => $product,
+                    'id' => 'tl', 'listing' => $listing, 'catalog' => $product,
                 ])
             </aside>
         </div>
@@ -196,7 +188,6 @@
             'saveUrl' => route('ext.tiktok.listings.catalog_change_save', $listing->product_id),
             'ignoreUrl' => route('ext.tiktok.listings.catalog_change_ignore', $listing->product_id),
             'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
-            'canManage' => $canManage,
         ])
     @endif
 </x-channel.page>

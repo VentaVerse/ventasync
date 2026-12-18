@@ -1,6 +1,5 @@
 @php
-    $canManageLazada = auth()->user()?->hasPermission('manage_lazada/product') ?? false;
-    $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
+    $canOpenCatalog = auth()->user()?->hasPermission('view_catalog/product') ?? false;
 
     $q = $filters->q;
     $catalogStatus = $filters->catalogStatus;
@@ -28,11 +27,9 @@
     $states = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
 @endphp
 <x-channel.page title="Products" :line="$line">
-    @if($canManageLazada)
-        <x-slot:actions>
-            <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+    </x-slot:actions>
     @if(($liveTabError ?? null) !== null)
         <x-slot:banners>
             <x-ui.banner state="warn">@include('partials.channel-answer', ['channel' => 'Lazada', 'raw' => $liveTabError, 'settingsRoute' => 'ext.lazada.index', 'kit' => true])</x-ui.banner>
@@ -76,12 +73,10 @@
                 Not refreshed yet
             @endif
         </span>
-        @if($canManageLazada)
-            <form method="POST" action="{{ route('ext.lazada.products.refresh_status') }}" class="chp-scope__refresh" data-slow-action>
-                @csrf
-                <x-ui.button type="submit">Refresh from Lazada</x-ui.button>
-            </form>
-        @endif
+        <form method="POST" action="{{ route('ext.lazada.products.refresh_status') }}" class="chp-scope__refresh" data-slow-action>
+            @csrf
+            <x-ui.button type="submit">Refresh from Lazada</x-ui.button>
+        </form>
     </div>
 @endif
 
@@ -132,41 +127,37 @@
                 <x-ui.button :href="route('ext.lazada.products.index')">Clear filters</x-ui.button>
             @elseif(($lazadaTab ?? 'all') !== 'all')
                 <x-ui.button :href="route('ext.lazada.products.index')">Show every status</x-ui.button>
-            @elseif($canManageLazada)
+            @else
                 <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
             @endif
         </x-ui.empty>
     </section>
 @else
-@php $colCount = 8 + ($canManageLazada ? 1 : 0); @endphp
+@php $colCount = 9; @endphp
 <x-ui.table caption="Products on this Lazada store" class="chp-table" id="lazada-listings-table">
-    @if($canManageLazada)
-        <x-slot:bulk>
-            @php
-                $bulk = [
-                    'edit' => ['action' => route('ext.lazada.listings.bulk_edit'), 'matching' => $products->total(),
-                        'selection' => ($lazadaTab ?? 'all') === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
-                    'push' => ['action' => route('ext.lazada.products.bulk_push'), 'label' => 'Send to Lazada',
-                        'confirm' => 'Send the selected products to Lazada? Each goes up on its own settings, and anything not ready is named rather than sent.'],
-                    'stock' => ['action' => route('ext.lazada.products.bulk_sync_quantity'), 'confirm' => 'Send the stock of the selected products to Lazada?'],
-                    'price' => ['action' => route('ext.lazada.products.bulk_sync_price'), 'confirm' => 'Send the price of the selected products to Lazada?'],
-                    'switch' => [
-                        ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'deactivate', 'codes' => 'active', 'label' => 'Deactivate :n on Lazada', 'button' => 'Deactivate on Lazada', 'fields' => ['action' => 'deactivate'], 'confirm' => 'Deactivate the selected items on Lazada? Customers stop seeing them. They stay here and can be activated again at any time.'],
-                        ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'activate', 'codes' => 'inactive', 'label' => 'Activate :n on Lazada', 'button' => 'Activate on Lazada', 'fields' => ['action' => 'activate'], 'confirm' => 'Activate the selected items on Lazada? Customers see them again once Lazada applies it.'],
-                    ],
-                    'link' => ['action' => route('ext.lazada.products.check'), 'label' => 'Link IDs'],
-                    'delete' => ['action' => route('ext.lazada.products.bulk_delete'), 'label' => 'Delete from Lazada', 'confirm' => 'Delete the selected listings from Lazada? The listings are removed at the marketplace and this cannot be undone.'],
-                    'remove' => ['action' => route('ext.lazada.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on Lazada stays up until you delete it there.'],
-                ];
-            @endphp
-            @include('partials.channel-bulk-bar', ['bulk' => $bulk])
-        </x-slot:bulk>
-    @endif
+    <x-slot:bulk>
+        @php
+            $bulk = [
+                'edit' => ['action' => route('ext.lazada.listings.bulk_edit'), 'matching' => $products->total(),
+                    'selection' => ($lazadaTab ?? 'all') === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
+                'push' => ['action' => route('ext.lazada.products.bulk_push'), 'label' => 'Send to Lazada',
+                    'confirm' => 'Send the selected products to Lazada? Each goes up on its own settings, and anything not ready is named rather than sent.'],
+                'stock' => ['action' => route('ext.lazada.products.bulk_sync_quantity'), 'confirm' => 'Send the stock of the selected products to Lazada?'],
+                'price' => ['action' => route('ext.lazada.products.bulk_sync_price'), 'confirm' => 'Send the price of the selected products to Lazada?'],
+                'switch' => [
+                    ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'deactivate', 'codes' => 'active', 'label' => 'Deactivate :n on Lazada', 'button' => 'Deactivate on Lazada', 'fields' => ['action' => 'deactivate'], 'confirm' => 'Deactivate the selected items on Lazada? Customers stop seeing them. They stay here and can be activated again at any time.'],
+                    ['action' => route('ext.lazada.products.bulk_toggle'), 'verb' => 'activate', 'codes' => 'inactive', 'label' => 'Activate :n on Lazada', 'button' => 'Activate on Lazada', 'fields' => ['action' => 'activate'], 'confirm' => 'Activate the selected items on Lazada? Customers see them again once Lazada applies it.'],
+                ],
+                'link' => ['action' => route('ext.lazada.products.check'), 'label' => 'Link IDs'],
+                'delete' => ['action' => route('ext.lazada.products.bulk_delete'), 'label' => 'Delete from Lazada', 'confirm' => 'Delete the selected listings from Lazada? The listings are removed at the marketplace and this cannot be undone.'],
+                'remove' => ['action' => route('ext.lazada.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on Lazada stays up until you delete it there.'],
+            ];
+        @endphp
+        @include('partials.channel-bulk-bar', ['bulk' => $bulk])
+    </x-slot:bulk>
     <x-slot:head>
         <tr>
-            @if($canManageLazada)
-                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every listing on this page" data-all-check /></label></th>
-            @endif
+            <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every listing on this page" data-all-check /></label></th>
             <th class="chp-id hide-phone" @if($sortMark('id')) aria-sort="{{ $sortMark('id') }}" @endif><a class="osort" href="{{ $sortUrl('id') }}">ID @if($sortIcon('id'))<x-ui.icon :name="$sortIcon('id')" />@endif</a></th>
             <th class="chp-prod" @if($sortMark('product')) aria-sort="{{ $sortMark('product') }}" @endif><a class="osort" href="{{ $sortUrl('product') }}">Product @if($sortIcon('product'))<x-ui.icon :name="$sortIcon('product')" />@endif</a></th>
             <th class="num chp-qty" @if($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if($sortIcon('quantity'))<x-ui.icon :name="$sortIcon('quantity')" />@endif</a></th>
@@ -209,15 +200,13 @@
         @include('partials.channel-error-row', ['error' => ($rowErrors ?? [])[(int) $pid] ?? null, 'cols' => $colCount])
         @include('partials.channel-ready-row', ['state' => $rowState, 'cols' => $colCount, 'productId' => (int) $pid])
         <tr data-product="{{ $pid }}">
-            @if($canManageLazada)
-                <td class="col-check">
-                    @if($listing)
-                        <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $pid }}"
-                               data-live="{{ $hasItemId ? (string) ($listing->live_status ?? '') : 'NOT_LISTED' }}"
-                               aria-label="Select {{ $rowLabel }}"></label>
-                    @endif
-                </td>
-            @endif
+            <td class="col-check">
+                @if($listing)
+                    <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $pid }}"
+                           data-live="{{ $hasItemId ? (string) ($listing->live_status ?? '') : 'NOT_LISTED' }}"
+                           aria-label="Select {{ $rowLabel }}"></label>
+                @endif
+            </td>
 
             <td class="chp-id hide-phone" data-label="ID"><span class="mono">{{ $pid }}</span></td>
 
@@ -229,11 +218,7 @@
                         <span class="thumb thumb--none" aria-hidden="true"><x-ui.icon name="image" /></span>
                     @endif
                     <span class="pname__text">
-                        @if($canManageLazada)
-                            <a class="pname__name rowlink" href="{{ $editUrl }}">{{ $pName ?: 'Unnamed product' }}</a>
-                        @else
-                            <span class="pname__name">{{ $pName ?: 'Unnamed product' }}</span>
-                        @endif
+                        <a class="pname__name rowlink" href="{{ $editUrl }}">{{ $pName ?: 'Unnamed product' }}</a>
                         <span class="pname__sub">
                             <x-ui.badge :state="$pStatus ? 'good' : 'neutral'">{{ $pStatus ? 'Enabled' : 'Disabled' }}</x-ui.badge>
                             <span class="mono">{{ $pSku ?: 'No SKU' }}</span>
@@ -276,54 +261,50 @@
                         @endif
                     @endif
                 </span>
-                @if($rowState?->driftLabel() && $canManageLazada)
+                @if($rowState?->driftLabel())
                     @include('partials.catalog-change-button', ['href' => $editUrl . (str_contains($editUrl, '?') ? '&' : '?') . 'compare=1'])
                 @endif
             </td>
 
             <td class="col-menu">
-                @if($canManageLazada)
                 @php
                     $menu = [
                         'label' => "{$rowLabel} actions",
                         'store' => 'Lazada',
                         'edit' => $editUrl,
-                        'catalog' => $canEditCatalog ? route('products.edit', $pid) : null,
+                        'catalog' => $canOpenCatalog ? route('products.edit', $pid) : null,
                     ];
-                    if ($canManageLazada) {
-                        if (!$listing || !$hasItemId || $isUnlinked) {
-                            $menu['push'] = ['href' => $editUrl, 'label' => 'Send to Lazada'];
-                            if ($listing) {
-                                $menu['link'] = ['action' => route('ext.lazada.products.check'), 'fields' => ['product_ids[]' => $pid]];
-                            }
-                        } else {
-                            $menu['update'] = ['action' => route('ext.lazada.products.upload', $pid), 'label' => 'Send to Lazada', 'confirm' => $listing->lazada_deleted_at
-                                ? "Lazada last reported item {$listing->lazada_item_id} as gone. Sending asks Lazada first: if the item is still there it is updated, and only if it is gone is the product listed again as a new item."
-                                : "Send this listing's content and settings to the live Lazada item? Name, description, package, category, brand, attributes, price and stock are updated.", 'verb' => 'Send', 'tone' => 'primary'];
-                            $menu['stock'] = ['action' => route('ext.lazada.products.sync_quantity', $pid), 'label' => 'Sync stock'];
-                            $menu['price'] = ['action' => route('ext.lazada.products.sync_price', $pid), 'label' => 'Sync price'];
-                            if ($rowState?->state === $stateClass::LIVE) {
-                                $menu['switch'] = ['action' => route('ext.lazada.listings.toggle', $pid), 'label' => 'Deactivate on Lazada', 'fields' => ['action' => 'deactivate'], 'confirm' => "Deactivate {$rowLabel} on Lazada? Customers stop seeing it. It can be activated again at any time.", 'verb' => 'Deactivate'];
-                            } elseif ($rowState?->state === $stateClass::INACTIVE) {
-                                $menu['switch'] = ['action' => route('ext.lazada.listings.toggle', $pid), 'label' => 'Activate on Lazada', 'fields' => ['action' => 'activate'], 'confirm' => "Activate {$rowLabel} on Lazada? Customers see it again once Lazada applies it.", 'verb' => 'Activate', 'tone' => 'primary'];
-                            }
-                            $menu['check'] = ['action' => route('ext.lazada.products.check'), 'label' => 'Check against Lazada', 'fields' => ['product_ids[]' => $pid]];
-                            $menu['unlink'] = ['action' => route('ext.lazada.products.unlink', $pid), 'confirm' => "Unlink {$rowLabel} from Lazada? Only the link is removed. The Lazada listing stays up and can be linked again later."];
-                            $menu['delete'] = ['action' => route('ext.lazada.products.delete_lazada', $pid), 'confirm' => "Delete {$rowLabel} from Lazada? The listing is removed at the marketplace and this cannot be undone."];
-                        }
+                    if (!$listing || !$hasItemId || $isUnlinked) {
+                        $menu['push'] = ['href' => $editUrl, 'label' => 'Send to Lazada'];
                         if ($listing) {
-                            $menu['remove'] = ['action' => route('ext.lazada.products.remove_from_store', $pid), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => $hasItemId && !$isUnlinked
-                                ? "Remove {$rowLabel} from this channel? It leaves this store's list and stops syncing. It is on Lazada (item {$listing->lazada_item_id}) and stays up, still orderable, until you remove it there. Use Delete from Lazada for that."
-                                : "Remove {$rowLabel} from this channel? It leaves this store's list and stops syncing. Nothing on Lazada is changed."];
+                            $menu['link'] = ['action' => route('ext.lazada.products.check'), 'fields' => ['product_ids[]' => $pid]];
                         }
+                    } else {
+                        $menu['update'] = ['action' => route('ext.lazada.products.upload', $pid), 'label' => 'Send to Lazada', 'confirm' => $listing->lazada_deleted_at
+                            ? "Lazada last reported item {$listing->lazada_item_id} as gone. Sending asks Lazada first: if the item is still there it is updated, and only if it is gone is the product listed again as a new item."
+                            : "Send this listing's content and settings to the live Lazada item? Name, description, package, category, brand, attributes, price and stock are updated.", 'verb' => 'Send', 'tone' => 'primary'];
+                        $menu['stock'] = ['action' => route('ext.lazada.products.sync_quantity', $pid), 'label' => 'Sync stock'];
+                        $menu['price'] = ['action' => route('ext.lazada.products.sync_price', $pid), 'label' => 'Sync price'];
+                        if ($rowState?->state === $stateClass::LIVE) {
+                            $menu['switch'] = ['action' => route('ext.lazada.listings.toggle', $pid), 'label' => 'Deactivate on Lazada', 'fields' => ['action' => 'deactivate'], 'confirm' => "Deactivate {$rowLabel} on Lazada? Customers stop seeing it. It can be activated again at any time.", 'verb' => 'Deactivate'];
+                        } elseif ($rowState?->state === $stateClass::INACTIVE) {
+                            $menu['switch'] = ['action' => route('ext.lazada.listings.toggle', $pid), 'label' => 'Activate on Lazada', 'fields' => ['action' => 'activate'], 'confirm' => "Activate {$rowLabel} on Lazada? Customers see it again once Lazada applies it.", 'verb' => 'Activate', 'tone' => 'primary'];
+                        }
+                        $menu['check'] = ['action' => route('ext.lazada.products.check'), 'label' => 'Check against Lazada', 'fields' => ['product_ids[]' => $pid]];
+                        $menu['unlink'] = ['action' => route('ext.lazada.products.unlink', $pid), 'confirm' => "Unlink {$rowLabel} from Lazada? Only the link is removed. The Lazada listing stays up and can be linked again later."];
+                        $menu['delete'] = ['action' => route('ext.lazada.products.delete_lazada', $pid), 'confirm' => "Delete {$rowLabel} from Lazada? The listing is removed at the marketplace and this cannot be undone."];
+                    }
+                    if ($listing) {
+                        $menu['remove'] = ['action' => route('ext.lazada.products.remove_from_store', $pid), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => $hasItemId && !$isUnlinked
+                            ? "Remove {$rowLabel} from this channel? It leaves this store's list and stops syncing. It is on Lazada (item {$listing->lazada_item_id}) and stays up, still orderable, until you remove it there. Use Delete from Lazada for that."
+                            : "Remove {$rowLabel} from this channel? It leaves this store's list and stops syncing. Nothing on Lazada is changed."];
                     }
                 @endphp
                 @include('partials.channel-row-menu', ['menu' => $menu])
-                @endif
             </td>
         </tr>
         @if($variationCount > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageLazada, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-sync', 'col-menu']])
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => true, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-sync', 'col-menu']])
         @endif
     @endforeach
 </x-ui.table>
@@ -337,9 +318,7 @@
 
 <x-channel.progress id="lazada-listings-progress" title="Talking to Lazada" />
 
-@if($canManageLazada)
-    @include('ext-lazada::products._add-panel')
-@endif
+@include('ext-lazada::products._add-panel')
 
 </div>
 </x-channel.page>

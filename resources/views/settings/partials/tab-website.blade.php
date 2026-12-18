@@ -23,25 +23,23 @@
                 </span>
                 <span class="set-mark__what" data-preview-caption="st-{{ $mark['key'] }}-img" aria-live="polite">{{ $mark['path'] ? 'Saved '.strtolower($mark['title']) : 'The VentaSync '.($mark['key'] === 'logo' ? 'logo' : 'icon').' is shown.' }}</span>
             </span>
-            @if ($mark['path'] && ! $ro)
+            @if ($mark['path'])
                 <x-ui.button size="row" variant="ghost" type="submit" name="remove" :value="$mark['key']"
                     :data-confirm="$mark['confirm']" :data-confirm-text="$mark['confirmText']" data-confirm-label="Remove">{{ $mark['remove'] }}</x-ui.button>
             @endif
         </div>
-        @unless ($ro)
-            <div class="set-sheet__pad">
-                <span class="set-file">
-                    <label class="btn btn--secondary btn--row" for="st-{{ $mark['key'] }}"><x-ui.icon name="upload" />Choose file</label>
-                    <span class="set-file__name" data-file-name-for="st-{{ $mark['key'] }}">No file chosen</span>
-                    <button type="button" class="btn btn--ghost btn--row" data-file-reset="st-{{ $mark['key'] }}" hidden>Undo</button>
-                    <input type="file" id="st-{{ $mark['key'] }}" name="{{ $mark['key'] }}" accept="{{ $mark['accept'] }}" class="st-file__input sr-only"
-                        data-image-preview="st-{{ $mark['key'] }}-img" data-max-kb="{{ $mark['maxKb'] }}" data-kinds="{{ $mark['kinds'] }}"
-                        aria-describedby="st-{{ $mark['key'] }}-error">
-                </span>
-                <p class="field__error" id="st-{{ $mark['key'] }}-error" role="status" hidden></p>
-                @error($mark['key'])<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
-            </div>
-        @endunless
+        <div class="set-sheet__pad">
+            <span class="set-file">
+                <label class="btn btn--secondary btn--row" for="st-{{ $mark['key'] }}"><x-ui.icon name="upload" />Choose file</label>
+                <span class="set-file__name" data-file-name-for="st-{{ $mark['key'] }}">No file chosen</span>
+                <button type="button" class="btn btn--ghost btn--row" data-file-reset="st-{{ $mark['key'] }}" hidden>Undo</button>
+                <input type="file" id="st-{{ $mark['key'] }}" name="{{ $mark['key'] }}" accept="{{ $mark['accept'] }}" class="st-file__input sr-only"
+                    data-image-preview="st-{{ $mark['key'] }}-img" data-max-kb="{{ $mark['maxKb'] }}" data-kinds="{{ $mark['kinds'] }}"
+                    aria-describedby="st-{{ $mark['key'] }}-error">
+            </span>
+            <p class="field__error" id="st-{{ $mark['key'] }}-error" role="status" hidden></p>
+            @error($mark['key'])<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
+        </div>
     </x-ui.settings-sheet>
 @endforeach
 
@@ -52,7 +50,7 @@
     ] as $place => $label)
         <x-ui.input name="logo_{{ $place }}_h" id="st-logo-{{ $place }}-h" type="number" :label="$label" num mono suffix="px"
             :value="\App\Services\Media\LogoImage::height($place)"
-            :min="\App\Services\Media\LogoImage::LIMITS[$place][0]" :max="\App\Services\Media\LogoImage::LIMITS[$place][1]" :readonly="$ro" />
+            :min="\App\Services\Media\LogoImage::LIMITS[$place][0]" :max="\App\Services\Media\LogoImage::LIMITS[$place][1]" />
     @endforeach
 </x-ui.settings-sheet>
 
@@ -65,6 +63,6 @@
         @php [$min, $max] = \App\Services\Media\ImageCache::LIMITS[$kind]; @endphp
         <x-ui.input name="image_{{ $kind }}_size" id="st-image-{{ $kind }}" type="number" :label="$label" num mono suffix="px"
             :value="$setting->{'image_' . $kind . '_size'} ?? \App\Services\Media\ImageCache::DEFAULTS[$kind]"
-            :min="$min" :max="$max" :readonly="$ro" />
+            :min="$min" :max="$max" />
     @endforeach
 </x-ui.settings-sheet>

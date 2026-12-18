@@ -1,7 +1,7 @@
 {{-- The customer group list: search, then each group with its Default badge and description under
      its name, a count for each kind of thing that uses a group (left out on a phone; the group's
      page names them), the row menu and the pager. A kind no group on the page uses gets no column.
-     New, make default and delete are offered only with customer-groups.edit. A delete or default
+     New, make default and delete without customer-groups.edit are refused. A delete or default
      change the writer refuses comes back with its own message above the list. --}}
 @use('App\Support\Customers\Customers')
 @php
@@ -10,11 +10,11 @@
     $refusal = $errors->first('group') ?: ($errors->first('is_default') ?: null);
 @endphp
 <x-dynamic-component :component="config('customers.layout')" title="Customer groups" :header="true" :styles="['resources/css/pages/customers.css']">
-    @if ($mayEdit && ! $firstUse)
+    @unless ($firstUse)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="Customers::url('customer-groups.create')">New customer group</x-ui.button>
         </x-slot:actions>
-    @endif
+    @endunless
     @if ($refusal !== null)
         <x-slot:banners>
             <x-ui.banner state="bad" data-refusal><strong>{{ $refusal }}</strong></x-ui.banner>
@@ -45,9 +45,7 @@
                 </x-ui.empty>
             @else
                 <x-ui.empty icon="users" title="No customer groups yet">
-                    @if ($mayEdit)
-                        <x-ui.button variant="primary" icon="plus" :href="Customers::url('customer-groups.create')">New customer group</x-ui.button>
-                    @endif
+                    <x-ui.button variant="primary" icon="plus" :href="Customers::url('customer-groups.create')">New customer group</x-ui.button>
                 </x-ui.empty>
             @endif
         </section>
@@ -82,8 +80,8 @@
                     @endforeach
                     <td class="col-menu">
                         <x-ui.row-menu :label="'Actions for '.$group->name" :id="'group-menu-'.$id">
-                            <x-ui.menu-item :icon="$mayEdit ? 'pencil' : 'eye'" :href="$edit">{{ $mayEdit ? 'Edit' : 'View' }}</x-ui.menu-item>
-                            @if ($mayEdit && ! $group->is_default)
+                            <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                            @unless ($group->is_default)
                                 <form method="POST" action="{{ Customers::url('customer-groups.default', $id) }}">
                                     @csrf
                                     <x-ui.menu-item icon="check-circle" type="submit">Make default</x-ui.menu-item>
@@ -97,7 +95,7 @@
                                         data-confirm-text="A group that anything still uses cannot be deleted."
                                         data-confirm-label="Delete">Delete</x-ui.menu-item>
                                 </form>
-                            @endif
+                            @endunless
                         </x-ui.row-menu>
                     </td>
                 </tr>

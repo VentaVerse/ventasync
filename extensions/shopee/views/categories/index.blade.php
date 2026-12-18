@@ -1,21 +1,17 @@
 @php
-    $canManageShopee = auth()->user()?->hasPermission('manage_shopee/category') ?? false;
-
     $q = (string) ($q ?? '');
     $hasSearch = $q !== '';
     $indexUrl = route('ext.shopee.categories.index');
     $line = number_format($categories->total()) . ' ' . ($categories->total() === 1 ? 'category' : 'categories') . ' cached from Shopee.';
 @endphp
 <x-channel.page title="Categories" :line="$line">
-    @if($canManageShopee)
-        <x-slot:actions>
-            <form method="POST" action="{{ route('ext.shopee.categories.fetch') }}">
-                @csrf
-                <x-ui.button type="submit" variant="primary" icon="history"
-                    title="Pulls Shopee's whole category tree and replaces the cached copy. Presets map to categories from this list, so refresh it when Shopee adds one.">Fetch categories</x-ui.button>
-            </form>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ route('ext.shopee.categories.fetch') }}">
+            @csrf
+            <x-ui.button type="submit" variant="primary" icon="history"
+                title="Pulls Shopee's whole category tree and replaces the cached copy. Presets map to categories from this list, so refresh it when Shopee adds one.">Fetch categories</x-ui.button>
+        </form>
+    </x-slot:actions>
 
     <div class="ltools">
         <form class="ltools__search" method="GET" action="{{ $indexUrl }}" role="search" aria-label="Categories">

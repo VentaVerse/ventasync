@@ -1,18 +1,13 @@
 @php
     use App\Support\ChannelStatusTone;
 
-    $user = auth()->user();
-    $canManage = $user?->hasPermission('manage_opencart/review') ?? false;
-
     $openCartOpen = in_array($review->opencart_sync_status, ['pending', 'error'], true);
     $ventaCartStatus = $review->ventacart_sync_status ?? 'pending';
     $ventaCartOpen = in_array($ventaCartStatus, ['pending', 'error'], true)
-        && Route::has('ext.ventacart.reviews.push')
-        && $canManage;
+        && Route::has('ext.ventacart.reviews.push');
     $wcStatus = $review->woocommerce_sync_status ?? 'pending';
     $wcOpen = in_array($wcStatus, ['pending', 'error'], true)
-        && Route::has('ext.woocommerce.reviews.push')
-        && ($user?->hasPermission('manage_woocommerce/review') ?? false);
+        && Route::has('ext.woocommerce.reviews.push');
 
     $images = $review->images ?? [];
     $videos = $review->videos ?? [];
@@ -36,7 +31,7 @@
     }
 @endphp
 <x-blotter.page :title="$author" :header="true" :stamp="$stamp" :trail="[['Reviews', route('ext.opencart.reviews.index')]]">
-    @if($ventaCartOpen || $wcOpen || ($canManage && $openCartOpen))
+    @if($ventaCartOpen || $wcOpen || $openCartOpen)
         <x-slot:actions>
             @if($ventaCartOpen)
                 <x-ui.button type="submit" form="rv-ventacart">Push to VentaCart</x-ui.button>
@@ -44,7 +39,7 @@
             @if($wcOpen)
                 <x-ui.button type="submit" form="rv-woocommerce">Push to WooCommerce</x-ui.button>
             @endif
-            @if($canManage && $openCartOpen)
+            @if($openCartOpen)
                 <x-ui.button variant="primary" type="submit" form="rv-push">{{ $review->opencart_sync_status === 'error' ? 'Try the push again' : 'Push to OpenCart' }}</x-ui.button>
                 <x-ui.row-menu label="More actions for this review" id="rv-more">
                     <x-ui.menu-item type="submit" form="rv-skip" icon="x">Skip this review</x-ui.menu-item>
@@ -165,7 +160,7 @@
         </aside>
     </div>
 
-    @if($canManage && $openCartOpen)
+    @if($openCartOpen)
         <form id="rv-push" method="POST" action="{{ route('ext.opencart.reviews.push', $review->id) }}" hidden>@csrf</form>
         <form id="rv-skip" method="POST" action="{{ route('ext.opencart.reviews.skip', $review->id) }}" hidden>@csrf</form>
     @endif

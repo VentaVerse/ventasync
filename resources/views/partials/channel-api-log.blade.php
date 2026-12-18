@@ -7,25 +7,21 @@
 
 <x-ui.settings-sheet title="Recording" id="api-log-recording">
     <div class="set-sheet__row">
-        @if($canManage)
-            <form method="POST" action="{{ $modeUrl }}" class="seg" role="group" aria-label="What the API log records">
-                @csrf
-                @foreach($modeLabels as $mode => $label)
-                    <button type="submit" name="mode" value="{{ $mode }}" class="seg__opt"
-                            aria-pressed="{{ $logMode === $mode ? 'true' : 'false' }}"
-                            @if($logMode === $mode) aria-current="true" @endif>{{ $label }}</button>
-                @endforeach
-            </form>
-        @else
-            <x-ui.badge :state="$logMode === \App\Support\ApiLogMode::OFF ? 'neutral' : 'good'">{{ $modeLabels[$logMode] ?? 'Everything' }}</x-ui.badge>
-        @endif
+        <form method="POST" action="{{ $modeUrl }}" class="seg" role="group" aria-label="What the API log records">
+            @csrf
+            @foreach($modeLabels as $mode => $label)
+                <button type="submit" name="mode" value="{{ $mode }}" class="seg__opt"
+                        aria-pressed="{{ $logMode === $mode ? 'true' : 'false' }}"
+                        @if($logMode === $mode) aria-current="true" @endif>{{ $label }}</button>
+            @endforeach
+        </form>
     </div>
 </x-ui.settings-sheet>
 
 <section class="ch-log" aria-labelledby="api-log-calls">
     <div class="ch-log__head">
         <h2 class="set-sheet__title" id="api-log-calls">Recent calls</h2>
-        @if($canManage && $clearUrl && $logs->total() > 0)
+        @if($clearUrl && $logs->total() > 0)
             <form method="POST" action="{{ $clearUrl }}">
                 @csrf
                 @method('DELETE')

@@ -3,15 +3,13 @@
         . ($fetchedAt ? ', fetched ' . $fetchedAt->timezone(config('app.timezone'))->format('j M Y, g:i A') : '') . '.';
 @endphp
 <x-channel.page title="Categories" :line="$line">
-    @if($canManage)
-        <x-slot:actions>
-            <form method="POST" action="{{ $fetchUrl }}">
-                @csrf
-                <x-ui.button type="submit" variant="primary" icon="history"
-                    :title="'Pulls '.$storeName.'\'s whole category tree and replaces the cached copy. Fetch again when the store adds a category.'">Fetch categories</x-ui.button>
-            </form>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ $fetchUrl }}">
+            @csrf
+            <x-ui.button type="submit" variant="primary" icon="history"
+                :title="'Pulls '.$storeName.'\'s whole category tree and replaces the cached copy. Fetch again when the store adds a category.'">Fetch categories</x-ui.button>
+        </form>
+    </x-slot:actions>
 
     <div class="ltools">
         <form class="ltools__search" method="GET" action="{{ $indexUrl }}" role="search" aria-label="Categories">

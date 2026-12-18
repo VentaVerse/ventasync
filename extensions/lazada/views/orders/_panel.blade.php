@@ -13,9 +13,6 @@
         return $query === [] ? $panelBaseUrl : $panelBaseUrl . '?' . \Illuminate\Support\Arr::query($query);
     };
 
-    $canManageLazadaOrders = $canManageLazadaOrders
-        ?? (auth()->user()?->hasPermission('manage_lazada/order') ?? false);
-
     $tabs = $tabs ?? [];
     $active_tab = strtoupper((string) ($active_tab ?? 'ALL'));
     $tab_counts = $tab_counts ?? [];
@@ -158,9 +155,7 @@
         </label>
     </x-slot:filters>
     <x-slot:end>
-        @if($canManageLazadaOrders)
-            <x-ui.button data-open="lazada-sync">Sync</x-ui.button>
-        @endif
+        <x-ui.button data-open="lazada-sync">Sync</x-ui.button>
     </x-slot:end>
 </x-fulfillment.search-line>
 
@@ -196,7 +191,7 @@
                     @csrf
                     <x-ui.button size="row" type="submit">Print pick list</x-ui.button>
                     <x-ui.button size="row" type="submit" formaction="{{ route('fulfillment.print.packing', ['channel' => 'lazada']) }}">Print packing lists</x-ui.button>
-                    @if($canManageLazadaOrders && $pendingSub === 'to_pack' && ($active_tab ?? '') === 'TO_SHIP')
+                    @if($pendingSub === 'to_pack' && ($active_tab ?? '') === 'TO_SHIP')
                         <x-ui.button size="row" variant="primary" type="submit"
                                      formaction="{{ route('ext.lazada.orders.bulk_pack_print') }}"
                                      data-pc-channel="lazada" data-pc-bulk="ids[]"
@@ -305,12 +300,6 @@
                 $statusLabel = \App\Support\ChannelStatusTone::labelFor('lazada.orders', $statusStr);
 
                 $hasAwb = $orderId ? (bool) ($savedAwbs[$orderId] ?? false) : false;
-
-                $showsAwbButton = $orderId && (
-                    ($canManageLazadaOrders && ($isToArrange || $isToHandover))
-                    || (!$canManageLazadaOrders && !$isToPack && $hasAwb)
-                    || ($canManageLazadaOrders && !$isToPack && !$isToArrange && !$isToHandover && !$isCanceled && $hasAwb)
-                );
             @endphp
             @php $fqSpan = max(1, count($groupedItems)); @endphp
             <tbody class="tgroup" data-order="{{ $o->id }}">
@@ -344,7 +333,7 @@
                     <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
                         @if($orderId)
                             <div class="fq-acts">
-                                @if(!$isUnpaid && $canManageLazadaOrders && $isToPack)
+                                @if(!$isUnpaid && $isToPack)
                                     <form method="POST" action="{{ route('ext.lazada.orders.pack_print', ['orderId' => $orderId]) }}"
                                           data-pc-channel="lazada" data-pc-order="{{ $o->id }}"
                                           data-busy="Packing this order on Lazada">
@@ -354,7 +343,7 @@
                                             data-confirm-text="This creates the packages and makes the waybill available."
                                             data-confirm-label="Pack and print">Pack and print</x-ui.button>
                                     </form>
-                                @elseif(!$isUnpaid && $canManageLazadaOrders && $isToArrange)
+                                @elseif(!$isUnpaid && $isToArrange)
                                     <form method="POST" action="{{ route('ext.lazada.orders.rts', ['orderId' => $orderId]) }}"
                                           data-busy="Arranging shipment on Lazada">
                                         @csrf
@@ -363,7 +352,7 @@
                                             data-confirm-text="Lazada will mark it ready to ship."
                                             data-confirm-label="Arrange shipment">Arrange shipment</x-ui.button>
                                     </form>
-                                @elseif(!$isUnpaid && $canManageLazadaOrders && $isToHandover)
+                                @elseif(!$isUnpaid && $isToHandover)
                                     <x-ui.button size="row" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.button>
                                 @endif
                                 <x-ui.row-menu :label="'Actions for order ' . $orderId" :id="'lz-menu-' . $o->id">
@@ -372,11 +361,9 @@
                                         <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
                                     @endif
                                     @if(!$isUnpaid)
-                                        @if($canManageLazadaOrders && $isToArrange)
+                                        @if($isToArrange)
                                             <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
-                                        @elseif(!$canManageLazadaOrders && !$isToPack && $hasAwb)
-                                            <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
-                                        @elseif($canManageLazadaOrders && !$isToPack && !$isToArrange && !$isToHandover && !$isCanceled && $hasAwb)
+                                        @elseif(!$isToPack && !$isToArrange && !$isToHandover && !$isCanceled && $hasAwb)
                                             <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
                                         @endif
                                         @if(!$isCanceled && !$isToPack)
@@ -384,7 +371,7 @@
                                             <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.packing_list', ['orderId' => $orderId])" target="_blank" rel="noopener">Packing list</x-ui.menu-item>
                                             <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.pick_list', ['orderId' => $orderId])" target="_blank" rel="noopener">Pick list</x-ui.menu-item>
                                         @endif
-                                        @if($canManageLazadaOrders && $isToArrange)
+                                        @if($isToArrange)
                                             <hr class="menu__sep">
                                             <form method="POST" action="{{ route('ext.lazada.orders.recreate_package', ['orderId' => $orderId]) }}" data-busy="Recreating the package">
                                                 @csrf
@@ -406,67 +393,61 @@
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />
 @endif
 
-@if($canManageLazadaOrders)
-    <x-ui.modal id="lazada-sync" title="Sync orders">
-        <form method="POST" action="{{ route('ext.lazada.orders.fetch') }}" id="formFetchLazadaOrders" class="fq-sync">
-            @csrf
-            <div class="fq-sync__dates">
-                <x-ui.input type="date" name="date_from" id="lzDateFrom" label="Pull orders from" mono
-                    :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
-                <x-ui.input type="date" name="date_to" id="lzDateTo" label="Pull orders to" mono
-                    :value="request('date_to', now()->format('Y-m-d'))" />
-            </div>
-        </form>
-        <x-slot:foot>
-            <x-ui.button type="submit" form="formFetchLazadaOrders" id="btnUpdateOrders" data-close
-                formaction="{{ route('ext.lazada.orders.update_statuses') }}"
-                data-confirm="Re-read the statuses of Lazada orders in the chosen dates?"
-                data-confirm-text="Existing orders are updated in place; no new orders are pulled."
-                data-confirm-label="Update statuses">Update statuses</x-ui.button>
-            <x-ui.button variant="primary" type="submit" form="formFetchLazadaOrders" id="btnFetchOrders" data-close
-                data-confirm="Fetch Lazada orders for the chosen dates?"
-                data-confirm-text="Any order that has not been seen before will adjust stock."
-                data-confirm-label="Fetch orders">Fetch orders</x-ui.button>
-        </x-slot:foot>
-    </x-ui.modal>
-@endif
+<x-ui.modal id="lazada-sync" title="Sync orders">
+    <form method="POST" action="{{ route('ext.lazada.orders.fetch') }}" id="formFetchLazadaOrders" class="fq-sync">
+        @csrf
+        <div class="fq-sync__dates">
+            <x-ui.input type="date" name="date_from" id="lzDateFrom" label="Pull orders from" mono
+                :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
+            <x-ui.input type="date" name="date_to" id="lzDateTo" label="Pull orders to" mono
+                :value="request('date_to', now()->format('Y-m-d'))" />
+        </div>
+    </form>
+    <x-slot:foot>
+        <x-ui.button type="submit" form="formFetchLazadaOrders" id="btnUpdateOrders" data-close
+            formaction="{{ route('ext.lazada.orders.update_statuses') }}"
+            data-confirm="Re-read the statuses of Lazada orders in the chosen dates?"
+            data-confirm-text="Existing orders are updated in place; no new orders are pulled."
+            data-confirm-label="Update statuses">Update statuses</x-ui.button>
+        <x-ui.button variant="primary" type="submit" form="formFetchLazadaOrders" id="btnFetchOrders" data-close
+            data-confirm="Fetch Lazada orders for the chosen dates?"
+            data-confirm-text="Any order that has not been seen before will adjust stock."
+            data-confirm-label="Fetch orders">Fetch orders</x-ui.button>
+    </x-slot:foot>
+</x-ui.modal>
 </div>
 
 <div class="fq-overlays">
-@if($canManageLazadaOrders)
-    <x-channel.order-fetch channel="lazada" :store-id="\Extensions\Lazada\Models\LazadaStore::defaultStore()?->id" form-id="formFetchLazadaOrders" channel-label="Lazada"
-        :begin-url="route('ext.lazada.orders.fetch_run_begin')" :step-url="route('ext.lazada.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.lazada.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.lazada.orders.fetch_run_state', ['run' => 0])" />
-@endif
+<x-channel.order-fetch channel="lazada" :store-id="\Extensions\Lazada\Models\LazadaStore::defaultStore()?->id" form-id="formFetchLazadaOrders" channel-label="Lazada"
+    :begin-url="route('ext.lazada.orders.fetch_run_begin')" :step-url="route('ext.lazada.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.lazada.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.lazada.orders.fetch_run_state', ['run' => 0])" />
 <x-channel.progress id="lzLoadingOverlay" title="Fetching orders" />
 
 </div>
 
 <div>
-@if($canManageLazadaOrders)
-    <div class="overlay" id="lzPackPrintModal" hidden>
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lzPackPrintModal-title">
-            <div class="modal__head">
-                <h2 class="modal__title" id="lzPackPrintModal-title">Packed</h2>
-                <x-ui.button variant="ghost" icon="x" label="Close" id="btnClosePackPrint" data-close />
-            </div>
-            <div class="modal__body">
-                <p class="rowsub">Order <strong class="mono" id="lzPackPrintOrder"></strong></p>
-                <x-fulfillment.parcel :parcel="$pack_print_parcel ?? null" />
-            </div>
-            <div class="modal__foot">
-                <form method="POST" id="formRecreatePackage" action="#" data-busy="Recreating the package">
-                    @csrf
-                    <x-ui.button type="submit">Recreate package</x-ui.button>
-                </form>
-                <a href="#" id="linkPrintOnly" class="btn btn--secondary" target="_blank" rel="noopener">Print only</a>
-                <form method="POST" id="formShipPrint" action="#" data-busy="Arranging shipment on Lazada">
-                    @csrf
-                    <x-ui.button variant="primary" type="submit">Ship and print</x-ui.button>
-                </form>
-            </div>
+<div class="overlay" id="lzPackPrintModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lzPackPrintModal-title">
+        <div class="modal__head">
+            <h2 class="modal__title" id="lzPackPrintModal-title">Packed</h2>
+            <x-ui.button variant="ghost" icon="x" label="Close" id="btnClosePackPrint" data-close />
+        </div>
+        <div class="modal__body">
+            <p class="rowsub">Order <strong class="mono" id="lzPackPrintOrder"></strong></p>
+            <x-fulfillment.parcel :parcel="$pack_print_parcel ?? null" />
+        </div>
+        <div class="modal__foot">
+            <form method="POST" id="formRecreatePackage" action="#" data-busy="Recreating the package">
+                @csrf
+                <x-ui.button type="submit">Recreate package</x-ui.button>
+            </form>
+            <a href="#" id="linkPrintOnly" class="btn btn--secondary" target="_blank" rel="noopener">Print only</a>
+            <form method="POST" id="formShipPrint" action="#" data-busy="Arranging shipment on Lazada">
+                @csrf
+                <x-ui.button variant="primary" type="submit">Ship and print</x-ui.button>
+            </form>
         </div>
     </div>
-@endif
+</div>
 
 @if(!empty($bulk_pack))
     @php $lzBulk = $bulk_pack; @endphp

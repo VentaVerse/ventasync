@@ -40,9 +40,9 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
         Route::get('/tiktok/{store}/products/categories/path', [TikTokProductController::class, 'categoryPath'])->name('ext.tiktok.products.category_path');
         Route::get('/tiktok/{store}/watermarks', [TikTokWatermarkTemplateController::class, 'index'])->name('ext.tiktok.watermarks.index');
         Route::get('/tiktok/{store}/watermarks/preview', [TikTokWatermarkTemplateController::class, 'preview'])->name('ext.tiktok.watermarks.preview');
-        Route::get('/tiktok/{store}/watermarks/create', [TikTokWatermarkTemplateController::class, 'create'])->name('ext.tiktok.watermarks.create')->defaults('permission_tier', 'manage');
+        Route::get('/tiktok/{store}/watermarks/create', [TikTokWatermarkTemplateController::class, 'create'])->name('ext.tiktok.watermarks.create');
         Route::post('/tiktok/{store}/watermarks', [TikTokWatermarkTemplateController::class, 'store'])->name('ext.tiktok.watermarks.store')->defaults('permission_tier', 'manage');
-        Route::get('/tiktok/{store}/watermarks/{template}/edit', [TikTokWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.tiktok.watermarks.edit')->defaults('permission_tier', 'manage');
+        Route::get('/tiktok/{store}/watermarks/{template}/edit', [TikTokWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.tiktok.watermarks.edit');
         Route::put('/tiktok/{store}/watermarks/{template}', [TikTokWatermarkTemplateController::class, 'update'])->whereNumber('template')->name('ext.tiktok.watermarks.update')->defaults('permission_tier', 'manage');
         Route::delete('/tiktok/{store}/watermarks/{template}', [TikTokWatermarkTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.tiktok.watermarks.destroy')->defaults('permission_tier', 'manage');
 
@@ -89,7 +89,7 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
         Route::post('/tiktok/{store}/products/link-item', [TikTokProductController::class, 'linkItem'])->name('ext.tiktok.products.link_item');
         Route::post('/tiktok/{store}/products/add-to-store', [TikTokProductController::class, 'addToStore'])->name('ext.tiktok.products.add_to_store');
         Route::match(['get', 'post'], '/tiktok/{store}/products/{productId}/add-to-store', [TikTokProductController::class, 'addToStoreMoved'])->whereNumber('productId')->name('ext.tiktok.products.add_to_store_moved')->defaults('permission_tier', 'view');
-        Route::get('/tiktok/{store}/listings/added', [\Extensions\TikTok\Controllers\TikTokListingBulkEditController::class, 'added'])->name('ext.tiktok.listings.added')->defaults('permission_key', 'tiktok/product')->defaults('permission_tier', 'manage');
+        Route::get('/tiktok/{store}/listings/added', [\Extensions\TikTok\Controllers\TikTokListingBulkEditController::class, 'added'])->name('ext.tiktok.listings.added')->defaults('permission_key', 'tiktok/product');
         Route::post('/tiktok/{store}/products/{productId}/remove-from-store', [TikTokProductController::class, 'removeFromStore'])->whereNumber('productId')->name('ext.tiktok.products.remove_from_store');
         Route::post('/tiktok/{store}/products/check', [TikTokProductController::class, 'checkAgainstTikTok'])->name('ext.tiktok.products.check');
         Route::post('/tiktok/{store}/products/bulk/push', [TikTokProductController::class, 'bulkPush'])->name('ext.tiktok.products.bulk_push');

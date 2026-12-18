@@ -1,3 +1,5 @@
+import { isPermissionDenied } from '../ui/permission-denied';
+
 (function () {
     function csrf() {
         var m = document.querySelector('meta[name="csrf-token"]');
@@ -103,9 +105,10 @@
                 method: 'POST',
                 headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
                 body: JSON.stringify({ name: name.value, body: getBody(body) })
-            }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, denied: isPermissionDenied(r.status, d), data: d }; }); })
               .then(function (answer) {
                   save.disabled = false;
+                  if (answer.denied) { error.textContent = ''; return; }
                   if (!answer.ok || !answer.data || !answer.data.id) {
                       error.textContent = 'That template was not saved. Check the name and try again.';
                       return;

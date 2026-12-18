@@ -1,21 +1,17 @@
 @php
-    $canManageShopee = auth()->user()?->hasPermission('manage_shopee/logistics') ?? false;
-
     $enabledCount = $channels->filter(fn ($c) => $c->enabled || $c->force_enable)->count();
     $line = $channels->count() === 0
         ? 'No couriers cached yet.'
         : number_format($channels->count()) . ' ' . ($channels->count() === 1 ? 'courier' : 'couriers') . ' on file, ' . number_format($enabledCount) . ' switched on for this shop.';
 @endphp
 <x-channel.page title="Logistics" :line="$line">
-    @if($canManageShopee)
-        <x-slot:actions>
-            <form method="POST" action="{{ route('ext.shopee.logistics.fetch') }}">
-                @csrf
-                <x-ui.button type="submit" variant="primary" icon="history"
-                    title="Reads the courier list Shopee has switched on for your shop. Presets pick their couriers from this list, so refresh it after changing anything in Seller Centre.">Fetch couriers</x-ui.button>
-            </form>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ route('ext.shopee.logistics.fetch') }}">
+            @csrf
+            <x-ui.button type="submit" variant="primary" icon="history"
+                title="Reads the courier list Shopee has switched on for your shop. Presets pick their couriers from this list, so refresh it after changing anything in Seller Centre.">Fetch couriers</x-ui.button>
+        </form>
+    </x-slot:actions>
 
     @if($channels->count() === 0)
         <section class="sheet" aria-label="Couriers">

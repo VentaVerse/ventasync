@@ -1,6 +1,4 @@
 @php
-    $canManageVenta = auth()->user()?->hasPermission('manage_ventacart/settings') ?? false;
-
     $store = $stores->first();
 
     $storeName = $store->store_name ?: 'Unnamed store';
@@ -49,7 +47,6 @@
     ];
 
     $csSaveForm = match (true) {
-        ! $canManageVenta => null,
         $csSection === 'connection' => 'vt-save-connection',
         $csSection === 'newlistings' => 'nl-form-ventacart',
         default => null,
@@ -63,11 +60,9 @@
         @else
             <x-ui.badge state="neutral">Paused</x-ui.badge>
         @endif
-        @if($canManageVenta)
-            <x-ui.row-menu label="More for this store" id="vt-store-more">
-                <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
-            </x-ui.row-menu>
-        @endif
+        <x-ui.row-menu label="More for this store" id="vt-store-more">
+            <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
+        </x-ui.row-menu>
         @if($csSaveForm)
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
@@ -79,39 +74,37 @@
      data-store-id="{{ $store->id }}"
      data-tab-prefix="vt-tab-"
      data-tab-storage-key="vt-active-tab"
-     data-test-url="{{ $canManageVenta ? route('ext.ventacart.test') : '' }}"
-     data-fetch-statuses-url="{{ $canManageVenta ? route('ext.ventacart.fetch_statuses') : '' }}"
-     data-save-map-url="{{ $canManageVenta ? route('ext.ventacart.save_status_map') : '' }}"
+     data-test-url="{{ route('ext.ventacart.test') }}"
+     data-fetch-statuses-url="{{ route('ext.ventacart.fetch_statuses') }}"
+     data-save-map-url="{{ route('ext.ventacart.save_status_map') }}"
      data-map-id-field="ventacart_status_id"
      data-map-name-field="ventacart_status_name"
      data-map-server-id="id"
      data-map-server-key="order_status_id"
      data-channel-label="VentaCart">
 
-@if($canManageVenta)
-    @include('partials.channel-setup', [
-        'channelLabel' => 'VentaCart',
-        'storeName' => $store->store_name ?? '',
-        'run' => (bool) session('settings_setup'),
-        'steps' => [
-            ['label' => 'Categories', 'url' => route('ext.ventacart.setup_step', ['store' => $store->id, 'step' => 'categories'])],
-            ['label' => 'Order statuses', 'url' => route('ext.ventacart.setup_step', ['store' => $store->id, 'step' => 'statuses'])],
-        ],
-    ])
-    @include('partials.channel-delete-store', [
-        'action' => route('ext.ventacart.stores.destroy', ['store' => $store->id]),
-        'storeName' => $store->store_name,
-        'channelLabel' => 'VentaCart',
-        'holds' => 'its listings, links, categories, brands, VentaCart orders and both logs',
-    ])
-@endif
+@include('partials.channel-setup', [
+    'channelLabel' => 'VentaCart',
+    'storeName' => $store->store_name ?? '',
+    'run' => (bool) session('settings_setup'),
+    'steps' => [
+        ['label' => 'Categories', 'url' => route('ext.ventacart.setup_step', ['store' => $store->id, 'step' => 'categories'])],
+        ['label' => 'Order statuses', 'url' => route('ext.ventacart.setup_step', ['store' => $store->id, 'step' => 'statuses'])],
+    ],
+])
+@include('partials.channel-delete-store', [
+    'action' => route('ext.ventacart.stores.destroy', ['store' => $store->id]),
+    'storeName' => $store->store_name,
+    'channelLabel' => 'VentaCart',
+    'holds' => 'its listings, links, categories, brands, VentaCart orders and both logs',
+])
 
 <div id="vt-tab-connection" class="ch-set__panel" @if($csSection !== 'connection') hidden @endif>
 
-    @include('partials.channel-connect-flow', ['canManage' => $canManageVenta, 'steps' => $steps])
+    @include('partials.channel-connect-flow', ['steps' => $steps])
 
     <form method="POST" action="{{ route('ext.ventacart.save') }}" id="vt-save-connection" novalidate
-          @if($canManageVenta) data-save-mode="page" @endif @if($errors->any()) data-start-dirty @endif>
+          data-save-mode="page" @if($errors->any()) data-start-dirty @endif>
         @csrf
         <input type="hidden" name="store_id" value="{{ $store->id }}">
 
@@ -120,10 +113,10 @@
                 <x-channel.key-source />
             </div>
             <x-ui.input name="store_name" id="vt-store-name" label="Store name" :value="$store->store_name"
-                placeholder="e.g. Main store" :disabled="!$canManageVenta"
+                placeholder="e.g. Main store"
                 help="What this store is called in VentaSync. It is never sent to the store itself." />
             <x-ui.input name="base_url" id="vt-base-url" label="Base URL" :required="true" mono :value="$store->base_url"
-                placeholder="https://store.example.com" :disabled="!$canManageVenta"
+                placeholder="https://store.example.com"
                 help="The store's address, with no trailing slash." />
             <x-channel.credential
                 name="api_token"
@@ -132,39 +125,34 @@
                 channel="ventacart"
                 :store="$store->id"
                 hint="Stored encrypted. Read-only until you choose to edit it."
-                :length="\App\Support\Credentials::length($store->api_token ?? null)"
-                :can-reveal="$canManageVenta"
-                :disabled="!$canManageVenta" />
+                :length="\App\Support\Credentials::length($store->api_token ?? null)" />
             <x-ui.field for="vt-brand-color" label="Color" help="Used wherever this store appears in a chart or a report.">
                 <div class="ch-color" data-color-pair>
                     <input type="color" id="vt-brand-color" name="brand_color" class="ch-color__swatch"
-                           value="{{ $store->brand_color ?: '#059669' }}" data-color-input
-                           @disabled(!$canManageVenta) aria-label="Store color">
+                           value="{{ $store->brand_color ?: '#059669' }}" data-color-input aria-label="Store color">
                     <input type="text" class="input mono ch-color__hex" maxlength="7" data-color-hex
                            value="{{ $store->brand_color ?: '#059669' }}"
-                           aria-label="Store color as a hex value" @disabled(!$canManageVenta)>
+                           aria-label="Store color as a hex value">
                 </div>
             </x-ui.field>
             <x-ui.input name="warehouse_id" id="vt-warehouse" label="Warehouse" type="number" min="1" mono num
-                :value="$store->warehouse_id" placeholder="Any" :disabled="!$canManageVenta"
+                :value="$store->warehouse_id" placeholder="Any"
                 help="Optional. Stock operations for this store read and write that warehouse only." />
             <x-ui.input name="sync_last_days" id="vt-sync-days" label="Pull orders from the last" type="number" min="1" max="365" mono num suffix="days"
-                :value="$store->sync_last_days" placeholder="30" :disabled="!$canManageVenta"
+                :value="$store->sync_last_days" placeholder="30"
                 help="A rolling window. It wins over the fixed date below whenever it is set." />
             <x-ui.input name="sync_orders_from" id="vt-sync-from" label="Or from a fixed date" type="date" mono
-                :value="$store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : ''" :disabled="!$canManageVenta"
+                :value="$store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : ''"
                 help="Only used when the rolling window above is empty." />
             <x-ui.field for="vt-enabled" label="Syncing" help="Off leaves the store configured but stops every scheduled pull and push." class="ch-switch-field">
-                <x-ui.switch name="enabled" id="vt-enabled" label="Syncing" hide-label :checked="$store->enabled" :disabled="!$canManageVenta" />
+                <x-ui.switch name="enabled" id="vt-enabled" label="Syncing" hide-label :checked="$store->enabled" />
             </x-ui.field>
-            @if($canManageVenta)
-                <div class="set-sheet__row">
-                    <span class="note" data-test-result role="status" aria-live="polite"></span>
-                    @if($csHasToken)
-                        <x-ui.button size="row" data-test-connection>Check connection</x-ui.button>
-                    @endif
-                </div>
-            @endif
+            <div class="set-sheet__row">
+                <span class="note" data-test-result role="status" aria-live="polite"></span>
+                @if($csHasToken)
+                    <x-ui.button size="row" data-test-connection>Check connection</x-ui.button>
+                @endif
+            </div>
         </x-ui.settings-sheet>
     </form>
 
@@ -187,7 +175,7 @@
 
 <div id="vt-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
     <x-ui.settings-sheet title="Order status mapping" id="vt-status-map">
-        @if($canManageVenta && $store->enabled)
+        @if($store->enabled)
             <x-slot:tools>
                 <x-ui.button size="row" data-fetch-statuses>Fetch statuses from VentaCart</x-ui.button>
             </x-slot:tools>
@@ -211,8 +199,7 @@
                                             <select class="select select--row ch-map-select" data-map-select
                                                     data-map-id="{{ $map->ventacart_status_id }}"
                                                     data-map-name="{{ $map->ventacart_status_name }}"
-                                                    aria-label="Sales order status for {{ $map->ventacart_status_name }}"
-                                                    @disabled(!$canManageVenta)>
+                                                    aria-label="Sales order status for {{ $map->ventacart_status_name }}">
                                                 <option value="0">Leave the raw VentaCart status</option>
                                                 @foreach($salesOrderStatuses as $salesStatus)
                                                     <option value="{{ $salesStatus->order_status_id }}" @selected((int) $map->order_status_id === (int) $salesStatus->order_status_id)>{{ $salesStatus->name }}</option>
@@ -229,11 +216,9 @@
         @endunless
     </x-ui.settings-sheet>
     @if($store->enabled)
-        @if($canManageVenta)
-            <div class="form-acts" data-save-map-bar @if($statusMap->isEmpty()) hidden @endif>
-                <x-ui.button variant="primary" data-save-map>Save mapping</x-ui.button>
-            </div>
-        @endif
+        <div class="form-acts" data-save-map-bar @if($statusMap->isEmpty()) hidden @endif>
+            <x-ui.button variant="primary" data-save-map>Save mapping</x-ui.button>
+        </div>
         <script type="application/json" data-sales-order-statuses>{!! json_encode($salesOrderStatusOptions, $jsonFlags) !!}</script>
     @endif
 </div>
@@ -245,7 +230,6 @@
 <div id="vt-tab-logs" class="ch-set__panel" @if($csSection !== 'logs') hidden @endif>
     @include('partials.channel-api-log', [
         'logChannel' => $storeName,
-        'canManage' => $canManageVenta,
         'logMode' => $store->api_log_mode ?? 'all',
         'modeUrl' => route('ext.ventacart.api_log_mode', $store->id),
         'logs' => $storeApiLogs,
@@ -265,25 +249,20 @@
         $syncTitle = 'Recording';
         $syncLevelUrl = route('ext.ventacart.set_sync_log_level', $store->id);
         $syncClearUrl = route('ext.ventacart.clear_sync_logs', $store->id);
-        $syncCanManage = $canManageVenta;
     @endphp
-    <form method="POST" action="{{ $syncLevelUrl }}" novalidate @if($syncCanManage) data-save-mode="beside" @endif>
+    <form method="POST" action="{{ $syncLevelUrl }}" novalidate data-save-mode="beside">
         @csrf
         <x-ui.settings-sheet :title="$syncTitle" id="vt-sync-recording">
             <x-slot:tools>
                 <x-ui.badge :state="$syncLevel === 'off' ? 'neutral' : 'good'">{{ $syncLevelLabel }}</x-ui.badge>
             </x-slot:tools>
-            @if($syncCanManage)
-                <x-ui.select name="sync_log_level" :id="'vt-sync-level-'.$store->id" label="What to record" placeholder="Follow the default"
-                    :options="\App\Support\LogRetention::LEVELS" :value="(string) $syncLevel" />
-            @endif
+            <x-ui.select name="sync_log_level" :id="'vt-sync-level-'.$store->id" label="What to record" placeholder="Follow the default"
+                :options="\App\Support\LogRetention::LEVELS" :value="(string) $syncLevel" />
         </x-ui.settings-sheet>
-        @if($syncCanManage)
-            <div class="form-acts">
-                <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
-                <x-ui.button type="submit" variant="primary">Save</x-ui.button>
-            </div>
-        @endif
+        <div class="form-acts">
+            <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
+            <x-ui.button type="submit" variant="primary">Save</x-ui.button>
+        </div>
     </form>
 
     <section class="ch-log" aria-labelledby="vt-sync-runs">
@@ -291,7 +270,7 @@
             <div>
                 <h2 class="set-sheet__title" id="vt-sync-runs">Recent runs</h2>
             </div>
-            @if($syncLogCount > 0 && $syncCanManage)
+            @if($syncLogCount > 0)
                 <form method="POST" action="{{ $syncClearUrl }}" data-busy="Deleting the sync log" class="ch-log__tools">
                     @csrf
                     @method('DELETE')

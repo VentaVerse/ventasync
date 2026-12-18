@@ -1,3 +1,5 @@
+import { isPermissionDenied } from '../ui/permission-denied';
+
 (function () {
     'use strict';
 
@@ -37,7 +39,12 @@
 
     function getJson(url) {
         return fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-            .then(function (r) { return r.json(); });
+            .then(function (r) {
+                return r.json().then(function (data) {
+                    if (isPermissionDenied(r.status, data)) data.denied = true;
+                    return data;
+                });
+            });
     }
 
     let singleForm = null;
@@ -82,6 +89,7 @@
     function interceptSingle(form) {
         singleForm = form;
         getJson(form.getAttribute('data-push-review')).then(function (data) {
+            if (data.denied) return;
             if (!data.ok) { form.submit(); return; }
             fillSingle(data);
             openModal();

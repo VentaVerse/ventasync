@@ -114,7 +114,7 @@ class TikTokCategoryController extends Controller
         return response()->json([
             'ok' => $template !== null,
             'html' => view('ext-tiktok::listings._attributes', [
-                'rows' => $rows, 'saved' => $saved, 'template' => $template, 'canManage' => true,
+                'rows' => $rows, 'saved' => $saved, 'template' => $template,
             ])->render(),
         ]);
     }

@@ -1,3 +1,5 @@
+import { isPermissionDenied, readPermissionDenied } from '../ui/permission-denied';
+
 (function () {
     'use strict';
 
@@ -77,8 +79,13 @@
             headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
             body: body,
         })
-            .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+            .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, denied: isPermissionDenied(r.status, data), data: data }; }); })
             .then(function (answer) {
+                if (answer.denied) {
+                    input.value = '';
+                    readout.textContent = pathField.value ? nameField.value : 'No file chosen';
+                    return;
+                }
                 if (!answer.ok || !answer.data || !answer.data.video) {
                     input.value = '';
                     readout.textContent = pathField.value ? nameField.value : 'No file chosen';
@@ -108,10 +115,11 @@
                 method: 'POST',
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
                 body: body,
-            }).catch(function () { });
-
-            clear();
-            say('');
+            }).then(readPermissionDenied).catch(function () { return false; }).then(function (denied) {
+                if (denied) return;
+                clear();
+                say('');
+            });
         });
     }
 })();

@@ -26,9 +26,9 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::post('/ventacart/{store}/categories/fetch', [\Extensions\VentaCart\Controllers\VentaCartCategoryController::class, 'fetch'])->name('ext.ventacart.categories.fetch')->defaults('permission_tier', 'manage');
     Route::get('/ventacart/{store}/watermarks', [VentaCartWatermarkTemplateController::class, 'index'])->name('ext.ventacart.watermarks.index');
     Route::get('/ventacart/{store}/watermarks/preview', [VentaCartWatermarkTemplateController::class, 'preview'])->name('ext.ventacart.watermarks.preview');
-    Route::get('/ventacart/{store}/watermarks/create', [VentaCartWatermarkTemplateController::class, 'create'])->name('ext.ventacart.watermarks.create')->defaults('permission_tier', 'manage');
+    Route::get('/ventacart/{store}/watermarks/create', [VentaCartWatermarkTemplateController::class, 'create'])->name('ext.ventacart.watermarks.create');
     Route::post('/ventacart/{store}/watermarks', [VentaCartWatermarkTemplateController::class, 'store'])->name('ext.ventacart.watermarks.store')->defaults('permission_tier', 'manage');
-    Route::get('/ventacart/{store}/watermarks/{template}/edit', [VentaCartWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.ventacart.watermarks.edit')->defaults('permission_tier', 'manage');
+    Route::get('/ventacart/{store}/watermarks/{template}/edit', [VentaCartWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.ventacart.watermarks.edit');
     Route::put('/ventacart/{store}/watermarks/{template}', [VentaCartWatermarkTemplateController::class, 'update'])->whereNumber('template')->name('ext.ventacart.watermarks.update')->defaults('permission_tier', 'manage');
     Route::delete('/ventacart/{store}/watermarks/{template}', [VentaCartWatermarkTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.ventacart.watermarks.destroy')->defaults('permission_tier', 'manage');
 
@@ -124,7 +124,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
 
 Route::middleware(['auth'])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {
     Route::post('/ventacart/{store}/listings/bulk-edit', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'preview'])->name('ext.ventacart.listings.bulk_edit')->middleware('throttle:listing-bulk')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
-    Route::get('/ventacart/{store}/listings/added', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'added'])->name('ext.ventacart.listings.added')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
+    Route::get('/ventacart/{store}/listings/added', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'added'])->name('ext.ventacart.listings.added')->defaults('permission_key', 'ventacart/listing');
     Route::post('/ventacart/{store}/listings/bulk-edit/apply', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'apply'])->name('ext.ventacart.listings.bulk_apply')->middleware('throttle:listing-bulk')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
     Route::post('/ventacart/{store}/listings/bulk-edit/runs/{run}/step', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'sendStep'])->name('ext.ventacart.listings.bulk_send_step')->middleware('throttle:listing-bulk')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');
     Route::post('/ventacart/{store}/listings/bulk-edit/runs/{run}/stop', [\Extensions\VentaCart\Controllers\VentaCartListingBulkEditController::class, 'sendStop'])->name('ext.ventacart.listings.bulk_send_stop')->defaults('permission_key', 'ventacart/listing')->defaults('permission_tier', 'manage');

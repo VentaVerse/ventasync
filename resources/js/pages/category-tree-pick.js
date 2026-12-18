@@ -1,3 +1,5 @@
+import { isPermissionDenied } from '../ui/permission-denied';
+
 (function () {
     'use strict';
 
@@ -320,8 +322,9 @@
                         'X-Requested-With': 'XMLHttpRequest',
                     },
                 })
-                    .then(function (r) { return r.json(); })
+                    .then(function (r) { return r.json().then(function (data) { return isPermissionDenied(r.status, data) ? { denied: true } : data; }); })
                     .then(function (data) {
+                        if (data && data.denied) return;
                         if (!data || !data.ok) {
                             note((data && data.message) || 'Could not refresh the categories.');
 

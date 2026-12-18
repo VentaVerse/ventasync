@@ -1,3 +1,5 @@
+import { isPermissionDenied } from '../ui/permission-denied';
+
 function crossIcon() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -254,6 +256,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         body: JSON.stringify({ name: query }),
                     });
                     const data = await res.json().catch(function () { return {}; });
+                    if (isPermissionDenied(res.status, data)) {
+                        btn.disabled = false;
+                        btn.textContent = 'Add brand "' + query + '"';
+                        return;
+                    }
                     if (!res.ok || !data.ok) {
                         btn.disabled = false;
                         btn.textContent = (data && data.message) ? data.message : 'Could not create it. Click to try again.';

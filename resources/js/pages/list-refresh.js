@@ -1,3 +1,5 @@
+import { isPermissionDenied } from '../ui/permission-denied';
+
 function rebuildCouriers(box, items) {
     const list = box.querySelector('[data-courier-list]');
     const row = box.querySelector('template[data-courier-row]');
@@ -38,8 +40,9 @@ document.addEventListener('click', function (e) {
             'X-Requested-With': 'XMLHttpRequest',
         },
     })
-        .then(function (r) { return r.json(); })
+        .then(function (r) { return r.json().then(function (data) { return isPermissionDenied(r.status, data) ? { denied: true } : data; }); })
         .then(function (data) {
+            if (data && data.denied) return;
             if (say) say.textContent = (data && data.message) || 'Could not refresh.';
             if (data && data.ok && Array.isArray(data.items)) rebuildCouriers(scope, data.items);
         })

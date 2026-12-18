@@ -315,6 +315,11 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .then(function (r) { return r.json(); })
             .then(function (data) {
+                if (data.error === 'permission_denied') {
+                    idle();
+                    btnShipConfirm.disabled = false;
+                    return;
+                }
                 if (!data.ok) {
                     idle();
                     document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: 'Ship failed: ' + (data.message || 'Unknown error') } }));

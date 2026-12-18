@@ -93,6 +93,10 @@ class TikTokOrderController extends Controller
 
         $canManage = (bool) $request->user()?->hasPermission('manage_tiktok/order');
 
+        if ($request->boolean('refresh') && ! $canManage) {
+            return redirect()->route('ext.tiktok.orders.show', ['id' => $order->id])->with('error', "You don't have permission to change this.");
+        }
+
         if ($request->boolean('refresh') && $canManage) {
             try {
                 $c = $this->creds();

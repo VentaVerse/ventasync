@@ -1,5 +1,4 @@
 <div>
-@if($canManageVentaOrders)
 <div class="overlay" id="vtBookModal" hidden>
     <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="vtBookModal-title">
         <div class="modal__head">
@@ -98,7 +97,6 @@
         </div>
     </div>
 </div>
-@endif
 
 <div class="overlay overlay--drawer" id="vtTrackingModal" hidden>
     <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="vtTrackingModal-title">

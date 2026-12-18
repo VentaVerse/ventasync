@@ -4,26 +4,26 @@
     $timezones = array_combine(timezone_identifiers_list(), timezone_identifiers_list());
 @endphp
 <x-ui.settings-sheet title="Company">
-    <x-ui.input name="company_name" id="st-company-name" label="Company name" :value="$setting->company_name" maxlength="255" :readonly="$ro" />
-    <x-ui.input name="company_email" id="st-company-email" type="email" label="Email" :value="$setting->company_email" maxlength="255" :readonly="$ro"
+    <x-ui.input name="company_name" id="st-company-name" label="Company name" :value="$setting->company_name" maxlength="255" />
+    <x-ui.input name="company_email" id="st-company-email" type="email" label="Email" :value="$setting->company_email" maxlength="255"
         help="Where customers should reply. Not the address mail is sent from." />
-    <x-ui.input name="telephone" id="st-telephone" type="tel" label="Telephone" :value="$setting->telephone" maxlength="32" :readonly="$ro" />
+    <x-ui.input name="telephone" id="st-telephone" type="tel" label="Telephone" :value="$setting->telephone" maxlength="32" />
 </x-ui.settings-sheet>
 
 <x-ui.settings-sheet title="Address">
-    <x-ui.input name="address_line1" id="st-addr1" label="Address line 1" :value="$setting->address_line1" maxlength="255" :readonly="$ro" />
-    <x-ui.input name="address_line2" id="st-addr2" label="Address line 2" :value="$setting->address_line2" maxlength="255" :readonly="$ro" />
-    <x-ui.input name="city" id="st-city" label="City" :value="$setting->city" maxlength="128" :readonly="$ro" />
-    <x-ui.input name="state" id="st-state" label="State or province" :value="$setting->state" maxlength="128" :readonly="$ro" />
-    <x-ui.input name="postal_code" id="st-postal" label="Postal code" :value="$setting->postal_code" maxlength="20" mono :readonly="$ro" />
-    <x-ui.input name="country" id="st-country" label="Country" :value="$setting->country" maxlength="128" :readonly="$ro" />
+    <x-ui.input name="address_line1" id="st-addr1" label="Address line 1" :value="$setting->address_line1" maxlength="255" />
+    <x-ui.input name="address_line2" id="st-addr2" label="Address line 2" :value="$setting->address_line2" maxlength="255" />
+    <x-ui.input name="city" id="st-city" label="City" :value="$setting->city" maxlength="128" />
+    <x-ui.input name="state" id="st-state" label="State or province" :value="$setting->state" maxlength="128" />
+    <x-ui.input name="postal_code" id="st-postal" label="Postal code" :value="$setting->postal_code" maxlength="20" mono />
+    <x-ui.input name="country" id="st-country" label="Country" :value="$setting->country" maxlength="128" />
 </x-ui.settings-sheet>
 
 <x-ui.settings-sheet title="Time zone">
-    <x-ui.select name="timezone" id="st-timezone" label="Time zone" :options="$timezones" :value="$setting->timezone ?? 'Asia/Manila'" required :disabled="$ro" />
+    <x-ui.select name="timezone" id="st-timezone" label="Time zone" :options="$timezones" :value="$setting->timezone ?? 'Asia/Manila'" required />
 </x-ui.settings-sheet>
 
 <x-ui.settings-sheet title="Activity history">
     <x-ui.input name="activity_log_retention_days" id="st-retention" type="number" label="Keep activity for" :value="$retention" required num mono suffix="days"
-        :min="min(7, $activityCap)" :max="$activityCap" :readonly="$ro" />
+        :min="min(7, $activityCap)" :max="$activityCap" />
 </x-ui.settings-sheet>

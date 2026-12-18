@@ -1,3 +1,5 @@
+import { isPermissionDenied } from './ui/permission-denied';
+
 (function () {
     function csrf() {
         var m = document.querySelector('meta[name="csrf-token"]');
@@ -9,7 +11,7 @@
             headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify(body || {})
         }).then(function (r) {
-            return r.json().then(function (data) { return { ok: r.ok, data: data }; }, function () { return { ok: false, data: null }; });
+            return r.json().then(function (data) { return { ok: r.ok, denied: isPermissionDenied(r.status, data), data: data }; }, function () { return { ok: false, data: null }; });
         });
     }
     function url(pattern, id) { return pattern.replace(/\/0(\/|$)/, '/' + id + '$1'); }
@@ -48,6 +50,12 @@
         }
 
         function apply(answer) {
+            if (answer && answer.denied) {
+                run = null;
+                root.hidden = true;
+                document.body.classList.remove('is-overlay-open');
+                return;
+            }
             if (!answer || !answer.ok || !answer.data) {
                 run = null;
                 draw('failed', (answer && answer.data && answer.data.message) || 'Could not reach the server. Try again in a moment.');

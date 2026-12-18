@@ -1,7 +1,6 @@
 @php
     use App\Support\ChannelStatusTone;
 
-    $canManage = auth()->user()?->hasPermission('manage_opencart/review') ?? false;
     $hasFilters = $q !== '' || $rating > 0 || $syncStatus !== '' || $hasMedia !== '' || $dateFrom !== '' || $dateTo !== '';
     $pushable = ['pending', 'error'];
     $tones = ['success' => 'good', 'warning' => 'warn', 'danger' => 'bad', 'info' => 'info', 'neutral' => 'neutral'];
@@ -11,23 +10,21 @@
     $resetUrl = route('ext.opencart.reviews.index', ['channel' => $channel]);
 @endphp
 <x-blotter.page title="Marketplace reviews" :header="true" :line="$line">
-    @if($canManage)
-        <x-slot:actions>
-            <x-ui.button variant="primary" icon="history" data-open="rv-fetch">Fetch reviews</x-ui.button>
-            <x-ui.row-menu label="More review actions" id="rv-more">
-                <x-ui.menu-item type="submit" form="rv-delete-all" icon="trash" danger
-                    data-confirm="Delete every review stored here?"
-                    :data-confirm-text="'This removes all '.number_format($channelCounts['all'] ?? 0).' of them from VentaSync. Reviews already pushed to OpenCart stay there. This cannot be undone.'"
-                    data-confirm-label="Delete every review">Delete every review</x-ui.menu-item>
-            </x-ui.row-menu>
-        </x-slot:actions>
-    @endif
-    @if($result || ($canManage && $pendingCount > 0))
+    <x-slot:actions>
+        <x-ui.button variant="primary" icon="history" data-open="rv-fetch">Fetch reviews</x-ui.button>
+        <x-ui.row-menu label="More review actions" id="rv-more">
+            <x-ui.menu-item type="submit" form="rv-delete-all" icon="trash" danger
+                data-confirm="Delete every review stored here?"
+                :data-confirm-text="'This removes all '.number_format($channelCounts['all'] ?? 0).' of them from VentaSync. Reviews already pushed to OpenCart stay there. This cannot be undone.'"
+                data-confirm-label="Delete every review">Delete every review</x-ui.menu-item>
+        </x-ui.row-menu>
+    </x-slot:actions>
+    @if($result || $pendingCount > 0)
         <x-slot:banners>
             @if($result)
                 <x-ui.banner :state="($result['ok'] ?? false) ? 'good' : 'bad'">{{ $result['message'] ?? '' }}</x-ui.banner>
             @endif
-            @if($canManage && $pendingCount > 0)
+            @if($pendingCount > 0)
                 <x-ui.banner state="info">
                     {{ number_format($pendingCount) }} {{ Str::plural('review', $pendingCount) }} {{ $pendingCount === 1 ? 'has' : 'have' }} not been pushed to OpenCart yet.
                     <x-slot:action>
@@ -110,28 +107,22 @@
                     </x-ui.empty>
                 @else
                     <x-ui.empty icon="inbox" title="No reviews stored yet">
-                        @if($canManage)
-                            <x-ui.button variant="primary" data-open="rv-fetch">Fetch reviews</x-ui.button>
-                        @endif
+                        <x-ui.button variant="primary" data-open="rv-fetch">Fetch reviews</x-ui.button>
                     </x-ui.empty>
                 @endif
             </section>
         @else
             <x-ui.table caption="Reviews" phone="cards" class="ch-reviews__table">
-                @if($canManage)
-                    <x-slot:bulk>
-                        <x-ui.bulk-bar>
-                            <x-ui.button variant="primary" size="row" type="submit" form="rv-bulk-form"
-                                data-confirm="Push the selected reviews to OpenCart?"
-                                data-confirm-label="Push selected">Push selected</x-ui.button>
-                        </x-ui.bulk-bar>
-                    </x-slot:bulk>
-                @endif
+                <x-slot:bulk>
+                    <x-ui.bulk-bar>
+                        <x-ui.button variant="primary" size="row" type="submit" form="rv-bulk-form"
+                            data-confirm="Push the selected reviews to OpenCart?"
+                            data-confirm-label="Push selected">Push selected</x-ui.button>
+                    </x-ui.bulk-bar>
+                </x-slot:bulk>
                 <x-slot:head>
                     <tr>
-                        @if($canManage)
-                            <th scope="col" class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every pushable review on this page" data-all-check /></label></th>
-                        @endif
+                        <th scope="col" class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every pushable review on this page" data-all-check /></label></th>
                         <th scope="col">Reviewed</th>
                         <th scope="col">Channel</th>
                         <th scope="col">Product</th>
@@ -149,13 +140,11 @@
                         $canPush = in_array($review->opencart_sync_status, $pushable, true);
                     @endphp
                     <tr>
-                        @if($canManage)
-                            <td class="col-check">
-                                @if($canPush)
-                                    <label class="checkcell"><x-ui.checkbox bare :label="'Select review '.$review->channel_review_id" name="ids[]" :value="$review->id" form="rv-bulk-form" data-row-check /></label>
-                                @endif
-                            </td>
-                        @endif
+                        <td class="col-check">
+                            @if($canPush)
+                                <label class="checkcell"><x-ui.checkbox bare :label="'Select review '.$review->channel_review_id" name="ids[]" :value="$review->id" form="rv-bulk-form" data-row-check /></label>
+                            @endif
+                        </td>
                         <td data-label="Reviewed">
                             <a class="rowlink mono" href="{{ route('ext.opencart.reviews.show', $review->id) }}">{{ $review->reviewed_at ? $review->reviewed_at->format('Y-m-d') : 'Unknown' }}</a>
                         </td>
@@ -182,7 +171,7 @@
                         </td>
                         <td data-label="OpenCart"><x-ui.badge :state="$tone($review->opencart_sync_status)">{{ ChannelStatusTone::labelFor('opencart.reviews', $review->opencart_sync_status) }}</x-ui.badge></td>
                         <td class="ch-reviews__act">
-                            @if($canManage && $canPush)
+                            @if($canPush)
                                 <x-ui.row-menu :label="'Actions for review '.$review->channel_review_id">
                                     <x-ui.menu-item :href="route('ext.opencart.reviews.show', $review->id)" icon="eye">Open</x-ui.menu-item>
                                     <hr class="menu__sep">
@@ -198,30 +187,28 @@
         @endif
     </div>
 
-    @if($canManage)
-        <x-ui.modal id="rv-fetch" title="Fetch reviews" :open="$errors->hasAny(['date_from', 'date_to', 'channel'])">
-            <form method="POST" action="{{ route('ext.opencart.reviews.fetch') }}" id="rv-fetch-form" class="stack">
-                @csrf
-                <div class="grid grid--2">
-                    <x-ui.input type="date" name="date_from" id="rv-from" label="From" required mono />
-                    <x-ui.input type="date" name="date_to" id="rv-to" label="To" required mono />
-                </div>
-                <x-ui.select name="channel" id="rv-channel" label="Channel" :options="['all' => 'Shopee and Lazada', 'shopee' => 'Shopee only', 'lazada' => 'Lazada only']" value="all" />
-            </form>
-            <x-slot:foot>
-                <x-ui.button data-close>Cancel</x-ui.button>
-                <x-ui.button type="submit" variant="primary" form="rv-fetch-form">Fetch</x-ui.button>
-            </x-slot:foot>
-        </x-ui.modal>
+    <x-ui.modal id="rv-fetch" title="Fetch reviews" :open="$errors->hasAny(['date_from', 'date_to', 'channel'])">
+        <form method="POST" action="{{ route('ext.opencart.reviews.fetch') }}" id="rv-fetch-form" class="stack">
+            @csrf
+            <div class="grid grid--2">
+                <x-ui.input type="date" name="date_from" id="rv-from" label="From" required mono />
+                <x-ui.input type="date" name="date_to" id="rv-to" label="To" required mono />
+            </div>
+            <x-ui.select name="channel" id="rv-channel" label="Channel" :options="['all' => 'Shopee and Lazada', 'shopee' => 'Shopee only', 'lazada' => 'Lazada only']" value="all" />
+        </form>
+        <x-slot:foot>
+            <x-ui.button data-close>Cancel</x-ui.button>
+            <x-ui.button type="submit" variant="primary" form="rv-fetch-form">Fetch</x-ui.button>
+        </x-slot:foot>
+    </x-ui.modal>
 
-        <form method="POST" action="{{ route('ext.opencart.reviews.bulk_push') }}" id="rv-bulk-form" hidden>@csrf</form>
-        @foreach($reviews as $review)
-            @if(in_array($review->opencart_sync_status, $pushable, true))
-                <form id="rv-push-{{ $review->id }}" method="POST" action="{{ route('ext.opencart.reviews.push', $review->id) }}" hidden>@csrf</form>
-                <form id="rv-skip-{{ $review->id }}" method="POST" action="{{ route('ext.opencart.reviews.skip', $review->id) }}" hidden>@csrf</form>
-            @endif
-        @endforeach
-        <form id="rv-push-all" method="POST" action="{{ route('ext.opencart.reviews.push_all') }}" hidden>@csrf</form>
-        <form id="rv-delete-all" method="POST" action="{{ route('ext.opencart.reviews.delete_all') }}" hidden>@csrf</form>
-    @endif
+    <form method="POST" action="{{ route('ext.opencart.reviews.bulk_push') }}" id="rv-bulk-form" hidden>@csrf</form>
+    @foreach($reviews as $review)
+        @if(in_array($review->opencart_sync_status, $pushable, true))
+            <form id="rv-push-{{ $review->id }}" method="POST" action="{{ route('ext.opencart.reviews.push', $review->id) }}" hidden>@csrf</form>
+            <form id="rv-skip-{{ $review->id }}" method="POST" action="{{ route('ext.opencart.reviews.skip', $review->id) }}" hidden>@csrf</form>
+        @endif
+    @endforeach
+    <form id="rv-push-all" method="POST" action="{{ route('ext.opencart.reviews.push_all') }}" hidden>@csrf</form>
+    <form id="rv-delete-all" method="POST" action="{{ route('ext.opencart.reviews.delete_all') }}" hidden>@csrf</form>
 </x-blotter.page>

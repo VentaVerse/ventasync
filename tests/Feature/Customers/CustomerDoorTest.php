@@ -134,11 +134,15 @@ class CustomerDoorTest extends TestCase
         foreach ([['customers.view'], []] as $abilities) {
             $this->actingAs($this->customerUser($abilities));
 
-            $this->post(Customers::url('customers.store'), ['first_name' => 'Maria', 'last_name' => 'Santos'])->assertForbidden();
-            $this->patch(Customers::url('customers.update', $id), ['first_name' => 'Pedro'])->assertForbidden();
-            $this->delete(Customers::url('customers.destroy', $id))->assertForbidden();
-            $this->get(Customers::url('customers.create'))->assertForbidden();
+            $this->assertRefused($this->post(Customers::url('customers.store'), ['first_name' => 'Maria', 'last_name' => 'Santos']));
+            $this->assertRefused($this->patch(Customers::url('customers.update', $id), ['first_name' => 'Pedro']));
+            $this->assertRefused($this->delete(Customers::url('customers.destroy', $id)));
         }
+
+        $this->actingAs($this->customerUser(['customers.view']));
+        $this->get(Customers::url('customers.create'))->assertOk();
+        $this->actingAs($this->customerUser([]));
+        $this->get(Customers::url('customers.create'))->assertForbidden();
 
         $this->assertSame('Juan', $this->row($id)->first_name);
     }

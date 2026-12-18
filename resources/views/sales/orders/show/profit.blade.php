@@ -1,9 +1,9 @@
 {{-- What the order earned: sales, cost of goods, shipping, the normalized fees and the fees added
-     by hand, then net profit. The manage tier edits the shipping cost and its own fees in place. --}}
+     by hand, then net profit. The shipping cost and the fees added by hand are edited in place. --}}
 @php
     $netProfit = $orderProfit->netProfit();
     $shippingTotal = $orderProfit->shippingCost();
-    $shippingEditable = $canManageOrders && $orderProfit->reportedShippingCost == 0.0;
+    $shippingEditable = $orderProfit->reportedShippingCost == 0.0;
     $cogsForeign = $dual ? \App\Services\OrderCurrencyService::toForeign($orderProfit->cogs, $orderRate) : null;
     $shippingText = $shippingTotal > 0 ? '-'.\App\Support\Money::base($shippingTotal) : \App\Support\Money::base(0);
 @endphp
@@ -35,7 +35,7 @@
             </dd>
         </div>
         @foreach ($orderProfit->fees as $fee)
-            @php $ownFee = $fee['fee_id'] !== null && $canManageOrders; @endphp
+            @php $ownFee = $fee['fee_id'] !== null; @endphp
             <div data-fee-row>
                 <dt>
                     @if ($ownFee)
@@ -70,15 +70,13 @@
             <dd @class(['mono', 'is-neg' => $netProfit < 0])>{{ \App\Support\Money::base($netProfit) }}</dd>
         </div>
     </dl>
-    @if ($canManageOrders)
-        <details class="odisc">
-            <summary><x-ui.icon name="plus" />Add fee</summary>
-            <form method="POST" action="{{ route('orders.store_fee', $id) }}" class="odisc__form odisc__form--fee">
-                @csrf
-                <x-ui.input name="label" id="od-fee-label" label="Fee" maxlength="128" required autocomplete="off" />
-                <x-ui.input name="amount" id="od-fee-amount" label="Amount" type="number" step="0.01" min="0.01" mono num required :prefix="$defaultSymbol" />
-                <x-ui.button type="submit">Add fee</x-ui.button>
-            </form>
-        </details>
-    @endif
+    <details class="odisc">
+        <summary><x-ui.icon name="plus" />Add fee</summary>
+        <form method="POST" action="{{ route('orders.store_fee', $id) }}" class="odisc__form odisc__form--fee">
+            @csrf
+            <x-ui.input name="label" id="od-fee-label" label="Fee" maxlength="128" required autocomplete="off" />
+            <x-ui.input name="amount" id="od-fee-amount" label="Amount" type="number" step="0.01" min="0.01" mono num required :prefix="$defaultSymbol" />
+            <x-ui.button type="submit">Add fee</x-ui.button>
+        </form>
+    </details>
 </section>

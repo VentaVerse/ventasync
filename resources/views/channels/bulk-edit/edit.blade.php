@@ -77,7 +77,6 @@
                                             'childrenUrl' => $category['childrenUrl'],
                                             'pathUrl' => $category['pathUrl'],
                                             'refreshUrl' => $category['refreshUrl'] ?? null,
-                                            'canManage' => true,
                                             'required' => false,
                                         ])
                                         @if(! empty($category['attributesUrl']))

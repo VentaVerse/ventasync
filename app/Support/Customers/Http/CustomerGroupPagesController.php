@@ -54,9 +54,9 @@ class CustomerGroupPagesController extends Controller
 
     public function create(Request $request): View
     {
-        $this->gate($request, 'customer-groups.edit');
+        $gate = $this->gate($request, 'customer-groups.view');
 
-        return view('customers::customer-groups.edit', ['group' => null, 'used' => [], 'mayEdit' => true]);
+        return view('customers::customer-groups.edit', ['group' => null, 'used' => [], 'mayEdit' => $gate->allows('customer-groups.edit')]);
     }
 
     public function edit(Request $request, string $group): View

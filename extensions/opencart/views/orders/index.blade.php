@@ -1,5 +1,6 @@
 @php
-    $canManageOcOrders = auth()->user()?->hasPermission('manage_sales/order') ?? false;
+    $canOpenOcOrders = (bool) (auth()->user()?->hasPermission('view_sales/order')
+        || auth()->user()?->hasPermission('manage_sales/order'));
 
     $openCartScopeLabel = null;
     if ((int) ($filters['status'] ?? 0) > 0) {
@@ -22,7 +23,7 @@
         ])
     </div>
     <x-slot:actions>
-        @if($canManageOcOrders)
+        @if($canOpenOcOrders)
             <x-ui.button variant="primary" icon="plus" :href="route('orders.create')">New order</x-ui.button>
         @endif
     </x-slot:actions>

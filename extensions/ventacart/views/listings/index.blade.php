@@ -1,6 +1,5 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_ventacart/listing') ?? false;
-    $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
+    $canOpenCatalog = auth()->user()?->hasPermission('view_catalog/product') ?? false;
     $storeName = $setting->store_name;
 
     $q = $filters->q;
@@ -43,11 +42,9 @@
     }
 @endphp
 <x-channel.page title="Products" :line="$line">
-    @if($canManage)
-        <x-slot:actions>
-            <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+    </x-slot:actions>
     @if(($liveTabError ?? null) !== null || ! $setting->enabled)
         <x-slot:banners>
             @if(($liveTabError ?? null) !== null)
@@ -79,7 +76,7 @@
             Not refreshed yet
         @endif
     </span>
-    @if($canManage && $setting->enabled)
+    @if($setting->enabled)
         <form method="POST" action="{{ route('ext.ventacart.listings.refresh_status', $setting->id) }}" class="chp-scope__refresh" data-slow-action>
             @csrf
             <x-ui.button type="submit">Refresh from {{ $storeName }}</x-ui.button>
@@ -125,14 +122,14 @@
         <x-ui.empty :icon="$hasFilters ? 'search' : 'box'" :title="$hasFilters ? 'Nothing matches those filters' : 'Nothing on this store yet'">
             @if($hasFilters)
                 <x-ui.button :href="$indexUrl()">Clear filters</x-ui.button>
-            @elseif($canManage)
+            @else
                 <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
             @endif
         </x-ui.empty>
     </section>
 @else
 @php
-    $colCount = 8 + ($canManage ? 1 : 0);
+    $colCount = 9;
     $marks = new \App\Channels\Listings\ListingMarks(
         'ventacart', \App\Channels\Listings\ListingStore::id('ventacart'),
         $products->pluck('product_id')->map(fn ($v) => (int) $v)->all(),
@@ -140,36 +137,32 @@
     );
 @endphp
 <x-ui.table :caption="'Products on ' . $storeName" class="chp-table" id="ventacart-listings-table">
-    @if($canManage)
-        <x-slot:bulk>
-            @php
-                $bulk = [
-                    'edit' => ['action' => route('ext.ventacart.listings.bulk_edit', ['store' => $setting->id]), 'matching' => $products->total(),
-                        'selection' => $ventaCartTab === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
-                    'push' => ['action' => route('ext.ventacart.listings.bulk_push', $setting->id), 'label' => 'Send to ' . $storeName,
-                        'confirm' => "Send the selected products to {$storeName}? Each goes up on its own settings, and anything not ready is named rather than sent."],
-                    'stock' => ['action' => route('ext.ventacart.listings.bulk_push_stock', $setting->id), 'confirm' => "Send the stock of the selected products to {$storeName}?"],
-                    'price' => ['action' => route('ext.ventacart.listings.bulk_push_prices', $setting->id), 'confirm' => "Send the price of the selected products to {$storeName}?"],
-                    'switch' => [
-                        ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'unlist', 'codes' => 'active', 'label' => 'Unlist :n on ' . $storeName, 'button' => 'Unlist on ' . $storeName, 'fields' => ['action' => 'unlist'], 'confirm' => "Unlist the selected products on {$storeName}? Customers stop seeing them. They can be relisted at any time."],
-                        ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'relist', 'codes' => 'inactive', 'label' => 'Relist :n on ' . $storeName, 'button' => 'Relist on ' . $storeName, 'fields' => ['action' => 'relist'], 'confirm' => "Relist the selected products on {$storeName}? Customers see them again at once."],
-                    ],
-                    'link' => ['action' => route('ext.ventacart.listings.check', $setting->id), 'label' => 'Link IDs'],
-                    'delete' => ['action' => route('ext.ventacart.products.bulk_delete', $setting->id), 'label' => 'Delete from ' . $storeName, 'confirm' => "Delete the selected products from {$storeName}? They are removed at the storefront and this cannot be undone."],
-                    'remove' => ['action' => route('ext.ventacart.products.bulk_remove_from_store', $setting->id), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
-                ];
-                if (! $setting->enabled) {
-                    $bulk = ['edit' => $bulk['edit']];
-                }
-            @endphp
-            @include('partials.channel-bulk-bar', ['bulk' => $bulk])
-        </x-slot:bulk>
-    @endif
+    <x-slot:bulk>
+        @php
+            $bulk = [
+                'edit' => ['action' => route('ext.ventacart.listings.bulk_edit', ['store' => $setting->id]), 'matching' => $products->total(),
+                    'selection' => $ventaCartTab === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
+                'push' => ['action' => route('ext.ventacart.listings.bulk_push', $setting->id), 'label' => 'Send to ' . $storeName,
+                    'confirm' => "Send the selected products to {$storeName}? Each goes up on its own settings, and anything not ready is named rather than sent."],
+                'stock' => ['action' => route('ext.ventacart.listings.bulk_push_stock', $setting->id), 'confirm' => "Send the stock of the selected products to {$storeName}?"],
+                'price' => ['action' => route('ext.ventacart.listings.bulk_push_prices', $setting->id), 'confirm' => "Send the price of the selected products to {$storeName}?"],
+                'switch' => [
+                    ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'unlist', 'codes' => 'active', 'label' => 'Unlist :n on ' . $storeName, 'button' => 'Unlist on ' . $storeName, 'fields' => ['action' => 'unlist'], 'confirm' => "Unlist the selected products on {$storeName}? Customers stop seeing them. They can be relisted at any time."],
+                    ['action' => route('ext.ventacart.listings.bulk_toggle', $setting->id), 'verb' => 'relist', 'codes' => 'inactive', 'label' => 'Relist :n on ' . $storeName, 'button' => 'Relist on ' . $storeName, 'fields' => ['action' => 'relist'], 'confirm' => "Relist the selected products on {$storeName}? Customers see them again at once."],
+                ],
+                'link' => ['action' => route('ext.ventacart.listings.check', $setting->id), 'label' => 'Link IDs'],
+                'delete' => ['action' => route('ext.ventacart.products.bulk_delete', $setting->id), 'label' => 'Delete from ' . $storeName, 'confirm' => "Delete the selected products from {$storeName}? They are removed at the storefront and this cannot be undone."],
+                'remove' => ['action' => route('ext.ventacart.products.bulk_remove_from_store', $setting->id), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
+            ];
+            if (! $setting->enabled) {
+                $bulk = ['edit' => $bulk['edit']];
+            }
+        @endphp
+        @include('partials.channel-bulk-bar', ['bulk' => $bulk])
+    </x-slot:bulk>
     <x-slot:head>
         <tr>
-            @if($canManage)
-                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
-            @endif
+            <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
             <th class="chp-id hide-phone" @if($sortMark('id')) aria-sort="{{ $sortMark('id') }}" @endif><a class="osort" href="{{ $sortUrl('id') }}">ID @if($sortMark('id'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
             <th class="chp-prod" @if($sortMark('product')) aria-sort="{{ $sortMark('product') }}" @endif><a class="osort" href="{{ $sortUrl('product') }}">Product @if($sortMark('product'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
             <th class="num chp-qty" @if($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if($sortMark('quantity'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
@@ -197,12 +190,10 @@
         @include('partials.channel-error-row', ['error' => $rowErrors[$pid] ?? null, 'cols' => $colCount])
         @include('partials.channel-ready-row', ['state' => ($listingStates ?? [])[(int) $p->product_id] ?? null, 'cols' => $colCount, 'productId' => (int) $p->product_id])
         <tr data-product="{{ $pid }}">
-            @if($canManage)
-                <td class="col-check">
-                    <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $pid }}" aria-label="Select product {{ $pid }}"
-                           data-live="{{ $listed ? ($rowLiveStatus ?? '') : 'NOT_LISTED' }}"></label>
-                </td>
-            @endif
+            <td class="col-check">
+                <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $pid }}" aria-label="Select product {{ $pid }}"
+                       data-live="{{ $listed ? ($rowLiveStatus ?? '') : 'NOT_LISTED' }}"></label>
+            </td>
             <td class="chp-id hide-phone" data-label="ID"><span class="mono">{{ $pid }}</span></td>
             <td data-label="Product">
                 <div class="pname">
@@ -236,7 +227,7 @@
                 @php $state = $listingStates[$pid] ?? null; @endphp
                 <span class="chp-state">
                     @if($state)
-                        @include('partials.channel-listing-state', ['state' => $state, 'listingUrl' => $listingUrl, 'canCompare' => $canManage])
+                        @include('partials.channel-listing-state', ['state' => $state, 'listingUrl' => $listingUrl])
                     @elseif($listed)
                         <x-ui.badge state="neutral">Not checked yet</x-ui.badge>
                     @else
@@ -245,15 +236,14 @@
                 </span>
             </td>
             <td class="col-menu">
-                @if($canManage || $canEditCatalog)
                 @php
                     $menu = [
                         'label' => "Product {$pid} actions",
                         'store' => $storeName,
                         'edit' => $listingUrl,
-                        'catalog' => $canEditCatalog ? route('products.edit', $pid) : null,
+                        'catalog' => $canOpenCatalog ? route('products.edit', $pid) : null,
                     ];
-                    if ($canManage && $setting->enabled) {
+                    if ($setting->enabled) {
                         if (!$listed) {
                             $menu['push'] = ['href' => $listingUrl, 'label' => 'Send to ' . $storeName];
                             $menu['link'] = ['action' => route('ext.ventacart.listings.check', $setting->id), 'fields' => ['product_ids[]' => $pid]];
@@ -271,16 +261,13 @@
                             $menu['delete'] = ['action' => route('ext.ventacart.products.delete', [$setting->id, $pid]), 'confirm' => "Delete this product from {$storeName}? It is removed at the storefront and this cannot be undone."];
                         }
                     }
-                    if ($canManage) {
-                        $menu['remove'] = ['action' => route('ext.ventacart.products.remove_from_store', [$setting->id, $pid]), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => "Remove this product from this channel? It leaves this list and stops syncing. Anything already on {$storeName} stays up until you delete it there."];
-                    }
+                    $menu['remove'] = ['action' => route('ext.ventacart.products.remove_from_store', [$setting->id, $pid]), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => "Remove this product from this channel? It leaves this list and stops syncing. Anything already on {$storeName} stays up until you delete it there."];
                 @endphp
                 @include('partials.channel-row-menu', ['menu' => $menu])
-                @endif
             </td>
         </tr>
         @if($variationCount > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-sync', 'col-menu']])
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => true, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-sync', 'col-menu']])
         @endif
     @endforeach
 </x-ui.table>
@@ -293,8 +280,6 @@
 
 <x-channel.progress id="ventacart-listings-progress" :title="'Talking to ' . $storeName" />
 
-@if($canManage)
-    <x-channel.add-panel id="ventacart-add-panel" :panel="$addPanel" />
-@endif
+<x-channel.add-panel id="ventacart-add-panel" :panel="$addPanel" />
 </div>
 </x-channel.page>

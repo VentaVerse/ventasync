@@ -238,7 +238,7 @@ class ShopeeOrderDetailTest extends TestCase
         $response->assertSee('Wrong item sent');
     }
 
-    public function test_write_tier_controls_render_only_for_the_manage_tier(): void
+    public function test_write_controls_render_for_both_tiers_and_the_read_tier_cannot_ship(): void
     {
         $order = $this->order('READY_TO_SHIP');
         $refreshUrl = route('ext.shopee.orders.show', ['orderSn' => $order->order_sn, 'refresh' => 1]);
@@ -249,14 +249,26 @@ class ShopeeOrderDetailTest extends TestCase
         $asManager->assertSee('btnArrangeShipment', false);
         $asManager->assertSee('data-order-sn="'.$order->order_sn.'"', false);
 
-        $asViewer = $this->actingAs($this->viewer())->get(route('ext.shopee.orders.show', $order->order_sn));
+        $viewer = $this->viewer();
+        $asViewer = $this->actingAs($viewer)->get(route('ext.shopee.orders.show', $order->order_sn));
         $asViewer->assertOk();
-        $asViewer->assertDontSee($refreshUrl, false);
-        $asViewer->assertDontSee('btnArrangeShipment', false);
+        $asViewer->assertSee($refreshUrl, false);
+        $asViewer->assertSee('btnArrangeShipment', false);
 
         $asViewer->assertSee('Alpha Wireless Keyboard');
         $asViewer->assertSee('Estimated Order Income');
         $asViewer->assertSee('SPXPH0392841');
+
+        Http::fake();
+        $before = $order->fresh()->getAttributes();
+
+        $this->actingAs($viewer)
+            ->postJson(route('ext.shopee.orders.ship', $order->order_sn))
+            ->assertForbidden()
+            ->assertJsonPath('error', 'permission_denied');
+
+        Http::assertNothingSent();
+        $this->assertSame($before, $order->fresh()->getAttributes());
     }
 
     public function test_arrange_shipment_appears_only_on_a_to_pack_order(): void
@@ -327,7 +339,7 @@ class ShopeeOrderDetailTest extends TestCase
         return $s;
     }
 
-    public function test_view_tier_get_with_refresh_param_pulls_nothing_and_writes_nothing(): void
+    public function test_view_tier_get_with_refresh_param_is_refused_and_pulls_nothing_and_writes_nothing(): void
     {
         $this->configureShopeeCredentials();
         $order = $this->order('READY_TO_SHIP');
@@ -341,7 +353,8 @@ class ShopeeOrderDetailTest extends TestCase
         $response = $this->actingAs($this->viewer())
             ->get(route('ext.shopee.orders.show', $order->order_sn).'?refresh=1');
 
-        $response->assertOk();
+        $response->assertRedirect(route('ext.shopee.orders.show', $order->order_sn));
+        $response->assertSessionHas('error', "You don't have permission to change this.");
         Http::assertNothingSent();
         $this->assertSame($apiLogCountBefore, ShopeeApiLog::count());
         $this->assertSame($orderCountBefore, ShopeeOrder::count());

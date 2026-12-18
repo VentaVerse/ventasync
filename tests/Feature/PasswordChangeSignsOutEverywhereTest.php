@@ -78,6 +78,7 @@ class PasswordChangeSignsOutEverywhereTest extends TestCase
     public function test_changing_my_own_password_keeps_me_signed_in_here(): void
     {
         $user = $this->person();
+        $user->userGroup->permissions()->syncWithoutDetaching(\App\Models\Admin\Permission::where('key', 'manage_account/password')->pluck('id')->all());
         $user->createToken('ventasync-mobile');
         $this->post('/login', ['username' => 'mara', 'password' => 'old-secret-1'])->assertRedirect();
 
@@ -89,6 +90,19 @@ class PasswordChangeSignsOutEverywhereTest extends TestCase
         $this->get(route('dashboard'))->assertOk();
         $this->assertAuthenticatedAs($user->fresh());
         $this->assertSame(0, $user->tokens()->count(), 'my phone still has to sign in again');
+    }
+
+    public function test_without_change_own_password_the_password_stays_and_the_menu_offers_nothing(): void
+    {
+        $user = $this->person();
+        $this->post('/login', ['username' => 'mara', 'password' => 'old-secret-1'])->assertRedirect();
+
+        $this->assertStringNotContainsString(route('password.update'), $this->get(route('dashboard'))->getContent());
+        $this->put(route('password.update'), [
+            'current_password' => 'old-secret-1', 'password' => 'new-secret-2-Long', 'password_confirmation' => 'new-secret-2-Long',
+        ])->assertSessionHas('error', "You don't have permission to change this.");
+
+        $this->assertTrue(Hash::check('old-secret-1', $user->fresh()->password));
     }
 
     private function dashboardReader(array $attributes = []): User

@@ -38,8 +38,6 @@
     $statusState = $states[\App\Support\ChannelStatusTone::toneFor('tiktok.orders', $status)] ?? 'neutral';
     $statusLabel = \App\Support\ChannelStatusTone::labelFor('tiktok.orders', $status);
 
-    $canManageTiktokOrders = auth()->user()?->hasPermission('manage_tiktok/order') ?? false;
-
     $currencyCode = (string) ($payment['currency'] ?? '');
     $money = fn ($amount) => $currencyCode !== ''
         ? \App\Support\Money::foreign((float) $amount, $currencyCode)
@@ -82,13 +80,11 @@
     );
 @endphp
 <x-channel.page :title="$orderId" :stamp="$stamp" :trail="[['Orders', route('ext.tiktok.orders.index')]]">
-    @if($canManageTiktokOrders)
-        <x-slot:actions>
-            <x-ui.row-menu :label="'More actions for order '.$orderId" id="order-more">
-                <x-ui.menu-item icon="history" :href="route('ext.tiktok.orders.show', ['id' => $order->id, 'refresh' => 1])">Refresh from TikTok</x-ui.menu-item>
-            </x-ui.row-menu>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.row-menu :label="'More actions for order '.$orderId" id="order-more">
+            <x-ui.menu-item icon="history" :href="route('ext.tiktok.orders.show', ['id' => $order->id, 'refresh' => 1])">Refresh from TikTok</x-ui.menu-item>
+        </x-ui.row-menu>
+    </x-slot:actions>
     @if($api_error ?? false)
         <x-slot:banners>
             <x-ui.banner state="warn"><strong>Could not refresh from TikTok.</strong></x-ui.banner>

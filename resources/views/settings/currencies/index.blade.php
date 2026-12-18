@@ -1,6 +1,5 @@
 @php
     $list = route('currencies.index');
-    $canManage = auth()->user()?->hasPermission('manage_settings/currency') ?? false;
     $defaultCode = \App\Support\Money::defaultCode();
     $filtered = ($q ?? '') !== '';
     $total = $currencies->total();
@@ -8,15 +7,13 @@
     $rateOf = fn ($c) => rtrim(rtrim(number_format((float) $c->exchange_rate, 8, '.', ''), '0'), '.');
 @endphp
 <x-settings.shell active="currencies">
-    @if ($canManage)
-        <x-slot:actions>
-            <form method="POST" action="{{ route('currencies.update_rates') }}">
-                @csrf
-                <x-ui.button type="submit">Refresh rates</x-ui.button>
-            </form>
-            <x-ui.button variant="primary" icon="plus" :href="route('currencies.create')">New currency</x-ui.button>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ route('currencies.update_rates') }}">
+            @csrf
+            <x-ui.button type="submit">Refresh rates</x-ui.button>
+        </form>
+        <x-ui.button variant="primary" icon="plus" :href="route('currencies.create')">New currency</x-ui.button>
+    </x-slot:actions>
 
     @if ($total > 0 || $filtered)
         <div class="ltools">
@@ -41,9 +38,7 @@
                 </x-ui.empty>
             @else
                 <x-ui.empty icon="wallet" title="No currencies yet">
-                    @if ($canManage)
-                        <x-ui.button variant="primary" icon="plus" :href="route('currencies.create')">New currency</x-ui.button>
-                    @endif
+                    <x-ui.button variant="primary" icon="plus" :href="route('currencies.create')">New currency</x-ui.button>
                 </x-ui.empty>
             @endif
         </section>
@@ -68,11 +63,7 @@
                 <tr data-currency="{{ $id }}">
                     <td class="who">
                         <span class="who__line">
-                            @if ($canManage)
-                                <a class="rowlink mono" href="{{ $edit }}">{{ $c->code }}</a>
-                            @else
-                                <span class="mono">{{ $c->code }}</span>
-                            @endif
+                            <a class="rowlink mono" href="{{ $edit }}">{{ $c->code }}</a>
                             @if ($c->is_default)
                                 <x-ui.badge state="info" data-default>Default</x-ui.badge>
                             @endif
@@ -86,22 +77,20 @@
                     </td>
                     <td class="col-status"><x-ui.badge :state="$c->status ? 'good' : 'neutral'">{{ $c->status ? 'On' : 'Off' }}</x-ui.badge></td>
                     <td class="col-menu">
-                        @if ($canManage)
-                            <x-ui.row-menu :label="'Actions for '.$c->code" :id="'currency-menu-'.$id">
-                                <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
-                                @unless ($c->is_default)
-                                    <hr class="menu__sep">
-                                    <form method="POST" action="{{ route('currencies.destroy', $id) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <x-ui.menu-item icon="trash" type="submit" danger
-                                            :data-confirm="'Delete '.$c->code.'?'"
-                                            :data-confirm-text="$c->name.' is removed from currency pickers. Amounts already stored in it are unaffected.'"
-                                            data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                    </form>
-                                @endunless
-                            </x-ui.row-menu>
-                        @endif
+                        <x-ui.row-menu :label="'Actions for '.$c->code" :id="'currency-menu-'.$id">
+                            <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                            @unless ($c->is_default)
+                                <hr class="menu__sep">
+                                <form method="POST" action="{{ route('currencies.destroy', $id) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.menu-item icon="trash" type="submit" danger
+                                        :data-confirm="'Delete '.$c->code.'?'"
+                                        :data-confirm-text="$c->name.' is removed from currency pickers. Amounts already stored in it are unaffected.'"
+                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                </form>
+                            @endunless
+                        </x-ui.row-menu>
                     </td>
                 </tr>
             @endforeach

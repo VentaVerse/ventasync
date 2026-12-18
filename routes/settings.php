@@ -34,11 +34,9 @@ Route::prefix('settings')->group(function () {
             ->defaults('permission_key', 'settings/general|settings/branding|settings/email');
         Route::post('/mail/test', [SettingController::class, 'sendTestMail'])->name('settings.mail.test');
 
-        Route::get('/currencies/create', [CurrencyController::class, 'create'])->name('currencies.create')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/currencies/create', [CurrencyController::class, 'create'])->name('currencies.create');
         Route::post('/currencies', [CurrencyController::class, 'store'])->name('currencies.store');
-        Route::get('/currencies/{id}/edit', [CurrencyController::class, 'edit'])->name('currencies.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/currencies/{id}/edit', [CurrencyController::class, 'edit'])->name('currencies.edit');
         Route::put('/currencies/{id}', [CurrencyController::class, 'update'])->name('currencies.update');
         Route::delete('/currencies/{id}', [CurrencyController::class, 'destroy'])->name('currencies.destroy');
         Route::post('/currencies/update-rates', [CurrencyController::class, 'updateRates'])->name('currencies.update_rates');
@@ -63,11 +61,9 @@ Route::prefix('settings')->group(function () {
         Route::get('/api', [ApiClientController::class, 'index'])->name('api_clients.index');
     });
     Route::group([], function () {
-        Route::get('/api/create', [ApiClientController::class, 'create'])->name('api_clients.create')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/api/create', [ApiClientController::class, 'create'])->name('api_clients.create');
         Route::post('/api', [ApiClientController::class, 'store'])->name('api_clients.store');
-        Route::get('/api/{apiClient}/edit', [ApiClientController::class, 'edit'])->whereNumber('apiClient')->name('api_clients.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/api/{apiClient}/edit', [ApiClientController::class, 'edit'])->whereNumber('apiClient')->name('api_clients.edit');
         Route::put('/api/{apiClient}', [ApiClientController::class, 'update'])->whereNumber('apiClient')->name('api_clients.update');
         Route::post('/api/{apiClient}/rotate', [ApiClientController::class, 'rotate'])->whereNumber('apiClient')->name('api_clients.rotate');
         Route::post('/api/{apiClient}/token', [ApiClientController::class, 'token'])->whereNumber('apiClient')->middleware('throttle:20,1')->name('api_clients.token');
@@ -78,11 +74,9 @@ Route::prefix('settings')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
     });
     Route::group([], function () {
-        Route::get('/users/create', [UserController::class, 'create'])->name('users.create')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
-        Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edit');
         Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
         Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
         Route::post('/users/{id}/unlock', [UserController::class, 'unlock'])->whereNumber('id')->name('users.unlock');
@@ -92,11 +86,9 @@ Route::prefix('settings')->group(function () {
         Route::get('/user-groups', [UserGroupController::class, 'index'])->name('user_groups.index');
     });
     Route::group([], function () {
-        Route::get('/user-groups/create', [UserGroupController::class, 'create'])->name('user_groups.create')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/user-groups/create', [UserGroupController::class, 'create'])->name('user_groups.create');
         Route::post('/user-groups', [UserGroupController::class, 'store'])->name('user_groups.store');
-        Route::get('/user-groups/{id}/edit', [UserGroupController::class, 'edit'])->name('user_groups.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/user-groups/{id}/edit', [UserGroupController::class, 'edit'])->name('user_groups.edit');
         Route::put('/user-groups/{id}', [UserGroupController::class, 'update'])->name('user_groups.update');
         Route::post('/user-groups/{id}/duplicate', [UserGroupController::class, 'duplicate'])->name('user_groups.duplicate');
         Route::delete('/user-groups/{id}', [UserGroupController::class, 'destroy'])->name('user_groups.destroy');
@@ -107,11 +99,9 @@ Route::prefix('settings')->group(function () {
 
     Route::get('/taxes', [TaxController::class, 'index'])->name('taxes.index');
     Route::put('/taxes/registration', [TaxController::class, 'updateRegistration'])->name('taxes.registration');
-    Route::get('/taxes/rates/create', [TaxController::class, 'create'])->name('taxes.create')
-    ->defaults('permission_tier', 'manage');
+    Route::get('/taxes/rates/create', [TaxController::class, 'create'])->name('taxes.create');
     Route::post('/taxes/rates', [TaxController::class, 'store'])->name('taxes.store');
-    Route::get('/taxes/rates/{rate}/edit', [TaxController::class, 'edit'])->whereNumber('rate')->name('taxes.edit')
-    ->defaults('permission_tier', 'manage');
+    Route::get('/taxes/rates/{rate}/edit', [TaxController::class, 'edit'])->whereNumber('rate')->name('taxes.edit');
     Route::put('/taxes/rates/{rate}', [TaxController::class, 'update'])->whereNumber('rate')->name('taxes.update');
     Route::delete('/taxes/rates/{rate}', [TaxController::class, 'destroy'])->whereNumber('rate')->name('taxes.destroy');
 
@@ -122,12 +112,10 @@ Route::prefix('settings')->group(function () {
         Route::get('/order-statuses', [OrderStatusController::class, 'index'])->name('order_statuses.index');
     });
     Route::group([], function () {
-        Route::get('/order-statuses/create', [OrderStatusController::class, 'create'])->name('order_statuses.create')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/order-statuses/create', [OrderStatusController::class, 'create'])->name('order_statuses.create');
         Route::post('/order-statuses', [OrderStatusController::class, 'store'])->name('order_statuses.store');
         Route::post('/order-statuses/bulk', [OrderStatusController::class, 'bulkAction'])->name('order_statuses.bulk');
-        Route::get('/order-statuses/{id}/edit', [OrderStatusController::class, 'edit'])->name('order_statuses.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/order-statuses/{id}/edit', [OrderStatusController::class, 'edit'])->name('order_statuses.edit');
         Route::put('/order-statuses/{id}', [OrderStatusController::class, 'update'])->name('order_statuses.update');
         Route::delete('/order-statuses/{id}', [OrderStatusController::class, 'destroy'])->name('order_statuses.destroy');
     });

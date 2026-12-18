@@ -1,21 +1,16 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_settings/api_client') ?? false;
     $newToken = session('new_token');
     $total = $clients->count();
 @endphp
 <x-settings.shell active="api_clients">
-    @if ($canManage)
-        <x-slot:actions>
-            <x-ui.button variant="primary" icon="plus" :href="route('api_clients.create')">New application</x-ui.button>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.button variant="primary" icon="plus" :href="route('api_clients.create')">New application</x-ui.button>
+    </x-slot:actions>
 
     @if ($total === 0)
         <section class="sheet" aria-label="API applications">
             <x-ui.empty icon="key" title="No API applications yet">
-                @if ($canManage)
-                    <x-ui.button variant="primary" icon="plus" :href="route('api_clients.create')">New application</x-ui.button>
-                @endif
+                <x-ui.button variant="primary" icon="plus" :href="route('api_clients.create')">New application</x-ui.button>
             </x-ui.empty>
         </section>
     @else
@@ -40,11 +35,7 @@
                 @endphp
                 <tr data-client="{{ $id }}">
                     <td>
-                        @if ($canManage)
-                            <a class="rowlink" href="{{ $edit }}">{{ $client->name }}</a>
-                        @else
-                            {{ $client->name }}
-                        @endif
+                        <a class="rowlink" href="{{ $edit }}">{{ $client->name }}</a>
                     </td>
                     <td class="num hide-phone"><span class="mono">{{ $scopeCount }}</span></td>
                     <td class="col-status">
@@ -67,35 +58,31 @@
                         @endif
                     </td>
                     <td class="col-menu">
-                        @if ($canManage)
-                            <x-ui.row-menu :label="'Actions for '.$client->name" :id="'client-menu-'.$id">
-                                <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
-                                <x-ui.menu-item icon="eye" data-open="st-token-modal" :data-token-view="route('api_clients.token', $id)" :data-token-name="$client->name">View token</x-ui.menu-item>
-                                <form method="POST" action="{{ route('api_clients.rotate', $id) }}">
-                                    @csrf
-                                    <x-ui.menu-item icon="key" type="submit"
-                                        :data-confirm="'Rotate the token for '.$client->name.'?'"
-                                        data-confirm-text="The current token stops working the moment the new one is issued."
-                                        data-confirm-label="Rotate">Rotate token</x-ui.menu-item>
-                                </form>
-                                <hr class="menu__sep">
-                                <form method="POST" action="{{ route('api_clients.destroy', $id) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.menu-item icon="trash" type="submit" danger
-                                        :data-confirm="'Revoke '.$client->name.'?'"
-                                        data-confirm-text="Its token stops working at once. This cannot be undone."
-                                        data-confirm-label="Revoke">Revoke</x-ui.menu-item>
-                                </form>
-                            </x-ui.row-menu>
-                        @endif
+                        <x-ui.row-menu :label="'Actions for '.$client->name" :id="'client-menu-'.$id">
+                            <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                            <x-ui.menu-item icon="eye" data-open="st-token-modal" :data-token-view="route('api_clients.token', $id)" :data-token-name="$client->name">View token</x-ui.menu-item>
+                            <form method="POST" action="{{ route('api_clients.rotate', $id) }}">
+                                @csrf
+                                <x-ui.menu-item icon="key" type="submit"
+                                    :data-confirm="'Rotate the token for '.$client->name.'?'"
+                                    data-confirm-text="The current token stops working the moment the new one is issued."
+                                    data-confirm-label="Rotate">Rotate token</x-ui.menu-item>
+                            </form>
+                            <hr class="menu__sep">
+                            <form method="POST" action="{{ route('api_clients.destroy', $id) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.menu-item icon="trash" type="submit" danger
+                                    :data-confirm="'Revoke '.$client->name.'?'"
+                                    data-confirm-text="Its token stops working at once. This cannot be undone."
+                                    data-confirm-label="Revoke">Revoke</x-ui.menu-item>
+                            </form>
+                        </x-ui.row-menu>
                     </td>
                 </tr>
             @endforeach
         </x-ui.table>
     @endif
 
-    @if ($canManage || $newToken)
-        @include('settings.api.partials.token-modal', ['flash' => $newToken, 'flashName' => session('new_token_client')])
-    @endif
+    @include('settings.api.partials.token-modal', ['flash' => $newToken, 'flashName' => session('new_token_client')])
 </x-settings.shell>

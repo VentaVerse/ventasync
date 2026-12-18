@@ -111,6 +111,7 @@
         <div class="specimen__toasts">
             <x-ui.toast state="good">3 products were updated.</x-ui.toast>
             <x-ui.toast state="bad">The price list could not be saved.</x-ui.toast>
+            <x-ui.toast state="bad">You don't have permission to change this.</x-ui.toast>
         </div>
     </div>
 </section>

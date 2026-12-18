@@ -26,7 +26,7 @@
         <input type="hidden" id="{{ $id }}-value" name="{{ $name }}" data-ctp-value data-combo-value
                value="{{ $ctpValue > 0 ? $ctpValue : '' }}">
 
-        <button type="button" class="ctp__field" id="{{ $id }}" data-ctp-open @disabled(!$canManage)>
+        <button type="button" class="ctp__field" id="{{ $id }}" data-ctp-open>
             <span class="ctp__field-text{{ $ctpName === '' ? ' ctp__field-text--none' : '' }}" data-ctp-field-text>{{ $ctpName !== '' ? $ctpName : 'No category picked' }}</span>
             <x-ui.icon name="pencil" class="icon ctp__pencil" />
         </button>

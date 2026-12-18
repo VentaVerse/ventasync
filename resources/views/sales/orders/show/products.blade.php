@@ -14,7 +14,7 @@
 <section class="sheet sheet--flush" aria-labelledby="order-products-title" data-panel="lines">
     <div class="sheet__head">
         <h2 class="sheet__title" id="order-products-title">Products</h2>
-        @if ($canManageOrders && $products->contains(fn ($p) => ! $p->cost || (float) $p->cost == 0))
+        @if ($products->contains(fn ($p) => ! $p->cost || (float) $p->cost == 0))
             <form method="POST" action="{{ route('orders.backfill_costs', $id) }}" class="sheet__tools">
                 @csrf
                 <x-ui.button size="row" type="submit">Fill missing costs from the catalog</x-ui.button>
@@ -83,12 +83,8 @@
                         <td class="num" data-label="Quantity"><span class="mono">{{ $p->quantity }}</span></td>
                         <td class="num" data-label="Total"><span class="mono"><x-money :php="$p->total" :foreign="$dual ? $p->foreign_total : null" :foreign-code="$order->currency_code" /></span></td>
                         <td class="num" data-cost data-label="Cost">
-                            @if ($canManageOrders)
-                                <button type="button" class="od-edit mono" data-edit="cost" data-op-id="{{ $p->order_product_id }}" data-cost="{{ $unitCost }}"
-                                    aria-label="Edit unit cost, now {{ $unitCost > 0 ? \App\Support\Money::base($unitCost) : 'not set' }}">{{ $costText }}</button>
-                            @else
-                                <span class="mono">{{ $costText }}</span>
-                            @endif
+                            <button type="button" class="od-edit mono" data-edit="cost" data-op-id="{{ $p->order_product_id }}" data-cost="{{ $unitCost }}"
+                                aria-label="Edit unit cost, now {{ $unitCost > 0 ? \App\Support\Money::base($unitCost) : 'not set' }}">{{ $costText }}</button>
                             @if ($dual && $unitCost > 0)
                                 <span class="money-secondary">{{ \App\Support\Money::foreign(\App\Services\OrderCurrencyService::toForeign($unitCost, $orderRate), $order->currency_code) }}</span>
                             @endif

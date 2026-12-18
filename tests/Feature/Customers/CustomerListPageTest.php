@@ -97,16 +97,17 @@ class CustomerListPageTest extends TestCase
             ->assertSee('Clear filters');
     }
 
-    public function test_a_reader_sees_no_write_control(): void
+    public function test_a_reader_sees_every_write_control(): void
     {
         $id = CustomerRows::customer();
         $this->actingAs($this->customerUser(['customers.view']));
 
         $html = $this->get(Customers::url('customers.index'))->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('New customer', $html);
-        $this->assertStringNotContainsString('value="DELETE"', $html);
+        $this->assertStringContainsString('New customer', $html);
+        $this->assertStringContainsString('value="DELETE"', $html);
         $this->assertStringContainsString(Customers::url('customers.edit', $id), $html);
+        $this->assertRefused($this->delete(Customers::url('customers.destroy', $id)));
     }
 
     public function test_an_editor_gets_new_and_delete(): void

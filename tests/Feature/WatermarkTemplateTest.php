@@ -258,16 +258,27 @@ class WatermarkTemplateTest extends TestCase
         $this->assertSame($own->id, WatermarkTemplate::idOrNull($own->id, 'shopee', $store));
     }
 
-    public function test_a_reader_cannot_write_and_a_stranger_cannot_look(): void
+    public function test_a_reader_opens_the_forms_but_cannot_write_and_a_stranger_cannot_look(): void
     {
         $template = $this->template(['name' => 'Locked']);
 
         $refused = fn ($response) => $this->assertContains($response->status(), [302, 403],
             'A reader was allowed through to a manage surface.');
 
-        $refused($this->actingAs($this->reader())->get($this->url('create')));
-        $refused($this->actingAs($this->reader())->delete($this->url('destroy', ['template' => $template->id])));
-        $this->assertSame(1, WatermarkTemplate::count(), 'A reader deleted a template.');
+        $reader = $this->reader();
+        $before = $template->fresh()->getAttributes();
+
+        $this->actingAs($reader)->get($this->url('create'))->assertOk();
+        $this->actingAs($reader)->get($this->url('edit', ['template' => $template->id]))->assertOk();
+
+        $this->actingAs($reader)->post($this->url('store'), ['name' => 'Sneaky'])
+            ->assertRedirect()->assertSessionHas('error', "You don't have permission to change this.");
+        $this->actingAs($reader)->put($this->url('update', ['template' => $template->id]), ['name' => 'Renamed'])
+            ->assertRedirect()->assertSessionHas('error', "You don't have permission to change this.");
+        $refused($this->actingAs($reader)->delete($this->url('destroy', ['template' => $template->id])));
+
+        $this->assertSame(1, WatermarkTemplate::count(), 'A reader deleted or added a template.');
+        $this->assertSame($before, $template->fresh()->getAttributes(), 'A reader changed a template.');
 
         $refused($this->actingAs($this->user([]))->get($this->url('index')));
         $refused($this->get($this->url('index')));

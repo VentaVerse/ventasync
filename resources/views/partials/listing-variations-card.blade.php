@@ -46,8 +46,7 @@
                                            name="variation_prices[{{ $i }}][price]"
                                            value="{{ old('variation_prices.' . $i . '.price', $r['price'] !== null ? number_format($r['price'], 2, '.', '') : '') }}"
                                            placeholder="{{ $r['catalogPrice'] !== null ? number_format($r['catalogPrice'], 2, '.', '') : '' }}"
-                                           aria-label="Price of {{ $r['name'] }} on {{ $storeName }}"
-                                           @disabled(! ($canManage ?? false))>
+                                           aria-label="Price of {{ $r['name'] }} on {{ $storeName }}">
                                 @endif
                             </td>
                             <td>
@@ -55,7 +54,7 @@
                                     <label class="switch" for="lv-sell-{{ $i }}">
                                         <input type="checkbox" role="switch" id="lv-sell-{{ $i }}"
                                                name="variations_on[]" value="{{ $r['sku'] }}"
-                                               @checked($r['on']) @disabled(! ($canManage ?? false))>
+                                               @checked($r['on'])>
                                         <span class="switch__track" aria-hidden="true"></span>
                                         <span class="sr-only">Sell {{ $r['name'] }} on {{ $storeName }}</span>
                                     </label>

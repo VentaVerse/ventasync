@@ -3,8 +3,6 @@
      order number sits the store's own order number; the Store column names where it came from. --}}
 @php
     $list = route('orders.index');
-    $user = auth()->user();
-    $mayManage = $user?->hasPermission('manage_sales/order') ?? false;
     $ordersFull = \App\Plans\Quota::refusal('orders_month');
     $filtered = $q !== '' || $statusId > 0 || $source !== '';
     $total = $orders->total();
@@ -18,15 +16,13 @@
     $sortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
 @endphp
 <x-blotter.page title="Orders" :header="true" :line="$line">
-    @if ($mayManage)
-        <x-slot:actions>
-            @if ($ordersFull)
-                <x-ui.button variant="primary" icon="plus" disabled>New order</x-ui.button>
-            @else
-                <x-ui.button variant="primary" icon="plus" :href="route('orders.create')">New order</x-ui.button>
-            @endif
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        @if ($ordersFull)
+            <x-ui.button variant="primary" icon="plus" disabled>New order</x-ui.button>
+        @else
+            <x-ui.button variant="primary" icon="plus" :href="route('orders.create')">New order</x-ui.button>
+        @endif
+    </x-slot:actions>
     @if ($ordersFull)
         <x-slot:banners>
             <x-ui.banner state="bad" data-quota-full>{{ $ordersFull }} This month's are used up, so new orders, channel orders included, are not taken in until the 1st.</x-ui.banner>
@@ -75,7 +71,7 @@
             <x-ui.empty icon="receipt" title="No orders" :line="$filtered ? 'Nothing matches these filters.' : null">
                 @if ($filtered)
                     <x-ui.button :href="$list">Clear filters</x-ui.button>
-                @elseif ($mayManage && ! $ordersFull)
+                @elseif (! $ordersFull)
                     <x-ui.button variant="primary" icon="plus" :href="route('orders.create')">New order</x-ui.button>
                 @endif
             </x-ui.empty>
@@ -125,18 +121,16 @@
                     <td class="col-menu">
                         <x-ui.row-menu :label="'Actions for order #'.$id" :id="'order-menu-'.$id">
                             <x-ui.menu-item icon="eye" :href="route('orders.show', $id)">View</x-ui.menu-item>
-                            @if ($mayManage)
-                                <x-ui.menu-item icon="pencil" :href="route('orders.edit', $id)">Edit</x-ui.menu-item>
-                                <hr class="menu__sep">
-                                <form method="POST" action="{{ route('orders.destroy', $id) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.menu-item icon="trash" type="submit" danger
-                                        :data-confirm="'Delete order #'.$id.'?'"
-                                        data-confirm-text="Stock the order took is put back. This cannot be undone."
-                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                </form>
-                            @endif
+                            <x-ui.menu-item icon="pencil" :href="route('orders.edit', $id)">Edit</x-ui.menu-item>
+                            <hr class="menu__sep">
+                            <form method="POST" action="{{ route('orders.destroy', $id) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.menu-item icon="trash" type="submit" danger
+                                    :data-confirm="'Delete order #'.$id.'?'"
+                                    data-confirm-text="Stock the order took is put back. This cannot be undone."
+                                    data-confirm-label="Delete">Delete</x-ui.menu-item>
+                            </form>
                         </x-ui.row-menu>
                     </td>
                 </tr>

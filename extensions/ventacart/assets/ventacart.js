@@ -63,6 +63,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }).then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); });
     }
 
+    function denied(res) {
+        return res.status === 403 && (res.data || {}).error === 'permission_denied';
+    }
+
     function bindModalDismiss(modal, buttons) {
         if (!modal) return;
         buttons.forEach(function (btn) {
@@ -385,6 +389,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     .then(function (res) {
                         if (seq !== quoteSeq) return;
                         var d = res.data || {};
+                        if (denied(res)) {
+                            setQuote(null, '');
+                            return;
+                        }
                         if (!d.ok) {
                             setQuote(null, '');
                             quoteNoteText.textContent = d.message || 'No quote yet.';
@@ -470,6 +478,11 @@ document.addEventListener('DOMContentLoaded', function () {
             postJson(urls.book, options())
                 .then(function (res) {
                     var d = res.data || {};
+                    if (denied(res)) {
+                        idle();
+                        confirmBtn.disabled = false;
+                        return;
+                    }
                     if (!d.ok) {
                         idle();
                         confirmBtn.disabled = false;
@@ -540,6 +553,11 @@ document.addEventListener('DOMContentLoaded', function () {
             postJson(urls.bookManual, body)
                 .then(function (res) {
                     var d = res.data || {};
+                    if (denied(res)) {
+                        idle();
+                        manualConfirmBtn.disabled = false;
+                        return;
+                    }
                     if (!d.ok) {
                         idle();
                         manualConfirmBtn.disabled = false;

@@ -50,9 +50,9 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::get('/lazada/{store}/products/categories/search', [LazadaProductController::class, 'categorySearch'])->name('ext.lazada.products.category_search');
         Route::get('/lazada/{store}/watermarks', [LazadaWatermarkTemplateController::class, 'index'])->name('ext.lazada.watermarks.index');
         Route::get('/lazada/{store}/watermarks/preview', [LazadaWatermarkTemplateController::class, 'preview'])->name('ext.lazada.watermarks.preview');
-        Route::get('/lazada/{store}/watermarks/create', [LazadaWatermarkTemplateController::class, 'create'])->name('ext.lazada.watermarks.create')->defaults('permission_tier', 'manage');
+        Route::get('/lazada/{store}/watermarks/create', [LazadaWatermarkTemplateController::class, 'create'])->name('ext.lazada.watermarks.create');
         Route::post('/lazada/{store}/watermarks', [LazadaWatermarkTemplateController::class, 'store'])->name('ext.lazada.watermarks.store')->defaults('permission_tier', 'manage');
-        Route::get('/lazada/{store}/watermarks/{template}/edit', [LazadaWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.lazada.watermarks.edit')->defaults('permission_tier', 'manage');
+        Route::get('/lazada/{store}/watermarks/{template}/edit', [LazadaWatermarkTemplateController::class, 'edit'])->whereNumber('template')->name('ext.lazada.watermarks.edit');
         Route::put('/lazada/{store}/watermarks/{template}', [LazadaWatermarkTemplateController::class, 'update'])->whereNumber('template')->name('ext.lazada.watermarks.update')->defaults('permission_tier', 'manage');
         Route::delete('/lazada/{store}/watermarks/{template}', [LazadaWatermarkTemplateController::class, 'destroy'])->whereNumber('template')->name('ext.lazada.watermarks.destroy')->defaults('permission_tier', 'manage');
 
@@ -90,8 +90,7 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::post('/lazada/{store}/order/items/get', [LazadaApiExplorerController::class, 'orderItemsGet'])->name('ext.lazada.order_items_get');
         Route::post('/lazada/{store}/order/awb/pdf', [LazadaApiExplorerController::class, 'awbPdfGet'])->name('ext.lazada.awb_pdf_get');
 
-        Route::get('/lazada/{store}/products/{productId}/edit', [LazadaProductController::class, 'edit'])->whereNumber('productId')->name('ext.lazada.products.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/lazada/{store}/products/{productId}/edit', [LazadaProductController::class, 'edit'])->whereNumber('productId')->name('ext.lazada.products.edit');
         Route::post('/lazada/{store}/products/lists/{list}', [LazadaProductController::class, 'refreshList'])->where('list', 'categories|brands')->name('ext.lazada.products.refresh_list')->defaults('permission_tier', 'manage');
         Route::put('/lazada/{store}/products/{productId}', [LazadaProductController::class, 'update'])->whereNumber('productId')->name('ext.lazada.products.update');
         Route::post('/lazada/{store}/products/{productId}/catalog-change', [LazadaProductController::class, 'catalogChangeSave'])->whereNumber('productId')->name('ext.lazada.products.catalog_change_save');
@@ -109,7 +108,7 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::post('/lazada/{store}/products/link-item', [LazadaProductController::class, 'linkItem'])->name('ext.lazada.products.link_item');
         Route::post('/lazada/{store}/products/add-to-store', [LazadaProductController::class, 'addToStore'])->name('ext.lazada.products.add_to_store');
         Route::match(['get', 'post'], '/lazada/{store}/products/{productId}/add-to-store', [LazadaProductController::class, 'addToStoreMoved'])->whereNumber('productId')->name('ext.lazada.products.add_to_store_moved')->defaults('permission_tier', 'view');
-        Route::get('/lazada/{store}/listings/added', [\Extensions\Lazada\Controllers\LazadaListingBulkEditController::class, 'added'])->name('ext.lazada.listings.added')->defaults('permission_key', 'lazada/product')->defaults('permission_tier', 'manage');
+        Route::get('/lazada/{store}/listings/added', [\Extensions\Lazada\Controllers\LazadaListingBulkEditController::class, 'added'])->name('ext.lazada.listings.added')->defaults('permission_key', 'lazada/product');
         Route::get('/lazada/{store}/products/catalog-search', [LazadaProductController::class, 'catalogSearch'])
             ->name('ext.lazada.products.catalog_search')
             ->defaults('permission_tier', 'view');

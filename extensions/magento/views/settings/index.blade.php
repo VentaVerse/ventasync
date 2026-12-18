@@ -1,5 +1,4 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_magento/settings') ?? false;
     $storeName = $store->store_name ?: 'Unnamed store';
     $syncLevel = $store->sync_log_level;
     $syncLevelLabel = $syncLevel
@@ -27,7 +26,6 @@
     ];
 
     $csSaveForm = match (true) {
-        ! $canManage => null,
         $csSection === 'connection' => 'wc-save-connection',
         $csSection === 'newlistings' => 'nl-form-magento',
         default => null,
@@ -41,11 +39,9 @@
         @else
             <x-ui.badge state="neutral">Paused</x-ui.badge>
         @endif
-        @if($canManage)
-            <x-ui.row-menu label="More for this store" id="wc-store-more">
-                <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
-            </x-ui.row-menu>
-        @endif
+        <x-ui.row-menu label="More for this store" id="wc-store-more">
+            <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
+        </x-ui.row-menu>
         @if($csSaveForm)
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
@@ -57,45 +53,43 @@
      data-store-id="{{ $store->id }}"
      data-tab-prefix="wc-tab-"
      data-tab-storage-key="wc-active-tab"
-     data-test-url="{{ $canManage ? route('ext.magento.test', ['store' => $store->id]) : '' }}"
+     data-test-url="{{ route('ext.magento.test', ['store' => $store->id]) }}"
      data-channel-label="Magento">
 
-@if($canManage)
-    @include('partials.channel-setup', [
-        'channelLabel' => 'Magento',
-        'storeName' => $store->store_name ?? '',
-        'run' => (bool) session('settings_setup'),
-        'steps' => [
-            ['label' => 'Categories', 'url' => route('ext.magento.setup_step', ['store' => $store->id, 'step' => 'categories'])],
-        ],
-    ])
-    @include('partials.channel-delete-store', [
-        'action' => route('ext.magento.stores.destroy', ['store' => $store->id]),
-        'storeName' => $store->store_name,
-        'channelLabel' => 'Magento',
-        'holds' => 'its listings, links, categories, Magento orders and both logs',
-    ])
-@endif
+@include('partials.channel-setup', [
+    'channelLabel' => 'Magento',
+    'storeName' => $store->store_name ?? '',
+    'run' => (bool) session('settings_setup'),
+    'steps' => [
+        ['label' => 'Categories', 'url' => route('ext.magento.setup_step', ['store' => $store->id, 'step' => 'categories'])],
+    ],
+])
+@include('partials.channel-delete-store', [
+    'action' => route('ext.magento.stores.destroy', ['store' => $store->id]),
+    'storeName' => $store->store_name,
+    'channelLabel' => 'Magento',
+    'holds' => 'its listings, links, categories, Magento orders and both logs',
+])
 
 <div id="wc-tab-connection" class="ch-set__panel" @if($csSection !== 'connection') hidden @endif>
 
-    @include('partials.channel-connect-flow', ['canManage' => $canManage, 'steps' => $steps])
+    @include('partials.channel-connect-flow', ['steps' => $steps])
 
     <form method="POST" action="{{ route('ext.magento.save', ['store' => $store->id]) }}" id="wc-save-connection" novalidate
-          @if($canManage) data-save-mode="page" @endif @if($errors->any()) data-start-dirty @endif>
+          data-save-mode="page" @if($errors->any()) data-start-dirty @endif>
         @csrf
         <x-ui.settings-sheet title="This store" id="wc-store">
             <div class="set-sheet__pad">
                 <x-channel.key-source />
             </div>
             <x-ui.input name="store_name" id="wc-store-name" label="Store name" :required="true" :value="$store->store_name"
-                placeholder="e.g. Main store" :disabled="!$canManage"
+                placeholder="e.g. Main store"
                 help="What this store is called in VentaSync. It is never sent to the store itself." />
             <x-ui.input name="base_url" id="wc-base-url" label="Store URL" :required="true" mono :value="$store->base_url"
-                placeholder="https://shop.example.com" :disabled="!$canManage"
+                placeholder="https://shop.example.com"
                 help="The address of the Magento storefront, with no trailing slash." />
             <x-ui.input name="store_code" id="wc-store-code" label="Store view code" mono :value="$store->store_code ?: 'default'"
-                placeholder="default" :disabled="!$canManage"
+                placeholder="default"
                 help="Which Magento store view VentaSync reads and pushes to. Most stores have one, called default." />
             <x-channel.credential
                 name="consumer_key"
@@ -104,9 +98,7 @@
                 channel="magento"
                 :store="$store->id"
                 hint="From the Integration's Integration Details in Magento."
-                :length="\App\Support\Credentials::length($store->consumer_key ?: null)"
-                :can-reveal="$canManage"
-                :disabled="!$canManage" />
+                :length="\App\Support\Credentials::length($store->consumer_key ?: null)" />
             <x-channel.credential
                 name="consumer_secret"
                 id="wc-consumer-secret"
@@ -114,9 +106,7 @@
                 channel="magento"
                 :store="$store->id"
                 hint="Stored encrypted here."
-                :length="\App\Support\Credentials::length($store->consumer_secret ?: null)"
-                :can-reveal="$canManage"
-                :disabled="!$canManage" />
+                :length="\App\Support\Credentials::length($store->consumer_secret ?: null)" />
             <x-channel.credential
                 name="access_token"
                 id="wc-access-token"
@@ -124,9 +114,7 @@
                 channel="magento"
                 :store="$store->id"
                 hint="Shown once the Integration is activated. Stored encrypted here."
-                :length="\App\Support\Credentials::length($store->access_token ?: null)"
-                :can-reveal="$canManage"
-                :disabled="!$canManage" />
+                :length="\App\Support\Credentials::length($store->access_token ?: null)" />
             <x-channel.credential
                 name="access_token_secret"
                 id="wc-access-token-secret"
@@ -134,31 +122,27 @@
                 channel="magento"
                 :store="$store->id"
                 hint="Shown next to the access token. Stored encrypted here."
-                :length="\App\Support\Credentials::length($store->access_token_secret ?: null)"
-                :can-reveal="$canManage"
-                :disabled="!$canManage" />
+                :length="\App\Support\Credentials::length($store->access_token_secret ?: null)" />
             <x-ui.input name="warehouse_id" id="wc-warehouse" label="Warehouse" type="number" min="1" mono num
-                :value="$store->warehouse_id" placeholder="Any" :disabled="!$canManage"
+                :value="$store->warehouse_id" placeholder="Any"
                 help="Optional. Stock operations for this store read and write that warehouse only." />
             <x-ui.input name="sync_last_days" id="wc-sync-days" label="Pull orders from the last" type="number" min="1" max="365" mono num suffix="days"
-                :value="$store->sync_last_days" placeholder="30" :disabled="!$canManage"
+                :value="$store->sync_last_days" placeholder="30"
                 help="A rolling window. It wins over the fixed date below whenever it is set." />
             <x-ui.input name="sync_orders_from" id="wc-sync-from" label="Or from a fixed date" type="date" mono
-                :value="$store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : ''" :disabled="!$canManage"
+                :value="$store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : ''"
                 help="Only used when the rolling window above is empty." />
             <x-ui.field for="wc-enabled" label="Syncing" help="Off leaves the store configured but stops every scheduled pull and push." class="ch-switch-field">
-                <x-ui.switch name="enabled" id="wc-enabled" label="Syncing" hide-label :checked="$store->enabled" :disabled="!$canManage" />
+                <x-ui.switch name="enabled" id="wc-enabled" label="Syncing" hide-label :checked="$store->enabled" />
             </x-ui.field>
-            @if($canManage)
-                <div class="set-sheet__row">
-                    <span class="note" data-test-result role="status" aria-live="polite"></span>
-                </div>
-            @endif
+            <div class="set-sheet__row">
+                <span class="note" data-test-result role="status" aria-live="polite"></span>
+            </div>
         </x-ui.settings-sheet>
     </form>
 
     <x-ui.settings-sheet title="What connects here" id="wc-facts">
-        @if($canManage && $store->isConnected())
+        @if($store->isConnected())
             <x-slot:tools>
                 <form method="POST" action="{{ route('ext.magento.disconnect', ['store' => $store->id]) }}" data-slow-action>
                     @csrf
@@ -187,7 +171,7 @@
 </div>
 
 <div id="wc-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
-    <form method="POST" action="{{ route('ext.magento.save_status_map', ['store' => $store->id]) }}" novalidate @if($canManage) data-save-mode="beside" @endif>
+    <form method="POST" action="{{ route('ext.magento.save_status_map', ['store' => $store->id]) }}" novalidate data-save-mode="beside">
         @csrf
         <x-ui.settings-sheet title="Order status mapping" id="wc-status-map">
             <div class="tscroll">
@@ -200,7 +184,7 @@
                             <tr>
                                 <td data-label="Magento status"><span class="mono ch-code">{{ $magentoStatus }}</span></td>
                                 <td data-label="Sales order status">
-                                    <select class="select select--row ch-map-select" name="map[{{ $magentoStatus }}]" aria-label="Sales order status for {{ $magentoStatus }}" @disabled(!$canManage)>
+                                    <select class="select select--row ch-map-select" name="map[{{ $magentoStatus }}]" aria-label="Sales order status for {{ $magentoStatus }}">
                                         <option value="0" @selected($mapped === 0)>Leave the raw Magento status</option>
                                         @foreach($salesOrderStatuses as $salesStatus)
                                             <option value="{{ $salesStatus->order_status_id }}" @selected($mapped === (int) $salesStatus->order_status_id)>{{ $salesStatus->name }}</option>
@@ -213,12 +197,10 @@
                 </table>
             </div>
         </x-ui.settings-sheet>
-        @if($canManage)
-            <div class="form-acts">
-                <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
-                <x-ui.button type="submit" variant="primary">Save mapping</x-ui.button>
-            </div>
-        @endif
+        <div class="form-acts">
+            <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
+            <x-ui.button type="submit" variant="primary">Save mapping</x-ui.button>
+        </div>
     </form>
 </div>
 
@@ -229,7 +211,6 @@
 <div id="wc-tab-logs" class="ch-set__panel" @if($csSection !== 'logs') hidden @endif>
     @include('partials.channel-api-log', [
         'logChannel' => $storeName,
-        'canManage' => $canManage,
         'logMode' => $store->api_log_mode ?? 'all',
         'modeUrl' => route('ext.magento.api_log_mode', ['store' => $store->id]),
         'logs' => $apiLogs,
@@ -245,29 +226,25 @@
 </div>
 
 <div id="wc-tab-sync" class="ch-set__panel" @if($csSection !== 'sync') hidden @endif>
-    <form method="POST" action="{{ route('ext.magento.sync_log_level', ['store' => $store->id]) }}" novalidate @if($canManage) data-save-mode="beside" @endif>
+    <form method="POST" action="{{ route('ext.magento.sync_log_level', ['store' => $store->id]) }}" novalidate data-save-mode="beside">
         @csrf
         <x-ui.settings-sheet title="Recording" id="wc-sync-recording">
             <x-slot:tools>
                 <x-ui.badge :state="$syncLevel === 'off' ? 'neutral' : 'good'">{{ $syncLevelLabel }}</x-ui.badge>
             </x-slot:tools>
-            @if($canManage)
-                <x-ui.select name="sync_log_level" :id="'wc-sync-level-'.$store->id" label="What to record" placeholder="Follow the default"
-                    :options="\App\Support\LogRetention::LEVELS" :value="(string) $syncLevel" />
-            @endif
+            <x-ui.select name="sync_log_level" :id="'wc-sync-level-'.$store->id" label="What to record" placeholder="Follow the default"
+                :options="\App\Support\LogRetention::LEVELS" :value="(string) $syncLevel" />
         </x-ui.settings-sheet>
-        @if($canManage)
-            <div class="form-acts">
-                <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
-                <x-ui.button type="submit" variant="primary">Save</x-ui.button>
-            </div>
-        @endif
+        <div class="form-acts">
+            <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
+            <x-ui.button type="submit" variant="primary">Save</x-ui.button>
+        </div>
     </form>
 
     <section class="ch-log" aria-labelledby="wc-sync-runs">
         <div class="ch-log__head">
             <h2 class="set-sheet__title" id="wc-sync-runs">Recent runs</h2>
-            @if($syncLogCount > 0 && $canManage)
+            @if($syncLogCount > 0)
                 <form method="POST" action="{{ route('ext.magento.clear_sync_logs', ['store' => $store->id]) }}" data-busy="Deleting the sync log" class="ch-log__tools">
                     @csrf
                     <span class="ink-3">{{ number_format($syncLogCount) }} {{ Str::plural('run', $syncLogCount) }} recorded</span>

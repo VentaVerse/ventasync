@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * The customer pages. They only read; every form on them posts to CustomerController or
- * CustomerAddressController. Seeing them needs customers.view; the write controls show only
- * with customers.edit, and a reader sees the values read only.
+ * CustomerAddressController. Seeing them needs customers.view; a save without customers.edit
+ * is refused.
  */
 class CustomerPagesController extends Controller
 {
@@ -59,7 +59,7 @@ class CustomerPagesController extends Controller
 
     public function create(Request $request, CustomerGroups $groups): View
     {
-        $this->gate($request, 'customers.edit');
+        $this->gate($request, 'customers.view');
 
         return $this->record($request, null, $groups->defaultId());
     }
@@ -73,7 +73,7 @@ class CustomerPagesController extends Controller
     }
 
     /**
-     * Both pages: read only without customers.edit. The Orders tab shows only to a reader the
+     * Both pages: a save without customers.edit is refused. The Orders tab shows only to a reader the
      * app's CustomerOrders lets see orders; an app without orders has none.
      */
     protected function record(Request $request, ?Model $customer, ?int $defaultGroup): View

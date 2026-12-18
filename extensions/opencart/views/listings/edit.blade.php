@@ -1,5 +1,4 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_opencart/listing') ?? false;
     $storeName = $setting->store_name;
     $onStore = $link && $link->opencart_product_id;
     $corePrice = (float) $product->price;
@@ -11,17 +10,13 @@
     $failed = $errors->any();
     $title = ($product->name ?? '') !== '' ? $product->name : 'Product ' . $product->product_id;
     $stamp = new \Illuminate\Support\HtmlString('<span>' . e($storeName) . '</span><span aria-hidden="true">&middot;</span><span>SKU <span class="mono">' . e($noSku ? 'none' : $sku) . '</span></span>');
-    $canPush = $canManage && $live;
+    $canPush = $live;
 @endphp
 <x-channel.page :title="$title" :stamp="$stamp" :trail="[['Products', $listingsUrl]]">
     <x-slot:actions>
-        @if($canManage)
-            <x-ui.button type="submit" form="listing-form" :variant="$canPush ? 'secondary' : 'primary'">Save listing</x-ui.button>
-            @if($canPush)
-                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
-            @endif
-        @else
-            <x-ui.button :href="$listingsUrl">Back</x-ui.button>
+        <x-ui.button type="submit" form="listing-form" :variant="$canPush ? 'secondary' : 'primary'">Save listing</x-ui.button>
+        @if($canPush)
+            <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
         @endif
     </x-slot:actions>
     @if($failed)
@@ -39,16 +34,16 @@
                 <section class="sheet" aria-labelledby="ol-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="ol-content-title">Content on this store</h2></div>
                     <div class="stack">
-                        <x-ui.input name="name" id="ol-name" label="Name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
+                        <x-ui.input name="name" id="ol-name" label="Name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name, (string) $product->name))" maxlength="255" />
                         @include('partials.channel-description-pick', [
                             'id' => 'ol-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                         @include('partials.channel-description-compose', [
                             'id' => 'ol-description', 'label' => 'Description', 'name' => 'description',
                             'value' => old('description', \App\Channels\Listings\ListingContent::editable($listing->description, $coreDescription)),
-                            'rich' => true, 'disabled' => !$canManage, 'rows' => 6, 'maxlength' => null,
+                            'rich' => true, 'disabled' => false, 'rows' => 6, 'maxlength' => null,
                             'prefixFor' => 'ol-prefix', 'suffixFor' => 'ol-suffix',
                             'prefix' => $listing->description_prefix_id, 'suffix' => $listing->description_suffix_id,
                             'options' => $descriptionTemplates,
@@ -56,14 +51,14 @@
                         @include('partials.channel-description-pick', [
                             'id' => 'ol-suffix', 'label' => 'Description suffix', 'name' => 'description_suffix_id',
                             'selected' => (int) old('description_suffix_id', $listing->description_suffix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                     </div>
                 </section>
 
                 @include('partials.channel-images-card', [
                     'anchor' => 'ol-images', 'storeName' => $storeName, 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
+                    'editable' => true, 'browseUrl' => $browseUrl,
                 ])
             </div>
 
@@ -83,7 +78,7 @@
                 @endif
 
                 @include('partials.listing-price-card', [
-                    'id' => 'ol', 'storeName' => $storeName, 'canManage' => $canManage,
+                    'id' => 'ol', 'storeName' => $storeName,
                     'markupPercent' => $listing->markup_percent, 'markupFixed' => $listing->markup_fixed,
                     'price' => $listing->price, 'corePrice' => $corePrice,
                     'pushPrice' => $pushPrice, 'hasVariations' => $hasVariations,
@@ -92,7 +87,7 @@
                 <section class="sheet card" aria-labelledby="ol-category-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="ol-category-title">Category on {{ $storeName }}</h2></div>
                     @include('partials.category-tree-pick', [
-                        'refreshUrl' => $canManage ? route('ext.opencart.listings.refresh_list', ['store' => $setting->id, 'list' => 'categories']) : null,
+                        'refreshUrl' => route('ext.opencart.listings.refresh_list', ['store' => $setting->id, 'list' => 'categories']),
                         'name' => 'opencart_category_id',
                         'id' => 'ol-category',
                         'label' => 'Category',
@@ -103,13 +98,12 @@
                         'searchUrl' => route('ext.opencart.listings.category_search', ['store' => $setting->id]),
                         'childrenUrl' => route('ext.opencart.listings.category_children', ['store' => $setting->id]),
                         'pathUrl' => route('ext.opencart.listings.category_path', ['store' => $setting->id]),
-                        'canManage' => $canManage,
                         'required' => false,
                     ])
                 </section>
 
                 @include('partials.listing-parcel-card', [
-                    'id' => 'ol', 'canManage' => $canManage, 'listing' => $listing, 'catalog' => $product,
+                    'id' => 'ol', 'listing' => $listing, 'catalog' => $product,
                 ])
             </aside>
         </div>
@@ -125,7 +119,6 @@
             'saveUrl' => route('ext.opencart.listings.catalog_change_save', ['store' => $setting->id, 'productId' => $listing->product_id]),
             'ignoreUrl' => route('ext.opencart.listings.catalog_change_ignore', ['store' => $setting->id, 'productId' => $listing->product_id]),
             'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
-            'canManage' => $canManage,
         ])
     @endif
 </x-channel.page>

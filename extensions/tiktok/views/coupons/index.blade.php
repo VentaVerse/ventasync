@@ -1,5 +1,4 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_tiktok/coupon') ?? false;
     $statusMap = \Extensions\TikTok\Controllers\TikTokCouponController::STATUS_MAP;
     $tones = ['success' => 'good', 'warning' => 'warn', 'danger' => 'bad', 'info' => 'info', 'neutral' => 'neutral'];
     $money = fn ($v) => is_numeric($v) ? number_format((float) $v, 2) : (string) $v;
@@ -13,11 +12,9 @@
     }
 @endphp
 <x-channel.page title="Coupons" :line="$line">
-    @if($canManage)
-        <x-slot:actions>
-            <x-ui.button variant="primary" icon="plus" data-open="coupon-new">New coupon</x-ui.button>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.button variant="primary" icon="plus" data-open="coupon-new">New coupon</x-ui.button>
+    </x-slot:actions>
     @if($coupons === null)
         <x-slot:banners>
             <x-ui.banner state="bad">@include('partials.channel-answer', ['channel' => 'TikTok Shop', 'raw' => $liveError, 'settingsRoute' => 'ext.tiktok.index', 'kit' => true])</x-ui.banner>
@@ -66,7 +63,7 @@
                     $threshold = $cp['threshold'] ?? [];
                     $limits = $cp['usage_limits'] ?? [];
                     $window = $cp['redemption_duration'] ?? ($cp['claim_duration'] ?? []);
-                    $canStop = $canManage && in_array($state, ['NOT_START', 'ONGOING'], true);
+                    $canStop = in_array($state, ['NOT_START', 'ONGOING'], true);
                     $notStarted = $state === 'NOT_START';
                     $title = (string) ($cp['title'] ?? '');
                 @endphp
@@ -119,25 +116,23 @@
         </x-ui.table>
     @endif
 
-    @if($canManage)
-        <x-ui.modal id="coupon-new" title="Create a coupon" size="wide" :open="$errors->any()">
-            <form method="POST" action="{{ route('ext.tiktok.coupons.store') }}" id="coupon-new-form" class="stack">
-                @csrf
-                <div class="grid grid--2">
-                    <x-ui.input name="title" id="cp-title" label="Name (customers see this)" maxlength="50" />
-                    <x-ui.input name="total_claim_count" id="cp-claims" type="number" label="How many customers can use it" step="1" min="1" placeholder="100" mono num />
-                    <x-ui.input name="money_off" id="cp-amount" type="number" label="Amount off" step="0.01" min="1" placeholder="50.00" mono num />
-                    <x-ui.input name="percentage_off" id="cp-percent" type="number" label="Or percent off" step="1" min="1" max="99" placeholder="10" mono num />
-                    <x-ui.input name="max_discount" id="cp-cap" type="number" label="Cap (max amount a percent can take off)" step="0.01" min="1" placeholder="100.00" mono num />
-                    <x-ui.input name="min_spend" id="cp-min" type="number" label="Minimum spend" step="0.01" min="0" placeholder="0" mono num />
-                    <x-ui.input name="starts_at" id="cp-from" type="datetime-local" label="From" mono />
-                    <x-ui.input name="ends_at" id="cp-to" type="datetime-local" label="To" mono />
-                </div>
-            </form>
-            <x-slot:foot>
-                <x-ui.button data-close>Cancel</x-ui.button>
-                <x-ui.button type="submit" variant="primary" form="coupon-new-form">Create on TikTok Shop</x-ui.button>
-            </x-slot:foot>
-        </x-ui.modal>
-    @endif
+    <x-ui.modal id="coupon-new" title="Create a coupon" size="wide" :open="$errors->any()">
+        <form method="POST" action="{{ route('ext.tiktok.coupons.store') }}" id="coupon-new-form" class="stack">
+            @csrf
+            <div class="grid grid--2">
+                <x-ui.input name="title" id="cp-title" label="Name (customers see this)" maxlength="50" />
+                <x-ui.input name="total_claim_count" id="cp-claims" type="number" label="How many customers can use it" step="1" min="1" placeholder="100" mono num />
+                <x-ui.input name="money_off" id="cp-amount" type="number" label="Amount off" step="0.01" min="1" placeholder="50.00" mono num />
+                <x-ui.input name="percentage_off" id="cp-percent" type="number" label="Or percent off" step="1" min="1" max="99" placeholder="10" mono num />
+                <x-ui.input name="max_discount" id="cp-cap" type="number" label="Cap (max amount a percent can take off)" step="0.01" min="1" placeholder="100.00" mono num />
+                <x-ui.input name="min_spend" id="cp-min" type="number" label="Minimum spend" step="0.01" min="0" placeholder="0" mono num />
+                <x-ui.input name="starts_at" id="cp-from" type="datetime-local" label="From" mono />
+                <x-ui.input name="ends_at" id="cp-to" type="datetime-local" label="To" mono />
+            </div>
+        </form>
+        <x-slot:foot>
+            <x-ui.button data-close>Cancel</x-ui.button>
+            <x-ui.button type="submit" variant="primary" form="coupon-new-form">Create on TikTok Shop</x-ui.button>
+        </x-slot:foot>
+    </x-ui.modal>
 </x-channel.page>

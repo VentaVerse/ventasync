@@ -8,6 +8,8 @@
  * a DELETE; a delete that holds pictures back is a 422 carrying `usage`.
  */
 
+import { isPermissionDenied } from '../ui/permission-denied.js';
+
 export class MediaApiError extends Error {
     constructor({ kind, status = 0, message = '', fields = {}, retryAfter = null, data = {} }) {
         super(message);
@@ -110,6 +112,7 @@ export function createApi(config, fetchImpl = globalThis.fetch, XhrImpl = global
         }
 
         if (response.ok) return data;
+        if (isPermissionDenied(response.status, data)) throw new MediaApiError({ kind: 'denied', status: 403 });
 
         throw failure(response.status, data || {}, response.headers?.get?.('Retry-After'));
     }

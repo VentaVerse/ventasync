@@ -27,21 +27,18 @@ Route::prefix('catalog')->group(function () {
     });
 
     Route::group([], function () {
-        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::post('/products/bulk', [ProductController::class, 'bulkAction'])->name('products.bulk');
         Route::post('/products/check-skus', [ProductController::class, 'checkSkus'])->name('products.check_skus');
-        Route::get('/products/{id}/edit', [ProductController::class, 'edit'])->whereNumber('id')->name('products.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/products/{id}/edit', [ProductController::class, 'edit'])->whereNumber('id')->name('products.edit');
         Route::put('/products/{id}', [ProductController::class, 'update'])->whereNumber('id')->name('products.update');
         Route::delete('/products/{id}', [ProductController::class, 'destroy'])->whereNumber('id')->name('products.destroy');
 
         Route::post('/products/video/upload', [\App\Http\Controllers\Catalog\ProductVideoController::class, 'upload'])->name('products.video.upload');
         Route::post('/products/video/delete', [\App\Http\Controllers\Catalog\ProductVideoController::class, 'destroy'])->name('products.video.delete');
 
-        Route::get('/products/{id}/variations', [ProductVariationController::class, 'edit'])->whereNumber('id')->name('products.variations.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/products/{id}/variations', [ProductVariationController::class, 'edit'])->whereNumber('id')->name('products.variations.edit');
         Route::post('/products/{id}/variations', [ProductVariationController::class, 'update'])->whereNumber('id')->name('products.variations.update');
     });
 
@@ -49,11 +46,9 @@ Route::prefix('catalog')->group(function () {
         Route::get('/brands', [BrandController::class, 'index'])->name('brands.index');
     });
     Route::group([], function () {
-        Route::get('/brands/create', [BrandController::class, 'create'])->name('brands.create')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/brands/create', [BrandController::class, 'create'])->name('brands.create');
         Route::post('/brands', [BrandController::class, 'store'])->name('brands.store');
-        Route::get('/brands/{id}/edit', [BrandController::class, 'edit'])->name('brands.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/brands/{id}/edit', [BrandController::class, 'edit'])->name('brands.edit');
         Route::put('/brands/{id}', [BrandController::class, 'update'])->name('brands.update');
         Route::delete('/brands/{id}', [BrandController::class, 'destroy'])->name('brands.destroy');
         Route::post('/brands/bulk-delete', [BrandController::class, 'bulkDestroy'])->name('brands.bulk_delete');
@@ -63,13 +58,11 @@ Route::prefix('catalog')->group(function () {
         Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
     });
     Route::group([], function () {
-        Route::get('/categories/create', [CategoryController::class, 'create'])->name('categories.create')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/categories/create', [CategoryController::class, 'create'])->name('categories.create');
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
         Route::post('/categories/bulk', [CategoryController::class, 'bulkAction'])->name('categories.bulk');
         Route::post('/categories/arrange', [CategoryController::class, 'arrange'])->name('categories.arrange');
-        Route::get('/categories/{id}/edit', [CategoryController::class, 'edit'])->name('categories.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/categories/{id}/edit', [CategoryController::class, 'edit'])->name('categories.edit');
         Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('categories.update');
         Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
     });

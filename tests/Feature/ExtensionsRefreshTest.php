@@ -66,12 +66,12 @@ class ExtensionsRefreshTest extends TestCase
         $this->assertFileExists($this->routes);
     }
 
-    public function test_the_page_shows_refresh_to_a_manager_only(): void
+    public function test_the_page_shows_refresh_to_every_reader(): void
     {
         $this->actingAs($this->userWith(['view_settings/extension', 'manage_settings/extension']))
             ->get(route('extensions.index'))->assertOk()->assertSee(route('extensions.refresh'), false);
 
         $this->actingAs($this->userWith(['view_settings/extension']))
-            ->get(route('extensions.index'))->assertOk()->assertDontSee(route('extensions.refresh'), false);
+            ->get(route('extensions.index'))->assertOk()->assertSee(route('extensions.refresh'), false);
     }
 }

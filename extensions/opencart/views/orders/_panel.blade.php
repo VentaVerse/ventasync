@@ -13,11 +13,8 @@
         return $query === [] ? $panelBaseUrl : $panelBaseUrl . '?' . \Illuminate\Support\Arr::query($query);
     };
 
-    $canManageOcOrders = $canManageOcOrders
-        ?? (auth()->user()?->hasPermission('manage_sales/order') ?? false);
-
-    $canOpenOcOrders = $canOpenOcOrders ?? ($canManageOcOrders
-        || (auth()->user()?->hasPermission('view_sales/order') ?? false));
+    $canOpenOcOrders = $canOpenOcOrders ?? (bool) (auth()->user()?->hasPermission('view_sales/order')
+        || auth()->user()?->hasPermission('manage_sales/order'));
 
     $openCartQ = (string) ($filters['q'] ?? '');
     $openCartStatusId = (int) ($filters['status'] ?? 0);
@@ -138,26 +135,22 @@
                         @endif
                     </td>
                     <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
-                        @if($canManageOcOrders || $canOpenOcOrders)
-                            <div class="fq-acts">
-                            <x-ui.row-menu :label="'Actions for order ' . $o->order_id" :id="'oc-menu-' . $o->order_id">
-                                @if($canOpenOcOrders)
-                                    <x-ui.menu-item icon="eye" :href="route('orders.show', $o->order_id)">View order</x-ui.menu-item>
-                                @endif
-                                @if($canManageOcOrders)
-                                    <x-ui.menu-item icon="pencil" :href="route('orders.edit', $o->order_id)">Edit</x-ui.menu-item>
-                                    <hr class="menu__sep">
-                                    <form id="oc-del-{{ $o->order_id }}" method="POST" action="{{ route('orders.destroy', $o->order_id) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <x-ui.menu-item icon="trash" type="submit" danger
-                                            data-confirm="Delete order {{ $o->order_id }}? This cannot be undone."
-                                            data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                    </form>
-                                @endif
-                            </x-ui.row-menu>
-                            </div>
-                        @endif
+                        <div class="fq-acts">
+                        <x-ui.row-menu :label="'Actions for order ' . $o->order_id" :id="'oc-menu-' . $o->order_id">
+                            @if($canOpenOcOrders)
+                                <x-ui.menu-item icon="eye" :href="route('orders.show', $o->order_id)">View order</x-ui.menu-item>
+                                <x-ui.menu-item icon="pencil" :href="route('orders.edit', $o->order_id)">Edit</x-ui.menu-item>
+                                <hr class="menu__sep">
+                            @endif
+                            <form id="oc-del-{{ $o->order_id }}" method="POST" action="{{ route('orders.destroy', $o->order_id) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.menu-item icon="trash" type="submit" danger
+                                    data-confirm="Delete order {{ $o->order_id }}? This cannot be undone."
+                                    data-confirm-label="Delete">Delete</x-ui.menu-item>
+                            </form>
+                        </x-ui.row-menu>
+                        </div>
                     </td>
                 </x-fulfillment.lines>
             </tbody>

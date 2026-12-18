@@ -1,3 +1,5 @@
+import { readPermissionDenied } from './ui/permission-denied';
+
 (function () {
     var meta = document.querySelector('meta[name="packing-check"]');
     if (!meta) return;
@@ -173,7 +175,10 @@
         busy(true);
 
         request('GET', base + '/' + encodeURIComponent(c.channel) + '/' + encodeURIComponent(id))
-            .then(function (res) { return res.ok ? res.json() : Promise.reject(res.status); })
+            .then(function (res) {
+                if (res.ok) return res.json();
+                return readPermissionDenied(res).then(function (denied) { return Promise.reject(denied ? 'denied' : res.status); });
+            })
             .then(function (data) {
                 if (current !== c) return;
                 d.meta.textContent = (c.orders.length > 1 ? 'Order ' + (c.index + 1) + ' of ' + c.orders.length + ', ' : 'Order ')
@@ -183,9 +188,10 @@
                 var first = d.list.querySelector('input');
                 if (first) first.focus();
             })
-            .catch(function () {
+            .catch(function (reason) {
                 if (current !== c) return;
                 busy(false);
+                if (reason === 'denied') { finish(false); return; }
                 showError(FAILED);
             });
     }
@@ -212,7 +218,10 @@
                     }
                     return;
                 }
-                showError(res.status === 422 ? WRONG : FAILED);
+                return readPermissionDenied(res).then(function (denied) {
+                    if (current !== c) return;
+                    if (denied) finish(false); else showError(res.status === 422 ? WRONG : FAILED);
+                });
             })
             .catch(function () {
                 if (current !== c) return;

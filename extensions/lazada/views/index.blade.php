@@ -1,8 +1,6 @@
 {{-- Lazada OAuth URLs and field names are registered with Lazada; do not rename them. --}}
 {{-- The sandbox authorize link needs ?sandbox=1 or the production app is authorised. --}}
 @php
-    $canManageLazada = auth()->user()?->hasPermission('manage_lazada/settings') ?? false;
-
     $currentMode = $setting->mode ?? 'live';
     $isSandbox = $currentMode === 'sandbox';
 
@@ -20,8 +18,7 @@
     ];
     $regionOptions = collect($regions)->mapWithKeys(fn ($name, $code) => [$code => $name . ' (' . strtoupper($code) . ')'])->all();
 
-    $csKnown = ['connection', 'status', 'logs', 'newlistings'];
-    if ($canManageLazada) { $csKnown[] = 'explorer'; $csKnown[] = 'automations'; }
+    $csKnown = ['connection', 'status', 'logs', 'newlistings', 'explorer', 'automations'];
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : 'connection';
     $resultTab = in_array(session('settings_tab'), $csKnown, true) ? session('settings_tab') : 'connection';
 
@@ -33,7 +30,6 @@
         : 'Nothing fetched yet';
 
     $csSaveForm = match (true) {
-        ! $canManageLazada => null,
         $csSection === 'connection' => $isSandbox ? 'lz-save-sandbox' : 'lz-save-live',
         $csSection === 'newlistings' => 'nl-form-lazada',
         default => null,
@@ -48,11 +44,9 @@
         @else
             <x-ui.badge state="neutral">Paused</x-ui.badge>
         @endif
-        @if($canManageLazada)
-            <x-ui.row-menu label="More for this store" id="lz-store-more">
-                <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
-            </x-ui.row-menu>
-        @endif
+        <x-ui.row-menu label="More for this store" id="lz-store-more">
+            <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
+        </x-ui.row-menu>
         @if($csSaveForm)
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
@@ -65,30 +59,26 @@
 
 <div class="ch-set__body" data-channel-settings data-tab-prefix="lz-tab-" data-tab-storage-key="lz-active-tab" data-default-tab="">
 
-@if($canManageLazada)
-    @include('partials.channel-setup', [
-        'channelLabel' => 'Lazada',
-        'storeName' => $setting->store_name ?? '',
-        'run' => (bool) session('settings_setup'),
-        'steps' => [
-            ['label' => 'Categories', 'url' => route('ext.lazada.setup_step', ['step' => 'categories'])],
-            ['label' => 'Brands', 'url' => route('ext.lazada.setup_step', ['step' => 'brands'])],
-        ],
-    ])
-    @include('partials.channel-delete-store', [
-        'action' => route('ext.lazada.stores.destroy'),
-        'storeName' => $setting->store_name ?? '',
-        'channelLabel' => 'Lazada',
-    ])
-@endif
+@include('partials.channel-setup', [
+    'channelLabel' => 'Lazada',
+    'storeName' => $setting->store_name ?? '',
+    'run' => (bool) session('settings_setup'),
+    'steps' => [
+        ['label' => 'Categories', 'url' => route('ext.lazada.setup_step', ['step' => 'categories'])],
+        ['label' => 'Brands', 'url' => route('ext.lazada.setup_step', ['step' => 'brands'])],
+    ],
+])
+@include('partials.channel-delete-store', [
+    'action' => route('ext.lazada.stores.destroy'),
+    'storeName' => $setting->store_name ?? '',
+    'channelLabel' => 'Lazada',
+])
 
 <div id="lz-tab-connection" class="ch-set__panel" @if($csSection !== 'connection') hidden @endif>
-    @if($canManageLazada)
-        <form method="POST" action="{{ route('ext.lazada.toggle_mode') }}" data-ch-env-form hidden>
-            @csrf
-            <input type="hidden" name="mode" value="{{ $currentMode }}" data-ch-env-input>
-        </form>
-    @endif
+    <form method="POST" action="{{ route('ext.lazada.toggle_mode') }}" data-ch-env-form hidden>
+        @csrf
+        <input type="hidden" name="mode" value="{{ $currentMode }}" data-ch-env-input>
+    </form>
 
     @foreach(['live', 'sandbox'] as $env)
         @php
@@ -101,16 +91,12 @@
         <div class="ch-env" data-ch-env-panel="{{ $env }}" @if($isSandbox !== $sb) hidden @endif>
             <x-ui.settings-sheet title="Keys and token" :id="'lz-keys-'.$env">
                 <x-slot:tools>
-                    @if($canManageLazada)
-                        <div class="seg" role="tablist" aria-label="Lazada environment">
-                            <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}" @if($isSandbox) aria-current="true" @endif
-                                    data-ch-env-option="sandbox">Sandbox</button>
-                            <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}" @unless($isSandbox) aria-current="true" @endunless
-                                    data-ch-env-option="live">Production</button>
-                        </div>
-                    @else
-                        <x-ui.badge state="neutral">{{ $isSandbox ? 'Sandbox' : 'Production' }}</x-ui.badge>
-                    @endif
+                    <div class="seg" role="tablist" aria-label="Lazada environment">
+                        <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}" @if($isSandbox) aria-current="true" @endif
+                                data-ch-env-option="sandbox">Sandbox</button>
+                        <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}" @unless($isSandbox) aria-current="true" @endunless
+                                data-ch-env-option="live">Production</button>
+                    </div>
                 </x-slot:tools>
                 <div class="set-sheet__pad">
                     <x-channel.key-source keys="App Key and App Secret" portal="https://open.lazada.com" portal-name="Lazada Open Platform" />
@@ -129,44 +115,42 @@
                         @endif
                         <span class="ink-3">{{ $csSetupState }}</span>
                     </span>
-                    @if($canManageLazada)
-                        <span class="ch-tokenrow__acts">
-                            <x-ui.button size="row" data-setup-open data-open="channel-setup">Set up store</x-ui.button>
-                            <x-ui.button size="row" :href="route('ext.lazada.authorize', $sb ? ['store' => $setting->id ?? null, 'sandbox' => 1] : ['store' => $setting->id ?? null])" target="_blank" rel="noopener">Authorize shop</x-ui.button>
-                        </span>
-                    @endif
+                    <span class="ch-tokenrow__acts">
+                        <x-ui.button size="row" data-setup-open data-open="channel-setup">Set up store</x-ui.button>
+                        <x-ui.button size="row" :href="route('ext.lazada.authorize', $sb ? ['store' => $setting->id ?? null, 'sandbox' => 1] : ['store' => $setting->id ?? null])" target="_blank" rel="noopener">Authorize shop</x-ui.button>
+                    </span>
                 </div>
             </x-ui.settings-sheet>
 
             <form method="POST" action="{{ route('ext.lazada.save') }}" id="lz-save-{{ $env }}" novalidate
-                  @if($canManageLazada && $isSandbox === $sb) data-save-mode="page" @endif>
+                  @if($isSandbox === $sb) data-save-mode="page" @endif>
                 @csrf
                 <input type="hidden" name="env" value="{{ $env }}">
                 <x-ui.settings-sheet title="This store" :id="'lz-store-'.$env">
-                    <x-ui.input name="store_name" :id="$p.'store-name'" label="Store name" :required="true" autocomplete="off" :disabled="!$canManageLazada"
+                    <x-ui.input name="store_name" :id="$p.'store-name'" label="Store name" :required="true" autocomplete="off"
                         :value="$setting->store_name ?? ''"
                         help="How this store is named across VentaSync: the sidebar, the fulfillment tabs, the channels board." />
                     <x-ui.field :for="$p.'enabled'" label="Active" help="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything." class="ch-switch-field">
-                        <x-ui.switch name="enabled" :id="$p.'enabled'" label="Active" hide-label :checked="(bool) ($setting->enabled ?? true)" :disabled="!$canManageLazada" />
+                        <x-ui.switch name="enabled" :id="$p.'enabled'" label="Active" hide-label :checked="(bool) ($setting->enabled ?? true)" />
                     </x-ui.field>
                     <x-ui.select name="region" :id="$p.'region'" label="Region" :required="! $sb" placeholder="Choose a region" :options="$regionOptions"
-                        :value="strtolower((string) ($setting->region ?? ''))" :disabled="!$canManageLazada"
+                        :value="strtolower((string) ($setting->region ?? ''))"
                         :help="$sb ? 'Shared with production. Choosing here also changes the live form.' : 'Which Lazada country site this shop trades on. Production and sandbox share this one setting.'" />
                 </x-ui.settings-sheet>
 
                 <x-ui.settings-sheet :title="$sb ? 'Sandbox keys' : 'Keys'" :id="'lz-creds-'.$env">
                     @if($sb)
-                        <x-ui.input name="sandbox_app_key" id="lz-sb-app-key" label="Sandbox App Key" autocomplete="off" mono :disabled="!$canManageLazada"
+                        <x-ui.input name="sandbox_app_key" id="lz-sb-app-key" label="Sandbox App Key" autocomplete="off" mono
                             :value="$setting->sandbox_app_key ?? ''" />
                         <x-channel.credential name="sandbox_app_secret" id="lz-sb-app-secret" label="Sandbox App Secret" channel="lazada"
                             hint="Stored encrypted."
-                            :length="\App\Support\Credentials::length($setting->sandbox_app_secret ?? null)" :can-reveal="$canManageLazada" :disabled="!$canManageLazada" />
+                            :length="\App\Support\Credentials::length($setting->sandbox_app_secret ?? null)" />
                     @else
-                        <x-ui.input name="app_key" id="lz-app-key" label="App Key" autocomplete="off" mono :disabled="!$canManageLazada"
+                        <x-ui.input name="app_key" id="lz-app-key" label="App Key" autocomplete="off" mono
                             :value="$setting->app_key ?? ''" help="The app identifier from your Lazada Open Platform app. Not a secret, so it is shown in full." />
                         <x-channel.credential name="app_secret" id="lz-app-secret" label="App Secret" channel="lazada"
                             hint="Stored encrypted. Read-only until you choose to edit it."
-                            :length="\App\Support\Credentials::length($setting->app_secret ?? null)" :can-reveal="$canManageLazada" :disabled="!$canManageLazada" />
+                            :length="\App\Support\Credentials::length($setting->app_secret ?? null)" />
                     @endif
                     <x-channel.readout :id="$p.'redirect'" label="Redirect URI" :value="$defaultRedirect" data-select-on-click
                         :help="'Register this exact URL in your Lazada Open Platform '.($sb ? 'sandbox' : 'production').' app. It is always https. To change it, edit APP_URL in the environment file.'" />
@@ -175,33 +159,31 @@
 
             <details class="ch-hand">
                 <summary>Do it by hand</summary>
-                @if($canManageLazada)
-                    <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'lz-exchange-'.$env">
-                        <form method="POST" action="{{ route('ext.lazada.token_create') }}" class="set-sheet__row ch-inline-form" novalidate>
-                            @csrf
-                            @if($sb)<input type="hidden" name="sandbox" value="1">@endif
-                            <x-ui.input name="code" :id="$p.'code'" label="Auth code"
-                                :value="$sb ? ($setting->sandbox_auth_code ?? '') : ($setting->auth_code ?? session('lazada_last_auth_code') ?? '')"
-                                :placeholder="$sb ? 'Paste the sandbox code here' : 'Fills in after the callback, or paste it here'" />
-                            <x-ui.button type="submit" size="row">Exchange</x-ui.button>
-                        </form>
-                    </x-ui.settings-sheet>
-                    <x-ui.settings-sheet title="Refresh an expired token" :id="'lz-refresh-'.$env">
-                        <form method="POST" action="{{ route('ext.lazada.token_refresh') }}" class="set-sheet__row">
-                            @csrf
-                            @if($sb)<input type="hidden" name="sandbox" value="1">@endif
-                            <x-ui.button type="submit" size="row">{{ $sb ? 'Refresh sandbox token' : 'Refresh access token' }}</x-ui.button>
-                        </form>
-                    </x-ui.settings-sheet>
-                @endif
+                <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'lz-exchange-'.$env">
+                    <form method="POST" action="{{ route('ext.lazada.token_create') }}" class="set-sheet__row ch-inline-form" novalidate>
+                        @csrf
+                        @if($sb)<input type="hidden" name="sandbox" value="1">@endif
+                        <x-ui.input name="code" :id="$p.'code'" label="Auth code"
+                            :value="$sb ? ($setting->sandbox_auth_code ?? '') : ($setting->auth_code ?? session('lazada_last_auth_code') ?? '')"
+                            :placeholder="$sb ? 'Paste the sandbox code here' : 'Fills in after the callback, or paste it here'" />
+                        <x-ui.button type="submit" size="row">Exchange</x-ui.button>
+                    </form>
+                </x-ui.settings-sheet>
+                <x-ui.settings-sheet title="Refresh an expired token" :id="'lz-refresh-'.$env">
+                    <form method="POST" action="{{ route('ext.lazada.token_refresh') }}" class="set-sheet__row">
+                        @csrf
+                        @if($sb)<input type="hidden" name="sandbox" value="1">@endif
+                        <x-ui.button type="submit" size="row">{{ $sb ? 'Refresh sandbox token' : 'Refresh access token' }}</x-ui.button>
+                    </form>
+                </x-ui.settings-sheet>
             </details>
 
-            @if($sb && $canManageLazada)
+            @if($sb)
                 <form method="POST" action="{{ route('ext.lazada.sandbox_token_save') }}" novalidate data-save-mode="beside">
                     @csrf
                     <x-ui.settings-sheet title="Paste a token instead" id="lz-paste-token">
                         <x-channel.credential name="sandbox_access_token" id="lz-sb-paste-token" label="Sandbox access token" channel="lazada"
-                            :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)" :can-reveal="$canManageLazada"
+                            :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)"
                             placeholder="Paste the token from the Get Token button" required />
                         <x-ui.input name="expires_in_days" id="lz-sb-expires" label="Good for" type="number" value="7" min="1" max="365" mono num suffix="days"
                             help="Anything from 1 to 365 days. Lazada does not say how long a pasted token lasts, so this is what VentaSync will assume." />
@@ -225,7 +207,7 @@
         ['order', 'Order status mapping', route('ext.lazada.order_status_map'), 'Lazada status', collect($lazadaStatuses)->mapWithKeys(fn ($k) => [$k => $k])->all(), $orderStatusMap, 'Save order mapping'],
         ['return', 'Return status mapping', route('ext.lazada.reverse_status_map'), 'Lazada return status', $reverseStatuses, $reverseStatusMap, 'Save return mapping'],
     ] as [$mapKind, $mapTitle, $mapAction, $mapHead, $mapRows, $mapCurrent, $mapSave])
-        <form method="POST" action="{{ $mapAction }}" novalidate @if($canManageLazada) data-save-mode="beside" @endif>
+        <form method="POST" action="{{ $mapAction }}" novalidate data-save-mode="beside">
             @csrf
             <x-ui.settings-sheet :title="$mapTitle" :id="'lz-map-'.$mapKind">
                 <div class="tscroll">
@@ -237,7 +219,7 @@
                                 <tr>
                                     <td data-label="{{ $mapHead }}"><span class="mono ch-code">{{ $key }}</span></td>
                                     <td data-label="Sales order status">
-                                        <select name="map[{{ $key }}]" class="select select--row ch-map-select" aria-label="Sales order status for {{ $key }}" @disabled(!$canManageLazada)>
+                                        <select name="map[{{ $key }}]" class="select select--row ch-map-select" aria-label="Sales order status for {{ $key }}">
                                             <option value="" @selected(! isset($mapCurrent[$key]))>Not mapped</option>
                                             @foreach($salesOrderStatuses as $os)
                                                 <option value="{{ $os->order_status_id }}" @selected((int) ($mapCurrent[$key] ?? 0) === (int) $os->order_status_id)>{{ $os->name }}</option>
@@ -250,17 +232,14 @@
                     </table>
                 </div>
             </x-ui.settings-sheet>
-            @if($canManageLazada)
-                <div class="form-acts">
-                    <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
-                    <x-ui.button type="submit" variant="primary">{{ $mapSave }}</x-ui.button>
-                </div>
-            @endif
+            <div class="form-acts">
+                <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
+                <x-ui.button type="submit" variant="primary">{{ $mapSave }}</x-ui.button>
+            </div>
         </form>
     @endforeach
 </div>
 
-@if($canManageLazada)
 <div id="lz-tab-explorer" class="ch-set__panel" @if($csSection !== 'explorer') hidden @endif>
     <x-ui.settings-sheet title="API explorer" id="lz-explorer">
         <div class="set-sheet__pad">
@@ -379,12 +358,10 @@
         </div>
     </x-ui.settings-sheet>
 </div>
-@endif
 
 <div id="lz-tab-logs" class="ch-set__panel" @if($csSection !== 'logs') hidden @endif>
     @include('partials.channel-api-log', [
         'logChannel' => 'Lazada',
-        'canManage' => $canManageLazada,
         'logMode' => $setting->api_log_mode ?? 'all',
         'modeUrl' => route('ext.lazada.api_log_mode'),
         'logs' => $logs,
@@ -398,25 +375,21 @@
         ],
     ])
 
-    @if($canManageLazada)
-        <x-ui.settings-sheet title="Free up space" id="lz-purge">
-            <form method="POST" action="{{ route('ext.lazada.purge_raw') }}" class="set-sheet__row ch-inline-form" novalidate>
-                @csrf
-                <x-ui.input name="days" id="lz-purge-days" label="Clear payloads older than" type="number" value="30" min="1" max="3650" required mono num suffix="days" help="Anything from 1 to 3650 days." />
-                <x-ui.button type="submit" variant="danger" size="row"
-                    data-confirm="Clear the stored API payloads on Lazada rows older than the number of days given?"
-                    data-confirm-text="The orders and returns stay, only the raw payloads go, and this cannot be undone."
-                    data-confirm-label="Clear stored payloads">Clear stored payloads</x-ui.button>
-            </form>
-        </x-ui.settings-sheet>
-    @endif
+    <x-ui.settings-sheet title="Free up space" id="lz-purge">
+        <form method="POST" action="{{ route('ext.lazada.purge_raw') }}" class="set-sheet__row ch-inline-form" novalidate>
+            @csrf
+            <x-ui.input name="days" id="lz-purge-days" label="Clear payloads older than" type="number" value="30" min="1" max="3650" required mono num suffix="days" help="Anything from 1 to 3650 days." />
+            <x-ui.button type="submit" variant="danger" size="row"
+                data-confirm="Clear the stored API payloads on Lazada rows older than the number of days given?"
+                data-confirm-text="The orders and returns stay, only the raw payloads go, and this cannot be undone."
+                data-confirm-label="Clear stored payloads">Clear stored payloads</x-ui.button>
+        </form>
+    </x-ui.settings-sheet>
 </div>
 
-@if($canManageLazada)
 <div id="lz-tab-automations" class="ch-set__panel" @if($csSection !== 'automations') hidden @endif>
     @include('partials._automations_tab', ['extension' => 'lazada', 'storeId' => null])
 </div>
-@endif
 
 </div>
 </x-channel.settings>

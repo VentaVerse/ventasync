@@ -17,8 +17,6 @@
     };
 @endphp
 @php
-    $canManageShopeeOrders = auth()->user()?->hasPermission('manage_shopee/order') ?? false;
-
     $tabs = $tabs ?? [];
     $active_tab = strtoupper((string) ($active_tab ?? 'ALL'));
     $tab_counts = $tab_counts ?? [];
@@ -55,15 +53,13 @@
 
 <x-fulfillment.pills :links="$rtTabLinks" label="Return status">
     <a class="fqt-back" href="{{ $panelOrdersUrl }}"><x-ui.icon name="chevron-left" />All orders</a>
-    @if($canManageShopeeOrders)
-        <form method="POST" action="{{ route('ext.shopee.orders.fetch_returns') }}" id="formFetchReturns">
-            @csrf
-            <x-ui.button type="submit" size="row" id="btnFetchReturns"
-                data-confirm="Fetch every return and refund Shopee has on file?"
-                data-confirm-text="This walks the channel's full history and can take a while."
-                data-confirm-label="Fetch returns">Fetch returns</x-ui.button>
-        </form>
-    @endif
+    <form method="POST" action="{{ route('ext.shopee.orders.fetch_returns') }}" id="formFetchReturns">
+        @csrf
+        <x-ui.button type="submit" size="row" id="btnFetchReturns"
+            data-confirm="Fetch every return and refund Shopee has on file?"
+            data-confirm-text="This walks the channel's full history and can take a while."
+            data-confirm-label="Fetch returns">Fetch returns</x-ui.button>
+    </form>
 </x-fulfillment.pills>
 
 <x-fulfillment.search-line :action="$panelBaseUrl" label="Shopee returns" :value="$findFilter" placeholder="Return no, order no, customer or product" find-label="Find a return by return number, order number, customer or product" hint="Searches the return number, the order number, the customer and product names."

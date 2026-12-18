@@ -26,7 +26,9 @@ document.addEventListener('DOMContentLoaded', function () {
             body: JSON.stringify(payload)
         }).then(function (response) {
             if (!response.ok) {
-                throw new Error('HTTP ' + response.status);
+                var failed = new Error('HTTP ' + response.status);
+                failed.denied = response.status === 403;
+                throw failed;
             }
             return response.json();
         });
@@ -103,8 +105,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         finish();
                     }
                 })
-                .catch(function () {
-                    flash('Could not reach the server. Nothing was changed.', 'fail');
+                .catch(function (err) {
+                    if (!(err && err.denied)) flash('Could not reach the server. Nothing was changed.', 'fail');
                     finish();
                 });
         }

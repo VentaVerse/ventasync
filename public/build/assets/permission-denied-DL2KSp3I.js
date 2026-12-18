@@ -1,0 +1,1 @@
+function i(r,e){return r===403&&!!e&&e.error==="permission_denied"}function o(r){return!r||r.status!==403?Promise.resolve(!1):r.clone().json().then(function(e){return i(403,e)},function(){return!1})}function s(r){var e=r?r.closest(".overlay"):null;if(!(!e||e.hidden)){var n=e.querySelector("[data-close]");n?n.click():e.hidden=!0}}export{s as c,i,o as r};

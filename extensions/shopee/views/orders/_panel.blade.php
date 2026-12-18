@@ -13,9 +13,6 @@
         return $query === [] ? $panelBaseUrl : $panelBaseUrl . '?' . \Illuminate\Support\Arr::query($query);
     };
 
-    $canManageShopeeOrders = $canManageShopeeOrders
-        ?? (auth()->user()?->hasPermission('manage_shopee/order') ?? false);
-
     $tabs = $tabs ?? [];
     $active_tab = strtoupper((string) ($active_tab ?? 'ALL'));
     $tab_counts = $tab_counts ?? [];
@@ -115,9 +112,7 @@
         </label>
     </x-slot:filters>
     <x-slot:end>
-        @if($canManageShopeeOrders)
-            <x-ui.button data-open="shopee-sync">Sync</x-ui.button>
-        @endif
+        <x-ui.button data-open="shopee-sync">Sync</x-ui.button>
     </x-slot:end>
 </x-fulfillment.search-line>
 
@@ -282,7 +277,7 @@
                     <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
                         @if($orderSn)
                             <div class="fq-acts">
-                                @if($isToPack && $canManageShopeeOrders)
+                                @if($isToPack)
                                     <button type="button" class="btnArrangeShipment btn btn--secondary btn--row"
                                             data-order-sn="{{ $orderSn }}"
                                             data-pc-channel="shopee" data-pc-order="{{ $o->id }}">Arrange shipment</button>
@@ -312,38 +307,34 @@
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />
 @endif
 
-@if($canManageShopeeOrders)
-    <x-ui.modal id="shopee-sync" title="Sync orders">
-        <form method="POST" action="{{ route('ext.shopee.orders.fetch') }}" id="formFetchShopeeOrders" class="fq-sync">
-            @csrf
-            <div class="fq-sync__dates">
-                <x-ui.input type="date" name="date_from" id="spDateFrom" label="Pull orders from" mono
-                    :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
-                <x-ui.input type="date" name="date_to" id="spDateTo" label="Pull orders to" mono
-                    :value="request('date_to', now()->format('Y-m-d'))" />
-            </div>
-        </form>
-        <x-slot:foot>
-            <x-ui.button type="submit" form="formFetchShopeeOrders" id="btnUpdateOrders" data-close
-                formaction="{{ route('ext.shopee.orders.update_statuses') }}"
-                data-confirm="Re-read the statuses of Shopee orders in the chosen dates?"
-                data-confirm-text="Existing orders are updated in place; no new orders are pulled."
-                data-confirm-label="Update statuses">Update statuses</x-ui.button>
-            <x-ui.button variant="primary" type="submit" form="formFetchShopeeOrders" id="btnFetchOrders" data-close
-                data-confirm="Fetch Shopee orders for the chosen dates?"
-                data-confirm-text="Any order that has not been seen before will adjust stock."
-                data-confirm-label="Fetch orders">Fetch orders</x-ui.button>
-        </x-slot:foot>
-    </x-ui.modal>
-@endif
+<x-ui.modal id="shopee-sync" title="Sync orders">
+    <form method="POST" action="{{ route('ext.shopee.orders.fetch') }}" id="formFetchShopeeOrders" class="fq-sync">
+        @csrf
+        <div class="fq-sync__dates">
+            <x-ui.input type="date" name="date_from" id="spDateFrom" label="Pull orders from" mono
+                :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
+            <x-ui.input type="date" name="date_to" id="spDateTo" label="Pull orders to" mono
+                :value="request('date_to', now()->format('Y-m-d'))" />
+        </div>
+    </form>
+    <x-slot:foot>
+        <x-ui.button type="submit" form="formFetchShopeeOrders" id="btnUpdateOrders" data-close
+            formaction="{{ route('ext.shopee.orders.update_statuses') }}"
+            data-confirm="Re-read the statuses of Shopee orders in the chosen dates?"
+            data-confirm-text="Existing orders are updated in place; no new orders are pulled."
+            data-confirm-label="Update statuses">Update statuses</x-ui.button>
+        <x-ui.button variant="primary" type="submit" form="formFetchShopeeOrders" id="btnFetchOrders" data-close
+            data-confirm="Fetch Shopee orders for the chosen dates?"
+            data-confirm-text="Any order that has not been seen before will adjust stock."
+            data-confirm-label="Fetch orders">Fetch orders</x-ui.button>
+    </x-slot:foot>
+</x-ui.modal>
 </div>
 
-@if($canManageShopeeOrders)
-    <div class="fq-overlays">
-        <x-channel.order-fetch channel="shopee" :store-id="\Extensions\Shopee\Models\ShopeeStore::defaultStore()?->id" form-id="formFetchShopeeOrders" channel-label="Shopee"
-            :begin-url="route('ext.shopee.orders.fetch_run_begin')" :step-url="route('ext.shopee.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.shopee.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.shopee.orders.fetch_run_state', ['run' => 0])" />
-    </div>
-@endif
+<div class="fq-overlays">
+    <x-channel.order-fetch channel="shopee" :store-id="\Extensions\Shopee\Models\ShopeeStore::defaultStore()?->id" form-id="formFetchShopeeOrders" channel-label="Shopee"
+        :begin-url="route('ext.shopee.orders.fetch_run_begin')" :step-url="route('ext.shopee.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.shopee.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.shopee.orders.fetch_run_state', ['run' => 0])" />
+</div>
 <div class="fq-overlays">
     @include('ext-shopee::orders._modals')
 </div>

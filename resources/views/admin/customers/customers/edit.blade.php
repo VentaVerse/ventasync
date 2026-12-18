@@ -4,8 +4,7 @@
      Addresses (with a count), Orders (for a reader the app lets see orders) and then the app's own
      tabs (CustomerRecordTabs). The open tab is in the address (?tab=), and a form that came back
      with errors opens Details. The app's own header actions (views.record_actions) come first in
-     the header. Without customers.edit the customer is shown read only, with no save, address or
-     delete control. --}}
+     the header. A save without customers.edit is refused. --}}
 @use('App\Support\Customers\Customers')
 @php
     $creating = $customer === null;
@@ -36,28 +35,24 @@
 @endphp
 <x-dynamic-component :component="config('customers.layout')" :title="$name" :stamp="$stamp" :header="true"
     :trail="[['Customers', $list]]" :styles="['resources/css/pages/customers.css']">
-    @if ($mayEdit || $recordActions)
-        <x-slot:actions>
-            @if ($recordActions)
-                @include($recordActions, ['customer' => $customer, 'mayEdit' => $mayEdit])
-            @endif
-            @if ($mayEdit)
-                @unless ($creating)
-                    <x-ui.row-menu :label="'More actions for '.$name" id="customer-more">
-                        <form method="POST" action="{{ Customers::url('customers.destroy', $customer->getKey()) }}">
-                            @csrf
-                            @method('DELETE')
-                            <x-ui.menu-item icon="trash" type="submit" danger
-                                :data-confirm="'Delete '.$name.'?'"
-                                data-confirm-text="This cannot be undone. Their addresses go with them; their orders stay."
-                                data-confirm-label="Delete">Delete</x-ui.menu-item>
-                        </form>
-                    </x-ui.row-menu>
-                @endunless
-                <x-ui.save-actions :form="$formId" :save-label="$saveLabel" />
-            @endif
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        @if ($recordActions)
+            @include($recordActions, ['customer' => $customer, 'mayEdit' => $mayEdit])
+        @endif
+        @unless ($creating)
+            <x-ui.row-menu :label="'More actions for '.$name" id="customer-more">
+                <form method="POST" action="{{ Customers::url('customers.destroy', $customer->getKey()) }}">
+                    @csrf
+                    @method('DELETE')
+                    <x-ui.menu-item icon="trash" type="submit" danger
+                        :data-confirm="'Delete '.$name.'?'"
+                        data-confirm-text="This cannot be undone. Their addresses go with them; their orders stay."
+                        data-confirm-label="Delete">Delete</x-ui.menu-item>
+                </form>
+            </x-ui.row-menu>
+        @endunless
+        <x-ui.save-actions :form="$formId" :save-label="$saveLabel" />
+    </x-slot:actions>
     @if ($refusal !== null || $failed)
         <x-slot:banners>
             @if ($refusal !== null)

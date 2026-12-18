@@ -1,7 +1,4 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_shopee/product') ?? false;
-    $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
-
     $corePrice = (float) $product->price;
     $pushPrice = $shown->itemPriceFor($corePrice, $hasVariations);
 
@@ -18,11 +15,10 @@
     $liveUrl = $link ? \Extensions\Shopee\Models\ShopeeStore::publicListingUrl($link->shopee_item_id) : null;
     $title = $product->name !== '' ? $product->name : 'Product ' . $product->product_id;
     $stamp = new \Illuminate\Support\HtmlString('<span>Shopee</span><span aria-hidden="true">&middot;</span><span>SKU <span class="mono">' . e($product->sku !== '' && $product->sku !== null ? $product->sku : 'none') . '</span></span>');
-    $hasVerbs = $canManage && $link;
 @endphp
 <x-channel.page :title="$title" :stamp="$stamp" :trail="[['Products', $backUrl]]">
     <x-slot:actions>
-        @if($hasVerbs)
+        @if($link)
             <x-ui.row-menu label="More actions for this listing" id="listing-more">
                 @if($live && $live['item_status'] === 'NORMAL')
                     <form method="POST" action="{{ route('ext.shopee.listings.toggle', $product->product_id) }}"
@@ -52,12 +48,8 @@
                 </form>
             </x-ui.row-menu>
         @endif
-        @if($canManage)
-            <x-ui.button type="submit" form="listing-form">Save listing</x-ui.button>
-            <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to Shopee</x-ui.button>
-        @else
-            <x-ui.button :href="$backUrl">Back</x-ui.button>
-        @endif
+        <x-ui.button type="submit" form="listing-form">Save listing</x-ui.button>
+        <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">Save and push to Shopee</x-ui.button>
     </x-slot:actions>
     @if($failed)
         <x-slot:banners>
@@ -74,16 +66,16 @@
                 <section class="sheet" aria-labelledby="sl-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="sl-content-title">Content on this channel</h2></div>
                     <div class="stack">
-                        <x-ui.input name="item_name" id="sl-name" label="Title" maxlength="255" :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $product->name))" :disabled="!$canManage" />
+                        <x-ui.input name="item_name" id="sl-name" label="Title" maxlength="255" :value="old('item_name', \App\Channels\Listings\ListingContent::editable($listing->item_name ?? null, (string) $product->name))" />
                         @include('partials.channel-description-pick', [
                             'id' => 'sl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                         @include('partials.channel-description-compose', [
                             'id' => 'sl-description', 'label' => 'Description', 'name' => 'description',
                             'value' => old('description', \App\Channels\Listings\ListingContent::editable($listing->description ?? null, (string) $coreDescription)),
-                            'rich' => true, 'disabled' => !$canManage, 'rows' => 6, 'maxlength' => null,
+                            'rich' => true, 'disabled' => false, 'rows' => 6, 'maxlength' => null,
                             'prefixFor' => 'sl-prefix', 'suffixFor' => 'sl-suffix',
                             'prefix' => $listing->description_prefix_id ?? null, 'suffix' => $listing->description_suffix_id ?? null,
                             'options' => $descriptionTemplates,
@@ -91,7 +83,7 @@
                         @include('partials.channel-description-pick', [
                             'id' => 'sl-suffix', 'label' => 'Description suffix', 'name' => 'description_suffix_id',
                             'selected' => (int) old('description_suffix_id', $listing->description_suffix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                     </div>
                 </section>
@@ -112,25 +104,23 @@
                             'attributes' => $attrRows,
                             'saved' => $savedAttributes,
                             'template' => $attrTemplate,
-                            'canManage' => $canManage,
                         ])
                     </div>
                 </section>
 
                 @include('partials.channel-images-card', [
                     'anchor' => 'sl-images', 'storeName' => 'Shopee', 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
+                    'editable' => true, 'browseUrl' => $browseUrl,
                 ])
 
                 @include('partials.channel-video-card', [
                     'anchor' => 'sl-video', 'storeName' => 'Shopee',
                     'productId' => (int) $product->product_id,
                     'uploadUrl' => route('products.video.upload'),
-                    'canManage' => $canManage,
                 ] + \App\Channels\Listings\ListingVideo::cardData((int) $product->product_id, $listing ?? null))
 
                 @include('partials.listing-variations-card', [
-                    'title' => 'Variations on Shopee', 'storeName' => 'Shopee', 'canManage' => $canManage,
+                    'title' => 'Variations on Shopee', 'storeName' => 'Shopee',
                 ])
             </div>
 
@@ -156,7 +146,7 @@
                 @endif
 
                 @include('partials.listing-price-card', [
-                    'id' => 'sl', 'storeName' => 'Shopee', 'canManage' => $canManage,
+                    'id' => 'sl', 'storeName' => 'Shopee',
                     'markupPercent' => $shown->markup_percent, 'markupFixed' => $shown->markup_fixed,
                     'price' => $hasVariations ? null : ($listing->price ?? null),
                     'corePrice' => $corePrice, 'pushPrice' => $pushPrice, 'hasVariations' => $hasVariations,
@@ -166,7 +156,7 @@
                     <div class="sheet__head"><h2 class="sheet__title" id="sl-category-title">Category and brand</h2></div>
                     <div class="stack">
                         @include('partials.category-tree-pick', [
-                            'refreshUrl' => (! isset($canManage) || $canManage) ? route('ext.shopee.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('shopee'), 'list' => 'categories']) : null,
+                            'refreshUrl' => route('ext.shopee.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('shopee'), 'list' => 'categories']),
                             'name' => 'shopee_category_id',
                             'id' => 'sl-category',
                             'label' => 'Shopee category',
@@ -177,7 +167,6 @@
                             'searchUrl' => route('ext.shopee.categories.search'),
                             'childrenUrl' => route('ext.shopee.products.category_children'),
                             'pathUrl' => route('ext.shopee.products.category_path'),
-                            'canManage' => $canManage,
                             'required' => true,
                             'requiredWord' => 'Pick a Shopee category from the list.',
                         ])
@@ -204,8 +193,7 @@
                                     <input type="search" class="input" id="sl-brand" autocomplete="off"
                                                 data-combo-input
                                                 value="{{ $slBrandName }}"
-                                                placeholder="Type to search this category's brands"
-                                                @disabled(!$canManage)>
+                                                placeholder="Type to search this category's brands">
                                     <div class="gf-combo__results" data-combo-results role="listbox"
                                          aria-label="Shopee brands" hidden></div>
                                     <div class="gf-combo__progress" data-combo-progress role="status" aria-live="polite" hidden>
@@ -219,7 +207,7 @@
                 </section>
 
                 @include('partials.listing-parcel-card', [
-                    'id' => 'sl', 'canManage' => $canManage, 'listing' => $listing, 'catalog' => $product,
+                    'id' => 'sl', 'listing' => $listing, 'catalog' => $product,
                     'weightMin' => '0.01',
                 ])
 
@@ -232,9 +220,8 @@
                         'id' => 'sl-couriers',
                         'logistics' => $logistics ?? [],
                         'selected' => $courierPicked,
-                        'canManage' => $canManage,
                         'required' => true,
-                        'refreshUrl' => $canManage ? route('ext.shopee.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('shopee'), 'list' => 'couriers']) : null,
+                        'refreshUrl' => route('ext.shopee.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('shopee'), 'list' => 'couriers']),
                     ])
                 </section>
             </aside>
@@ -251,7 +238,6 @@
             'saveUrl' => route('ext.shopee.listings.catalog_change_save', $listing->product_id),
             'ignoreUrl' => route('ext.shopee.listings.catalog_change_ignore', $listing->product_id),
             'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
-            'canManage' => $canManage,
         ])
     @endif
 </x-channel.page>

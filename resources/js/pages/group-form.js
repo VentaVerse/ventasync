@@ -1,3 +1,5 @@
+import { isPermissionDenied } from '../ui/permission-denied';
+
 let categoryComboSeq = 0;
 
 export function initCategoryCombo(root) {
@@ -59,10 +61,16 @@ export function initCategoryCombo(root) {
             url.searchParams.set(extraParam, category);
             url.searchParams.set('warm', '1');
             url.searchParams.set('offset', String(offset));
+            let status = 0;
             return fetch(url.toString(), { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-                .then(function (r) { return r.json(); })
+                .then(function (r) { status = r.status; return r.json(); })
                 .then(function (data) {
                     if (run !== warmRun) return;
+                    if (isPermissionDenied(status, data)) {
+                        setProgress('idle');
+                        input.disabled = wasDisabled;
+                        return;
+                    }
                     if (!data || !data.ok) {
                         setProgress('failed', (data && data.message) || 'Could not read the brands. Try again in a moment.');
                         input.disabled = wasDisabled;
@@ -414,6 +422,7 @@ function initAttributeFetch(root) {
         const body = new FormData();
         body.append(field, categoryId);
         if (forceReread) body.append('reread', '1');
+        let status = 0;
 
         fetch(url, {
             method: 'POST',
@@ -424,9 +433,13 @@ function initAttributeFetch(root) {
             },
             body: body,
         })
-            .then(function (response) { return response.json(); })
+            .then(function (response) { status = response.status; return response.json(); })
             .then(function (data) {
                 if (reread) reread.disabled = false;
+                if (isPermissionDenied(status, data)) {
+                    target.textContent = '';
+                    return;
+                }
                 if (data && data.ok && data.html) {
                     target.innerHTML = data.html;
                     bindAttributeRows();

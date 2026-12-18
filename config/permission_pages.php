@@ -21,9 +21,9 @@ return [
         'sales/order_payment' => ['section' => 'sales', 'label' => 'Accounts receivable', 'route' => 'orders.payments_report',
             'controllers' => ['App\Http\Controllers\Sales\OrderPaymentController']],
 
-        'customers/customer' => ['section' => 'customers', 'label' => 'Customers', 'route' => 'customers.index', 'denial' => '403',
+        'customers/customer' => ['section' => 'customers', 'label' => 'Customers', 'route' => 'customers.index',
             'controllers' => ['App\Support\Customers\Http\CustomerPagesController', 'App\Support\Customers\Http\CustomerController', 'App\Support\Customers\Http\CustomerAddressController']],
-        'customers/customer_group' => ['section' => 'customers', 'label' => 'Customer groups', 'route' => 'customer-groups.index', 'denial' => '403',
+        'customers/customer_group' => ['section' => 'customers', 'label' => 'Customer groups', 'route' => 'customer-groups.index',
             'controllers' => ['App\Support\Customers\Http\CustomerGroupPagesController', 'App\Support\Customers\Http\CustomerGroupController']],
 
         'fulfillment' => ['section' => 'fulfillment', 'label' => 'Fulfillment', 'route' => 'channels.fulfillment',
@@ -62,6 +62,7 @@ return [
             'controllers' => ['App\Http\Controllers\Settings\InvoiceController']],
         'settings/user' => ['section' => 'settings', 'group' => 'Access', 'label' => 'Users', 'route' => 'users.index',
             'controllers' => ['App\Http\Controllers\Settings\UserController']],
+        'account/password' => ['section' => 'settings', 'group' => 'Access', 'label' => 'Change own password', 'route' => 'password.update'],
         'settings/user_group' => ['section' => 'settings', 'group' => 'Access', 'label' => 'User groups', 'route' => 'user_groups.index',
             'controllers' => ['App\Http\Controllers\Settings\UserGroupController']],
         'settings/api_client' => ['section' => 'settings', 'group' => 'Access', 'label' => 'API applications', 'route' => 'api_clients.index',

@@ -280,7 +280,7 @@ class ShopeeVoucherTest extends TestCase
         $this->assertSame(['voucher_id' => 660012], $this->callsFor('POST', '/api/v2/voucher/delete_voucher')[0]['payload']);
     }
 
-    public function test_a_view_only_operator_reads_the_list_but_gets_no_verbs(): void
+    public function test_a_view_only_operator_sees_the_verbs_but_every_write_is_refused(): void
     {
         $this->callResponses['GET /api/v2/voucher/get_voucher_list'] = $this->listAnswer([$this->sampleVoucher()]);
 
@@ -289,12 +289,26 @@ class ShopeeVoucherTest extends TestCase
 
         $r->assertOk();
         $r->assertSee('SAVE5');
-        $r->assertDontSee('End now');
-        $r->assertDontSee('Create a voucher');
+        $r->assertSee('End now');
+        $r->assertSee('Create a voucher');
+
+        $callsBefore = count($this->sentCalls);
 
         $this->actingAs($viewer)
             ->post(route('ext.shopee.vouchers.end', 660011))
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+        $this->actingAs($viewer)
+            ->post(route('ext.shopee.vouchers.delete', 660011))
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+        $this->actingAs($viewer)
+            ->post(route('ext.shopee.vouchers.store'), ['voucher_name' => 'Sneaky'])
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
         $this->assertSame([], $this->callsFor('POST', '/api/v2/voucher/end_voucher'));
+        $this->assertSame([], $this->callsFor('POST', '/api/v2/voucher/delete_voucher'));
+        $this->assertSame([], $this->callsFor('POST', '/api/v2/voucher/add_voucher'));
+        $this->assertCount($callsBefore, $this->sentCalls);
     }
 }

@@ -1,5 +1,4 @@
 @php
-    $canManage = $canManage ?? true;
 @endphp
 
 @if(!empty($attributes))
@@ -36,7 +35,7 @@
 
                 <div class="lz-attr__control">
                     @if($isSelect)
-                        <select id="{{ $controlId }}" name="attributes[{{ $key }}]" class="select" @disabled(!$canManage)>
+                        <select id="{{ $controlId }}" name="attributes[{{ $key }}]" class="select">
                                 <option value="">Not set</option>
                                 @foreach($options as $option)
                                     @php
@@ -49,7 +48,7 @@
                             </select>
                     @else
                         <div class="lz-attr__mode" data-attr-row>
-                            <select class="select" data-attr-mode aria-label="How {{ $attribute['name'] }} is filled in" @disabled(!$canManage)>
+                            <select class="select" data-attr-mode aria-label="How {{ $attribute['name'] }} is filled in">
                                     <option value="manual" @selected(!$isMapped)>Type a value</option>
                                     <option value="product_field" @selected($isMapped)>Read it off the product</option>
                                 </select>
@@ -58,9 +57,9 @@
                                 <input id="{{ $controlId }}" class="input" data-attr-manual data-attr-manual-box
                                        value="{{ $typedValue }}" placeholder="Not set"
                                        aria-label="{{ $attribute['name'] }}"
-                                       @disabled(!$canManage) @if($isMapped) hidden @endif>
+                                       @if($isMapped) hidden @endif>
 
-                                <select data-attr-field-box @unless($isMapped) hidden @endunless class="select" data-attr-field aria-label="Which product field {{ $attribute['name'] }} is read from" @disabled(!$canManage)>
+                                <select data-attr-field-box @unless($isMapped) hidden @endunless class="select" data-attr-field aria-label="Which product field {{ $attribute['name'] }} is read from">
                                         <option value="">Pick a product field</option>
                                         @foreach($catalogSourceFields as $fieldKey => $fieldLabel)
                                             <option value="{{ $fieldKey }}" @selected($isMapped && $mappedField === $fieldKey)>{{ $fieldLabel }}</option>

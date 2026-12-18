@@ -163,6 +163,10 @@ class ShopeeOrderController extends Controller
 
         $canManage = (bool) $request->user()?->hasPermission('manage_shopee/order');
 
+        if ($refresh && ! $canManage) {
+            return redirect()->route('ext.shopee.orders.show', ['orderSn' => $orderSn])->with('error', "You don't have permission to change this.");
+        }
+
         if ($hasCreds && $canManage && $refresh) {
             try {
                 $res = $client->shopGet(

@@ -30,8 +30,6 @@
     $isToPack = ($statusNorm === 'READY_TO_SHIP');
     $hasParcel = in_array($statusNorm, ['PROCESSED', 'RETRY_SHIP', 'SHIPPED', 'TO_CONFIRM_RECEIVE', 'COMPLETED'], true);
 
-    $canManageShopeeOrders = auth()->user()?->hasPermission('manage_shopee/order') ?? false;
-
     $states = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
     $statusState = $states[\App\Support\ChannelStatusTone::toneFor('shopee.orders', $statusStr)] ?? 'neutral';
     $statusLabel = \App\Support\ChannelStatusTone::labelFor('shopee.orders', $statusStr);
@@ -67,16 +65,14 @@
     );
 @endphp
 <x-channel.page :title="$order->order_sn" :stamp="$stamp" :trail="[['Orders', route('ext.shopee.orders.index')]]">
-    @if($canManageShopeeOrders)
-        <x-slot:actions>
-            <x-ui.row-menu :label="'More actions for order '.$order->order_sn" id="order-more">
-                <x-ui.menu-item icon="history" :href="route('ext.shopee.orders.show', ['orderSn' => $order->order_sn, 'refresh' => 1])">Refresh from Shopee</x-ui.menu-item>
-            </x-ui.row-menu>
-            @if($isToPack)
-                <x-ui.button variant="primary" icon="truck" class="btnArrangeShipment" data-order-sn="{{ $order->order_sn }}" data-pc-channel="shopee" data-pc-order="{{ $order->id }}">Arrange shipment</x-ui.button>
-            @endif
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.row-menu :label="'More actions for order '.$order->order_sn" id="order-more">
+            <x-ui.menu-item icon="history" :href="route('ext.shopee.orders.show', ['orderSn' => $order->order_sn, 'refresh' => 1])">Refresh from Shopee</x-ui.menu-item>
+        </x-ui.row-menu>
+        @if($isToPack)
+            <x-ui.button variant="primary" icon="truck" class="btnArrangeShipment" data-order-sn="{{ $order->order_sn }}" data-pc-channel="shopee" data-pc-order="{{ $order->id }}">Arrange shipment</x-ui.button>
+        @endif
+    </x-slot:actions>
     @if($api_error)
         <x-slot:banners>
             <x-ui.banner state="warn"><strong>Could not refresh from Shopee.</strong></x-ui.banner>

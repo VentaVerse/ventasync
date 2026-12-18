@@ -1,13 +1,13 @@
 {{-- The customer list: search by name, email or telephone, the group and enabled filters, the
      table with each row's menu, and the pager. On a phone the email moves under the name and the
-     group and date step aside. New and Delete are offered only with customers.edit. A delete the
+     group and date step aside. New and Delete without customers.edit are refused. A delete the
      writer refuses comes back with its own message above the list. --}}
 @use('App\Support\Customers\Customers')
 @use('App\Support\Customers\Http\CustomerPagesController')
 @php
     $list = Customers::url('customers.index');
     $firstUse = $customers->total() === 0 && ! $filtered;
-    $mayCreate = $mayEdit && Customers::hasRoute('customers.create');
+    $mayCreate = Customers::hasRoute('customers.create');
     $refusal = $errors->first('customer') ?: null;
 @endphp
 <x-dynamic-component :component="config('customers.layout')" title="Customers" :header="true" :styles="['resources/css/pages/customers.css']">
@@ -106,18 +106,16 @@
                     <td class="hide-phone col-added"><span class="mono">{{ $customer->created_at?->format('Y-m-d') }}</span></td>
                     <td class="col-menu">
                         <x-ui.row-menu :label="'Actions for '.$name" :id="'customer-menu-'.$id">
-                            <x-ui.menu-item :icon="$mayEdit ? 'pencil' : 'eye'" :href="$edit">{{ $mayEdit ? 'Edit' : 'View' }}</x-ui.menu-item>
-                            @if ($mayEdit)
-                                <hr class="menu__sep">
-                                <form method="POST" action="{{ Customers::url('customers.destroy', $id) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.menu-item icon="trash" type="submit" danger
-                                        :data-confirm="'Delete '.$name.'?'"
-                                        data-confirm-text="This cannot be undone. Their addresses go with them; their orders stay."
-                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                </form>
-                            @endif
+                            <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                            <hr class="menu__sep">
+                            <form method="POST" action="{{ Customers::url('customers.destroy', $id) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.menu-item icon="trash" type="submit" danger
+                                    :data-confirm="'Delete '.$name.'?'"
+                                    data-confirm-text="This cannot be undone. Their addresses go with them; their orders stay."
+                                    data-confirm-label="Delete">Delete</x-ui.menu-item>
+                            </form>
                         </x-ui.row-menu>
                     </td>
                 </tr>

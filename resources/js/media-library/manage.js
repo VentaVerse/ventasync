@@ -218,6 +218,12 @@ export function createManageHooks(view) {
                 await reload();
                 view.tileFor(data.path || path)?.focus();
             } catch (e) {
+                if (e.kind === 'denied') {
+                    input.disabled = false;
+                    save.disabled = false;
+                    input.focus();
+                    return;
+                }
                 fail(firstMessage(e));
             }
         }
@@ -281,6 +287,7 @@ export function createManageHooks(view) {
         try {
             await runMove(paths, to, { folder });
         } catch (e) {
+            if (e.kind === 'denied') return;
             const d = dialog({ title: 'Nothing was moved', refocus: folder ? folderFocus(paths[0]) : tileFocus(paths[0]) });
             d.setError(firstMessage(e));
             const done = button('btn btn--secondary', 'Close', () => d.close());
@@ -363,6 +370,10 @@ export function createManageHooks(view) {
                 ask.forEach((path) => { inUse[path] = found[path]?.uses || []; });
             }
         } catch (e) {
+            if (e.kind === 'denied') {
+                d.close();
+                return;
+            }
             d.body.replaceChildren(h('p', { class: 'mlib-text', text: 'Where they are used could not be checked, so nothing was deleted.' }));
             d.setError(firstMessage(e));
             return;
@@ -522,6 +533,7 @@ export function createManageHooks(view) {
                 : h('p', { class: 'mlib-text mlib-text--quiet', text: 'Not used by anything.' }));
         }).catch((e) => {
             if (!current()) return;
+            if (e.kind === 'denied') { used.replaceChildren(); return; }
             used.replaceChildren(h('p', { class: 'field__error' }, icon('alert'), firstMessage(e)));
         });
         return parts;

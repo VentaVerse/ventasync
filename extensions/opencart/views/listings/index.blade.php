@@ -1,6 +1,5 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_opencart/listing') ?? false;
-    $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
+    $canOpenCatalog = auth()->user()?->hasPermission('view_catalog/product') ?? false;
     $storeName = $setting->store_name;
     $q = $filters->q;
     $catalogStatus = $filters->catalogStatus;
@@ -21,11 +20,9 @@
         : number_format($products->total()) . ' ' . ($products->total() === 1 ? 'product' : 'products') . ' on this store, ' . number_format((int) $onChannel) . ' on ' . $storeName . '.';
 @endphp
 <x-channel.page title="Products" :line="$line">
-    @if($canManage)
-        <x-slot:actions>
-            <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+    </x-slot:actions>
     @if(($liveTabError ?? null) !== null)
         <x-slot:banners>
             <x-ui.banner state="warn">@include('partials.channel-answer', ['channel' => $storeName, 'raw' => $liveTabError, 'settingsRoute' => null, 'kit' => true])</x-ui.banner>
@@ -69,14 +66,14 @@
         <x-ui.empty :icon="$hasFilters ? 'search' : 'box'" :title="$hasFilters ? 'Nothing matches those filters' : 'Nothing on this store yet'">
             @if($hasFilters)
                 <x-ui.button :href="$indexUrl()">Clear filters</x-ui.button>
-            @elseif($canManage)
+            @else
                 <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
             @endif
         </x-ui.empty>
     </section>
 @else
 @php
-    $colCount = 8 + ($canManage ? 1 : 0);
+    $colCount = 9;
     $marks = new \App\Channels\Listings\ListingMarks(
         'opencart', (int) $setting->id,
         $products->pluck('product_id')->map(fn ($v) => (int) $v)->all(),
@@ -84,30 +81,26 @@
     );
 @endphp
 <x-ui.table :caption="'Products on ' . $storeName" class="chp-table" id="opencart-listings-table">
-    @if($canManage)
-        <x-slot:bulk>
-            @php
-            $bulk = [
-                'edit' => ['action' => route('ext.opencart.listings.bulk_edit', ['store' => $setting->id]), 'matching' => $products->total(),
-                    'selection' => $filters->selection()],
-                'push' => ['action' => route('ext.opencart.listings.bulk_push', ['store' => $setting->id]), 'label' => 'Send to ' . $storeName,
-                    'confirm' => "Send the selected products to {$storeName}? Each goes up on its own settings, and anything not ready is named rather than sent."],
-                'stock' => ['action' => route('ext.opencart.listings.bulk_push_stock', ['store' => $setting->id]), 'confirm' => "Send the stock of the selected products to {$storeName}?"],
-                'price' => ['action' => route('ext.opencart.listings.bulk_push_prices', ['store' => $setting->id]), 'confirm' => "Send the price of the selected products to {$storeName}?"],
-                'remove' => ['action' => route('ext.opencart.products.bulk_remove_from_store', ['store' => $setting->id]), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
-            ];
-            if (! $live) {
-                $bulk = ['edit' => $bulk['edit'], 'remove' => $bulk['remove']];
-            }
-            @endphp
-            @include('partials.channel-bulk-bar', ['bulk' => $bulk])
-        </x-slot:bulk>
-    @endif
+    <x-slot:bulk>
+        @php
+        $bulk = [
+            'edit' => ['action' => route('ext.opencart.listings.bulk_edit', ['store' => $setting->id]), 'matching' => $products->total(),
+                'selection' => $filters->selection()],
+            'push' => ['action' => route('ext.opencart.listings.bulk_push', ['store' => $setting->id]), 'label' => 'Send to ' . $storeName,
+                'confirm' => "Send the selected products to {$storeName}? Each goes up on its own settings, and anything not ready is named rather than sent."],
+            'stock' => ['action' => route('ext.opencart.listings.bulk_push_stock', ['store' => $setting->id]), 'confirm' => "Send the stock of the selected products to {$storeName}?"],
+            'price' => ['action' => route('ext.opencart.listings.bulk_push_prices', ['store' => $setting->id]), 'confirm' => "Send the price of the selected products to {$storeName}?"],
+            'remove' => ['action' => route('ext.opencart.products.bulk_remove_from_store', ['store' => $setting->id]), 'label' => 'Remove from this channel', 'confirm' => "Remove the selected products from this channel? They leave this list and stop syncing. Anything already on {$storeName} stays up until you delete it there."],
+        ];
+        if (! $live) {
+            $bulk = ['edit' => $bulk['edit'], 'remove' => $bulk['remove']];
+        }
+        @endphp
+        @include('partials.channel-bulk-bar', ['bulk' => $bulk])
+    </x-slot:bulk>
     <x-slot:head>
         <tr>
-            @if($canManage)
-                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
-            @endif
+            <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
             <th class="chp-id hide-phone" @if($sortMark('id')) aria-sort="{{ $sortMark('id') }}" @endif><a class="osort" href="{{ $sortUrl('id') }}">ID @if($sortMark('id'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
             <th class="chp-prod" @if($sortMark('product')) aria-sort="{{ $sortMark('product') }}" @endif><a class="osort" href="{{ $sortUrl('product') }}">Product @if($sortMark('product'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
             <th class="num chp-qty" @if($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if($sortMark('quantity'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
@@ -135,12 +128,10 @@
         @include('partials.channel-error-row', ['error' => $rowErrors[$pid] ?? null, 'cols' => $colCount])
         @include('partials.channel-ready-row', ['state' => $state, 'cols' => $colCount, 'productId' => $pid])
         <tr data-product="{{ $pid }}">
-            @if($canManage)
-                <td class="col-check">
-                    <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $pid }}" aria-label="Select product {{ $pid }}"
-                           data-live="{{ $listed ? 'LISTED' : 'NOT_LISTED' }}"></label>
-                </td>
-            @endif
+            <td class="col-check">
+                <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $pid }}" aria-label="Select product {{ $pid }}"
+                       data-live="{{ $listed ? 'LISTED' : 'NOT_LISTED' }}"></label>
+            </td>
             <td class="chp-id hide-phone" data-label="ID"><span class="mono">{{ $pid }}</span></td>
             <td data-label="Product">
                 <div class="pname">
@@ -173,23 +164,22 @@
             <td class="chp-sync" data-label="Listing">
                 <span class="chp-state">
                     @if($state)
-                        @include('partials.channel-listing-state', ['state' => $state, 'listingUrl' => $listingUrl, 'canCompare' => $canManage])
+                        @include('partials.channel-listing-state', ['state' => $state, 'listingUrl' => $listingUrl])
                     @else
                         <x-ui.badge state="neutral">Not listed</x-ui.badge>
                     @endif
                 </span>
             </td>
             <td class="col-menu">
-                @if($canManage || $canEditCatalog)
                 @php
                     $args = ['store' => $setting->id, 'productId' => $pid];
                     $menu = [
                         'label' => "Product {$pid} actions",
                         'store' => $storeName,
                         'edit' => $listingUrl,
-                        'catalog' => $canEditCatalog ? route('products.edit', $pid) : null,
+                        'catalog' => $canOpenCatalog ? route('products.edit', $pid) : null,
                     ];
-                    if ($canManage && $live) {
+                    if ($live) {
                         if (! $listed) {
                             $menu['push'] = ['action' => route('ext.opencart.listings.push', $args), 'label' => 'Send to ' . $storeName, 'confirm' => "Send this product to {$storeName}? It is created there with the listing's content and price rule.", 'verb' => 'Send', 'tone' => 'primary'];
                         } else {
@@ -198,16 +188,13 @@
                             $menu['price'] = ['action' => route('ext.opencart.listings.push_price', $args), 'label' => 'Sync price'];
                         }
                     }
-                    if ($canManage) {
-                        $menu['remove'] = ['action' => route('ext.opencart.products.remove_from_store', $args), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => "Remove this product from this channel? It leaves this list and stops syncing. Anything already on {$storeName} stays up until you delete it there."];
-                    }
+                    $menu['remove'] = ['action' => route('ext.opencart.products.remove_from_store', $args), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => "Remove this product from this channel? It leaves this list and stops syncing. Anything already on {$storeName} stays up until you delete it there."];
                 @endphp
                 @include('partials.channel-row-menu', ['menu' => $menu])
-                @endif
             </td>
         </tr>
         @if($variationCount > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManage, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-sync', 'col-menu']])
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => true, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-sync', 'col-menu']])
         @endif
     @endforeach
 </x-ui.table>
@@ -217,8 +204,6 @@
 </div>
 </div>
 
-@if($canManage)
-    <x-channel.add-panel id="opencart-add-panel" :panel="$addPanel" />
-@endif
+<x-channel.add-panel id="opencart-add-panel" :panel="$addPanel" />
 </div>
 </x-channel.page>

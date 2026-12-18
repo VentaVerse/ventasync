@@ -32,23 +32,21 @@
             <p class="note cv__none" data-cv-none>No video on the Master Catalog product.</p>
         @endif
 
-        @if($canManage)
-            <div class="cv__verbs">
-                <label class="btn btn--secondary btn--row cv__replace" for="cv-file-{{ (int) $productId }}"><x-ui.icon name="upload" />Upload</label>
-                <input type="file" id="cv-file-{{ (int) $productId }}" class="cv__input"
-                       accept="video/mp4,video/quicktime" data-cv-input>
+        <div class="cv__verbs">
+            <label class="btn btn--secondary btn--row cv__replace" for="cv-file-{{ (int) $productId }}"><x-ui.icon name="upload" />Upload</label>
+            <input type="file" id="cv-file-{{ (int) $productId }}" class="cv__input"
+                   accept="video/mp4,video/quicktime" data-cv-input>
 
-                @if($cvVideo && $cvVideo['own'])
-                    <button type="button" class="btn btn--ghost btn--row cv__verb" data-cv-revert>Back to the Master Catalog's</button>
-                @endif
+            @if($cvVideo && $cvVideo['own'])
+                <button type="button" class="btn btn--ghost btn--row cv__verb" data-cv-revert>Back to the Master Catalog's</button>
+            @endif
 
-                @if($cvOff)
-                    <button type="button" class="btn btn--ghost btn--row cv__verb" data-cv-send>Send the Master Catalog video</button>
-                @elseif($cvVideo)
-                    <button type="button" class="btn btn--ghost btn--row cv__verb" data-cv-drop>Send no video here</button>
-                @endif
-            </div>
-            <p class="note cv__say" role="status" aria-live="polite" data-cv-say hidden></p>
-        @endif
+            @if($cvOff)
+                <button type="button" class="btn btn--ghost btn--row cv__verb" data-cv-send>Send the Master Catalog video</button>
+            @elseif($cvVideo)
+                <button type="button" class="btn btn--ghost btn--row cv__verb" data-cv-drop>Send no video here</button>
+            @endif
+        </div>
+        <p class="note cv__say" role="status" aria-live="polite" data-cv-say hidden></p>
     </div>
 </section>

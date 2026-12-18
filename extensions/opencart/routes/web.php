@@ -65,7 +65,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
 
 Route::middleware(['auth', ResolveOpenCartStore::class])->prefix('channels')->where(['store' => '[0-9]+', 'run' => '[0-9]+'])->group(function () {
     Route::post('/opencart/{store}/listings/bulk-edit', [\Extensions\OpenCart\Controllers\OpenCartListingBulkEditController::class, 'preview'])->name('ext.opencart.listings.bulk_edit')->middleware('throttle:listing-bulk')->defaults('permission_key', 'opencart/listing')->defaults('permission_tier', 'manage');
-    Route::get('/opencart/{store}/listings/added', [\Extensions\OpenCart\Controllers\OpenCartListingBulkEditController::class, 'added'])->name('ext.opencart.listings.added')->defaults('permission_key', 'opencart/listing')->defaults('permission_tier', 'manage');
+    Route::get('/opencart/{store}/listings/added', [\Extensions\OpenCart\Controllers\OpenCartListingBulkEditController::class, 'added'])->name('ext.opencart.listings.added')->defaults('permission_key', 'opencart/listing');
     Route::post('/opencart/{store}/listings/bulk-edit/apply', [\Extensions\OpenCart\Controllers\OpenCartListingBulkEditController::class, 'apply'])->name('ext.opencart.listings.bulk_apply')->middleware('throttle:listing-bulk')->defaults('permission_key', 'opencart/listing')->defaults('permission_tier', 'manage');
     Route::post('/opencart/{store}/listings/bulk-edit/runs/{run}/step', [\Extensions\OpenCart\Controllers\OpenCartListingBulkEditController::class, 'sendStep'])->name('ext.opencart.listings.bulk_send_step')->middleware('throttle:listing-bulk')->defaults('permission_key', 'opencart/listing')->defaults('permission_tier', 'manage');
     Route::post('/opencart/{store}/listings/bulk-edit/runs/{run}/stop', [\Extensions\OpenCart\Controllers\OpenCartListingBulkEditController::class, 'sendStop'])->name('ext.opencart.listings.bulk_send_stop')->defaults('permission_key', 'opencart/listing')->defaults('permission_tier', 'manage');
@@ -104,9 +104,9 @@ Route::middleware(['auth', ResolveOpenCartStore::class])->prefix('channels')->wh
 
     Route::get('/opencart/{store}/watermarks', [OpenCartWatermarkTemplateController::class, 'index'])->name('ext.opencart.watermarks.index');
     Route::get('/opencart/{store}/watermarks/preview', [OpenCartWatermarkTemplateController::class, 'preview'])->name('ext.opencart.watermarks.preview');
-    Route::get('/opencart/{store}/watermarks/create', [OpenCartWatermarkTemplateController::class, 'create'])->name('ext.opencart.watermarks.create')->defaults('permission_tier', 'manage');
+    Route::get('/opencart/{store}/watermarks/create', [OpenCartWatermarkTemplateController::class, 'create'])->name('ext.opencart.watermarks.create');
     Route::post('/opencart/{store}/watermarks', [OpenCartWatermarkTemplateController::class, 'store'])->name('ext.opencart.watermarks.store')->defaults('permission_tier', 'manage');
-    Route::get('/opencart/{store}/watermarks/{template}/edit', [OpenCartWatermarkTemplateController::class, 'edit'])->name('ext.opencart.watermarks.edit')->defaults('permission_tier', 'manage');
+    Route::get('/opencart/{store}/watermarks/{template}/edit', [OpenCartWatermarkTemplateController::class, 'edit'])->name('ext.opencart.watermarks.edit');
     Route::put('/opencart/{store}/watermarks/{template}', [OpenCartWatermarkTemplateController::class, 'update'])->name('ext.opencart.watermarks.update')->defaults('permission_tier', 'manage');
     Route::delete('/opencart/{store}/watermarks/{template}', [OpenCartWatermarkTemplateController::class, 'destroy'])->name('ext.opencart.watermarks.destroy')->defaults('permission_tier', 'manage');
 });

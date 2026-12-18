@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Channels\Support\AutomationSettings;
+use App\Http\Middleware\EnsurePermission;
 use App\Models\ScheduledJob;
 use Illuminate\Http\Request;
 
@@ -21,7 +22,7 @@ class AutomationsController extends Controller
         $job = ScheduledJob::findOrFail($id);
 
         if (!self::mayManage((string) $job->extension)) {
-            return back()->with('error', "You don't have permission to do this action.");
+            return back()->with('error', EnsurePermission::MESSAGE);
         }
         $job->cadence_value = (int) $data['cadence_value'];
         $job->cadence_unit  = (string) $data['cadence_unit'];
@@ -46,7 +47,7 @@ class AutomationsController extends Controller
     {
         $job = ScheduledJob::findOrFail($id);
         if (!self::mayManage((string) $job->extension)) {
-            return back()->with('error', "You don't have permission to do this action.");
+            return back()->with('error', EnsurePermission::MESSAGE);
         }
 
         if (function_exists('set_time_limit')) {
@@ -153,7 +154,7 @@ class AutomationsController extends Controller
 
         foreach ($jobs as $job) {
             if (!self::mayManage((string) $job->extension)) {
-                return back()->with('error', "You don't have permission to do this action.");
+                return back()->with('error', EnsurePermission::MESSAGE);
             }
         }
 
@@ -161,7 +162,7 @@ class AutomationsController extends Controller
         $hasWindows  = !empty($data['windows']) && is_array($data['windows']);
         if ($hasWindows) {
             if (!$extension || !self::mayManage((string) $extension)) {
-                return back()->with('error', "You don't have permission to do this action.");
+                return back()->with('error', EnsurePermission::MESSAGE);
             }
         }
 

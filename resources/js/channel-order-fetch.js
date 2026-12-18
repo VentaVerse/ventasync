@@ -1,3 +1,5 @@
+import { isPermissionDenied } from './ui/permission-denied';
+
 (function () {
     function csrf() {
         var m = document.querySelector('meta[name="csrf-token"]');
@@ -9,7 +11,7 @@
             headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify(body || {})
         }).then(function (r) {
-            return r.json().then(function (data) { return { ok: r.ok, data: data }; }, function () { return { ok: false, data: null }; });
+            return r.json().then(function (data) { return { ok: r.ok, denied: isPermissionDenied(r.status, data), data: data }; }, function () { return { ok: false, data: null }; });
         });
     }
     function plural(n, one, many) { return n === 1 ? one : many; }
@@ -97,6 +99,11 @@
         }
 
         function apply(answer) {
+            if (answer && answer.denied) {
+                if (run) { run.status = 'stopped'; draw(); }
+                else { strip.hidden = true; root.hidden = true; }
+                return;
+            }
             if (!answer || !answer.ok || !answer.data || !answer.data.run) {
                 run = run || { status: 'failed', read: 0, page: 0, ledger: [] };
                 run.status = 'failed';

@@ -14,7 +14,7 @@
     };
     $sides = $catalog === null ? [] : [
         'catalog' => ['label' => 'Master Catalog product', 'values' => $catalog, 'photos' => $photosOf('catalog', $catalog['photos']), 'can' => false],
-        'listing' => ['label' => 'This listing', 'values' => $own, 'photos' => $photosOf('listing', $own['photos']), 'can' => (bool) $canManage],
+        'listing' => ['label' => 'This listing', 'values' => $own, 'photos' => $photosOf('listing', $own['photos']), 'can' => true],
     ];
     $num = fn ($v, int $places) => rtrim(rtrim(number_format((float) $v, $places, '.', ''), '0'), '.');
     $ownNum = fn ($v, int $places) => ($v === null || $v === '') ? '' : $num($v, $places);
@@ -145,12 +145,10 @@
                 </div>
             </div>
 
-            @if($canManage)
-                <div class="modal__foot lcx-foot">
-                    <x-ui.button type="submit" formaction="{{ $ignoreUrl }}" formnovalidate>Ignore</x-ui.button>
-                    <x-ui.button type="submit" variant="primary">Save</x-ui.button>
-                </div>
-            @endif
+            <div class="modal__foot lcx-foot">
+                <x-ui.button type="submit" formaction="{{ $ignoreUrl }}" formnovalidate>Ignore</x-ui.button>
+                <x-ui.button type="submit" variant="primary">Save</x-ui.button>
+            </div>
         </form>
 
         <template data-lcx-tile>

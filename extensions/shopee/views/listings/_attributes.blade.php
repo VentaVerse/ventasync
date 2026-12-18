@@ -1,7 +1,3 @@
-@php
-    $canManage = $canManage ?? true;
-@endphp
-
 @if(!empty($attributes))
     @if($template && $template->fetched_at)
         <p class="note chp-note">Last read from Shopee <span class="mono">{{ $template->fetched_at->format('Y-m-d H:i') }}</span>.</p>
@@ -24,7 +20,7 @@
                     <span class="chp-attr__key">{{ ctype_digit($key) ? 'Shopee attribute ' . $key : $key }}</span>
                 </span>
                 @if($isSelect)
-                    <select id="{{ $controlId }}" name="attributes[{{ $key }}]" class="select" @disabled(!$canManage)>
+                    <select id="{{ $controlId }}" name="attributes[{{ $key }}]" class="select">
                         <option value="">Not set</option>
                         @foreach($options as $option)
                             @php
@@ -37,7 +33,7 @@
                     </select>
                 @else
                     <input id="{{ $controlId }}" name="attributes[{{ $key }}]" class="input"
-                           value="{{ $value }}" placeholder="Not set" @disabled(!$canManage)>
+                           value="{{ $value }}" placeholder="Not set">
                 @endif
                 @if($attrError)
                     <p class="field__error"><x-ui.icon name="alert" />{{ $attrError }}</p>

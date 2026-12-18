@@ -289,7 +289,7 @@ class VentaCartListingPageTest extends TestCase
         $this->assertOnlyTheSoldVariantsWentAndTheGapIsNamed($store, $pid);
     }
 
-    public function test_the_page_reads_the_store_on_load_and_writes_the_mirror(): void
+    public function test_the_page_reads_the_store_on_load_writes_the_mirror_and_shows_the_reader_controls_it_refuses(): void
     {
         $store = $this->store();
         $pid = $this->product();
@@ -298,7 +298,8 @@ class VentaCartListingPageTest extends TestCase
         Http::fake([self::BASE . '/api/v1/products/GP-200' => Http::response($this->storeProduct())]);
         $this->putEveryProductOnTheStores();
 
-        $html = $this->actingAs($this->viewer())
+        $viewer = $this->viewer();
+        $html = $this->actingAs($viewer)
             ->get(route('ext.ventacart.listings.edit', [$store->id, $pid]))
             ->assertOk()
             ->getContent();
@@ -307,12 +308,27 @@ class VentaCartListingPageTest extends TestCase
         $this->assertStringNotContainsString('Guitar Pedal 200 on the store', $html);
         $this->assertStringContainsString('GP-200-RED', $html);
         $this->assertStringContainsString('>Listed<', $html);
-        $this->assertStringNotContainsString('Unlist on Gear Depot', $html);
-        $this->assertStringNotContainsString('Save listing', $html);
+        $this->assertStringContainsString('Unlist on Gear Depot', $html);
+        $this->assertStringContainsString('Save listing', $html);
 
         $listing = VentaCartListing::where('store_id', $store->id)->where('product_id', $pid)->first();
         $this->assertNotNull($listing);
         $this->assertSame(VentaCartListing::STATUS_ACTIVE, $listing->live_status);
+
+        $before = $listing->fresh()->getAttributes();
+        $sentBefore = count(Http::recorded());
+
+        $this->actingAs($viewer)
+            ->post(route('ext.ventacart.listings.toggle', [$store->id, $pid]), ['action' => 'unlist'])
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+        $this->actingAs($viewer)
+            ->put(route('ext.ventacart.listings.update', [$store->id, $pid]), ['name' => 'Renamed by a reader'])
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+
+        $this->assertCount($sentBefore, Http::recorded());
+        $this->assertSame($before, $listing->fresh()->getAttributes());
     }
 
     public function test_a_product_the_store_no_longer_has_reads_as_missing_and_drops_nothing_by_itself(): void

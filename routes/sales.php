@@ -16,8 +16,7 @@ Route::prefix('sales')->group(function () {
     });
 
     Route::group([], function () {
-        Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
         Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
         Route::post('/orders/{id}/update-product-cost', [OrderController::class, 'updateProductCost'])->whereNumber('id')->name('orders.update_product_cost');
         Route::post('/orders/{id}/backfill-costs', [OrderController::class, 'backfillCosts'])->whereNumber('id')->name('orders.backfill_costs');
@@ -28,8 +27,7 @@ Route::prefix('sales')->group(function () {
         Route::post('/orders/bulk', [OrderController::class, 'bulkAction'])->name('orders.bulk');
         Route::post('/orders/{id}/status', [OrderController::class, 'updateStatus'])->whereNumber('id')->name('orders.update_status');
         Route::post('/orders/{id}/toggle-override', [OrderController::class, 'toggleOverride'])->whereNumber('id')->name('orders.toggle_override');
-        Route::get('/orders/{id}/edit', [OrderController::class, 'edit'])->whereNumber('id')->name('orders.edit')
-        ->defaults('permission_tier', 'manage');
+        Route::get('/orders/{id}/edit', [OrderController::class, 'edit'])->whereNumber('id')->name('orders.edit');
         Route::put('/orders/{id}', [OrderController::class, 'update'])->whereNumber('id')->name('orders.update');
         Route::delete('/orders/{id}', [OrderController::class, 'destroy'])->whereNumber('id')->name('orders.destroy');
         Route::post('/orders/{id}/payments', [OrderPaymentController::class, 'storePayment'])->whereNumber('id')->name('orders.store_payment');

@@ -202,6 +202,10 @@ class LazadaOrderController extends Controller
 
         $canManage = (bool) $request->user()?->hasPermission('manage_lazada/order');
 
+        if ($refresh && ! $canManage) {
+            return redirect()->route('ext.lazada.orders.show', ['orderId' => $orderId])->with('error', "You don't have permission to change this.");
+        }
+
         if ($hasCreds && $canManage && $needsDetail) {
             try {
                 $cacheKey = 'lazada.order.detail.' . $store->region . '.' . $orderId;

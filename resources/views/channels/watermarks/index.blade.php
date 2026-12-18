@@ -3,7 +3,7 @@
     $filtered = $q !== '';
 @endphp
 <x-channel.page title="Watermarks" :line="number_format($total).' '.Str::plural('template', $total).'.'">
-    @if($canManage && ($total > 0 || $filtered))
+    @if($total > 0 || $filtered)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="$createUrl">New template</x-ui.button>
         </x-slot:actions>
@@ -32,14 +32,12 @@
                 </x-ui.empty>
             @else
                 <x-ui.empty icon="image" title="No watermark templates yet">
-                    @if($canManage)
-                        <x-ui.button variant="primary" icon="plus" :href="$createUrl">New template</x-ui.button>
-                    @endif
+                    <x-ui.button variant="primary" icon="plus" :href="$createUrl">New template</x-ui.button>
                 </x-ui.empty>
             @endif
         </section>
     @else
-        <x-ui.table caption="Watermark templates, and what each one puts on a picture" :rows="$canManage" class="ch-wm">
+        <x-ui.table caption="Watermark templates, and what each one puts on a picture" class="ch-wm">
             <x-slot:head>
                 <tr>
                     <th class="ch-wm__mark">Mark</th>
@@ -55,31 +53,25 @@
                 <tr>
                     <td class="ch-wm__mark" data-label="Mark"><span class="wm-chip"><img src="{{ $t->markUrl() }}" alt="" loading="lazy"></span></td>
                     <td data-label="Name">
-                        @if($canManage)
-                            <a class="rowlink" href="{{ $editUrl($t->id) }}">{{ $t->name }}</a>
-                        @else
-                            <span class="rowlink">{{ $t->name }}</span>
-                        @endif
+                        <a class="rowlink" href="{{ $editUrl($t->id) }}">{{ $t->name }}</a>
                     </td>
                     <td class="hide-phone" data-label="Where">{{ ucfirst(str_replace('-', ' ', (string) $t->position)) }}</td>
                     <td class="num hide-phone" data-label="Size"><span class="mono">{{ rtrim(rtrim(number_format((float) $t->size_percent, 2), '0'), '.') }}%</span></td>
                     <td data-label="Used by">@if($used !== ''){{ $used }}@else<span class="ink-3">Not used</span>@endif</td>
                     <td class="col-menu">
-                        @if($canManage)
-                            <x-ui.row-menu :label="'Actions for '.$t->name" :id="'wm-menu-'.$t->id">
-                                <x-ui.menu-item icon="pencil" :href="$editUrl($t->id)">Edit</x-ui.menu-item>
-                                <hr class="menu__sep">
-                                <form method="POST" action="{{ $destroyUrl($t->id) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.menu-item icon="trash" type="submit" danger :disabled="$used !== ''"
-                                        :title="$used !== '' ? 'In use: '.$used : null"
-                                        :data-confirm="'Delete the template “'.$t->name.'”?'"
-                                        data-confirm-text="This cannot be undone."
-                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                </form>
-                            </x-ui.row-menu>
-                        @endif
+                        <x-ui.row-menu :label="'Actions for '.$t->name" :id="'wm-menu-'.$t->id">
+                            <x-ui.menu-item icon="pencil" :href="$editUrl($t->id)">Edit</x-ui.menu-item>
+                            <hr class="menu__sep">
+                            <form method="POST" action="{{ $destroyUrl($t->id) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.menu-item icon="trash" type="submit" danger :disabled="$used !== ''"
+                                    :title="$used !== '' ? 'In use: '.$used : null"
+                                    :data-confirm="'Delete the template “'.$t->name.'”?'"
+                                    data-confirm-text="This cannot be undone."
+                                    data-confirm-label="Delete">Delete</x-ui.menu-item>
+                            </form>
+                        </x-ui.row-menu>
                     </td>
                 </tr>
             @endforeach

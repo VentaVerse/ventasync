@@ -1,6 +1,5 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_settings/extension') ?? false;
-    $canUpload = $canManage && \App\Plans\Plan::allowsUploads();
+    $canUpload = \App\Plans\Plan::allowsUploads();
     $manager = app(\App\Extensions\ExtensionManager::class);
     $settingsRoute = fn (array $ext) => $ext['enabled']
         && ($route = $manager->getManifest($ext['id'])['settings']['route'] ?? null)
@@ -12,17 +11,15 @@
     $uploadFailed = $errors->has('file');
 @endphp
 <x-settings.shell active="extensions" :line="$line">
-    @if ($canManage)
-        <x-slot:actions>
-            <form method="POST" action="{{ route('extensions.refresh') }}">
-                @csrf
-                <x-ui.button type="submit">Refresh</x-ui.button>
-            </form>
-            @if ($canUpload)
-                <x-ui.button variant="primary" icon="upload" data-open="ext-install">Install extension</x-ui.button>
-            @endif
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ route('extensions.refresh') }}">
+            @csrf
+            <x-ui.button type="submit">Refresh</x-ui.button>
+        </form>
+        @if ($canUpload)
+            <x-ui.button variant="primary" icon="upload" data-open="ext-install">Install extension</x-ui.button>
+        @endif
+    </x-slot:actions>
 
     @if ($rows->isEmpty())
         <section class="sheet" aria-label="Extensions">
@@ -52,10 +49,10 @@
                     $settingsUrl = $settingsAt ? route($settingsAt) : null;
                     $key = $ext['id'];
                     $version = filled($ext['version'] ?? null) ? 'v'.$ext['version'] : null;
-                    $main = ! $canManage || $ext['locked'] ? null : (! $ext['installed'] ? 'install' : ($ext['enabled'] ? 'disable' : 'enable'));
+                    $main = $ext['locked'] ? null : (! $ext['installed'] ? 'install' : ($ext['enabled'] ? 'disable' : 'enable'));
                     $mainAction = $main === 'install' ? route('extensions.reinstall', $key) : route('extensions.toggle', $key);
-                    $mayUninstall = $canManage && ! $ext['locked'] && $ext['installed'];
-                    $mayWipe = $canManage && ! $ext['locked'] && ! $ext['installed'] && $rowCount > 0;
+                    $mayUninstall = ! $ext['locked'] && $ext['installed'];
+                    $mayWipe = ! $ext['locked'] && ! $ext['installed'] && $rowCount > 0;
                     $hasMenu = ! $ext['locked'] && ($settingsUrl || $ext['installed'] || $mayWipe);
                 @endphp
                 <tr id="{{ $key }}" data-extension="{{ $key }}" @class(['is-off' => ! $ext['enabled']])>
@@ -85,7 +82,7 @@
                                     <x-ui.button type="submit" size="row" class="ex-main" :data-ext-main="$main">{{ ['install' => 'Install', 'enable' => 'Enable', 'disable' => 'Disable'][$main] }}</x-ui.button>
                                 </form>
                             @endif
-                            @if ($hasMenu && ($canManage || $settingsUrl))
+                            @if ($hasMenu)
                                 <x-ui.row-menu :label="'More for '.$ext['name']" :id="'ext-menu-'.$key">
                                     @if ($settingsUrl)
                                         <x-ui.menu-item icon="settings" :href="$settingsUrl">Configure</x-ui.menu-item>
@@ -117,28 +114,26 @@
         </x-ui.table>
     @endif
 
-    @if ($canManage)
-        @foreach ($rows as $ext)
-            @if (! $ext['locked'] && ! $ext['installed'] && array_sum($ext['data']) > 0)
-                @php $wipe = 'ext-wipe-'.$ext['id']; @endphp
-                <x-ui.modal :id="$wipe" :title="'Delete '.$ext['name'].'\'s data?'">
-                    <form method="POST" action="{{ route('extensions.delete_data', $ext['id']) }}" id="{{ $wipe }}-form" class="ext-wipe">
-                        @csrf
-                        <dl class="ext-wipe__list">
-                            @foreach ($ext['data'] as $table => $count)
-                                <div><dt>{{ $table }}</dt><dd class="mono">{{ number_format($count) }}</dd></div>
-                            @endforeach
-                        </dl>
-                        <x-ui.input name="confirm" :id="$wipe.'-name'" :label="'Type '.$ext['name'].' to confirm'" autocomplete="off" required />
-                    </form>
-                    <x-slot:foot>
-                        <x-ui.button data-close>Cancel</x-ui.button>
-                        <x-ui.button type="submit" variant="danger" :form="$wipe.'-form'">Delete data</x-ui.button>
-                    </x-slot:foot>
-                </x-ui.modal>
-            @endif
-        @endforeach
-    @endif
+    @foreach ($rows as $ext)
+        @if (! $ext['locked'] && ! $ext['installed'] && array_sum($ext['data']) > 0)
+            @php $wipe = 'ext-wipe-'.$ext['id']; @endphp
+            <x-ui.modal :id="$wipe" :title="'Delete '.$ext['name'].'\'s data?'">
+                <form method="POST" action="{{ route('extensions.delete_data', $ext['id']) }}" id="{{ $wipe }}-form" class="ext-wipe">
+                    @csrf
+                    <dl class="ext-wipe__list">
+                        @foreach ($ext['data'] as $table => $count)
+                            <div><dt>{{ $table }}</dt><dd class="mono">{{ number_format($count) }}</dd></div>
+                        @endforeach
+                    </dl>
+                    <x-ui.input name="confirm" :id="$wipe.'-name'" :label="'Type '.$ext['name'].' to confirm'" autocomplete="off" required />
+                </form>
+                <x-slot:foot>
+                    <x-ui.button data-close>Cancel</x-ui.button>
+                    <x-ui.button type="submit" variant="danger" :form="$wipe.'-form'">Delete data</x-ui.button>
+                </x-slot:foot>
+            </x-ui.modal>
+        @endif
+    @endforeach
 
     @if ($canUpload)
         <x-ui.modal id="ext-install" title="Install extension" :open="$uploadFailed">

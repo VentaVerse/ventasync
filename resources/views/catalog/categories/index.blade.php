@@ -1,23 +1,22 @@
 @php
     $list = route('categories.index');
     $bulkForm = 'categories-bulk';
-    $mayEdit = auth()->user()?->hasPermission('manage_catalog/category') ?? false;
     $firstUse = $rows === [] && ! $filtered;
-    $reorder = $mayEdit && ! $filtered && count($rows) > 1;
+    $reorder = ! $filtered && count($rows) > 1;
     $orderForm = 'category-order';
     $total = count($rows);
     $line = ! $filtered && $total > 0 ? ($total === 1 ? '1 category' : number_format($total).' categories').'.' : null;
     $order = array_map(fn (array $row) => [(int) $row['category']->category_id, (int) $row['depth']], $rows);
 @endphp
 <x-blotter.page title="Categories" :header="true" :line="$line">
-    @if ($mayEdit && ! $firstUse)
+    @unless ($firstUse)
         <x-slot:actions>
             @if ($reorder)
                 <x-ui.button type="submit" :form="$orderForm">Save order</x-ui.button>
             @endif
             <x-ui.button variant="primary" icon="plus" :href="route('categories.create')">New category</x-ui.button>
         </x-slot:actions>
-    @endif
+    @endunless
 
     @unless ($firstUse)
         <div class="ltools">
@@ -42,30 +41,22 @@
                 </x-ui.empty>
             @else
                 <x-ui.empty icon="box" title="No categories yet">
-                    @if ($mayEdit)
-                        <x-ui.button variant="primary" icon="plus" :href="route('categories.create')">New category</x-ui.button>
-                    @endif
+                    <x-ui.button variant="primary" icon="plus" :href="route('categories.create')">New category</x-ui.button>
                 </x-ui.empty>
             @endif
         </section>
     @else
-        @if ($mayEdit)
-            <form id="{{ $bulkForm }}" method="POST" action="{{ route('categories.bulk') }}">@csrf</form>
-        @endif
+        <form id="{{ $bulkForm }}" method="POST" action="{{ route('categories.bulk') }}">@csrf</form>
         <x-ui.table caption="Categories" class="table-categories" :data-tree="$reorder ? $orderForm.'-field' : null">
-            @if ($mayEdit)
-                <x-slot:bulk>
-                    <x-ui.bulk-bar>
-                        <x-ui.button size="row" type="submit" :form="$bulkForm" name="action" value="enable">Enable</x-ui.button>
-                        <x-ui.button size="row" type="submit" :form="$bulkForm" name="action" value="disable">Disable</x-ui.button>
-                    </x-ui.bulk-bar>
-                </x-slot:bulk>
-            @endif
+            <x-slot:bulk>
+                <x-ui.bulk-bar>
+                    <x-ui.button size="row" type="submit" :form="$bulkForm" name="action" value="enable">Enable</x-ui.button>
+                    <x-ui.button size="row" type="submit" :form="$bulkForm" name="action" value="disable">Disable</x-ui.button>
+                </x-ui.bulk-bar>
+            </x-slot:bulk>
             <x-slot:head>
                 <tr>
-                    @if ($mayEdit)
-                        <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every category in the list" data-all-check /></label></th>
-                    @endif
+                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every category in the list" data-all-check /></label></th>
                     @if ($reorder)
                         <th class="col-handle"><span class="sr-only">Move</span></th>
                     @endif
@@ -84,9 +75,7 @@
                     $enabled = (int) $category->status === 1;
                 @endphp
                 <tr data-category="{{ $id }}" data-depth="{{ $row['depth'] }}" @if ($reorder) data-tree-id="{{ $id }}" @endif>
-                    @if ($mayEdit)
-                        <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select '.$category->name" name="ids[]" :value="$id" :form="$bulkForm" data-row-check /></label></td>
-                    @endif
+                    <td class="col-check"><label class="checkcell"><x-ui.checkbox bare :label="'Select '.$category->name" name="ids[]" :value="$id" :form="$bulkForm" data-row-check /></label></td>
                     @if ($reorder)
                         <td class="col-handle">
                             <button type="button" class="tree-handle" data-tree-handle
@@ -96,11 +85,7 @@
                     @endif
                     <td class="who">
                         <span class="tree-name">
-                            @if ($mayEdit)
-                                <a class="rowlink" href="{{ $edit }}" data-tree-name>{{ $category->name }}</a>
-                            @else
-                                <span class="who__name" data-tree-name>{{ $category->name }}</span>
-                            @endif
+                            <a class="rowlink" href="{{ $edit }}" data-tree-name>{{ $category->name }}</a>
                             <span class="who__desc" data-path data-tree-path @if ($row['depth'] === 0) hidden @endif>{{ $row['depth'] > 0 ? $row['path'] : '' }}</span>
                         </span>
                     </td>
@@ -108,20 +93,18 @@
                     <td class="num hide-phone"><span class="mono" data-children data-tree-children>{{ number_format($row['children']) }}</span></td>
                     <td class="col-status"><x-ui.badge :state="$enabled ? 'good' : 'neutral'">{{ $enabled ? 'Enabled' : 'Disabled' }}</x-ui.badge></td>
                     <td class="col-menu">
-                        @if ($mayEdit)
-                            <x-ui.row-menu :label="'Actions for '.$category->name" :id="'category-menu-'.$id">
-                                <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
-                                <hr class="menu__sep">
-                                <form method="POST" action="{{ route('categories.destroy', $id) }}">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-ui.menu-item icon="trash" type="submit" danger
-                                        :data-confirm="'Delete '.$category->name.'?'"
-                                        data-confirm-text="This cannot be undone. Its products stay in the catalog without it."
-                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                </form>
-                            </x-ui.row-menu>
-                        @endif
+                        <x-ui.row-menu :label="'Actions for '.$category->name" :id="'category-menu-'.$id">
+                            <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                            <hr class="menu__sep">
+                            <form method="POST" action="{{ route('categories.destroy', $id) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.menu-item icon="trash" type="submit" danger
+                                    :data-confirm="'Delete '.$category->name.'?'"
+                                    data-confirm-text="This cannot be undone. Its products stay in the catalog without it."
+                                    data-confirm-label="Delete">Delete</x-ui.menu-item>
+                            </form>
+                        </x-ui.row-menu>
                     </td>
                 </tr>
             @endforeach

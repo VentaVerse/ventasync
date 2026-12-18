@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsurePermission;
 use App\Models\Setting;
 use App\Providers\MailConfigServiceProvider;
 use App\Services\ActivityLogger;
@@ -37,6 +38,10 @@ class SettingController extends Controller
     {
         $setting = Setting::singleton();
         $original = $setting->getAttributes();
+
+        if ($this->changesOnlyLockedPages($request)) {
+            return back()->with('error', EnsurePermission::MESSAGE);
+        }
 
         $input = $this->allowedInput($request, $setting);
 
@@ -135,6 +140,25 @@ class SettingController extends Controller
     }
 
     private const FLAGS = ['logo', 'favicon', 'remove', 'clear_mail_password', 'mail_password'];
+
+    private const CARRIED = ['company_name', 'timezone', 'activity_log_retention_days', 'mail_mailer', 'from_email'];
+
+    private function changesOnlyLockedPages(Request $request): bool
+    {
+        $user = $request->user();
+        $touched = [];
+
+        foreach (config('permission_pages.settings_fields', []) as $page => $fields) {
+            foreach (array_diff($fields, self::CARRIED) as $field) {
+                if ($request->request->has($field) || $request->hasFile($field)) {
+                    $touched[$page] = $user->hasPermission('manage_' . $page);
+                    break;
+                }
+            }
+        }
+
+        return $touched !== [] && ! in_array(true, $touched, true);
+    }
 
     private function allowedInput(Request $request, Setting $setting): array
     {

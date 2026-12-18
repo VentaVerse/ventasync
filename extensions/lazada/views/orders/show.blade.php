@@ -58,8 +58,6 @@
     $statusState = $states[\App\Support\ChannelStatusTone::toneFor('lazada.orders', $status)] ?? 'neutral';
     $statusLabel = \App\Support\ChannelStatusTone::labelFor('lazada.orders', $status);
 
-    $canManageLazadaOrders = auth()->user()?->hasPermission('manage_lazada/order') ?? false;
-
     $currencyCode = (string) ($raw['currency'] ?? ($detail['currency'] ?? ''));
     $money = fn ($amount) => $currencyCode !== ''
         ? \App\Support\Money::foreign((float) $amount, $currencyCode)
@@ -144,13 +142,11 @@
     );
 @endphp
 <x-channel.page :title="$order->order_id" :stamp="$stamp" :trail="[['Orders', route('ext.lazada.orders.index')]]">
-    @if($canManageLazadaOrders)
-        <x-slot:actions>
-            <x-ui.row-menu :label="'More actions for order '.$order->order_id" id="order-more">
-                <x-ui.menu-item icon="history" :href="route('ext.lazada.orders.show', ['orderId' => $order->order_id, 'refresh' => 1])">Refresh from Lazada</x-ui.menu-item>
-            </x-ui.row-menu>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.row-menu :label="'More actions for order '.$order->order_id" id="order-more">
+            <x-ui.menu-item icon="history" :href="route('ext.lazada.orders.show', ['orderId' => $order->order_id, 'refresh' => 1])">Refresh from Lazada</x-ui.menu-item>
+        </x-ui.row-menu>
+    </x-slot:actions>
     @if($api_error || $api_items_synced)
         <x-slot:banners>
             @if($api_error)

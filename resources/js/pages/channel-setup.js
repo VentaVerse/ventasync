@@ -1,3 +1,5 @@
+import { isPermissionDenied, closeOverlayAround } from '../ui/permission-denied';
+
 export function initChannelSetup() {
     const root = document.querySelector('[data-channel-setup]');
     if (!root) return;
@@ -47,6 +49,14 @@ export function initChannelSetup() {
                 });
                 let data = null;
                 try { data = await res.json(); } catch (e) { data = null; }
+                if (isPermissionDenied(res.status, data)) {
+                    rows.forEach(function (r) { mark(r, 'waiting', 'Waiting', ''); });
+                    setProgress(0);
+                    status.textContent = '';
+                    running = false;
+                    closeOverlayAround(root);
+                    return;
+                }
                 if (data && data.ok) {
                     mark(row, 'done', 'Done', data.message || '');
                 } else {

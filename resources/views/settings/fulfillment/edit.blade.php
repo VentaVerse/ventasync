@@ -1,17 +1,14 @@
 @php
     $formId = 'fulfillment-form';
-    $canManage = auth()->user()?->hasPermission('manage_settings/fulfillment') ?? false;
     $on = (bool) old('packing_check', $setting->packing_check);
 @endphp
 <x-settings.shell active="fulfillment">
-    @if ($canManage)
-        <x-slot:actions><x-ui.save-actions :form="$formId" /></x-slot:actions>
-    @endif
+    <x-slot:actions><x-ui.save-actions :form="$formId" /></x-slot:actions>
 
     <x-ui.form :id="$formId" :action="route('settings.fulfillment.update')" method="PUT">
         <x-ui.settings-sheet title="Packing check">
             <label class="switch" for="st-packing-check">
-                <input type="checkbox" role="switch" id="st-packing-check" name="packing_check" value="1" @checked($on) @disabled(! $canManage)>
+                <input type="checkbox" role="switch" id="st-packing-check" name="packing_check" value="1" @checked($on)>
                 <span class="switch__track" aria-hidden="true"></span>
                 <span>Count every item before booking</span>
             </label>

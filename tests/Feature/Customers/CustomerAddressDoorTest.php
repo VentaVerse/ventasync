@@ -134,19 +134,19 @@ class CustomerAddressDoorTest extends TestCase
         $this->assertSame([], $this->addresses($other));
     }
 
-    public function test_a_reader_cannot_open_or_use_the_address_doors(): void
+    public function test_a_reader_opens_the_address_forms_but_cannot_use_the_address_doors(): void
     {
         $customer = CustomerRows::customer();
         $this->actingAs(CustomerUser::make());
         $id = $this->add($customer, 'Manila');
 
         $this->actingAs($this->customerUser(['customers.view']));
-        $this->get(Customers::url('customers.addresses.create', $customer))->assertForbidden();
-        $this->get(Customers::url('customers.addresses.edit', [$customer, $id]))->assertForbidden();
-        $this->post(Customers::url('customers.addresses.store', $customer), ['city' => 'Pasig'])->assertForbidden();
-        $this->patch(Customers::url('customers.addresses.update', [$customer, $id]), ['city' => 'Pasig'])->assertForbidden();
-        $this->post(Customers::url('customers.addresses.default', [$customer, $id]))->assertForbidden();
-        $this->delete(Customers::url('customers.addresses.destroy', [$customer, $id]))->assertForbidden();
+        $this->get(Customers::url('customers.addresses.create', $customer))->assertOk();
+        $this->get(Customers::url('customers.addresses.edit', [$customer, $id]))->assertOk();
+        $this->assertRefused($this->post(Customers::url('customers.addresses.store', $customer), ['city' => 'Pasig']));
+        $this->assertRefused($this->patch(Customers::url('customers.addresses.update', [$customer, $id]), ['city' => 'Pasig']));
+        $this->assertRefused($this->post(Customers::url('customers.addresses.default', [$customer, $id])));
+        $this->assertRefused($this->delete(Customers::url('customers.addresses.destroy', [$customer, $id])));
 
         $this->assertSame([['id' => $id, 'city' => 'Manila', 'is_default' => true]], $this->addresses($customer));
     }

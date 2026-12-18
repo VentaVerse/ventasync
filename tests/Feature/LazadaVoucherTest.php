@@ -266,7 +266,7 @@ class LazadaVoucherTest extends TestCase
         $this->assertSame('880011', $calls[0]['params']['voucher_id']);
     }
 
-    public function test_a_view_only_operator_reads_the_list_but_gets_no_verbs(): void
+    public function test_a_view_only_operator_sees_the_verbs_but_every_write_is_refused(): void
     {
         $this->callResponses['GET /promotion/vouchers/get'] = $this->listAnswer([$this->sampleVoucher()]);
 
@@ -275,12 +275,25 @@ class LazadaVoucherTest extends TestCase
 
         $r->assertOk();
         $r->assertSee('Payday treat');
-        $r->assertDontSee('>End now<', false);
-        $r->assertDontSee('Create a voucher');
+        $r->assertSee('>End now<', false);
+        $r->assertSee('Create a voucher');
+
+        $callsBefore = count($this->sentCalls);
 
         $this->actingAs($viewer)
             ->post(route('ext.lazada.vouchers.deactivate', 880011))
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+        $this->actingAs($viewer)
+            ->post(route('ext.lazada.vouchers.store'), [
+                'name' => 'Sneaky', 'money_off' => 50, 'issued' => 10,
+                'starts_at' => now()->addHours(3)->format('Y-m-d\TH:i'),
+                'ends_at' => now()->addDays(7)->format('Y-m-d\TH:i'),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
         $this->assertSame([], $this->callsFor('POST', '/promotion/voucher/deactivate'));
+        $this->assertSame([], $this->callsFor('POST', '/promotion/voucher/create'));
+        $this->assertCount($callsBefore, $this->sentCalls);
     }
 }

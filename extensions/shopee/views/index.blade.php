@@ -1,6 +1,4 @@
 @php
-    $canManageShopee = auth()->user()?->hasPermission('manage_shopee/settings') ?? false;
-
     $currentMode = $setting->mode ?? 'sandbox';
     $isSandbox = $currentMode === 'sandbox';
 
@@ -18,8 +16,7 @@
     ];
     $regionOptions = collect($regions)->mapWithKeys(fn ($name, $code) => [$code => $name . ' (' . strtoupper($code) . ')'])->all();
 
-    $csKnown = ['connection', 'status', 'logs', 'newlistings'];
-    if ($canManageShopee) { $csKnown[] = 'explorer'; $csKnown[] = 'automations'; }
+    $csKnown = ['connection', 'status', 'logs', 'newlistings', 'explorer', 'automations'];
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : 'connection';
     $resultTab = in_array(session('settings_tab'), $csKnown, true) ? session('settings_tab') : 'connection';
 
@@ -31,14 +28,12 @@
         : 'Nothing fetched yet';
 
     $csSaveForm = match (true) {
-        ! $canManageShopee => null,
         $csSection === 'connection' => $isSandbox ? 'sp-save-sandbox' : 'sp-save-live',
         $csSection === 'newlistings' => 'nl-form-shopee',
         default => null,
     };
     $csSaveLabel = $csSection === 'connection' ? 'Save connection' : 'Save';
     $csLine = (($setting->store_name ?? '') !== '' ? $setting->store_name : 'This store') . ' on Shopee, ' . ($isSandbox ? 'sandbox' : 'production') . '.';
-    $csOffer = $isSandbox ? 'Sandbox' : 'Production';
 @endphp
 <x-channel.settings :section="$csSection" :line="$csLine">
     <x-slot:actions>
@@ -47,11 +42,9 @@
         @else
             <x-ui.badge state="neutral">Paused</x-ui.badge>
         @endif
-        @if($canManageShopee)
-            <x-ui.row-menu label="More for this store" id="sp-store-more">
-                <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
-            </x-ui.row-menu>
-        @endif
+        <x-ui.row-menu label="More for this store" id="sp-store-more">
+            <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
+        </x-ui.row-menu>
         @if($csSaveForm)
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
@@ -64,30 +57,26 @@
 
 <div class="ch-set__body" data-channel-settings data-tab-prefix="sp-tab-" data-tab-storage-key="sp-active-tab" data-default-tab="">
 
-@if($canManageShopee)
-    @include('partials.channel-setup', [
-        'channelLabel' => 'Shopee',
-        'storeName' => $setting->store_name ?? '',
-        'run' => (bool) session('settings_setup'),
-        'steps' => [
-            ['label' => 'Categories', 'url' => route('ext.shopee.setup_step', ['step' => 'categories'])],
-            ['label' => 'Couriers', 'url' => route('ext.shopee.setup_step', ['step' => 'couriers'])],
-        ],
-    ])
-    @include('partials.channel-delete-store', [
-        'action' => route('ext.shopee.stores.destroy'),
-        'storeName' => $setting->store_name ?? '',
-        'channelLabel' => 'Shopee',
-    ])
-@endif
+@include('partials.channel-setup', [
+    'channelLabel' => 'Shopee',
+    'storeName' => $setting->store_name ?? '',
+    'run' => (bool) session('settings_setup'),
+    'steps' => [
+        ['label' => 'Categories', 'url' => route('ext.shopee.setup_step', ['step' => 'categories'])],
+        ['label' => 'Couriers', 'url' => route('ext.shopee.setup_step', ['step' => 'couriers'])],
+    ],
+])
+@include('partials.channel-delete-store', [
+    'action' => route('ext.shopee.stores.destroy'),
+    'storeName' => $setting->store_name ?? '',
+    'channelLabel' => 'Shopee',
+])
 
 <div id="sp-tab-connection" class="ch-set__panel" @if($csSection !== 'connection') hidden @endif>
-    @if($canManageShopee)
-        <form method="POST" action="{{ route('ext.shopee.toggle_mode') }}" data-ch-env-form hidden>
-            @csrf
-            <input type="hidden" name="mode" value="{{ $currentMode }}" data-ch-env-input>
-        </form>
-    @endif
+    <form method="POST" action="{{ route('ext.shopee.toggle_mode') }}" data-ch-env-form hidden>
+        @csrf
+        <input type="hidden" name="mode" value="{{ $currentMode }}" data-ch-env-input>
+    </form>
 
     @foreach(['live', 'sandbox'] as $env)
         @php
@@ -100,16 +89,12 @@
         <div class="ch-env" data-ch-env-panel="{{ $env }}" @if($isSandbox !== $sb) hidden @endif>
             <x-ui.settings-sheet title="Keys and token" :id="'sp-keys-'.$env">
                 <x-slot:tools>
-                    @if($canManageShopee)
-                        <div class="seg" role="tablist" aria-label="Shopee environment">
-                            <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}" @if($isSandbox) aria-current="true" @endif
-                                    data-ch-env-option="sandbox">Sandbox</button>
-                            <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}" @unless($isSandbox) aria-current="true" @endunless
-                                    data-ch-env-option="live">Production</button>
-                        </div>
-                    @else
-                        <x-ui.badge state="neutral">{{ $csOffer }}</x-ui.badge>
-                    @endif
+                    <div class="seg" role="tablist" aria-label="Shopee environment">
+                        <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'true' : 'false' }}" @if($isSandbox) aria-current="true" @endif
+                                data-ch-env-option="sandbox">Sandbox</button>
+                        <button type="button" class="seg__opt" role="tab" aria-selected="{{ $isSandbox ? 'false' : 'true' }}" @unless($isSandbox) aria-current="true" @endunless
+                                data-ch-env-option="live">Production</button>
+                    </div>
                 </x-slot:tools>
                 <div class="set-sheet__pad">
                     <x-channel.key-source keys="Partner ID and Partner Key" portal="https://open.shopee.com" portal-name="Shopee Open Platform" />
@@ -128,61 +113,59 @@
                         @endif
                         <span class="ink-3">{{ $csSetupState }}</span>
                     </span>
-                    @if($canManageShopee)
-                        <span class="ch-tokenrow__acts">
-                            <x-ui.button size="row" data-setup-open data-open="channel-setup">Set up store</x-ui.button>
-                            <x-ui.button size="row" :href="route('ext.shopee.authorize', ['store' => $setting->id ?? null])" target="_blank" rel="noopener">Authorize shop</x-ui.button>
-                        </span>
-                    @endif
+                    <span class="ch-tokenrow__acts">
+                        <x-ui.button size="row" data-setup-open data-open="channel-setup">Set up store</x-ui.button>
+                        <x-ui.button size="row" :href="route('ext.shopee.authorize', ['store' => $setting->id ?? null])" target="_blank" rel="noopener">Authorize shop</x-ui.button>
+                    </span>
                 </div>
             </x-ui.settings-sheet>
 
             <form method="POST" action="{{ route('ext.shopee.save') }}" id="sp-save-{{ $env }}" novalidate
-                  @if($canManageShopee && $isSandbox === $sb) data-save-mode="page" @endif>
+                  @if($isSandbox === $sb) data-save-mode="page" @endif>
                 @csrf
                 <input type="hidden" name="env" value="{{ $env }}">
                 <x-ui.settings-sheet title="This store" :id="'sp-store-'.$env">
-                    <x-ui.input name="store_name" :id="$p.'store-name'" label="Store name" :required="true" autocomplete="off" :disabled="!$canManageShopee"
+                    <x-ui.input name="store_name" :id="$p.'store-name'" label="Store name" :required="true" autocomplete="off"
                         :value="$setting->store_name ?? ''"
                         help="How this store is named across VentaSync: the sidebar, the fulfillment tabs, the channels board." />
                     <x-ui.field :for="$p.'enabled'" label="Active" help="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything." class="ch-switch-field">
-                        <x-ui.switch name="enabled" :id="$p.'enabled'" label="Active" hide-label :checked="(bool) ($setting->enabled ?? true)" :disabled="!$canManageShopee" />
+                        <x-ui.switch name="enabled" :id="$p.'enabled'" label="Active" hide-label :checked="(bool) ($setting->enabled ?? true)" />
                     </x-ui.field>
                     <x-ui.select :name="$sb ? 'sandbox_region' : 'region'" :id="$p.'region'" label="Region" placeholder="Not set" :options="$regionOptions"
-                        :value="strtolower((string) ($sb ? ($setting->sandbox_region ?? '') : ($setting->region ?? '')))" :disabled="!$canManageShopee"
+                        :value="strtolower((string) ($sb ? ($setting->sandbox_region ?? '') : ($setting->region ?? '')))"
                         :help="$sb ? 'Which Shopee country site this sandbox shop trades on.' : 'Which Shopee country site this shop trades on.'" />
                     <x-ui.field :for="$p.'apply-pushes'" label="Apply order pushes" help="One switch for this store in either mode. On: a new order, a status change, a tracking number or a return reaches VentaSync the moment Shopee sends its push, by the same path as the order sync, stock included. Off: pushes are only recorded and the order sync brings every change in." class="ch-switch-field">
-                        <x-ui.switch name="apply_order_pushes" :id="$p.'apply-pushes'" label="Apply order pushes" hide-label :checked="(bool) ($setting->apply_order_pushes ?? false)" :disabled="!$canManageShopee" />
+                        <x-ui.switch name="apply_order_pushes" :id="$p.'apply-pushes'" label="Apply order pushes" hide-label :checked="(bool) ($setting->apply_order_pushes ?? false)" />
                     </x-ui.field>
                 </x-ui.settings-sheet>
 
                 <x-ui.settings-sheet :title="$sb ? 'Sandbox keys' : 'Keys'" :id="'sp-creds-'.$env">
                     @if($sb)
-                        <x-ui.input name="sandbox_partner_id" id="sp-sb-partner-id" label="Sandbox Partner ID" autocomplete="off" mono :disabled="!$canManageShopee"
+                        <x-ui.input name="sandbox_partner_id" id="sp-sb-partner-id" label="Sandbox Partner ID" autocomplete="off" mono
                             :value="$setting->sandbox_partner_id ?? ''" />
                         <x-channel.credential name="sandbox_partner_key" id="sp-sb-partner-key" label="Sandbox Partner Key" channel="shopee"
                             hint="Stored encrypted. Read-only until you choose to edit it."
-                            :length="\App\Support\Credentials::length($setting->sandbox_partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
-                        <x-ui.input name="sandbox_shop_id" id="sp-sb-shop-id" label="Sandbox Shop ID" autocomplete="off" mono :disabled="!$canManageShopee"
+                            :length="\App\Support\Credentials::length($setting->sandbox_partner_key ?? null)" />
+                        <x-ui.input name="sandbox_shop_id" id="sp-sb-shop-id" label="Sandbox Shop ID" autocomplete="off" mono
                             :value="$setting->sandbox_shop_id ?? ''" help="The sandbox shop this connects to. Not a secret, so it is shown in full." />
                         <x-channel.credential name="sandbox_access_token" id="sp-sb-access-token" label="Sandbox Access Token" channel="shopee"
                             hint="Stored encrypted."
-                            :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
+                            :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)" />
                         <x-channel.credential name="sandbox_push_partner_key" id="sp-sb-push-partner-key" label="Sandbox Push Partner Key" channel="shopee"
-                            :length="\App\Support\Credentials::length($setting->sandbox_push_partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
+                            :length="\App\Support\Credentials::length($setting->sandbox_push_partner_key ?? null)" />
                     @else
-                        <x-ui.input name="partner_id" id="sp-partner-id" label="Partner ID" autocomplete="off" mono :disabled="!$canManageShopee"
+                        <x-ui.input name="partner_id" id="sp-partner-id" label="Partner ID" autocomplete="off" mono
                             :value="$setting->partner_id ?? ''" help="The numeric app identifier from your Shopee Open Platform app. Not a secret, so it is shown in full." />
                         <x-channel.credential name="partner_key" id="sp-partner-key" label="Partner Key" channel="shopee"
                             hint="Stored encrypted. Read-only until you choose to edit it."
-                            :length="\App\Support\Credentials::length($setting->partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
-                        <x-ui.input name="shop_id" id="sp-shop-id" label="Shop ID" autocomplete="off" mono :disabled="!$canManageShopee"
+                            :length="\App\Support\Credentials::length($setting->partner_key ?? null)" />
+                        <x-ui.input name="shop_id" id="sp-shop-id" label="Shop ID" autocomplete="off" mono
                             :value="$setting->shop_id ?? ''" />
                         <x-channel.credential name="access_token" id="sp-access-token" label="Access Token" channel="shopee"
                             hint="Stored encrypted. Normally filled in for you by the authorisation steps beside this."
-                            :length="\App\Support\Credentials::length($setting->access_token ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
+                            :length="\App\Support\Credentials::length($setting->access_token ?? null)" />
                         <x-channel.credential name="push_partner_key" id="sp-push-partner-key" label="Push Partner Key" channel="shopee"
-                            :length="\App\Support\Credentials::length($setting->push_partner_key ?? null)" :can-reveal="$canManageShopee" :disabled="!$canManageShopee" />
+                            :length="\App\Support\Credentials::length($setting->push_partner_key ?? null)" />
                     @endif
                     <x-channel.readout :id="$p.'redirect'" label="Redirect URL Domain" :value="$redirectDomain" data-select-on-click
                         :help="'Enter this as the app\'s '.($sb ? 'Test' : 'Live').' Redirect URL Domain on Shopee Open Platform. It comes from APP_URL in the environment file.'" />
@@ -192,21 +175,19 @@
 
             <details class="ch-hand">
                 <summary>Do it by hand</summary>
-                @if($canManageShopee)
-                    <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'sp-exchange-'.$env">
-                        <form method="POST" action="{{ route('ext.shopee.token_get') }}" class="set-sheet__row ch-inline-form" novalidate>
-                            @csrf
-                            <x-ui.input name="code" :id="$p.'code'" label="Auth code" :placeholder="$sb ? 'Paste the sandbox code here' : 'Paste the code= value here'" />
-                            <x-ui.button type="submit" size="row">Exchange</x-ui.button>
-                        </form>
-                    </x-ui.settings-sheet>
-                    <x-ui.settings-sheet title="Refresh an expired token" :id="'sp-refresh-'.$env">
-                        <form method="POST" action="{{ route('ext.shopee.token_refresh') }}" class="set-sheet__row">
-                            @csrf
-                            <x-ui.button type="submit" size="row">{{ $sb ? 'Refresh sandbox token' : 'Refresh access token' }}</x-ui.button>
-                        </form>
-                    </x-ui.settings-sheet>
-                @endif
+                <x-ui.settings-sheet title="Exchange an auth code by hand" :id="'sp-exchange-'.$env">
+                    <form method="POST" action="{{ route('ext.shopee.token_get') }}" class="set-sheet__row ch-inline-form" novalidate>
+                        @csrf
+                        <x-ui.input name="code" :id="$p.'code'" label="Auth code" :placeholder="$sb ? 'Paste the sandbox code here' : 'Paste the code= value here'" />
+                        <x-ui.button type="submit" size="row">Exchange</x-ui.button>
+                    </form>
+                </x-ui.settings-sheet>
+                <x-ui.settings-sheet title="Refresh an expired token" :id="'sp-refresh-'.$env">
+                    <form method="POST" action="{{ route('ext.shopee.token_refresh') }}" class="set-sheet__row">
+                        @csrf
+                        <x-ui.button type="submit" size="row">{{ $sb ? 'Refresh sandbox token' : 'Refresh access token' }}</x-ui.button>
+                    </form>
+                </x-ui.settings-sheet>
             </details>
         </div>
     @endforeach
@@ -221,7 +202,7 @@
         ['order', 'Order status mapping', route('ext.shopee.order_status_map'), 'Shopee status', collect($shopeeStatuses)->mapWithKeys(fn ($k) => [$k => $k])->all(), $orderStatusMap, 'Save order mapping'],
         ['return', 'Return status mapping', route('ext.shopee.return_status_map'), 'Shopee return status', $shopeeReturnStatuses, $returnStatusMap, 'Save return mapping'],
     ] as [$mapKind, $mapTitle, $mapAction, $mapHead, $mapRows, $mapCurrent, $mapSave])
-        <form method="POST" action="{{ $mapAction }}" novalidate @if($canManageShopee) data-save-mode="beside" @endif>
+        <form method="POST" action="{{ $mapAction }}" novalidate data-save-mode="beside">
             @csrf
             <x-ui.settings-sheet :title="$mapTitle" :id="'sp-map-'.$mapKind">
                 <div class="tscroll">
@@ -233,7 +214,7 @@
                                 <tr>
                                     <td data-label="{{ $mapHead }}"><span class="mono ch-code">{{ $key }}</span></td>
                                     <td data-label="Sales order status">
-                                        <select name="map[{{ $key }}]" class="select select--row ch-map-select" aria-label="Sales order status for {{ $key }}" @disabled(!$canManageShopee)>
+                                        <select name="map[{{ $key }}]" class="select select--row ch-map-select" aria-label="Sales order status for {{ $key }}">
                                             <option value="" @selected(! isset($mapCurrent[$key]))>Not mapped</option>
                                             @foreach($salesOrderStatuses as $os)
                                                 <option value="{{ $os->order_status_id }}" @selected((int) ($mapCurrent[$key] ?? 0) === (int) $os->order_status_id)>{{ $os->name }}</option>
@@ -246,17 +227,14 @@
                     </table>
                 </div>
             </x-ui.settings-sheet>
-            @if($canManageShopee)
-                <div class="form-acts">
-                    <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
-                    <x-ui.button type="submit" variant="primary">{{ $mapSave }}</x-ui.button>
-                </div>
-            @endif
+            <div class="form-acts">
+                <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
+                <x-ui.button type="submit" variant="primary">{{ $mapSave }}</x-ui.button>
+            </div>
         </form>
     @endforeach
 </div>
 
-@if($canManageShopee)
 <div id="sp-tab-explorer" class="ch-set__panel" @if($csSection !== 'explorer') hidden @endif>
     @if($result && $resultTab === 'explorer')
         @include('partials.channel-last-result', ['result' => $result, 'channel' => 'Shopee'])
@@ -385,12 +363,10 @@
         </div>
     </x-ui.settings-sheet>
 </div>
-@endif
 
 <div id="sp-tab-logs" class="ch-set__panel" @if($csSection !== 'logs') hidden @endif>
     @include('partials.channel-api-log', [
         'logChannel' => 'Shopee',
-        'canManage' => $canManageShopee,
         'logMode' => $setting->api_log_mode ?? 'all',
         'modeUrl' => route('ext.shopee.api_log_mode'),
         'logs' => $logs,
@@ -404,25 +380,21 @@
         ],
     ])
 
-    @if($canManageShopee)
-        <x-ui.settings-sheet title="Free up space" id="sp-purge">
-            <form method="POST" action="{{ route('ext.shopee.purge_raw') }}" class="set-sheet__row ch-inline-form" novalidate>
-                @csrf
-                <x-ui.input name="days" id="sp-purge-days" label="Clear payloads older than" type="number" value="30" min="1" max="3650" required mono num suffix="days" help="Anything from 1 to 3650 days." />
-                <x-ui.button type="submit" variant="danger" size="row"
-                    data-confirm="Clear the stored API payloads on Shopee rows older than the number of days given?"
-                    data-confirm-text="The orders and returns stay, only the raw payloads go, and this cannot be undone."
-                    data-confirm-label="Clear stored payloads">Clear stored payloads</x-ui.button>
-            </form>
-        </x-ui.settings-sheet>
-    @endif
+    <x-ui.settings-sheet title="Free up space" id="sp-purge">
+        <form method="POST" action="{{ route('ext.shopee.purge_raw') }}" class="set-sheet__row ch-inline-form" novalidate>
+            @csrf
+            <x-ui.input name="days" id="sp-purge-days" label="Clear payloads older than" type="number" value="30" min="1" max="3650" required mono num suffix="days" help="Anything from 1 to 3650 days." />
+            <x-ui.button type="submit" variant="danger" size="row"
+                data-confirm="Clear the stored API payloads on Shopee rows older than the number of days given?"
+                data-confirm-text="The orders and returns stay, only the raw payloads go, and this cannot be undone."
+                data-confirm-label="Clear stored payloads">Clear stored payloads</x-ui.button>
+        </form>
+    </x-ui.settings-sheet>
 </div>
 
-@if($canManageShopee)
 <div id="sp-tab-automations" class="ch-set__panel" @if($csSection !== 'automations') hidden @endif>
     @include('partials._automations_tab', ['extension' => 'shopee', 'storeId' => null])
 </div>
-@endif
 
 </div>
 </x-channel.settings>

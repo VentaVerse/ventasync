@@ -110,7 +110,7 @@
     $rangeTitle = $ranges[$range]['title'] ?? $ranges['30d']['title'];
 
     $canSeePurchasing = RouteFacade::has('ext.purchasing.purchase_orders.index')
-        && $user?->hasPermission('manage_purchasing/purchase_order');
+        && $user?->hasPermission('view_purchasing/purchase_order');
 
     $plotRevenue = array_map('floatval', $chartRevenue ?? []);
     $plotOrders = array_map('intval', $chartOrders ?? []);

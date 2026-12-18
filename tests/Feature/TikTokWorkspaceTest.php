@@ -117,7 +117,16 @@ class TikTokWorkspaceTest extends TestCase
         $readerUser = User::factory()->create(['user_group_id' => $reader->id]);
 
         $page = $this->actingAs($readerUser)->get($url)->assertOk();
-        $page->assertDontSee(route('ext.tiktok.categories.sync', ['store' => $this->tiktokStore->id]), false);
+        $page->assertSee(route('ext.tiktok.categories.sync', ['store' => $this->tiktokStore->id]), false);
+
+        \Illuminate\Support\Facades\Http::fake();
+        $categoriesBefore = \Extensions\TikTok\Models\TikTokCategory::count();
+        $this->actingAs($readerUser)
+            ->post(route('ext.tiktok.categories.sync', ['store' => $this->tiktokStore->id]))
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+        $this->assertSame($categoriesBefore, \Extensions\TikTok\Models\TikTokCategory::count());
 
         $outsider = UserGroup::create(['name' => 'TikTok Outsiders']);
         $outsider->permissions()->attach(Permission::whereIn('key', ['view_channel/shopee'])->pluck('id')->all());
@@ -373,23 +382,39 @@ class TikTokWorkspaceTest extends TestCase
         $response->assertDontSee('data-confirm="Ship this order?"', false);
     }
 
-    public function test_a_viewer_sees_neither_the_command_bar_nor_the_ship_control(): void
+    public function test_a_viewer_sees_the_command_bar_and_the_ship_control_and_is_refused_each_write(): void
     {
         $ids = $this->seedOrderPerStatus();
+        $viewer = $this->tiktokOrdersOnlyOperator();
 
-        $response = $this->actingAs($this->tiktokOrdersOnlyOperator())->get('/channels/tiktok/'.$this->tiktokStore->id.'/orders?tab=ALL');
+        $response = $this->actingAs($viewer)->get('/channels/tiktok/'.$this->tiktokStore->id.'/orders?tab=ALL');
 
         $response->assertOk();
         $response->assertSee('Awaiting shipment');
 
-        $response->assertDontSee('id="btnFetchOrders"', false);
-        $response->assertDontSee('id="btnUpdateOrders"', false);
-        $response->assertDontSee(
+        $response->assertSee('id="btnFetchOrders"', false);
+        $response->assertSee('id="btnUpdateOrders"', false);
+        $response->assertSee(
             'action="' . e(route('ext.tiktok.orders.ship', $ids['AWAITING_SHIPMENT'])) . '"',
             false
         );
-        $response->assertDontSee('data-order-no=', false);
-        $response->assertDontSee('data-parcel-for=', false);
+
+        \Illuminate\Support\Facades\Http::fake();
+        $statusesBefore = \Extensions\TikTok\Models\TikTokOrder::query()->orderBy('id')->pluck('status', 'id')->all();
+
+        foreach ([
+            route('ext.tiktok.orders.fetch'),
+            route('ext.tiktok.orders.updateStatuses'),
+            route('ext.tiktok.orders.ship', $ids['AWAITING_SHIPMENT']),
+        ] as $url) {
+            $this->actingAs($viewer)
+                ->post($url)
+                ->assertRedirect()
+                ->assertSessionHas('error', "You don't have permission to change this.");
+        }
+
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+        $this->assertSame($statusesBefore, \Extensions\TikTok\Models\TikTokOrder::query()->orderBy('id')->pluck('status', 'id')->all());
     }
 
     public function test_a_viewer_keeps_the_waybill_and_tracking_controls(): void

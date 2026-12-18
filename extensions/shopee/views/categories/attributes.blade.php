@@ -1,6 +1,4 @@
 @php
-    $canManageShopee = auth()->user()?->hasPermission('manage_shopee/category_attribute') ?? false;
-
     $attributes = $attributes ?? [];
     $requiredCount = collect($attributes)->filter(fn ($a) => !empty($a['required']))->count();
     $raw = $template && $template->attributes ? $template->attributes : null;
@@ -13,14 +11,12 @@
 @endphp
 <x-channel.page :title="$category->name" :stamp="$stamp"
     :trail="[['Categories', route('ext.shopee.categories.index')]]">
-    @if($canManageShopee)
-        <x-slot:actions>
-            <form method="POST" action="{{ route('ext.shopee.categories.attributes.fetch', $category->category_id) }}" data-slow-action>
-                @csrf
-                <x-ui.button type="submit" variant="primary" icon="history">Read them from Shopee</x-ui.button>
-            </form>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ route('ext.shopee.categories.attributes.fetch', $category->category_id) }}" data-slow-action>
+            @csrf
+            <x-ui.button type="submit" variant="primary" icon="history">Read them from Shopee</x-ui.button>
+        </form>
+    </x-slot:actions>
 
     @if(empty($attributes))
         <section class="sheet" aria-label="Attributes">

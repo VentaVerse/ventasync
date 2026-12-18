@@ -16,7 +16,6 @@
     };
 @endphp
 @php
-    $canManageLazadaOrders = auth()->user()?->hasPermission('manage_lazada/order') ?? false;
 
     $tabs = $tabs ?? [];
     $active_tab = strtoupper((string) ($active_tab ?? 'ALL'));
@@ -58,9 +57,7 @@
 
 <x-fulfillment.pills :links="$lzrTabLinks" label="Return status">
     <a class="fqt-back" href="{{ $panelOrdersUrl }}"><x-ui.icon name="chevron-left" />All orders</a>
-    @if($canManageLazadaOrders)
-        <x-ui.button size="row" data-open="lazada-returns-sync">Fetch returns</x-ui.button>
-    @endif
+    <x-ui.button size="row" data-open="lazada-returns-sync">Fetch returns</x-ui.button>
 </x-fulfillment.pills>
 
 <x-fulfillment.search-line :action="$panelBaseUrl" label="Lazada returns" :value="$findFilter" placeholder="Return no, order no or product" find-label="Find a return by return number, order number or product" hint="Searches the return number, the order number, the customer and product names."
@@ -226,32 +223,30 @@
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />
 @endif
 
-@if($canManageLazadaOrders)
-    <x-ui.modal id="lazada-returns-sync" title="Sync returns">
-        <form method="POST" action="{{ route('ext.lazada.orders.fetch_returns') }}" id="formFetchLazadaReturns" class="fq-sync">
-            @csrf
-            <div class="fq-sync__dates">
-                <x-ui.input type="date" name="date_from" id="lzReturnFrom" label="Pull orders from" mono
-                    :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
-                <x-ui.input type="date" name="date_to" id="lzReturnTo" label="Pull orders to" mono
-                    :value="request('date_to', now()->format('Y-m-d'))" />
-            </div>
-        </form>
-        <form method="POST" action="{{ route('ext.lazada.orders.fetch_returns') }}" id="formUpdateLazadaReturns">
-            @csrf
-        </form>
-        <x-slot:foot>
-            <x-ui.button type="submit" form="formUpdateLazadaReturns" id="btnUpdateLazadaReturns" data-close
-                data-confirm="Re-read every return Lazada has on file, ignoring the dates?"
-                data-confirm-text="This refreshes statuses for returns the customer may have canceled."
-                data-confirm-label="Update statuses">Update statuses</x-ui.button>
-            <x-ui.button variant="primary" type="submit" form="formFetchLazadaReturns" id="btnFetchLazadaReturns" data-close
-                data-confirm="Fetch every return and refund Lazada has on file?"
-                data-confirm-text="This walks the channel's full history and can take a while."
-                data-confirm-label="Fetch returns">Fetch returns</x-ui.button>
-        </x-slot:foot>
-    </x-ui.modal>
-@endif
+<x-ui.modal id="lazada-returns-sync" title="Sync returns">
+    <form method="POST" action="{{ route('ext.lazada.orders.fetch_returns') }}" id="formFetchLazadaReturns" class="fq-sync">
+        @csrf
+        <div class="fq-sync__dates">
+            <x-ui.input type="date" name="date_from" id="lzReturnFrom" label="Pull orders from" mono
+                :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
+            <x-ui.input type="date" name="date_to" id="lzReturnTo" label="Pull orders to" mono
+                :value="request('date_to', now()->format('Y-m-d'))" />
+        </div>
+    </form>
+    <form method="POST" action="{{ route('ext.lazada.orders.fetch_returns') }}" id="formUpdateLazadaReturns">
+        @csrf
+    </form>
+    <x-slot:foot>
+        <x-ui.button type="submit" form="formUpdateLazadaReturns" id="btnUpdateLazadaReturns" data-close
+            data-confirm="Re-read every return Lazada has on file, ignoring the dates?"
+            data-confirm-text="This refreshes statuses for returns the customer may have canceled."
+            data-confirm-label="Update statuses">Update statuses</x-ui.button>
+        <x-ui.button variant="primary" type="submit" form="formFetchLazadaReturns" id="btnFetchLazadaReturns" data-close
+            data-confirm="Fetch every return and refund Lazada has on file?"
+            data-confirm-text="This walks the channel's full history and can take a while."
+            data-confirm-label="Fetch returns">Fetch returns</x-ui.button>
+    </x-slot:foot>
+</x-ui.modal>
 </div>
 
 <div class="fq-overlays">

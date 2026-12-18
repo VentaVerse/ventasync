@@ -1,6 +1,5 @@
 @if(! isset($nlMissing))
 @php
-    $ro = ! $nlCanManage;
     $hasKey = fn (string $k) => in_array($k, $nlKeys, true);
     $old = fn (string $name, $value) => old($name, $value);
     $nlFormId = 'nl-form-' . $nlChannel;
@@ -17,7 +16,7 @@
                 @foreach($nlOffer['rows'] as $row)
                     <li>
                         <label class="checkline ch-nl__row">
-                            <input type="checkbox" class="check" name="keys[]" value="{{ $row['key'] }}" checked @disabled($ro)>
+                            <input type="checkbox" class="check" name="keys[]" value="{{ $row['key'] }}" checked>
                             <span class="ch-nl__key">{{ $row['label'] }}</span>
                             <span class="ch-nl__change">{{ $row['old'] }} <span aria-hidden="true">&rarr;</span><span class="sr-only">to</span> {{ $row['new'] }}</span>
                             <span class="ch-nl__count mono">{{ number_format($row['count']) }} {{ $row['count'] === 1 ? 'listing' : 'listings' }}</span>
@@ -26,20 +25,18 @@
                 @endforeach
             </ul>
             @error('keys')<p class="field__error"><x-ui.icon name="alert" />{{ $message }}</p>@enderror
-            @if(! $ro)
-                <div class="form-acts">
-                    <x-ui.button type="submit" variant="secondary"
-                        :data-confirm="'Change '.number_format($nlOffer['total']).' '.($nlOffer['total'] === 1 ? 'listing' : 'listings').' to the new values?'"
-                        data-confirm-label="Apply">Apply to the {{ number_format($nlOffer['total']) }} {{ $nlOffer['total'] === 1 ? 'listing' : 'listings' }}</x-ui.button>
-                </div>
-            @endif
+            <div class="form-acts">
+                <x-ui.button type="submit" variant="secondary"
+                    :data-confirm="'Change '.number_format($nlOffer['total']).' '.($nlOffer['total'] === 1 ? 'listing' : 'listings').' to the new values?'"
+                    data-confirm-label="Apply">Apply to the {{ number_format($nlOffer['total']) }} {{ $nlOffer['total'] === 1 ? 'listing' : 'listings' }}</x-ui.button>
+            </div>
         </form>
     @endif
 
     <form method="POST" action="{{ $nlSaveUrl }}" id="{{ $nlFormId }}" novalidate
-          @unless($ro) data-save-mode="page" @endunless @if($errors->any()) data-start-dirty @endif>
+          data-save-mode="page" @if($errors->any()) data-start-dirty @endif>
         @csrf
-        <fieldset class="pform-lock" @disabled($ro)>
+        <fieldset class="pform-lock">
             <legend class="sr-only">New listings start with</legend>
 
             <x-ui.settings-sheet title="Markup" id="nl-markup-{{ $nlChannel }}">

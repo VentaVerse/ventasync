@@ -1,5 +1,4 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_magento/listing') ?? false;
     $storeName = $setting->store_name;
     $onStore = $link && $link->magento_product_id;
     $statusWords = \Extensions\Magento\Services\Magento\MagentoListingMirror::STATUS_MAP;
@@ -22,7 +21,7 @@
     $stamp = new \Illuminate\Support\HtmlString('<span>' . e($storeName) . '</span><span aria-hidden="true">&middot;</span><span>SKU <span class="mono">' . e($noSku ? 'none' : $sku) . '</span></span>');
     $canDraft = $found && $live['status'] === \Extensions\Magento\Models\MagentoListing::STATUS_PUBLISH;
     $canPublish = $found && $live['status'] === \Extensions\Magento\Models\MagentoListing::STATUS_DRAFT;
-    $hasVerbs = $canManage && $live_ && ($onStore || !$noSku) && ($canDraft || $canPublish);
+    $hasVerbs = $live_ && ($onStore || !$noSku) && ($canDraft || $canPublish);
 @endphp
 <x-channel.page :title="$title" :stamp="$stamp" :trail="[['Products', $listingsUrl]]">
     <x-slot:actions>
@@ -43,13 +42,9 @@
                 @endif
             </x-ui.row-menu>
         @endif
-        @if($canManage)
-            <x-ui.button type="submit" form="listing-form" :variant="$setting->enabled ? 'secondary' : 'primary'">Save listing</x-ui.button>
-            @if($setting->enabled)
-                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
-            @endif
-        @else
-            <x-ui.button :href="$listingsUrl">Back</x-ui.button>
+        <x-ui.button type="submit" form="listing-form" :variant="$setting->enabled ? 'secondary' : 'primary'">Save listing</x-ui.button>
+        @if($setting->enabled)
+            <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
         @endif
     </x-slot:actions>
     @if($failed)
@@ -68,16 +63,16 @@
                 <section class="sheet" aria-labelledby="wl-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="wl-content-title">Content on this store</h2></div>
                     <div class="stack">
-                        <x-ui.input name="name" id="wl-name" label="Name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
+                        <x-ui.input name="name" id="wl-name" label="Name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" />
                         @include('partials.channel-description-pick', [
                             'id' => 'wl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                         @include('partials.channel-description-compose', [
                             'id' => 'wl-description', 'label' => 'Description', 'name' => 'description',
                             'value' => old('description', \App\Channels\Listings\ListingContent::editable($listing->description ?? null, (string) $coreDescription)),
-                            'rich' => true, 'disabled' => !$canManage, 'rows' => 6, 'maxlength' => null,
+                            'rich' => true, 'disabled' => false, 'rows' => 6, 'maxlength' => null,
                             'prefixFor' => 'wl-prefix', 'suffixFor' => 'wl-suffix',
                             'prefix' => $listing->description_prefix_id ?? null, 'suffix' => $listing->description_suffix_id ?? null,
                             'options' => $descriptionTemplates,
@@ -85,25 +80,24 @@
                         @include('partials.channel-description-pick', [
                             'id' => 'wl-suffix', 'label' => 'Description suffix', 'name' => 'description_suffix_id',
                             'selected' => (int) old('description_suffix_id', $listing->description_suffix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                     </div>
                 </section>
 
                 @include('partials.channel-images-card', [
                     'anchor' => 'wl-images', 'storeName' => $storeName, 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
+                    'editable' => true, 'browseUrl' => $browseUrl,
                 ])
 
                 @include('partials.channel-video-card', [
                     'anchor' => 'wl-video', 'storeName' => $storeName,
                     'productId' => (int) $product->product_id,
                     'uploadUrl' => route('products.video.upload'),
-                    'canManage' => $canManage,
                 ] + \App\Channels\Listings\ListingVideo::cardData((int) $product->product_id, $listing ?? null))
 
                 @include('partials.listing-variations-card', [
-                    'title' => 'Variations on ' . $storeName, 'storeName' => $storeName, 'canManage' => $canManage,
+                    'title' => 'Variations on ' . $storeName, 'storeName' => $storeName,
                 ])
             </div>
 
@@ -126,7 +120,7 @@
                 @endif
 
                 @include('partials.listing-price-card', [
-                    'id' => 'wl', 'storeName' => $storeName, 'canManage' => $canManage,
+                    'id' => 'wl', 'storeName' => $storeName,
                     'markupPercent' => $markupPercent, 'markupFixed' => $markupFixed,
                     'price' => $listing->price ?? null, 'corePrice' => $corePrice,
                     'pushPrice' => $pushPrice, 'hasVariations' => $hasVariations,
@@ -136,7 +130,7 @@
                     <div class="sheet__head"><h2 class="sheet__title" id="wl-category-title">Category on {{ $storeName }}</h2></div>
                     @php $pickedCategory = (int) old('magento_category_id', $shownCategoryId ?? 0); @endphp
                     @include('partials.category-tree-pick', [
-                        'refreshUrl' => (! isset($canManage) || $canManage) ? route('ext.magento.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('magento'), 'list' => 'categories']) : null,
+                        'refreshUrl' => route('ext.magento.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('magento'), 'list' => 'categories']),
                         'name' => 'magento_category_id',
                         'id' => 'wl-category',
                         'label' => 'Category',
@@ -147,13 +141,12 @@
                         'searchUrl' => route('ext.magento.listings.category_search', ['store' => $setting->id]),
                         'childrenUrl' => route('ext.magento.listings.category_children', ['store' => $setting->id]),
                         'pathUrl' => route('ext.magento.listings.category_path', ['store' => $setting->id]),
-                        'canManage' => $canManage,
                         'required' => false,
                     ])
                 </section>
 
                 @include('partials.listing-parcel-card', [
-                    'id' => 'wl', 'canManage' => $canManage, 'listing' => $listing, 'catalog' => $product,
+                    'id' => 'wl', 'listing' => $listing, 'catalog' => $product,
                 ])
             </aside>
         </div>
@@ -170,7 +163,6 @@
             'saveUrl' => route('ext.magento.listings.catalog_change_save', ['store' => $setting->id, 'productId' => $listing->product_id]),
             'ignoreUrl' => route('ext.magento.listings.catalog_change_ignore', ['store' => $setting->id, 'productId' => $listing->product_id]),
             'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
-            'canManage' => $canManage,
         ])
     @endif
 </x-channel.page>

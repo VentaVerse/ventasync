@@ -72,7 +72,7 @@ class CustomerEditorPageTest extends TestCase
         $this->assertStringContainsString('<option value="">None</option>', $this->get(Customers::url('customers.edit', $none))->getContent());
     }
 
-    public function test_a_reader_sees_the_customer_read_only(): void
+    public function test_a_reader_sees_every_control_and_the_save_is_refused(): void
     {
         $id = CustomerRows::customer(['first_name' => 'Maria', 'last_name' => 'Santos', 'email' => 'maria@example.test']);
         $address = $this->address($id, 'Manila', true);
@@ -81,10 +81,14 @@ class CustomerEditorPageTest extends TestCase
 
         $this->assertStringContainsString('maria@example.test', $html);
         $this->assertStringContainsString('Manila', $html);
-        $this->assertStringNotContainsString('<form id="customer-form"', $html);
-        $this->assertStringNotContainsString(Customers::url('customers.addresses.create', $id), $html);
-        $this->assertStringNotContainsString(Customers::url('customers.addresses.edit', [$id, $address]), $html);
-        $this->assertStringNotContainsString('value="DELETE"', $html);
+        $this->assertStringContainsString('<form id="customer-form"', $html);
+        $this->assertStringContainsString(Customers::url('customers.addresses.create', $id), $html);
+        $this->assertStringContainsString(Customers::url('customers.addresses.edit', [$id, $address]), $html);
+        $this->assertStringContainsString('value="DELETE"', $html);
+
+        $this->assertRefused($this->patch(Customers::url('customers.update', $id), ['first_name' => 'Pedro', 'last_name' => 'Santos']));
+        $this->assertRefused($this->delete(Customers::url('customers.destroy', $id)));
+        $this->assertStringContainsString('maria@example.test', $this->get(Customers::url('customers.edit', $id))->getContent());
     }
 
     public function test_without_the_view_ability_the_page_is_refused(): void

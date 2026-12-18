@@ -10,7 +10,6 @@
         $query = array_merge($panelHiddenParams, $params);
         return $query === [] ? $panelBaseUrl : $panelBaseUrl . '?' . \Illuminate\Support\Arr::query($query);
     };
-    $canManage = auth()->user()?->hasPermission('manage_tiktok/order') ?? false;
     $tabs = $tabs ?? [];
     $active_tab = strtoupper((string) ($active_tab ?? 'ALL'));
     $tab_counts = $tab_counts ?? [];
@@ -49,9 +48,7 @@
 
 <x-fulfillment.pills :links="$rtTabLinks" label="Return status">
     <a class="fqt-back" href="{{ $panelOrdersUrl }}"><x-ui.icon name="chevron-left" />All orders</a>
-    @if($canManage)
-        <x-ui.button size="row" data-open="tiktok-returns-sync">Fetch returns</x-ui.button>
-    @endif
+    <x-ui.button size="row" data-open="tiktok-returns-sync">Fetch returns</x-ui.button>
 </x-fulfillment.pills>
 
 <x-fulfillment.search-line :action="$panelBaseUrl" label="TikTok Shop returns" :value="$findFilter" placeholder="Return no, order no or product" find-label="Find a return by return number, order number or product" hint="Searches the return number, the order number, the customer and product names."
@@ -165,29 +162,27 @@
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />
 @endif
 
-@if($canManage)
-    <x-ui.modal id="tiktok-returns-sync" title="Sync returns">
-        <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}" id="ttReturnsFetch" class="fq-sync">
-            @csrf
-            <div class="fq-sync__dates">
-                <x-ui.input type="date" name="date_from" id="ttReturnFrom" label="Pull returns from" mono
-                    :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
-                <x-ui.input type="date" name="date_to" id="ttReturnTo" label="Pull returns to" mono
-                    :value="request('date_to', now()->format('Y-m-d'))" />
-            </div>
-        </form>
-        <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}" id="ttReturnsUpdate">
-            @csrf
-        </form>
-        <x-slot:foot>
-            <x-ui.button type="submit" form="ttReturnsUpdate" data-close
-                data-confirm="Re-read every return TikTok Shop has on file, ignoring the dates?"
-                data-confirm-text="This refreshes statuses for returns the customer may have canceled."
-                data-confirm-label="Update statuses">Update statuses</x-ui.button>
-            <x-ui.button variant="primary" type="submit" form="ttReturnsFetch" data-close
-                data-confirm="Fetch the returns and refunds TikTok Shop has on file for these dates?"
-                data-confirm-label="Fetch returns">Fetch returns</x-ui.button>
-        </x-slot:foot>
-    </x-ui.modal>
-@endif
+<x-ui.modal id="tiktok-returns-sync" title="Sync returns">
+    <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}" id="ttReturnsFetch" class="fq-sync">
+        @csrf
+        <div class="fq-sync__dates">
+            <x-ui.input type="date" name="date_from" id="ttReturnFrom" label="Pull returns from" mono
+                :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
+            <x-ui.input type="date" name="date_to" id="ttReturnTo" label="Pull returns to" mono
+                :value="request('date_to', now()->format('Y-m-d'))" />
+        </div>
+    </form>
+    <form method="POST" action="{{ route('ext.tiktok.orders.fetch_returns') }}" id="ttReturnsUpdate">
+        @csrf
+    </form>
+    <x-slot:foot>
+        <x-ui.button type="submit" form="ttReturnsUpdate" data-close
+            data-confirm="Re-read every return TikTok Shop has on file, ignoring the dates?"
+            data-confirm-text="This refreshes statuses for returns the customer may have canceled."
+            data-confirm-label="Update statuses">Update statuses</x-ui.button>
+        <x-ui.button variant="primary" type="submit" form="ttReturnsFetch" data-close
+            data-confirm="Fetch the returns and refunds TikTok Shop has on file for these dates?"
+            data-confirm-label="Fetch returns">Fetch returns</x-ui.button>
+    </x-slot:foot>
+</x-ui.modal>
 </div>

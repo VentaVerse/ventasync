@@ -102,7 +102,7 @@ class WorkspaceInteriorsTest extends TestCase
         }
 
         $response->assertRedirect();
-        $response->assertSessionHas('error', "You don't have permission to do this action.");
+        $response->assertSessionHas('error', "You don't have permission to change this.");
         $this->assertTrue(true, $context);
     }
 
@@ -259,7 +259,7 @@ class WorkspaceInteriorsTest extends TestCase
         }
     }
 
-    public function test_the_read_tier_is_not_offered_write_controls(): void
+    public function test_the_read_tier_sees_every_write_control(): void
     {
         $this->seedSetting();
         ShopeeApiLog::create([
@@ -270,23 +270,22 @@ class WorkspaceInteriorsTest extends TestCase
         $user = $this->viewer();
 
         $categories = $this->actingAs($user)->get(route('ext.shopee.categories.index'))->assertOk();
-        $categories->assertDontSee(route('ext.shopee.categories.fetch'), false);
+        $categories->assertSee(route('ext.shopee.categories.fetch'), false);
 
         $logistics = $this->actingAs($user)->get(route('ext.shopee.logistics.index'))->assertOk();
-        $logistics->assertDontSee(route('ext.shopee.logistics.fetch'), false);
+        $logistics->assertSee(route('ext.shopee.logistics.fetch'), false);
 
         $listings = $this->actingAs($user)->get(route('ext.shopee.products.index'))->assertOk();
 
         $settings = $this->actingAs($user)->get(route('ext.shopee.settings.show'))->assertOk();
-        $settings->assertDontSee(route('ext.shopee.toggle_mode'), false);
-        $settings->assertDontSee(route('ext.shopee.token_get'), false);
-        $settings->assertDontSee(route('ext.shopee.token_refresh'), false);
-        $settings->assertDontSee(route('ext.shopee.authorize'), false);
-        $settings->assertDontSee(route('ext.shopee.purge_raw'), false);
-        $settings->assertDontSee(route('ext.shopee.explorer_run'), false);
-        $settings->assertDontSee(route('ext.shopee.clear_api_logs'), false);
-        $settings->assertDontSee('Save production settings');
-        $settings->assertDontSee('Save order mapping');
+        $settings->assertSee(route('ext.shopee.toggle_mode'), false);
+        $settings->assertSee(route('ext.shopee.token_get'), false);
+        $settings->assertSee(route('ext.shopee.token_refresh'), false);
+        $settings->assertSee(route('ext.shopee.authorize'), false);
+        $settings->assertSee(route('ext.shopee.purge_raw'), false);
+        $settings->assertSee(route('ext.shopee.explorer_run'), false);
+        $settings->assertSee(route('ext.shopee.clear_api_logs'), false);
+        $settings->assertSee('Save order mapping');
 
         $html = $settings->getContent();
         $this->assertStringContainsString('name="partner_key"', $html, 'The read tier lost the credential field entirely.');
@@ -295,12 +294,17 @@ class WorkspaceInteriorsTest extends TestCase
             'sandbox_partner_id', 'sandbox_partner_key', 'sandbox_shop_id',
             'sandbox_access_token', 'sandbox_region',
         ] as $field) {
-            $this->assertMatchesRegularExpression(
+            $this->assertDoesNotMatchRegularExpression(
                 '/name="'.preg_quote($field, '/').'"[^>]*\bdisabled\b/',
                 $html,
-                "The {$field} control is editable for an operator who cannot save it."
+                "The {$field} control is disabled for the read tier."
             );
         }
+
+        $this->assertDenied($this->actingAs($user)->post(route('ext.shopee.categories.fetch')), 'categories.fetch');
+        $this->assertDenied($this->actingAs($user)->post(route('ext.shopee.save'), ['env' => 'live', 'partner_id' => '999']), 'save');
+        $this->assertDenied($this->actingAs($user)->post(route('ext.shopee.toggle_mode'), ['mode' => 'sandbox']), 'toggle_mode');
+        $this->assertSame('live', ShopeeStore::query()->first()->mode);
     }
 
     public function test_the_manage_tier_is_offered_those_same_controls(): void
@@ -881,43 +885,44 @@ class WorkspaceInteriorsTest extends TestCase
         }
     }
 
-    public function test_the_lazada_read_tier_is_not_offered_write_controls(): void
+    public function test_the_lazada_read_tier_sees_every_write_control(): void
     {
         $this->seedLazadaSetting();
         $user = $this->lazadaViewer();
 
         $categories = $this->actingAs($user)->get(route('ext.lazada.categories.index'))->assertOk();
-        $categories->assertDontSee(route('ext.lazada.categories.fetch'), false);
+        $categories->assertSee(route('ext.lazada.categories.fetch'), false);
 
         $brands = $this->actingAs($user)->get(route('ext.lazada.brands.index'))->assertOk();
-        $brands->assertDontSee(route('ext.lazada.brands.fetch'), false);
+        $brands->assertSee(route('ext.lazada.brands.fetch'), false);
 
         $listings = $this->actingAs($user)->get(route('ext.lazada.products.index'))->assertOk();
-        $listings->assertDontSee(route('ext.lazada.products.bulk_delete'), false);
-        $listings->assertDontSee(route('ext.lazada.products.edit', ['productId' => 1]), false);
-        $listings->assertDontSee(route('ext.lazada.products.import_one'), false);
 
         $settings = $this->actingAs($user)->get(route('ext.lazada.index'))->assertOk();
-        $settings->assertDontSee(route('ext.lazada.toggle_mode'), false);
-        $settings->assertDontSee(route('ext.lazada.token_create'), false);
-        $settings->assertDontSee(route('ext.lazada.token_refresh'), false);
-        $settings->assertDontSee(route('ext.lazada.sandbox_token_save'), false);
-        $settings->assertDontSee(route('ext.lazada.authorize'), false);
-        $settings->assertDontSee(route('ext.lazada.purge_raw'), false);
-        $settings->assertDontSee(route('ext.lazada.explorer_run'), false);
-        $settings->assertDontSee(route('ext.lazada.clear_api_logs'), false);
-        $settings->assertDontSee('Save production settings');
-        $settings->assertDontSee('Save order mapping');
+        $settings->assertSee(route('ext.lazada.toggle_mode'), false);
+        $settings->assertSee(route('ext.lazada.token_create'), false);
+        $settings->assertSee(route('ext.lazada.token_refresh'), false);
+        $settings->assertSee(route('ext.lazada.sandbox_token_save'), false);
+        $settings->assertSee(route('ext.lazada.authorize'), false);
+        $settings->assertSee(route('ext.lazada.purge_raw'), false);
+        $settings->assertSee(route('ext.lazada.explorer_run'), false);
+        $settings->assertSee('Save order mapping');
 
         $html = $settings->getContent();
         $this->assertStringContainsString('name="app_secret"', $html, 'The read tier lost the credential field entirely.');
         foreach (['region', 'app_key', 'app_secret', 'sandbox_app_key', 'sandbox_app_secret'] as $field) {
-            $this->assertMatchesRegularExpression(
+            $this->assertDoesNotMatchRegularExpression(
                 '/name="'.preg_quote($field, '/').'"[^>]*\bdisabled\b/',
                 $html,
-                "The {$field} control is editable for an operator who cannot save it."
+                "The {$field} control is disabled for the read tier."
             );
         }
+
+        $this->assertDenied($this->actingAs($user)->post(route('ext.lazada.categories.fetch')), 'categories.fetch');
+        $this->assertDenied($this->actingAs($user)->post(route('ext.lazada.save'), ['env' => 'live', 'app_key' => '100999']), 'save');
+        $this->assertDenied($this->actingAs($user)->post(route('ext.lazada.toggle_mode'), ['mode' => 'sandbox']), 'toggle_mode');
+        $this->assertSame('live', LazadaStore::query()->first()->mode);
+        $this->assertSame('100123', (string) LazadaStore::query()->first()->app_key);
     }
 
     public function test_the_lazada_manage_tier_is_offered_those_same_controls(): void
@@ -944,7 +949,7 @@ class WorkspaceInteriorsTest extends TestCase
             ->assertSee(route('ext.lazada.token_create'), false);
     }
 
-    public function test_the_lazada_write_routes_refuse_the_read_tier_on_their_own(): void
+    public function test_the_lazada_write_routes_refuse_the_read_tier_on_their_own_and_the_listing_page_opens_for_it(): void
     {
         $this->seedLazadaSetting();
         $user = $this->lazadaViewer();
@@ -971,7 +976,10 @@ class WorkspaceInteriorsTest extends TestCase
         }
 
         $this->assertDenied($this->actingAs($user)->delete(route('ext.lazada.clear_api_logs')), 'clear logs');
-        $this->assertDenied($this->actingAs($user)->get(route('ext.lazada.products.edit', ['productId' => 1])), 'listing create');
+        $this->actingAs($user)->get(route('ext.lazada.products.edit', ['productId' => 1]))
+            ->assertRedirect()
+            ->assertSessionHas('error', \App\Channels\Listings\AddToStore::NOT_ON_STORE);
+        $this->assertSame(0, LazadaListing::query()->count());
         $this->assertDenied($this->actingAs($user)->get(route('ext.lazada.authorize')), 'authorize');
 
         $this->assertSame('live', LazadaStore::query()->first()->mode);
@@ -1478,38 +1486,42 @@ class WorkspaceInteriorsTest extends TestCase
         }
     }
 
-    public function test_the_tiktok_read_tier_is_not_offered_write_controls(): void
+    public function test_the_tiktok_read_tier_sees_every_write_control(): void
     {
         $this->seedTiktokSetting();
         $user = $this->tiktokViewer();
 
         $categories = $this->actingAs($user)->get(route('ext.tiktok.categories.index'))->assertOk();
-        $categories->assertDontSee(route('ext.tiktok.categories.sync'), false);
+        $categories->assertSee(route('ext.tiktok.categories.sync'), false);
 
         $settings = $this->actingAs($user)->get(route('ext.tiktok.index'))->assertOk();
 
         foreach ([
             'ext.tiktok.toggle_mode', 'ext.tiktok.token_get',
-            'ext.tiktok.token_refresh', 'ext.tiktok.shops', 'ext.tiktok.authorize',
+            'ext.tiktok.token_refresh', 'ext.tiktok.authorize',
             'ext.tiktok.explorer_run', 'ext.tiktok.packs_run',
-            'ext.tiktok.api_log_mode', 'ext.tiktok.clear_api_logs', 'ext.tiktok.purge_raw',
+            'ext.tiktok.api_log_mode', 'ext.tiktok.purge_raw',
         ] as $name) {
-            $settings->assertDontSee(route($name), false);
+            $settings->assertSee(route($name), false);
         }
 
-        $settings->assertDontSee('Save production settings');
-        $settings->assertDontSee('Save sandbox settings');
-        $settings->assertDontSee('Save order mapping');
+        $settings->assertSee('Save order mapping');
 
         $html = $settings->getContent();
         $this->assertStringContainsString('name="app_key"', $html, 'The read tier lost the credential field entirely.');
         foreach (['app_key', 'app_secret', 'sandbox_app_key', 'sandbox_app_secret'] as $field) {
-            $this->assertMatchesRegularExpression(
+            $this->assertDoesNotMatchRegularExpression(
                 '/name="'.preg_quote($field, '/').'"[^>]*\bdisabled\b/',
                 $html,
-                "The {$field} control is editable for an operator who cannot save it."
+                "The {$field} control is disabled for the read tier."
             );
         }
+
+        $modeBefore = TikTokStore::query()->first()->mode;
+        $this->assertDenied($this->actingAs($user)->post(route('ext.tiktok.categories.sync')), 'categories.sync');
+        $this->assertDenied($this->actingAs($user)->post(route('ext.tiktok.save'), ['env' => 'live']), 'save');
+        $this->assertDenied($this->actingAs($user)->post(route('ext.tiktok.toggle_mode'), ['mode' => 'sandbox']), 'toggle_mode');
+        $this->assertSame($modeBefore, TikTokStore::query()->first()->mode);
     }
 
     public function test_the_tiktok_manage_tier_is_offered_those_same_controls(): void
@@ -1789,13 +1801,22 @@ class WorkspaceInteriorsTest extends TestCase
         }
     }
 
-    public function test_the_ventacart_read_tier_is_not_offered_write_controls(): void
+    public function test_the_ventacart_read_tier_sees_every_write_control(): void
     {
         [$one] = $this->seedVentaStores();
         $user = $this->ventaCartViewer();
 
         $this->actingAs($user)->get(route('ext.ventacart.listings.index', ['store' => $one]))->assertOk()
-            ->assertDontSee('data-bulkbar', false)->assertDontSee('data-add-panel-open', false);
+            ->assertSee('data-add-panel-open', false)
+            ->assertSee(route('ext.ventacart.products.add_to_store', ['store' => $one]), false);
+
+        $listingsBefore = \Extensions\VentaCart\Models\VentaCartListing::count();
+        $this->assertDenied($this->actingAs($user)->post(route('ext.ventacart.products.add_to_store', ['store' => $one]), ['product_ids' => [1]]), 'add_to_store');
+        $this->assertDenied($this->actingAs($user)->post(route('ext.ventacart.save'), [
+            'store_id' => $one, 'base_url' => 'https://x.test', 'api_token' => 'x',
+        ]), 'save');
+        $this->assertSame($listingsBefore, \Extensions\VentaCart\Models\VentaCartListing::count());
+        $this->assertSame('https://one.ventacart.test', (string) VentaCartStore::query()->whereKey($one)->value('base_url'));
     }
 
     public function test_the_ventacart_manage_tier_is_offered_those_same_controls(): void
@@ -2129,13 +2150,13 @@ class WorkspaceInteriorsTest extends TestCase
         }
     }
 
-    public function test_the_opencart_read_tier_is_not_offered_write_controls(): void
+    public function test_the_opencart_read_tier_sees_every_write_control(): void
     {
         [$one] = $this->seedOpencartStores();
         $user = $this->opencartViewer();
 
         $this->actingAs($user)->get(route('ext.opencart.listings.index', ['store' => $one]))->assertOk()
-            ->assertDontSee('data-bulkbar', false)->assertDontSee('data-add-panel-open', false);
+            ->assertSee('data-add-panel-open', false);
 
         $settings = $this->actingAs($user)->get(route('ext.opencart.settings.show', ['store' => $one]))->assertOk();
         foreach ([
@@ -2144,30 +2165,38 @@ class WorkspaceInteriorsTest extends TestCase
             route('ext.opencart.fetch_oc_statuses'),
             route('ext.opencart.save_status_map'),
         ] as $url) {
-            $settings->assertDontSee($url, false);
+            $settings->assertSee($url, false);
         }
 
-        $settings->assertSee('data-sync-url=""', false);
-        $settings->assertSee('data-test-url=""', false);
+        $settings->assertDontSee('data-sync-url=""', false);
+        $settings->assertDontSee('data-test-url=""', false);
+        $settings->assertSee(route('ext.opencart.sync'), false);
 
-        $settings->assertDontSee('Save connection');
-        $settings->assertDontSee('Save the window');
-        $settings->assertDontSee('Save review setting');
-        $settings->assertDontSee('Test connection');
-        $settings->assertDontSee('Delete store');
-        $settings->assertDontSee('action="'.e(route('ext.opencart.destroy', $one)).'"', false);
+        $settings->assertSee('Save connection');
+        $settings->assertSee('Save the window');
+        $settings->assertSee('Save review setting');
+        $settings->assertSee('Test connection');
+        $settings->assertSee('action="'.e(route('ext.opencart.stores.destroy', ['store' => $one])).'"', false);
         $settings->assertDontSee('First import');
 
         $html = $settings->getContent();
         foreach (['store_name', 'base_url', 'api_key', 'enabled'] as $field) {
-            $this->assertMatchesRegularExpression(
+            $this->assertDoesNotMatchRegularExpression(
                 '/name="'.preg_quote($field, '/').'"[^>]*\bdisabled\b/',
                 $html,
-                "The {$field} control is editable for an operator who cannot save it."
+                "The {$field} control is disabled for the read tier."
             );
         }
         $this->assertStringNotContainsString('oc-key-one', $html,
             'The read tier was sent the store API key.');
+
+        $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.save'), [
+            'store_id' => $one, 'base_url' => 'https://x.test', 'api_key' => 'x',
+        ]), 'save');
+        $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.test'), ['store_id' => $one]), 'test');
+        $this->assertDenied($this->actingAs($user)->post(route('ext.opencart.stores.destroy', ['store' => $one])), 'stores.destroy');
+        $this->assertNotNull(OpenCartStore::query()->find($one));
+        $this->assertNotSame('https://x.test', (string) \Extensions\OpenCart\Models\OpenCartStore::query()->whereKey($one)->value('base_url'));
     }
 
     public function test_the_opencart_manage_tier_is_offered_those_same_controls(): void

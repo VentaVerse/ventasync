@@ -1,5 +1,4 @@
 @php
-    $canManage = $canManage ?? true;
     $rows = $rows ?? [];
     $saved = $saved ?? [];
 @endphp
@@ -23,7 +22,7 @@
                     <span class="chp-attr__key">TikTok attribute {{ $key }}</span>
                 </span>
                 @if($isSelect)
-                    <select id="{{ $controlId }}" name="attributes[{{ $key }}]" class="select" @disabled(!$canManage)>
+                    <select id="{{ $controlId }}" name="attributes[{{ $key }}]" class="select">
                         <option value="">Not set</option>
                         @foreach($row['options'] as $opt)
                             <option value="{{ $opt['id'] !== '' ? $opt['id'] : $opt['name'] }}"
@@ -32,7 +31,7 @@
                     </select>
                 @else
                     <input id="{{ $controlId }}" name="attributes[{{ $key }}]" class="input"
-                           value="{{ $value }}" placeholder="Not set" @disabled(!$canManage)>
+                           value="{{ $value }}" placeholder="Not set">
                 @endif
                 @if($attrError)
                     <p class="field__error"><x-ui.icon name="alert" />{{ $attrError }}</p>

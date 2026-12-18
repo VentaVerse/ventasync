@@ -1,5 +1,4 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_settings/error_log') ?? false;
     $toneFor = ['danger' => 'bad', 'warning' => 'warn', 'info' => 'info', 'neutral' => 'neutral'];
 
     $entries = collect($lines)->reverse()->values()->map(function ($line) {
@@ -55,16 +54,14 @@
 @endphp
 <x-settings.shell active="logs">
     <x-ui.settings-sheet title="Error log">
-        @if ($canManage)
-            <x-slot:tools>
-                <form method="POST" action="{{ route('error_log.test') }}">
-                    @csrf
-                    <x-ui.button type="submit" size="row">Write a test line</x-ui.button>
-                </form>
-                <x-ui.button type="submit" form="st-log-clear" size="row" variant="danger"
-                    data-confirm="Empty error.log?" data-confirm-text="Every line below is deleted from the file. This cannot be undone." data-confirm-label="Empty the file">Empty the file</x-ui.button>
-            </x-slot:tools>
-        @endif
+        <x-slot:tools>
+            <form method="POST" action="{{ route('error_log.test') }}">
+                @csrf
+                <x-ui.button type="submit" size="row">Write a test line</x-ui.button>
+            </form>
+            <x-ui.button type="submit" form="st-log-clear" size="row" variant="danger"
+                data-confirm="Empty error.log?" data-confirm-text="Every line below is deleted from the file. This cannot be undone." data-confirm-label="Empty the file">Empty the file</x-ui.button>
+        </x-slot:tools>
         <div class="set-sheet__row">
             <span>File</span>
             <span class="mono set-log__path">{{ $logPath }}</span>
@@ -119,7 +116,5 @@
             </div>
         @endif
     </x-ui.settings-sheet>
-    @if ($canManage)
-        <form id="st-log-clear" method="POST" action="{{ route('error_log.clear') }}" hidden>@csrf</form>
-    @endif
+    <form id="st-log-clear" method="POST" action="{{ route('error_log.clear') }}" hidden>@csrf</form>
 </x-settings.shell>

@@ -1,6 +1,4 @@
 @php
-    $canManageLazada = auth()->user()?->hasPermission('manage_lazada/category_attribute') ?? false;
-
     $attributes = $attributes ?? [];
     $requiredCount = collect($attributes)->filter(fn ($a) => !empty($a['required']))->count();
     $raw = $template && $template->template_body ? $template->template_body : null;
@@ -13,14 +11,12 @@
 @endphp
 <x-channel.page :title="$category->name" :stamp="$stamp"
     :trail="[['Categories', route('ext.lazada.categories.index')]]">
-    @if($canManageLazada)
-        <x-slot:actions>
-            <form method="POST" action="{{ route('ext.lazada.categories.attributes.fetch', $category->category_id) }}" data-slow-action>
-                @csrf
-                <x-ui.button type="submit" variant="primary" icon="history">Read them from Lazada</x-ui.button>
-            </form>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ route('ext.lazada.categories.attributes.fetch', $category->category_id) }}" data-slow-action>
+            @csrf
+            <x-ui.button type="submit" variant="primary" icon="history">Read them from Lazada</x-ui.button>
+        </form>
+    </x-slot:actions>
 
     @if(empty($attributes))
         <section class="sheet" aria-label="Attributes">

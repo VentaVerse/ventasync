@@ -1,4 +1,3 @@
-@php $canManage = $canManage ?? false; @endphp
 <x-ui.settings-sheet title="Connecting this store" id="connect-flow">
     <ol class="ch-flow">
         @foreach($steps as $i => $step)
@@ -17,7 +16,7 @@
                     </span>
                     <span class="ch-flow__state" @if(!empty($step['key'])) data-flow-state="{{ $step['key'] }}" @endif>{{ $step['state'] }}</span>
                 </div>
-                @if($canManage && $button)
+                @if($button)
                     <div class="ch-flow__act">
                         @php $variant = ($button['variant'] ?? 'secondary') === 'primary' ? 'primary' : 'secondary'; @endphp
                         @if(isset($button['href']))

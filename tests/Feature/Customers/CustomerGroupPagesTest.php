@@ -84,26 +84,26 @@ class CustomerGroupPagesTest extends TestCase
             ->assertSee(Customers::url('customer-groups.create'), false);
     }
 
-    public function test_a_reader_sees_the_groups_read_only(): void
+    public function test_a_reader_sees_every_group_control_and_each_change_is_refused(): void
     {
         $default = $this->defaultId();
         $resellers = CustomerRows::group('Resellers');
         $this->actingAs($this->customerUser(['customer-groups.view']));
 
         $list = $this->get(Customers::url('customer-groups.index'))->assertOk()->getContent();
-        $this->assertStringNotContainsString('New customer group', $list);
-        $this->assertStringNotContainsString('action="'.Customers::url('customer-groups.destroy', $resellers).'"', $list);
-        $this->assertStringNotContainsString('action="'.Customers::url('customer-groups.default', $resellers).'"', $list);
+        $this->assertStringContainsString('New customer group', $list);
+        $this->assertStringContainsString('action="'.Customers::url('customer-groups.destroy', $resellers).'"', $list);
+        $this->assertStringContainsString('action="'.Customers::url('customer-groups.default', $resellers).'"', $list);
 
         $page = $this->get(Customers::url('customer-groups.edit', $resellers))->assertOk()->getContent();
-        $this->assertStringNotContainsString('<form id="group-form"', $page);
+        $this->assertStringContainsString('<form id="group-form"', $page);
         $this->assertStringContainsString('Resellers', $page);
 
-        $this->get(Customers::url('customer-groups.create'))->assertForbidden();
-        $this->post(Customers::url('customer-groups.store'), ['name' => 'Wholesale'])->assertForbidden();
-        $this->patch(Customers::url('customer-groups.update', $resellers), ['name' => 'Renamed'])->assertForbidden();
-        $this->post(Customers::url('customer-groups.default', $resellers))->assertForbidden();
-        $this->delete(Customers::url('customer-groups.destroy', $resellers))->assertForbidden();
+        $this->get(Customers::url('customer-groups.create'))->assertOk();
+        $this->assertRefused($this->post(Customers::url('customer-groups.store'), ['name' => 'Wholesale']));
+        $this->assertRefused($this->patch(Customers::url('customer-groups.update', $resellers), ['name' => 'Renamed']));
+        $this->assertRefused($this->post(Customers::url('customer-groups.default', $resellers)));
+        $this->assertRefused($this->delete(Customers::url('customer-groups.destroy', $resellers)));
 
         $this->assertSame('Resellers', $this->groupName($resellers));
         $this->assertTrue($this->isDefault($default));

@@ -213,7 +213,7 @@ class TikTokOrderDetailTest extends TestCase
         $response->assertSee('Not recorded');
     }
 
-    public function test_write_tier_controls_render_only_for_the_manage_tier(): void
+    public function test_the_refresh_control_renders_for_both_tiers_and_the_read_tier_pulls_nothing(): void
     {
         $order = $this->order();
         $refreshUrl = route('ext.tiktok.orders.show', ['id' => $order->id, 'refresh' => 1]);
@@ -223,14 +223,30 @@ class TikTokOrderDetailTest extends TestCase
         $asManager->assertSee($refreshUrl, false);
         $asManager->assertSee('Refresh from TikTok');
 
-        $asViewer = $this->actingAs($this->viewer())->get('/channels/tiktok/'.$this->tiktokStore->id.'/orders/'.$order->id.'/show');
+        $viewer = $this->viewer();
+        $asViewer = $this->actingAs($viewer)->get('/channels/tiktok/'.$this->tiktokStore->id.'/orders/'.$order->id.'/show');
         $asViewer->assertOk();
-        $asViewer->assertDontSee($refreshUrl, false);
-        $asViewer->assertDontSee('Refresh from TikTok');
+        $asViewer->assertSee($refreshUrl, false);
+        $asViewer->assertSee('Refresh from TikTok');
 
         $asViewer->assertSee('Halcyon Linen Throw Blanket');
         $asViewer->assertSee('Settlement');
         $asViewer->assertSee('TTPH5581209934');
+
+        Http::fake();
+        $before = $order->fresh()->getAttributes();
+
+        $this->actingAs($viewer)
+            ->get('/channels/tiktok/'.$this->tiktokStore->id.'/orders/'.$order->id.'/show?refresh=1')
+            ->assertRedirect(route('ext.tiktok.orders.show', ['id' => $order->id]))
+            ->assertSessionHas('error', "You don't have permission to change this.");
+        $this->actingAs($viewer)
+            ->postJson(route('ext.tiktok.orders.ship', $order->id))
+            ->assertForbidden()
+            ->assertJsonPath('error', 'permission_denied');
+
+        Http::assertNothingSent();
+        $this->assertSame($before, $order->fresh()->getAttributes());
     }
 
     public function test_waybill_and_tracking_appear_only_once_there_is_a_parcel(): void
@@ -272,7 +288,7 @@ class TikTokOrderDetailTest extends TestCase
         $allowed->assertSessionHas('tiktok_orders_last_result.ok', false);
     }
 
-    public function test_view_tier_get_with_refresh_param_pulls_nothing_and_writes_nothing(): void
+    public function test_view_tier_get_with_refresh_param_is_refused_and_pulls_nothing_and_writes_nothing(): void
     {
         TikTokStore::query()->orderBy('id')->firstOrFail()->fill([
             'mode' => 'live',
@@ -290,7 +306,8 @@ class TikTokOrderDetailTest extends TestCase
         $response = $this->actingAs($this->viewer())
             ->get('/channels/tiktok/'.$this->tiktokStore->id.'/orders/'.$order->id.'/show?refresh=1');
 
-        $response->assertOk();
+        $response->assertRedirect(route('ext.tiktok.orders.show', ['id' => $order->id]));
+        $response->assertSessionHas('error', "You don't have permission to change this.");
         Http::assertNothingSent();
         $fresh = $order->fresh();
         $this->assertSame($statusBefore, $fresh->status);

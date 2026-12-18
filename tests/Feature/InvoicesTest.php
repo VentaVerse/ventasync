@@ -201,7 +201,7 @@ class InvoicesTest extends TestCase
             ->assertSee('View PDF')
             ->assertSee('target="_blank"', false)
             ->assertSee('Generate invoice number')
-            ->assertSee('invoice number INV-000001?', false);
+            ->assertSee('Generate invoice number INV-000001 for order #'.$order->order_id.'?', false);
 
         $this->post(route('orders.invoice', $order->order_id));
 
@@ -211,13 +211,19 @@ class InvoicesTest extends TestCase
             ->assertSee('Invoice INV-000001');
     }
 
-    public function test_view_only_staff_get_the_pdf_but_not_the_button(): void
+    public function test_view_only_staff_see_the_button_but_cannot_generate_a_number(): void
     {
         $order = $this->order();
         $this->actingAs($this->user(['view_sales/order']));
 
         $this->get(route('orders.show', $order->order_id))->assertOk()
             ->assertSee(route('orders.pdf', $order->order_id))
-            ->assertDontSee('Generate invoice number');
+            ->assertSee('Generate invoice number');
+
+        $this->from(route('orders.show', $order->order_id))->post(route('orders.invoice', $order->order_id));
+
+        $this->get(route('orders.show', $order->order_id))->assertOk()
+            ->assertSee('Generate invoice number')
+            ->assertDontSee('Invoice INV-000001');
     }
 }

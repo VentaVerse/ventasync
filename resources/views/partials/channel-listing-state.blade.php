@@ -17,6 +17,6 @@
         <x-channel.help label="What the store says">{{ implode(' ', $st->reasons) }}</x-channel.help>
     @endif
 @endif
-@if($st?->driftLabel() && !empty($listingUrl) && ($canCompare ?? true))
+@if($st?->driftLabel() && !empty($listingUrl))
     @include('partials.catalog-change-button', ['href' => $listingUrl . (str_contains($listingUrl, '?') ? '&' : '?') . 'compare=1'])
 @endif

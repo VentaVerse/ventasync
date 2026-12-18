@@ -60,7 +60,6 @@ final class NewListingsScreen
             'nlTemplates' => $templates,
             'nlCouriers' => in_array('couriers', $keys, true) && $inner instanceof HasCourierOptions ? $inner->courierOptions() : [],
             'nlOffer' => self::offer($channel, $store, $map),
-            'nlCanManage' => auth()->user()?->hasPermission('manage_'.$channel.'/settings') ?? false,
             'nlSaveUrl' => route('ext.' . $channel . '.settings.new_listings', ['store' => $storeId]),
             'nlApplyUrl' => route('ext.' . $channel . '.settings.new_listings_apply', ['store' => $storeId]),
             'nlCurrency' => \App\Support\Money::defaultSymbol(),

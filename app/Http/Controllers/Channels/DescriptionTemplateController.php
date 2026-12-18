@@ -46,7 +46,6 @@ abstract class DescriptionTemplateController extends Controller
                 'update_url' => route('ext.' . $ch . '.description-templates.update', ['store' => $store, 'template' => $t->id]),
                 'destroy_url' => route('ext.' . $ch . '.description-templates.destroy', ['store' => $store, 'template' => $t->id]),
             ]),
-            'canManage' => $this->canManage(),
             'browseUrl' => $ch !== 'shopee' && (auth()->user()?->hasPermission('view_catalog/product_image') ?? false)
                 ? route('media.index')
                 : null,

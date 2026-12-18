@@ -1,8 +1,8 @@
 {{-- A customer's addresses, the default first: a few lines each, a Default badge, and a row menu
-     with Edit, Make default and Delete for a reader who can edit. --}}
+     with Edit, Make default and Delete. --}}
 @use('App\Support\Customers\Customers')
 @php
-    $hasForms = $mayEdit && Customers::hasRoute('customers.addresses.create');
+    $hasForms = Customers::hasRoute('customers.addresses.create');
     $customerId = $customer->getKey();
 @endphp
 <section class="sheet sheet--flush" aria-labelledby="customer-addresses-title" data-addresses>

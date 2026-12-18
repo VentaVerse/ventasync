@@ -236,7 +236,7 @@ class TikTokCouponTest extends TestCase
         $this->assertCount(1, $this->callsFor('/promotion/202406/coupons/7700110001/deactivate'));
     }
 
-    public function test_a_view_only_operator_reads_the_list_but_gets_no_verbs(): void
+    public function test_a_view_only_operator_sees_the_verbs_but_every_write_is_refused(): void
     {
         $this->callResponses['/promotion/202406/coupons/search'] = $this->listAnswer([$this->sampleCoupon()]);
 
@@ -245,12 +245,20 @@ class TikTokCouponTest extends TestCase
 
         $r->assertOk();
         $r->assertSee('Payday treat');
-        $r->assertDontSee('>End now<', false);
-        $r->assertDontSee('Create a coupon');
+        $r->assertSee('>End now<', false);
+        $r->assertSee('Create a coupon');
+
+        $callsBefore = count($this->sentCalls);
 
         $this->actingAs($viewer)
             ->post(route('ext.tiktok.coupons.deactivate', '7700110001'))
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+        $this->actingAs($viewer)
+            ->post(route('ext.tiktok.coupons.store'), ['title' => 'Sneaky'])
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
         $this->assertSame([], $this->callsFor('/promotion/202406/coupons/7700110001/deactivate'));
+        $this->assertCount($callsBefore, $this->sentCalls);
     }
 }

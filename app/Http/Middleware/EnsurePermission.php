@@ -8,6 +8,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsurePermission
 {
+    public const MESSAGE = "You don't have permission to change this.";
+
     public function handle(Request $request, Closure $next, string $keys = ''): Response
     {
         $user = $request->user();
@@ -33,7 +35,7 @@ class EnsurePermission
 
     protected function deny(Request $request): Response
     {
-        $message = "You don't have permission to do this action.";
+        $message = self::MESSAGE;
 
         if ($request->expectsJson()
             || $request->ajax()
@@ -68,6 +70,6 @@ class EnsurePermission
             }
         }
 
-        return redirect($target)->with('error', $message);
+        return redirect($target)->withInput($request->except(['password', 'password_confirmation', 'current_password']))->with('error', $message);
     }
 }

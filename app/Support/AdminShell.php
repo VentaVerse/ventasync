@@ -41,7 +41,7 @@ class AdminShell
             'logo' => self::logo(),
             'user' => $user,
             'accountUrl' => null,
-            'passwordUrl' => $user !== null && Route::has('password.update') ? route('password.update') : null,
+            'passwordUrl' => $user !== null && Route::has('password.update') && method_exists($user, 'hasPermission') && $user->hasPermission('manage_account/password') ? route('password.update') : null,
             'logoutUrl' => Route::has('logout') ? route('logout') : null,
             'theme' => 'light',
             'themeKey' => self::THEME_KEY,

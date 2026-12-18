@@ -13,9 +13,6 @@
         return $query === [] ? $panelBaseUrl : $panelBaseUrl . '?' . \Illuminate\Support\Arr::query($query);
     };
 
-    $canManageTiktokOrders = $canManageTiktokOrders
-        ?? (auth()->user()?->hasPermission('manage_tiktok/order') ?? false);
-
     $tabs = $tabs ?? [];
     $active_tab = strtoupper((string) ($active_tab ?? 'ALL'));
     $tab_counts = $tab_counts ?? [];
@@ -128,9 +125,7 @@
         </label>
     </x-slot:filters>
     <x-slot:end>
-        @if($canManageTiktokOrders)
-            <x-ui.button data-open="tiktok-sync">Sync</x-ui.button>
-        @endif
+        <x-ui.button data-open="tiktok-sync">Sync</x-ui.button>
     </x-slot:end>
 </x-fulfillment.search-line>
 
@@ -298,7 +293,7 @@
                     </td>
                     <td class="fq-col-act tgroup__span" rowspan="{{ $fqSpan }}" data-label="">
                         <div class="fq-acts">
-                            @if($isToPack && $canManageTiktokOrders)
+                            @if($isToPack)
                                 <form method="POST" action="{{ route('ext.tiktok.orders.ship', $o->id) }}"
                                       data-busy="Marking shipped on TikTok Shop">
                                     @csrf
@@ -333,37 +328,33 @@
     <x-ui.pager :paginator="$orders" :default="10" :choices="[20, 50, 100]" />
 @endif
 
-@if($canManageTiktokOrders)
-    <x-ui.modal id="tiktok-sync" title="Sync orders">
-        <form method="POST" action="{{ route('ext.tiktok.orders.fetch') }}" id="formFetchTiktokOrders" class="fq-sync">
-            @csrf
-            <div class="fq-sync__dates">
-                <x-ui.input type="date" name="date_from" id="ttDateFrom" label="Pull orders from" mono
-                    :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
-                <x-ui.input type="date" name="date_to" id="ttDateTo" label="Pull orders to" mono
-                    :value="request('date_to', now()->format('Y-m-d'))" />
-            </div>
-        </form>
-        <x-slot:foot>
-            <x-ui.button type="submit" form="formFetchTiktokOrders" id="btnUpdateOrders" data-close
-                formaction="{{ route('ext.tiktok.orders.updateStatuses') }}"
-                data-confirm="Re-read order statuses from TikTok?"
-                data-confirm-text="This refreshes the last 30 days and ignores the dates above."
-                data-confirm-label="Update statuses">Update statuses</x-ui.button>
-            <x-ui.button variant="primary" type="submit" form="formFetchTiktokOrders" id="btnFetchOrders" data-close
-                data-confirm="Fetch TikTok Shop orders for the chosen dates?"
-                data-confirm-text="Any order that has not been seen before will adjust stock."
-                data-confirm-label="Fetch orders">Fetch orders</x-ui.button>
-        </x-slot:foot>
-    </x-ui.modal>
-@endif
+<x-ui.modal id="tiktok-sync" title="Sync orders">
+    <form method="POST" action="{{ route('ext.tiktok.orders.fetch') }}" id="formFetchTiktokOrders" class="fq-sync">
+        @csrf
+        <div class="fq-sync__dates">
+            <x-ui.input type="date" name="date_from" id="ttDateFrom" label="Pull orders from" mono
+                :value="request('date_from', now()->subDays(15)->format('Y-m-d'))" />
+            <x-ui.input type="date" name="date_to" id="ttDateTo" label="Pull orders to" mono
+                :value="request('date_to', now()->format('Y-m-d'))" />
+        </div>
+    </form>
+    <x-slot:foot>
+        <x-ui.button type="submit" form="formFetchTiktokOrders" id="btnUpdateOrders" data-close
+            formaction="{{ route('ext.tiktok.orders.updateStatuses') }}"
+            data-confirm="Re-read order statuses from TikTok?"
+            data-confirm-text="This refreshes the last 30 days and ignores the dates above."
+            data-confirm-label="Update statuses">Update statuses</x-ui.button>
+        <x-ui.button variant="primary" type="submit" form="formFetchTiktokOrders" id="btnFetchOrders" data-close
+            data-confirm="Fetch TikTok Shop orders for the chosen dates?"
+            data-confirm-text="Any order that has not been seen before will adjust stock."
+            data-confirm-label="Fetch orders">Fetch orders</x-ui.button>
+    </x-slot:foot>
+</x-ui.modal>
 </div>
 
 <div class="fq-overlays">
-    @if($canManageTiktokOrders)
-        <x-channel.order-fetch channel="tiktok" :store-id="\Extensions\TikTok\Models\TikTokStore::defaultStore()?->id" form-id="formFetchTiktokOrders" channel-label="TikTok Shop"
-            :begin-url="route('ext.tiktok.orders.fetch_run_begin')" :step-url="route('ext.tiktok.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.tiktok.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.tiktok.orders.fetch_run_state', ['run' => 0])" />
-    @endif
+    <x-channel.order-fetch channel="tiktok" :store-id="\Extensions\TikTok\Models\TikTokStore::defaultStore()?->id" form-id="formFetchTiktokOrders" channel-label="TikTok Shop"
+        :begin-url="route('ext.tiktok.orders.fetch_run_begin')" :step-url="route('ext.tiktok.orders.fetch_run_step', ['run' => 0])" :stop-url="route('ext.tiktok.orders.fetch_run_stop', ['run' => 0])" :state-url="route('ext.tiktok.orders.fetch_run_state', ['run' => 0])" />
     <x-channel.progress id="ttLoadingOverlay" title="Fetching orders" />
     @include('ext-tiktok::orders._modals')
 </div>

@@ -1,5 +1,4 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_ventacart/listing') ?? false;
     $storeName = $setting->store_name;
     $onStore = $link && $link->ventacart_product_id;
 
@@ -24,9 +23,9 @@
     $failed = $errors->any();
     $title = ($product->name ?? '') !== '' ? $product->name : 'Product ' . $product->product_id;
     $stamp = new \Illuminate\Support\HtmlString('<span>' . e($storeName) . '</span><span aria-hidden="true">&middot;</span><span>SKU <span class="mono">' . e($noSku ? 'none' : $sku) . '</span></span>');
-    $canToggle = $canManage && $setting->enabled && ($onStore || !$noSku) && $found
+    $canToggle = $setting->enabled && ($onStore || !$noSku) && $found
         && in_array($live['status'], [\Extensions\VentaCart\Models\VentaCartListing::STATUS_ACTIVE, \Extensions\VentaCart\Models\VentaCartListing::STATUS_INACTIVE], true);
-    $canPush = $canManage && $setting->enabled;
+    $canPush = $setting->enabled;
 @endphp
 <x-channel.page :title="$title" :stamp="$stamp" :trail="[['Products', $backUrl]]">
     <x-slot:actions>
@@ -51,13 +50,9 @@
                 @endif
             </x-ui.row-menu>
         @endif
-        @if($canManage)
-            <x-ui.button type="submit" form="listing-form" :variant="$canPush ? 'secondary' : 'primary'">Save listing</x-ui.button>
-            @if($canPush)
-                <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
-            @endif
-        @else
-            <x-ui.button :href="$backUrl">Back</x-ui.button>
+        <x-ui.button type="submit" form="listing-form" :variant="$canPush ? 'secondary' : 'primary'">Save listing</x-ui.button>
+        @if($canPush)
+            <x-ui.button type="submit" form="listing-form" name="push_after" value="1" variant="primary">{{ 'Save and push to ' . $storeName }}</x-ui.button>
         @endif
     </x-slot:actions>
     @if($failed)
@@ -76,16 +71,16 @@
                 <section class="sheet" aria-labelledby="vl-content-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="vl-content-title">Content on this store</h2></div>
                     <div class="stack">
-                        <x-ui.input name="name" id="vl-name" label="Name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" :disabled="!$canManage" />
+                        <x-ui.input name="name" id="vl-name" label="Name" :value="old('name', \App\Channels\Listings\ListingContent::editable($listing->name ?? null, (string) $product->name))" maxlength="255" />
                         @include('partials.channel-description-pick', [
                             'id' => 'vl-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                         @include('partials.channel-description-compose', [
                             'id' => 'vl-description', 'label' => 'Description', 'name' => 'description',
                             'value' => old('description', \App\Channels\Listings\ListingContent::editable($listing->description ?? null, (string) $coreDescription)),
-                            'rich' => true, 'disabled' => !$canManage, 'rows' => 6, 'maxlength' => null,
+                            'rich' => true, 'disabled' => false, 'rows' => 6, 'maxlength' => null,
                             'prefixFor' => 'vl-prefix', 'suffixFor' => 'vl-suffix',
                             'prefix' => $listing->description_prefix_id ?? null, 'suffix' => $listing->description_suffix_id ?? null,
                             'options' => $descriptionTemplates,
@@ -93,33 +88,32 @@
                         @include('partials.channel-description-pick', [
                             'id' => 'vl-suffix', 'label' => 'Description suffix', 'name' => 'description_suffix_id',
                             'selected' => (int) old('description_suffix_id', $listing->description_suffix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => $canManage,
+                            'options' => $descriptionTemplates,
                         ])
                     </div>
                 </section>
 
                 @include('partials.channel-images-card', [
                     'anchor' => 'vl-images', 'storeName' => $storeName, 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'editable' => true, 'canManage' => $canManage, 'browseUrl' => $browseUrl,
+                    'editable' => true, 'browseUrl' => $browseUrl,
                 ])
 
                 @include('partials.channel-video-card', [
                     'anchor' => 'vl-video', 'storeName' => $storeName,
                     'productId' => (int) $product->product_id,
                     'uploadUrl' => route('products.video.upload'),
-                    'canManage' => $canManage,
                 ] + \App\Channels\Listings\ListingVideo::cardData((int) $product->product_id, $listing ?? null))
 
                 @include('partials.listing-variations-card', [
-                    'title' => 'Variations on ' . $storeName, 'storeName' => $storeName, 'canManage' => $canManage,
+                    'title' => 'Variations on ' . $storeName, 'storeName' => $storeName,
                 ])
 
                 <section class="sheet" id="vl-only" aria-labelledby="vl-only-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="vl-only-title">Only on {{ $storeName }}</h2></div>
                     <h3 class="chp-sub">Search engines <x-channel.help label="About the meta fields">What search engines show for the product's page on the store. Empty fields follow the Master Catalog's.</x-channel.help></h3>
                     <div class="stack">
-                        <x-ui.input name="meta_title" id="vl-meta-title" label="Meta title" :value="old('meta_title', $listing->meta_title ?? '')" :placeholder="$product->meta_title ?? $product->name" maxlength="255" :disabled="!$canManage" />
-                        <x-ui.input name="meta_description" id="vl-meta-description" label="Meta description" :value="old('meta_description', $listing->meta_description ?? '')" :placeholder="\Illuminate\Support\Str::limit((string) ($product->meta_description ?? ''), 120)" maxlength="500" :disabled="!$canManage" />
+                        <x-ui.input name="meta_title" id="vl-meta-title" label="Meta title" :value="old('meta_title', $listing->meta_title ?? '')" :placeholder="$product->meta_title ?? $product->name" maxlength="255" />
+                        <x-ui.input name="meta_description" id="vl-meta-description" label="Meta description" :value="old('meta_description', $listing->meta_description ?? '')" :placeholder="\Illuminate\Support\Str::limit((string) ($product->meta_description ?? ''), 120)" maxlength="500" />
                     </div>
                 </section>
             </div>
@@ -143,7 +137,7 @@
                 @endif
 
                 @include('partials.listing-price-card', [
-                    'id' => 'vl', 'storeName' => $storeName, 'canManage' => $canManage,
+                    'id' => 'vl', 'storeName' => $storeName,
                     'markupPercent' => $markupPercent, 'markupFixed' => $markupFixed,
                     'price' => $listing?->price, 'corePrice' => $corePrice,
                     'pushPrice' => $pushPrice, 'hasVariations' => $hasVariations,
@@ -152,7 +146,7 @@
                 <section class="sheet card" aria-labelledby="vl-category-title">
                     <div class="sheet__head"><h2 class="sheet__title" id="vl-category-title">Category on {{ $storeName }}</h2></div>
                     @include('partials.category-tree-pick', [
-                        'refreshUrl' => (! isset($canManage) || $canManage) ? route('ext.ventacart.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('ventacart'), 'list' => 'categories']) : null,
+                        'refreshUrl' => route('ext.ventacart.listings.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('ventacart'), 'list' => 'categories']),
                         'name' => 'ventacart_category_id',
                         'id' => 'vl-category',
                         'label' => 'Category',
@@ -163,13 +157,12 @@
                         'searchUrl' => route('ext.ventacart.listings.category_search', ['store' => $setting->id]),
                         'childrenUrl' => route('ext.ventacart.listings.category_children', ['store' => $setting->id]),
                         'pathUrl' => route('ext.ventacart.listings.category_path', ['store' => $setting->id]),
-                        'canManage' => $canManage,
                         'required' => false,
                     ])
                 </section>
 
                 @include('partials.listing-parcel-card', [
-                    'id' => 'vl', 'canManage' => $canManage, 'listing' => $listing, 'catalog' => $product,
+                    'id' => 'vl', 'listing' => $listing, 'catalog' => $product,
                 ])
             </aside>
         </div>
@@ -185,7 +178,6 @@
             'saveUrl' => route('ext.ventacart.listings.catalog_change_save', [$setting->id, $listing->product_id]),
             'ignoreUrl' => route('ext.ventacart.listings.catalog_change_ignore', [$setting->id, $listing->product_id]),
             'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
-            'canManage' => $canManage,
         ])
     @endif
 </x-channel.page>

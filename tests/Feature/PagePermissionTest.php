@@ -32,7 +32,7 @@ class PagePermissionTest extends TestCase
         'mcp/ai_tools',
         'settings/general', 'settings/branding', 'settings/email', 'settings/currency', 'settings/tax',
         'settings/order_status', 'settings/fulfillment', 'settings/invoice',
-        'settings/user', 'settings/user_group', 'settings/api_client',
+        'settings/user', 'account/password', 'settings/user_group', 'settings/api_client',
         'settings/scheduled_task', 'settings/error_log', 'settings/extension',
     ];
 
@@ -79,7 +79,7 @@ class PagePermissionTest extends TestCase
 
     public function test_the_catalog_is_exactly_the_approved_rows(): void
     {
-        $this->assertCount(50, self::APPROVED);
+        $this->assertCount(51, self::APPROVED);
         $this->assertEqualsCanonicalizing(self::APPROVED, array_keys($this->catalog()->available()));
     }
 
@@ -146,6 +146,21 @@ class PagePermissionTest extends TestCase
         $admin = User::factory()->create(['user_group_id' => UserGroup::firstOrCreate(['name' => 'Administrator'])->id]);
         $this->assertTrue($admin->hasPermission('view_' . PermissionCatalog::ADMINISTRATOR_ONLY));
         $this->assertFalse($everything->hasPermission('manage_some/key_nobody_maps'));
+    }
+
+    public function test_a_refused_form_save_returns_with_the_message_and_the_typed_values(): void
+    {
+        $reader = $this->userWith(['view_catalog/brand']);
+
+        $this->actingAs($reader)
+            ->from(route('brands.create'))
+            ->post(route('brands.store'), ['name' => 'Typed brand', 'password' => 'never-kept'])
+            ->assertRedirect(route('brands.create'))
+            ->assertSessionHas('error', "You don't have permission to change this.")
+            ->assertSessionHasInput('name', 'Typed brand')
+            ->assertSessionMissing('_old_input.password');
+
+        $this->assertDatabaseMissing('brands', ['name' => 'Typed brand']);
     }
 
     public function test_petty_cash_settings_is_its_own_page(): void

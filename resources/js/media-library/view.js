@@ -55,6 +55,7 @@ const isPhone = () => matches(PHONE);
 
 /** The first field message a refusal carries, else its message. */
 export function firstMessage(error) {
+    if (error?.kind === 'denied') return '';
     const fields = Object.values(error?.fields || {});
     const first = fields.find((list) => Array.isArray(list) && list.length);
     return first ? first[0] : error?.message || 'Something went wrong. Try again.';
@@ -1463,6 +1464,11 @@ export function createView({ api, config, options, modal, onDone }) {
                 last = finishUpload(sending, (data.files || [])[0]) || last;
             } catch (e) {
                 if (S.closed) break;
+                if (e.kind === 'denied') {
+                    if (sending.src) URL.revokeObjectURL(sending.src);
+                    dismissUpload(sending.id);
+                    continue;
+                }
                 sending.state = 'failed';
                 sending.error = firstMessage(e);
                 if (sending.src) URL.revokeObjectURL(sending.src);

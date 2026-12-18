@@ -1,7 +1,7 @@
 @php
     $anchor = $anchor ?? null;
     $tiles = $tiles ?? array_map(fn ($url) => ['path' => '', 'url' => $url], $images ?? []);
-    $editable = ($editable ?? false) && ($canManage ?? false);
+    $editable = $editable ?? false;
     $imageCount = count($tiles);
     $imageOff = array_values(array_filter((array) ($imagesOff ?? [])));
 
@@ -42,7 +42,7 @@
         <div class="chp-mark">
             <x-ui.field label="Watermark" for="{{ ($anchor ?? 'lc-images') }}-watermark" :error="$errors->first('watermark_template_id') ?: null" error-id="{{ ($anchor ?? 'lc-images') }}-watermark-error" data-filled-scope="">
                 <x-slot:mark><x-channel.filled-mark :listing="$listing ?? null" key="watermark" /></x-slot:mark>
-                <select id="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" class="select" @disabled(!($canManage ?? false))>
+                <select id="{{ ($anchor ?? 'lc-images') }}-watermark" name="watermark_template_id" class="select">
                     <option value="">None</option>
                     @foreach($watermarkOptions as $option)
                         <option value="{{ $option->id }}" @selected((int) ($watermarkTemplateId ?? 0) === (int) $option->id)>{{ $option->name }}</option>
@@ -51,7 +51,7 @@
             </x-ui.field>
             <label class="checkline">
                 <input type="checkbox" class="check" name="watermark_all_images" value="1"
-                       @checked($watermarkAllImages ?? false) @disabled(!($canManage ?? false))>
+                       @checked($watermarkAllImages ?? false)>
                 <span>Apply to all images in a product</span>
             </label>
         </div>

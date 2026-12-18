@@ -1,21 +1,17 @@
 @php
-    $canManageLazada = auth()->user()?->hasPermission('manage_lazada/category') ?? false;
-
     $q = (string) ($q ?? '');
     $hasSearch = $q !== '';
     $indexUrl = route('ext.lazada.categories.index');
     $line = number_format($categories->total()) . ' ' . ($categories->total() === 1 ? 'category' : 'categories') . ' cached from Lazada.';
 @endphp
 <x-channel.page title="Categories" :line="$line">
-    @if($canManageLazada)
-        <x-slot:actions>
-            <form method="POST" action="{{ route('ext.lazada.categories.fetch') }}">
-                @csrf
-                <x-ui.button type="submit" variant="primary" icon="history"
-                    title="Pulls Lazada's whole category tree and replaces the cached copy. Presets and listings map to categories from this list, so refresh it when Lazada adds one.">Fetch categories</x-ui.button>
-            </form>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ route('ext.lazada.categories.fetch') }}">
+            @csrf
+            <x-ui.button type="submit" variant="primary" icon="history"
+                title="Pulls Lazada's whole category tree and replaces the cached copy. Presets and listings map to categories from this list, so refresh it when Lazada adds one.">Fetch categories</x-ui.button>
+        </form>
+    </x-slot:actions>
 
     <div class="ltools">
         <form class="ltools__search" method="GET" action="{{ $indexUrl }}" role="search" aria-label="Categories">

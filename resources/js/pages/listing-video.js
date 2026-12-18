@@ -1,3 +1,5 @@
+import { isPermissionDenied } from '../ui/permission-denied';
+
 (function () {
     'use strict';
 
@@ -75,9 +77,14 @@
                 },
                 body: body,
             })
-                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, denied: isPermissionDenied(r.status, d), data: d }; }); })
                 .then(function (answer) {
                     input.value = '';
+                    if (answer.denied) {
+                        tell('');
+
+                        return;
+                    }
                     if (!answer.ok || !answer.data || !answer.data.video) {
                         tell((answer.data && answer.data.message) || 'The video could not be uploaded. Try again.');
 

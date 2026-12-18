@@ -410,6 +410,24 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
         if (b) toast(b.getAttribute('data-toast-show'), b.getAttribute('data-toast-text') || '');
     });
 
+    // A change the server refuses for want of permission (403, error permission_denied) shows
+    // its message here for every fetch, so a page's own script only has to stop.
+    if (typeof window.fetch === 'function') {
+        var sendRequest = window.fetch;
+        window.fetch = function () {
+            return sendRequest.apply(this, arguments).then(function (response) {
+                if (response.status === 403 && /json/i.test(response.headers.get('Content-Type') || '')) {
+                    response.clone().json().then(function (data) {
+                        if (data && data.error === 'permission_denied') {
+                            toast('bad', typeof data.message === 'string' && data.message !== '' ? data.message : "You don't have permission to change this.");
+                        }
+                    }, function () {});
+                }
+                return response;
+            });
+        };
+    }
+
     /* ---------------------------------------------------------------- the save pattern and its leave guard */
     var forms = all('form[data-save-mode]');
     // Set just before this page leaves on purpose (a submit, a Discard that reloads, Cancel), so the

@@ -1,21 +1,17 @@
 @php
-    $canManageLazada = auth()->user()?->hasPermission('manage_lazada/brand') ?? false;
-
     $q = (string) ($q ?? '');
     $hasSearch = $q !== '';
     $indexUrl = route('ext.lazada.brands.index');
     $line = number_format($brands->total()) . ' ' . ($brands->total() === 1 ? 'brand' : 'brands') . ' cached from Lazada.';
 @endphp
 <x-channel.page title="Brands" :line="$line">
-    @if($canManageLazada)
-        <x-slot:actions>
-            <form method="POST" action="{{ route('ext.lazada.brands.fetch') }}">
-                @csrf
-                <x-ui.button type="submit" variant="primary" icon="history"
-                    title="Reads every brand Lazada offers for the region set on the Settings page and caches it here. Presets and listings pick their brand from this list, so refresh it when a brand you need is missing.">Fetch brands</x-ui.button>
-            </form>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ route('ext.lazada.brands.fetch') }}">
+            @csrf
+            <x-ui.button type="submit" variant="primary" icon="history"
+                title="Reads every brand Lazada offers for the region set on the Settings page and caches it here. Presets and listings pick their brand from this list, so refresh it when a brand you need is missing.">Fetch brands</x-ui.button>
+        </form>
+    </x-slot:actions>
 
     <div class="ltools">
         <form class="ltools__search" method="GET" action="{{ $indexUrl }}" role="search" aria-label="Brands">

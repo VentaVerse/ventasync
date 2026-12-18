@@ -1,6 +1,4 @@
 @php
-    $canManageOpencart = auth()->user()?->hasPermission('manage_opencart/settings') ?? false;
-
     $store = $stores->first();
 
     $storeName = $store->store_name ?: 'Unnamed store';
@@ -16,7 +14,6 @@
     $csSection = in_array(request('tab'), $csKnown, true) ? request('tab') : ('connection');
 
     $csSaveForm = match (true) {
-        ! $canManageOpencart => null,
         $csSection === 'connection' => 'oc-save',
         $csSection === 'newlistings' => 'nl-form-opencart',
         default => null,
@@ -30,11 +27,9 @@
         @else
             <x-ui.badge state="neutral">Paused</x-ui.badge>
         @endif
-        @if($canManageOpencart)
-            <x-ui.row-menu label="More for this store" id="oc-store-more">
-                <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
-            </x-ui.row-menu>
-        @endif
+        <x-ui.row-menu label="More for this store" id="oc-store-more">
+            <x-ui.menu-item icon="trash" danger data-delete-open data-open="channel-delete">Delete this store</x-ui.menu-item>
+        </x-ui.row-menu>
         @if($csSaveForm)
             <x-ui.save-actions :form="$csSaveForm" :save-label="$csSaveLabel" />
         @endif
@@ -46,61 +41,56 @@
      data-store-id="{{ $store->id }}"
      data-tab-prefix="oc-tab-"
      data-tab-storage-key="oc-active-tab"
-     data-test-url="{{ $canManageOpencart ? route('ext.opencart.test') : '' }}"
-     data-fetch-statuses-url="{{ $canManageOpencart ? route('ext.opencart.fetch_oc_statuses') : '' }}"
-     data-save-map-url="{{ $canManageOpencart ? route('ext.opencart.save_status_map') : '' }}"
+     data-test-url="{{ route('ext.opencart.test') }}"
+     data-fetch-statuses-url="{{ route('ext.opencart.fetch_oc_statuses') }}"
+     data-save-map-url="{{ route('ext.opencart.save_status_map') }}"
      data-map-id-field="opencart_status_id"
      data-map-name-field="opencart_status_name"
      data-map-server-id="order_status_id"
      data-map-server-key="sales_order_status_id"
      data-map-name-match
-     data-sync-url="{{ $canManageOpencart ? route('ext.opencart.sync') : '' }}"
-     data-push-qty-url="{{ $canManageOpencart ? route('ext.opencart.push_qty') : '' }}"
+     data-sync-url="{{ route('ext.opencart.sync') }}"
+     data-push-qty-url="{{ route('ext.opencart.push_qty') }}"
      data-channel-label="OpenCart">
 
-@if($canManageOpencart)
-    @include('partials.channel-delete-store', [
-        'action' => route('ext.opencart.stores.destroy', ['store' => $store->id]),
-        'storeName' => $store->store_name,
-        'channelLabel' => 'OpenCart',
-        'holds' => 'its product links, listings, status map and sync log',
-    ])
-@endif
+@include('partials.channel-delete-store', [
+    'action' => route('ext.opencart.stores.destroy', ['store' => $store->id]),
+    'storeName' => $store->store_name,
+    'channelLabel' => 'OpenCart',
+    'holds' => 'its product links, listings, status map and sync log',
+])
 
 <div id="oc-tab-connection" class="ch-set__panel" @if($csSection !== 'connection') hidden @endif>
     <form method="POST" action="{{ route('ext.opencart.save') }}" id="oc-save" novalidate
-          @if($canManageOpencart) data-save-mode="page" @endif @if($errors->any()) data-start-dirty @endif>
+          data-save-mode="page" @if($errors->any()) data-start-dirty @endif>
         @csrf
         <input type="hidden" name="store_id" value="{{ $store->id }}">
         <x-ui.settings-sheet title="This store" id="oc-store">
-            @if($canManageOpencart)
-                <x-slot:tools>
-                    <span data-test-result role="status" aria-live="polite"></span>
-                    <x-ui.button size="row" data-test-connection>Test connection</x-ui.button>
-                </x-slot:tools>
-            @endif
+            <x-slot:tools>
+                <span data-test-result role="status" aria-live="polite"></span>
+                <x-ui.button size="row" data-test-connection>Test connection</x-ui.button>
+            </x-slot:tools>
             <div class="set-sheet__pad">
                 <x-channel.key-source />
             </div>
-            <x-ui.input name="store_name" id="oc-store-name" label="Store name" :value="$store->store_name" placeholder="e.g. Main store" :disabled="!$canManageOpencart"
+            <x-ui.input name="store_name" id="oc-store-name" label="Store name" :value="$store->store_name" placeholder="e.g. Main store"
                 help="What this store is called in VentaSync. It is never sent to the store itself." />
-            <x-ui.input name="base_url" id="oc-base-url" label="Base URL" :required="true" :value="$store->base_url" placeholder="https://store.example.com" :disabled="!$canManageOpencart"
+            <x-ui.input name="base_url" id="oc-base-url" label="Base URL" :required="true" :value="$store->base_url" placeholder="https://store.example.com"
                 help="The storefront's address, with no trailing slash." />
             <x-channel.credential name="api_key" id="oc-api-key" label="API key" channel="opencart" :store="$store->id"
                 hint="Stored encrypted. Read-only until you choose to edit it."
-                :length="\App\Support\Credentials::length($store->api_key ?? null)" :can-reveal="$canManageOpencart" :disabled="!$canManageOpencart" />
+                :length="\App\Support\Credentials::length($store->api_key ?? null)" />
             <x-ui.field for="oc-brand-color" label="Color" help="Used wherever this store appears in a chart or a report.">
                 <div class="ch-color" data-color-pair>
                     <input type="color" id="oc-brand-color" name="brand_color" class="ch-color__swatch"
-                           value="{{ $store->brand_color ?: '#16a34a' }}" data-color-input
-                           @disabled(!$canManageOpencart) aria-label="Store color">
+                           value="{{ $store->brand_color ?: '#16a34a' }}" data-color-input aria-label="Store color">
                     <input type="text" class="input mono ch-color__hex" maxlength="7" data-color-hex
                            value="{{ $store->brand_color ?: '#16a34a' }}"
-                           aria-label="Store color as a hex value" @disabled(!$canManageOpencart)>
+                           aria-label="Store color as a hex value">
                 </div>
             </x-ui.field>
             <x-ui.field for="oc-enabled" label="Syncing" help="Off leaves the store configured but stops every scheduled pull and push.">
-                <x-ui.switch name="enabled" id="oc-enabled" label="Syncing" hide-label :checked="$store->enabled" :disabled="!$canManageOpencart" />
+                <x-ui.switch name="enabled" id="oc-enabled" label="Syncing" hide-label :checked="$store->enabled" />
             </x-ui.field>
         </x-ui.settings-sheet>
     </form>
@@ -117,48 +107,42 @@
 </div>
 
 <div id="oc-tab-orders" class="ch-set__panel" @if($csSection !== 'orders') hidden @endif>
-    <form method="POST" action="{{ route('ext.opencart.sync_date') }}" novalidate @if($canManageOpencart) data-save-mode="beside" @endif>
+    <form method="POST" action="{{ route('ext.opencart.sync_date') }}" novalidate data-save-mode="beside">
         @csrf
         <input type="hidden" name="store_id" value="{{ $store->id }}">
         <x-ui.settings-sheet title="How far back to look" id="oc-window">
             <x-ui.input name="sync_last_days" id="oc-sync-days" label="A rolling window of" type="number" min="1" max="365" mono num suffix="days"
-                :value="$store->sync_last_days" placeholder="7" :disabled="!$canManageOpencart" help="Wins over the fixed date whenever it is set." />
+                :value="$store->sync_last_days" placeholder="7" help="Wins over the fixed date whenever it is set." />
             <x-ui.input name="sync_orders_from" id="oc-sync-from" label="Or a fixed date" type="date" mono
-                :value="$store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : ''" :disabled="!$canManageOpencart" help="Only used when the rolling window is empty." />
+                :value="$store->sync_orders_from ? $store->sync_orders_from->format('Y-m-d') : ''" help="Only used when the rolling window is empty." />
         </x-ui.settings-sheet>
-        @if($canManageOpencart)
-            <div class="form-acts">
-                <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
-                <x-ui.button type="submit" variant="primary">Save the window</x-ui.button>
-            </div>
-        @endif
+        <div class="form-acts">
+            <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
+            <x-ui.button type="submit" variant="primary">Save the window</x-ui.button>
+        </div>
     </form>
 
-    @if($canManageOpencart)
-        <x-ui.settings-sheet title="Run one now" id="oc-run">
-            <x-slot:tools>
-                <x-ui.button size="row" data-sync-run data-entity="orders">Pull orders</x-ui.button>
-                <x-ui.button size="row" data-push-qty>Push stock</x-ui.button>
-            </x-slot:tools>
-            <x-channel.readout :readonly="false" id="oc-pull-from" label="From" type="date" data-pull-from />
-            <x-channel.readout :readonly="false" id="oc-pull-to" label="To" type="date" data-pull-to />
-        </x-ui.settings-sheet>
-    @endif
+    <x-ui.settings-sheet title="Run one now" id="oc-run">
+        <x-slot:tools>
+            <x-ui.button size="row" data-sync-run data-entity="orders">Pull orders</x-ui.button>
+            <x-ui.button size="row" data-push-qty>Push stock</x-ui.button>
+        </x-slot:tools>
+        <x-channel.readout :readonly="false" id="oc-pull-from" label="From" type="date" data-pull-from />
+        <x-channel.readout :readonly="false" id="oc-pull-to" label="To" type="date" data-pull-to />
+    </x-ui.settings-sheet>
 
-    <form method="POST" action="{{ route('ext.opencart.save_review_settings') }}" novalidate @if($canManageOpencart) data-save-mode="beside" @endif>
+    <form method="POST" action="{{ route('ext.opencart.save_review_settings') }}" novalidate data-save-mode="beside">
         @csrf
         <input type="hidden" name="store_id" value="{{ $store->id }}">
         <x-ui.settings-sheet title="Reviews pushed to this store" id="oc-reviews">
             <x-ui.field for="oc-review-approve" label="Publish them straight away" help="Off leaves each pushed review waiting for approval inside OpenCart.">
-                <x-ui.switch name="review_auto_approve" id="oc-review-approve" label="Publish them straight away" hide-label :checked="$store->review_auto_approve" :disabled="!$canManageOpencart" />
+                <x-ui.switch name="review_auto_approve" id="oc-review-approve" label="Publish them straight away" hide-label :checked="$store->review_auto_approve" />
             </x-ui.field>
         </x-ui.settings-sheet>
-        @if($canManageOpencart)
-            <div class="form-acts">
-                <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
-                <x-ui.button type="submit" variant="primary">Save review setting</x-ui.button>
-            </div>
-        @endif
+        <div class="form-acts">
+            <x-ui.button data-discard data-when-dirty>Discard</x-ui.button>
+            <x-ui.button type="submit" variant="primary">Save review setting</x-ui.button>
+        </div>
     </form>
 </div>
 
@@ -168,11 +152,9 @@
 
 <div id="oc-tab-status" class="ch-set__panel" @if($csSection !== 'status') hidden @endif>
     <x-ui.settings-sheet title="Order status mapping" id="oc-map">
-        @if($canManageOpencart)
-            <x-slot:tools>
-                <x-ui.button size="row" data-fetch-statuses>Fetch statuses from OpenCart</x-ui.button>
-            </x-slot:tools>
-        @endif
+        <x-slot:tools>
+            <x-ui.button size="row" data-fetch-statuses>Fetch statuses from OpenCart</x-ui.button>
+        </x-slot:tools>
         <div data-status-map>
             @if($statusMap->isEmpty())
                 <x-ui.empty icon="layers" title="Nothing mapped yet" />
@@ -189,8 +171,7 @@
                                         <select class="select select--row ch-map-select" data-map-select
                                                 data-map-id="{{ $map->opencart_status_id }}"
                                                 data-map-name="{{ $map->opencart_status_name }}"
-                                                aria-label="Sales order status for {{ $map->opencart_status_name }}"
-                                                @disabled(!$canManageOpencart)>
+                                                aria-label="Sales order status for {{ $map->opencart_status_name }}">
                                             <option value="0">Leave the raw OpenCart status</option>
                                             @foreach($salesOrderStatuses as $salesStatus)
                                                 <option value="{{ $salesStatus->order_status_id }}" @selected((int) $map->order_status_id === (int) $salesStatus->order_status_id)>{{ $salesStatus->name }}</option>
@@ -205,19 +186,15 @@
             @endif
         </div>
     </x-ui.settings-sheet>
-    @if($canManageOpencart)
-        <div class="form-acts" data-save-map-bar @if($statusMap->isEmpty()) hidden @endif>
-            <x-ui.button variant="primary" data-save-map>Save mapping</x-ui.button>
-        </div>
-    @endif
+    <div class="form-acts" data-save-map-bar @if($statusMap->isEmpty()) hidden @endif>
+        <x-ui.button variant="primary" data-save-map>Save mapping</x-ui.button>
+    </div>
     <script type="application/json" data-sales-order-statuses>{!! json_encode($salesOrderStatusOptions, $jsonFlags) !!}</script>
 </div>
 
-@if($canManageOpencart)
 <div id="oc-tab-automations" class="ch-set__panel" @if($csSection !== 'automations') hidden @endif>
-    @include('partials._automations_tab', ['extension' => 'opencart', 'storeId' => $store->id])
+@include('partials._automations_tab', ['extension' => 'opencart', 'storeId' => $store->id])
 </div>
-@endif
 
 <div id="oc-tab-sync" class="ch-set__panel" @if($csSection !== 'sync') hidden @endif>
     <x-ui.settings-sheet title="Recent runs" id="oc-runs">

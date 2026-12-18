@@ -31,11 +31,9 @@
                 Not refreshed yet
             @endif
         </span>
-        @if($canManageShopee)
-            <form method="POST" action="{{ route('ext.shopee.products.refresh_status') }}" class="chp-scope__refresh" data-slow-action>
-                @csrf
-                <x-ui.button type="submit">Refresh from Shopee</x-ui.button>
-            </form>
-        @endif
+        <form method="POST" action="{{ route('ext.shopee.products.refresh_status') }}" class="chp-scope__refresh" data-slow-action>
+            @csrf
+            <x-ui.button type="submit">Refresh from Shopee</x-ui.button>
+        </form>
     </div>
 @endif

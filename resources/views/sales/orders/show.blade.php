@@ -4,8 +4,6 @@
      channel's order page, which the store order number opens. --}}
 @php
     $id = (int) $order->order_id;
-    $canManageOrders = auth()->user()?->hasPermission('manage_sales/order') ?? false;
-    $canManagePayments = auth()->user()?->hasPermission('manage_sales/order_payment') ?? false;
 
     $registry = app(\App\Channels\ChannelRegistry::class);
 
@@ -45,27 +43,25 @@
 <x-blotter.page :title="'Order #'.$id" :header="true" :trail="[['Orders', route('orders.index')]]" :stamp="$stamp">
     <x-slot:actions>
         <x-ui.button icon="receipt" :href="route('orders.pdf', $id)" target="_blank" rel="noopener">View PDF</x-ui.button>
-        @if ($canManageOrders && ! $invoice)
+        @unless ($invoice)
             <form method="POST" action="{{ route('orders.invoice', $id) }}">
                 @csrf
                 <x-ui.button type="submit"
                     data-confirm="Generate invoice number {{ $nextInvoice }} for order #{{ $id }}?"
                     data-confirm-label="Generate">Generate invoice number</x-ui.button>
             </form>
-        @endif
-        @if ($canManageOrders)
-            <x-ui.button icon="pencil" :href="route('orders.edit', $id)">Edit</x-ui.button>
-            <x-ui.row-menu :label="'More actions for order #'.$id" id="order-more">
-                <form method="POST" action="{{ route('orders.destroy', $id) }}">
-                    @csrf
-                    @method('DELETE')
-                    <x-ui.menu-item icon="trash" type="submit" danger
-                        :data-confirm="'Delete order #'.$id.'?'"
-                        data-confirm-text="Its history goes with it, and stock the order took is put back. This cannot be undone."
-                        data-confirm-label="Delete">Delete</x-ui.menu-item>
-                </form>
-            </x-ui.row-menu>
-        @endif
+        @endunless
+        <x-ui.button icon="pencil" :href="route('orders.edit', $id)">Edit</x-ui.button>
+        <x-ui.row-menu :label="'More actions for order #'.$id" id="order-more">
+            <form method="POST" action="{{ route('orders.destroy', $id) }}">
+                @csrf
+                @method('DELETE')
+                <x-ui.menu-item icon="trash" type="submit" danger
+                    :data-confirm="'Delete order #'.$id.'?'"
+                    data-confirm-text="Its history goes with it, and stock the order took is put back. This cannot be undone."
+                    data-confirm-label="Delete">Delete</x-ui.menu-item>
+            </form>
+        </x-ui.row-menu>
     </x-slot:actions>
     @if ($errors->any() || $isForeign)
         <x-slot:banners>

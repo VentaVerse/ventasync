@@ -50,7 +50,6 @@ abstract class WatermarkTemplateController extends Controller
             'editUrl' => fn (int $id) => $this->url('edit', ['template' => $id]),
             'destroyUrl' => fn (int $id) => $this->url('destroy', ['template' => $id]),
             'usedBy' => fn (int $id) => \App\Channels\Listings\TemplateUsage::sentence($usage[$id] ?? []),
-            'canManage' => $this->canManage(),
         ]);
     }
 

@@ -74,7 +74,6 @@ abstract class CategoryController extends Controller
             'q' => $q,
             'storeName' => $this->storeName(),
             'leafOnly' => $this->leafOnly(),
-            'canManage' => $this->canManage(),
             'indexUrl' => route('ext.' . $this->channel() . '.categories.index', ['store' => $this->storeId()]),
             'fetchUrl' => route('ext.' . $this->channel() . '.categories.fetch', ['store' => $this->storeId()]),
         ]);

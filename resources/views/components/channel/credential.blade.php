@@ -9,7 +9,6 @@
     'channel' => null,
     'store' => null,
     'length' => 0,
-    'canReveal' => false,
     'disabled' => false,
     'required' => false,
     'placeholder' => null,
@@ -19,7 +18,7 @@
     $stored = (int) $length > 0;
     $dots = str_repeat('•', min((int) $length, 48));
     $error = ($errors ?? new \Illuminate\Support\ViewErrorBag)->first($name) ?: null;
-    $bind = $stored && $canReveal
+    $bind = $stored
         ? json_encode(['channel' => $channel, 'store' => $store, 'field' => $name, 'mask' => $dots])
         : null;
 @endphp

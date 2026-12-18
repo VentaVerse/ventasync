@@ -1,12 +1,11 @@
 @php
     $list = route('user_groups.index');
-    $canManage = auth()->user()?->hasPermission('manage_settings/user_group') ?? false;
     $filtered = ($q ?? '') !== '';
     $total = $groups->total();
     $line = $filtered || $total === 0 ? null : ($total === 1 ? '1 group.' : number_format($total).' groups.');
 @endphp
 <x-settings.shell active="user_groups" :line="$line">
-    @if ($canManage && ($total > 0 || $filtered))
+    @if ($total > 0 || $filtered)
         <x-slot:actions>
             <x-ui.button variant="primary" icon="plus" :href="route('user_groups.create')">New user group</x-ui.button>
         </x-slot:actions>
@@ -35,9 +34,7 @@
                 </x-ui.empty>
             @else
                 <x-ui.empty icon="shield" title="No user groups yet">
-                    @if ($canManage)
-                        <x-ui.button variant="primary" icon="plus" :href="route('user_groups.create')">New user group</x-ui.button>
-                    @endif
+                    <x-ui.button variant="primary" icon="plus" :href="route('user_groups.create')">New user group</x-ui.button>
                 </x-ui.empty>
             @endif
         </section>
@@ -61,11 +58,7 @@
                 <tr data-group="{{ $id }}">
                     <td class="who">
                         <span class="who__line">
-                            @if ($canManage)
-                                <a class="rowlink" href="{{ $edit }}">{{ $g->name }}</a>
-                            @else
-                                {{ $g->name }}
-                            @endif
+                            <a class="rowlink" href="{{ $edit }}">{{ $g->name }}</a>
                             @if ($isAdmin)<x-ui.badge state="info" data-full-access>Full access</x-ui.badge>@endif
                         </span>
                     </td>
@@ -74,26 +67,24 @@
                     </td>
                     <td class="num hide-phone"><span class="mono">{{ number_format((int) $g->permissions_count) }}</span> <span class="mono ink-3">of {{ number_format($permissionTotal) }}</span></td>
                     <td class="col-menu">
-                        @if ($canManage)
-                            <x-ui.row-menu :label="'Actions for '.$g->name" :id="'group-menu-'.$id">
-                                <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
-                                <form method="POST" action="{{ route('user_groups.duplicate', $id) }}">
+                        <x-ui.row-menu :label="'Actions for '.$g->name" :id="'group-menu-'.$id">
+                            <x-ui.menu-item icon="pencil" :href="$edit">Edit</x-ui.menu-item>
+                            <form method="POST" action="{{ route('user_groups.duplicate', $id) }}">
+                                @csrf
+                                <x-ui.menu-item icon="copy" type="submit">Duplicate</x-ui.menu-item>
+                            </form>
+                            @if (! $isAdmin && $count === 0)
+                                <hr class="menu__sep">
+                                <form method="POST" action="{{ route('user_groups.destroy', $id) }}">
                                     @csrf
-                                    <x-ui.menu-item icon="copy" type="submit">Duplicate</x-ui.menu-item>
+                                    @method('DELETE')
+                                    <x-ui.menu-item icon="trash" type="submit" danger
+                                        :data-confirm="'Delete '.$g->name.'?'"
+                                        data-confirm-text="This cannot be undone."
+                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
                                 </form>
-                                @if (! $isAdmin && $count === 0)
-                                    <hr class="menu__sep">
-                                    <form method="POST" action="{{ route('user_groups.destroy', $id) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <x-ui.menu-item icon="trash" type="submit" danger
-                                            :data-confirm="'Delete '.$g->name.'?'"
-                                            data-confirm-text="This cannot be undone."
-                                            data-confirm-label="Delete">Delete</x-ui.menu-item>
-                                    </form>
-                                @endif
-                            </x-ui.row-menu>
-                        @endif
+                            @endif
+                        </x-ui.row-menu>
                     </td>
                 </tr>
             @endforeach

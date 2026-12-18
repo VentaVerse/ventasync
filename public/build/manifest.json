@@ -6,6 +6,10 @@
       "node_modules/uplot/dist/uPlot.esm.js"
     ]
   },
+  "_permission-denied-DL2KSp3I.js": {
+    "file": "assets/permission-denied-DL2KSp3I.js",
+    "name": "permission-denied"
+  },
   "node_modules/uplot/dist/uPlot.esm.js": {
     "file": "assets/uPlot.esm-CluHQUMV.js",
     "name": "uPlot.esm",
@@ -94,22 +98,26 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-SNaLVjzP.js",
+    "file": "assets/app-CinAxYEh.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
+      "_permission-denied-DL2KSp3I.js",
       "_chart-DYZ-Wi61.js"
     ]
   },
   "resources/js/media-library/index.js": {
-    "file": "assets/index-7XWZbwAX.js",
+    "file": "assets/index-eblGmnS7.js",
     "name": "index",
     "src": "resources/js/media-library/index.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_permission-denied-DL2KSp3I.js"
+    ]
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-SlPDdJmY.js",
+    "file": "assets/admin-DqJ6XZpq.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,

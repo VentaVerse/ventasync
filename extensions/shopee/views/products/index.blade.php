@@ -1,7 +1,5 @@
 @php
-    $canManageShopee = auth()->user()?->hasPermission('manage_shopee/product') ?? false;
-    $canEditCatalog = auth()->user()?->hasPermission('manage_catalog/product') ?? false;
-
+    $canOpenCatalog = auth()->user()?->hasPermission('view_catalog/product') ?? false;
     $q = $filters->q;
     $catalogStatus = $filters->catalogStatus;
 
@@ -28,11 +26,9 @@
     $states = ['success' => 'good', 'warning' => 'warn', 'info' => 'info', 'danger' => 'bad', 'neutral' => 'neutral'];
 @endphp
 <x-channel.page title="Products" :line="$line">
-    @if($canManageShopee)
-        <x-slot:actions>
-            <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
+    </x-slot:actions>
     @if(($liveTabError ?? null) !== null)
         <x-slot:banners>
             <x-ui.banner state="warn">@include('partials.channel-answer', ['channel' => 'Shopee', 'raw' => $liveTabError, 'settingsRoute' => 'ext.shopee.index', 'kit' => true])</x-ui.banner>
@@ -92,14 +88,14 @@
                 <x-ui.button :href="route('ext.shopee.products.index')">Clear filters</x-ui.button>
             @elseif(($shopeeTab ?? 'all') !== 'all')
                 <x-ui.button :href="route('ext.shopee.products.index')">Show every status</x-ui.button>
-            @elseif($canManageShopee)
+            @else
                 <x-ui.button variant="primary" icon="plus" data-add-panel-open>Add products</x-ui.button>
             @endif
         </x-ui.empty>
     </section>
 @else
 @php
-    $colCount = 9 + ($canManageShopee ? 1 : 0);
+    $colCount = 10;
     $marks = new \App\Channels\Listings\ListingMarks(
         'shopee', \App\Channels\Listings\ListingStore::id('shopee'),
         $products->pluck('product_id')->map(fn ($v) => (int) $v)->all(),
@@ -107,33 +103,29 @@
     );
 @endphp
 <x-ui.table caption="Products on this Shopee store" class="chp-table" id="shopee-listings-table">
-    @if($canManageShopee)
-        <x-slot:bulk>
-            @php
-                $bulk = [
-                    'edit' => ['action' => route('ext.shopee.listings.bulk_edit'), 'matching' => $products->total(),
-                        'selection' => ($shopeeTab ?? 'all') === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
-                    'push' => ['action' => route('ext.shopee.products.bulk_push'), 'label' => 'Send to Shopee',
-                        'confirm' => 'Send the selected products to Shopee? Each goes up on its own settings, and anything not ready is named rather than sent.'],
-                    'stock' => ['action' => route('ext.shopee.products.bulk_sync_quantity'), 'confirm' => 'Send the stock of the selected products to Shopee?'],
-                    'price' => ['action' => route('ext.shopee.products.bulk_sync_price'), 'confirm' => 'Send the price of the selected products to Shopee?'],
-                    'switch' => [
-                        ['action' => route('ext.shopee.products.bulk_toggle'), 'verb' => 'unlist', 'codes' => 'NORMAL', 'label' => 'Delist :n from Shopee', 'button' => 'Delist from Shopee', 'fields' => ['action' => 'unlist'], 'confirm' => 'Delist the selected items from Shopee? Customers stop seeing them immediately. They stay here and can be published again at any time.'],
-                        ['action' => route('ext.shopee.products.bulk_toggle'), 'verb' => 'list', 'codes' => 'UNLIST', 'label' => 'Publish :n on Shopee', 'button' => 'Publish on Shopee', 'fields' => ['action' => 'list'], 'confirm' => 'Publish the selected items on Shopee? Customers see them again immediately.'],
-                    ],
-                    'link' => ['action' => route('ext.shopee.products.check'), 'label' => 'Link IDs'],
-                    'delete' => ['action' => route('ext.shopee.products.bulk_delete'), 'label' => 'Delete from Shopee', 'confirm' => 'Delete the selected products from Shopee? The listings are removed at the marketplace and this cannot be undone.'],
-                    'remove' => ['action' => route('ext.shopee.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on Shopee stays up until you delete it there.'],
-                ];
-            @endphp
-            @include('partials.channel-bulk-bar', ['bulk' => $bulk])
-        </x-slot:bulk>
-    @endif
+    <x-slot:bulk>
+        @php
+            $bulk = [
+                'edit' => ['action' => route('ext.shopee.listings.bulk_edit'), 'matching' => $products->total(),
+                    'selection' => ($shopeeTab ?? 'all') === 'all' && ($troubleFilter ?? null) === null ? $filters->selection() : null],
+                'push' => ['action' => route('ext.shopee.products.bulk_push'), 'label' => 'Send to Shopee',
+                    'confirm' => 'Send the selected products to Shopee? Each goes up on its own settings, and anything not ready is named rather than sent.'],
+                'stock' => ['action' => route('ext.shopee.products.bulk_sync_quantity'), 'confirm' => 'Send the stock of the selected products to Shopee?'],
+                'price' => ['action' => route('ext.shopee.products.bulk_sync_price'), 'confirm' => 'Send the price of the selected products to Shopee?'],
+                'switch' => [
+                    ['action' => route('ext.shopee.products.bulk_toggle'), 'verb' => 'unlist', 'codes' => 'NORMAL', 'label' => 'Delist :n from Shopee', 'button' => 'Delist from Shopee', 'fields' => ['action' => 'unlist'], 'confirm' => 'Delist the selected items from Shopee? Customers stop seeing them immediately. They stay here and can be published again at any time.'],
+                    ['action' => route('ext.shopee.products.bulk_toggle'), 'verb' => 'list', 'codes' => 'UNLIST', 'label' => 'Publish :n on Shopee', 'button' => 'Publish on Shopee', 'fields' => ['action' => 'list'], 'confirm' => 'Publish the selected items on Shopee? Customers see them again immediately.'],
+                ],
+                'link' => ['action' => route('ext.shopee.products.check'), 'label' => 'Link IDs'],
+                'delete' => ['action' => route('ext.shopee.products.bulk_delete'), 'label' => 'Delete from Shopee', 'confirm' => 'Delete the selected products from Shopee? The listings are removed at the marketplace and this cannot be undone.'],
+                'remove' => ['action' => route('ext.shopee.products.bulk_remove_from_store'), 'label' => 'Remove from this channel', 'confirm' => 'Remove the selected products from this channel? They leave this store\'s list and stop syncing. Anything already on Shopee stays up until you delete it there.'],
+            ];
+        @endphp
+        @include('partials.channel-bulk-bar', ['bulk' => $bulk])
+    </x-slot:bulk>
     <x-slot:head>
         <tr>
-            @if($canManageShopee)
-                <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
-            @endif
+            <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
             <th class="chp-id hide-phone" @if($sortMark('id')) aria-sort="{{ $sortMark('id') }}" @endif><a class="osort" href="{{ $sortUrl('id') }}">ID @if($sortMark('id'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
             <th class="chp-prod" @if($sortMark('product')) aria-sort="{{ $sortMark('product') }}" @endif><a class="osort" href="{{ $sortUrl('product') }}">Product @if($sortMark('product'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
             <th class="num chp-qty" @if($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if($sortMark('quantity'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
@@ -162,13 +154,11 @@
         @include('partials.channel-error-row', ['error' => $rowErrors[(int) $p->product_id] ?? null, 'cols' => $colCount])
         @include('partials.channel-ready-row', ['state' => ($listingStates ?? [])[(int) $p->product_id] ?? null, 'cols' => $colCount, 'productId' => (int) $p->product_id])
         <tr data-product="{{ (int) $p->product_id }}">
-            @if($canManageShopee)
-                <td class="col-check">
-                    <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $p->product_id }}"
-                           data-live="{{ $link ? ($liveStatuses[(int) $link->shopee_item_id] ?? '') : 'NOT_LISTED' }}"
-                           aria-label="Select product {{ $p->product_id }}"></label>
-                </td>
-            @endif
+            <td class="col-check">
+                <label class="checkcell"><input type="checkbox" class="check" data-row-check value="{{ (string) $p->product_id }}"
+                       data-live="{{ $link ? ($liveStatuses[(int) $link->shopee_item_id] ?? '') : 'NOT_LISTED' }}"
+                       aria-label="Select product {{ $p->product_id }}"></label>
+            </td>
 
             <td class="chp-id hide-phone" data-label="ID"><span class="mono">{{ $p->product_id }}</span></td>
 
@@ -230,52 +220,48 @@
                         @endif
                     @endif
                 </span>
-                @if($rowState?->driftLabel() && $canManageShopee)
+                @if($rowState?->driftLabel())
                     @include('partials.catalog-change-button', ['href' => route('ext.shopee.listings.edit', [$p->product_id, 'compare' => 1, 'back' => request()->getRequestUri()])])
                 @endif
             </td>
 
             <td class="col-menu">
-                @if($canManageShopee || $canEditCatalog)
                 @php
                     $menu = [
                         'label' => "Product {$p->product_id} actions",
                         'store' => 'Shopee',
                         'edit' => route('ext.shopee.listings.edit', [$p->product_id, 'back' => request()->getRequestUri()]),
-                        'catalog' => $canEditCatalog ? route('products.edit', $p->product_id) : null,
+                        'catalog' => $canOpenCatalog ? route('products.edit', $p->product_id) : null,
                     ];
-                    if ($canManageShopee) {
-                        if (!$link) {
-                            $menu['push'] = ($rowState?->ready ?? false)
-                                ? ['action' => route('ext.shopee.products.push_direct', $p->product_id), 'label' => 'Send to Shopee', 'attrs' => ['data-push-review' => route('ext.shopee.products.push_review', $p->product_id)]]
-                                : ['href' => route('ext.shopee.listings.edit', [$p->product_id, 'back' => request()->getRequestUri()]), 'label' => 'Send to Shopee', 'title' => 'Not ready yet. The listing page names what is still missing.'];
-                            $menu['link'] = ['action' => route('ext.shopee.products.check'), 'fields' => ['product_ids[]' => $p->product_id]];
-                        } else {
-                            $menu['update'] = ['action' => route('ext.shopee.listings.push_update', $p->product_id), 'label' => 'Send to Shopee', 'confirm' => "Send this listing's content and settings to the live Shopee item? Title, description, package, category, couriers, attributes, price and stock are updated.", 'verb' => 'Send', 'tone' => 'primary'];
-                            $menu['stock'] = ['action' => route('ext.shopee.products.sync_quantity', $p->product_id), 'label' => 'Sync stock'];
-                            $menu['price'] = ['action' => route('ext.shopee.products.sync_price', $p->product_id), 'label' => 'Sync price'];
-                            if ($rowState?->state === \App\Channels\Listings\ListingState::LIVE) {
-                                $menu['switch'] = ['action' => route('ext.shopee.listings.toggle', $p->product_id), 'label' => 'Delist from Shopee', 'fields' => ['action' => 'unlist'], 'confirm' => 'Delist this item from Shopee? Customers stop seeing it immediately. It can be published again at any time.', 'verb' => 'Delist'];
-                            } elseif ($rowState?->state === \App\Channels\Listings\ListingState::INACTIVE) {
-                                $menu['switch'] = ($parcelGaps[$p->product_id] ?? null) !== null
-                                    ? ['href' => route('products.edit', $p->product_id), 'label' => 'Add weight and size, then publish', 'title' => 'Shopee will refuse to publish without ' . $parcelGaps[$p->product_id]]
-                                    : ['action' => route('ext.shopee.listings.toggle', $p->product_id), 'label' => 'Publish on Shopee', 'fields' => ['action' => 'list'], 'confirm' => 'Publish this item on Shopee? Customers see it again immediately.', 'verb' => 'Publish', 'tone' => 'primary'];
-                            }
-                            $menu['check'] = ['action' => route('ext.shopee.products.check'), 'label' => 'Check against Shopee', 'fields' => ['product_ids[]' => $p->product_id]];
-                            $menu['unlink'] = ['action' => route('ext.shopee.products.unlink', $p->product_id), 'confirm' => 'Unlink this product from Shopee? Only the link is removed. The Shopee listing stays up and can be linked again later.'];
-                            $menu['delete'] = ['action' => route('ext.shopee.products.delete', $p->product_id), 'confirm' => 'Delete this listing from Shopee? The listing is removed at the marketplace and this cannot be undone.'];
+                    if (!$link) {
+                        $menu['push'] = ($rowState?->ready ?? false)
+                            ? ['action' => route('ext.shopee.products.push_direct', $p->product_id), 'label' => 'Send to Shopee', 'attrs' => ['data-push-review' => route('ext.shopee.products.push_review', $p->product_id)]]
+                            : ['href' => route('ext.shopee.listings.edit', [$p->product_id, 'back' => request()->getRequestUri()]), 'label' => 'Send to Shopee', 'title' => 'Not ready yet. The listing page names what is still missing.'];
+                        $menu['link'] = ['action' => route('ext.shopee.products.check'), 'fields' => ['product_ids[]' => $p->product_id]];
+                    } else {
+                        $menu['update'] = ['action' => route('ext.shopee.listings.push_update', $p->product_id), 'label' => 'Send to Shopee', 'confirm' => "Send this listing's content and settings to the live Shopee item? Title, description, package, category, couriers, attributes, price and stock are updated.", 'verb' => 'Send', 'tone' => 'primary'];
+                        $menu['stock'] = ['action' => route('ext.shopee.products.sync_quantity', $p->product_id), 'label' => 'Sync stock'];
+                        $menu['price'] = ['action' => route('ext.shopee.products.sync_price', $p->product_id), 'label' => 'Sync price'];
+                        if ($rowState?->state === \App\Channels\Listings\ListingState::LIVE) {
+                            $menu['switch'] = ['action' => route('ext.shopee.listings.toggle', $p->product_id), 'label' => 'Delist from Shopee', 'fields' => ['action' => 'unlist'], 'confirm' => 'Delist this item from Shopee? Customers stop seeing it immediately. It can be published again at any time.', 'verb' => 'Delist'];
+                        } elseif ($rowState?->state === \App\Channels\Listings\ListingState::INACTIVE) {
+                            $menu['switch'] = ($parcelGaps[$p->product_id] ?? null) !== null
+                                ? ['href' => route('products.edit', $p->product_id), 'label' => 'Add weight and size, then publish', 'title' => 'Shopee will refuse to publish without ' . $parcelGaps[$p->product_id]]
+                                : ['action' => route('ext.shopee.listings.toggle', $p->product_id), 'label' => 'Publish on Shopee', 'fields' => ['action' => 'list'], 'confirm' => 'Publish this item on Shopee? Customers see it again immediately.', 'verb' => 'Publish', 'tone' => 'primary'];
                         }
-                        $menu['remove'] = ['action' => route('ext.shopee.products.remove_from_store', $p->product_id), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => $link
-                            ? "Remove this product from this channel? It leaves this store's list and stops syncing. It is on Shopee (item {$link->shopee_item_id}) and stays up, still orderable, until you remove it there. Use Delete from Shopee for that."
-                            : "Remove this product from this channel? It leaves this store's list and stops syncing. Nothing on Shopee is changed."];
+                        $menu['check'] = ['action' => route('ext.shopee.products.check'), 'label' => 'Check against Shopee', 'fields' => ['product_ids[]' => $p->product_id]];
+                        $menu['unlink'] = ['action' => route('ext.shopee.products.unlink', $p->product_id), 'confirm' => 'Unlink this product from Shopee? Only the link is removed. The Shopee listing stays up and can be linked again later.'];
+                        $menu['delete'] = ['action' => route('ext.shopee.products.delete', $p->product_id), 'confirm' => 'Delete this listing from Shopee? The listing is removed at the marketplace and this cannot be undone.'];
                     }
+                    $menu['remove'] = ['action' => route('ext.shopee.products.remove_from_store', $p->product_id), 'label' => 'Remove from this channel', 'verb' => 'Remove', 'confirm' => $link
+                        ? "Remove this product from this channel? It leaves this store's list and stops syncing. It is on Shopee (item {$link->shopee_item_id}) and stays up, still orderable, until you remove it there. Use Delete from Shopee for that."
+                        : "Remove this product from this channel? It leaves this store's list and stops syncing. Nothing on Shopee is changed."];
                 @endphp
                 @include('partials.channel-row-menu', ['menu' => $menu])
-                @endif
             </td>
         </tr>
         @if($variationCount > 0)
-            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => $canManageShopee, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-stat hide-phone', 'chp-sync', 'col-menu']])
+            @include('partials.channel-variation-rows', ['rows' => $optRows, 'check' => true, 'trail' => ['chp-markup hide-phone', 'chp-chanid hide-phone', 'chp-stat hide-phone', 'chp-sync', 'col-menu']])
         @endif
     @endforeach
 </x-ui.table>
@@ -289,10 +275,8 @@
 
 <x-channel.progress id="shopee-listings-progress" title="Talking to Shopee" />
 
-@if($canManageShopee)
-    <x-channel.add-panel id="shopee-add-panel" :panel="$addPanel" />
-    @include('ext-shopee::products._push_review_modal')
-@endif
+<x-channel.add-panel id="shopee-add-panel" :panel="$addPanel" />
+@include('ext-shopee::products._push_review_modal')
 
 </div>
 </x-channel.page>

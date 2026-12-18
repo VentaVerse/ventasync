@@ -1,21 +1,17 @@
 @php
-    $canManageTiktok = auth()->user()?->hasPermission('manage_tiktok/category') ?? false;
-
     $q = (string) ($q ?? '');
     $hasSearch = $q !== '';
     $indexUrl = route('ext.tiktok.categories.index');
     $line = number_format($categories->total()) . ' ' . ($categories->total() === 1 ? 'category' : 'categories') . ' cached from TikTok Shop.';
 @endphp
 <x-channel.page title="Categories" :line="$line">
-    @if($canManageTiktok)
-        <x-slot:actions>
-            <form method="POST" action="{{ route('ext.tiktok.categories.sync') }}">
-                @csrf
-                <x-ui.button type="submit" variant="primary" icon="history"
-                    title="Pulls TikTok Shop's category tree into the local cache. Presets pick their TikTok category from this list, so refresh it when TikTok adds one.">Fetch categories</x-ui.button>
-            </form>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <form method="POST" action="{{ route('ext.tiktok.categories.sync') }}">
+            @csrf
+            <x-ui.button type="submit" variant="primary" icon="history"
+                title="Pulls TikTok Shop's category tree into the local cache. Presets pick their TikTok category from this list, so refresh it when TikTok adds one.">Fetch categories</x-ui.button>
+        </form>
+    </x-slot:actions>
 
     <div class="ltools">
         <form class="ltools__search" method="GET" action="{{ $indexUrl }}" role="search" aria-label="Categories">

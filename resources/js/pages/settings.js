@@ -1,3 +1,5 @@
+import { isPermissionDenied, closeOverlayAround } from '../ui/permission-denied';
+
 (function () {
     'use strict';
 
@@ -66,6 +68,11 @@
                 })
                 .then(function (answer) {
                     if (request !== tokenRequest) return;
+                    if (isPermissionDenied(answer.status, answer.body)) {
+                        say('');
+                        closeOverlayAround(tokenBox);
+                        return;
+                    }
                     if (answer.ok && typeof answer.body.token === 'string') {
                         tokenField.value = answer.body.token;
                         say('');
@@ -235,8 +242,13 @@
                 },
                 body: JSON.stringify({ to: to }),
             })
-                .then(function (response) { return response.json(); })
+                .then(function (response) { return response.json().then(function (data) { return isPermissionDenied(response.status, data) ? { denied: true } : data; }); })
                 .then(function (data) {
+                    if (data.denied) {
+                        result.hidden = true;
+                        result.textContent = '';
+                        return;
+                    }
                     result.classList.add(data.ok ? 'is-ok' : 'is-fail');
                     result.textContent = data.message || (data.ok ? 'Sent.' : 'It did not send.');
                 })

@@ -51,7 +51,6 @@
         'quantity'         => (string) ($productRow->quantity ?? ''),
     ] : [];
 
-    $canManage = true;
     $backUrl = \App\Support\BackTo::safe(request('back'), route('ext.lazada.products.index'));
     $catalogChange = $listing->catalogChange();
     $failed = $errors->any();
@@ -112,7 +111,7 @@
                         @include('partials.channel-description-pick', [
                             'id' => 'lz-prefix', 'label' => 'Description prefix', 'name' => 'description_prefix_id',
                             'selected' => (int) old('description_prefix_id', $listing->description_prefix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => true,
+                            'options' => $descriptionTemplates,
                         ])
                         @include('partials.channel-description-compose', [
                             'id' => 'lz-description', 'label' => 'Description', 'name' => 'description',
@@ -125,7 +124,7 @@
                         @include('partials.channel-description-pick', [
                             'id' => 'lz-suffix', 'label' => 'Description suffix', 'name' => 'description_suffix_id',
                             'selected' => (int) old('description_suffix_id', $listing->description_suffix_id ?? 0),
-                            'options' => $descriptionTemplates, 'canManage' => true,
+                            'options' => $descriptionTemplates,
                         ])
                     </div>
                 </section>
@@ -163,18 +162,17 @@
 
                 @include('partials.channel-images-card', [
                     'anchor' => 'lz-images', 'storeName' => 'Lazada', 'tiles' => $tiles, 'catalogTiles' => $catalogTiles,
-                    'editable' => true, 'canManage' => true, 'browseUrl' => $browseUrl,
+                    'editable' => true, 'browseUrl' => $browseUrl,
                 ])
 
                 @include('partials.channel-video-card', [
                     'anchor' => 'lz-video', 'storeName' => 'Lazada',
                     'productId' => (int) $listing->product_id,
                     'uploadUrl' => route('products.video.upload'),
-                    'canManage' => true,
                 ] + \App\Channels\Listings\ListingVideo::cardData((int) $listing->product_id, $listing ?? null))
 
                 @include('partials.listing-variations-card', [
-                    'title' => 'Variations on Lazada', 'storeName' => 'Lazada', 'canManage' => true,
+                    'title' => 'Variations on Lazada', 'storeName' => 'Lazada',
                 ])
             </div>
 
@@ -210,7 +208,7 @@
                 </section>
 
                 @include('partials.listing-price-card', [
-                    'id' => 'lz', 'storeName' => 'Lazada', 'canManage' => true,
+                    'id' => 'lz', 'storeName' => 'Lazada',
                     'markupPercent' => $effectivePercent, 'markupFixed' => $effectiveFixed,
                     'price' => $listing->price, 'corePrice' => (float) $basePrice,
                     'pushPrice' => $pushPrice, 'hasVariations' => $hasVariations,
@@ -220,7 +218,7 @@
                     <div class="sheet__head"><h2 class="sheet__title" id="lz-category-title">Category and brand</h2></div>
                     <div class="stack">
                         @include('partials.category-tree-pick', [
-                            'refreshUrl' => (! isset($canManage) || $canManage) ? route('ext.lazada.products.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('lazada'), 'list' => 'categories']) : null,
+                            'refreshUrl' => route('ext.lazada.products.refresh_list', ['store' => \App\Channels\Listings\ListingStore::id('lazada'), 'list' => 'categories']),
                             'name' => 'primary_category_id',
                             'id' => 'lz-category',
                             'label' => 'Lazada category',
@@ -231,7 +229,6 @@
                             'searchUrl' => route('ext.lazada.products.category_search'),
                             'childrenUrl' => route('ext.lazada.products.category_children'),
                             'pathUrl' => route('ext.lazada.products.category_path'),
-                            'canManage' => true,
                             'required' => true,
                             'requiredWord' => 'Pick a Lazada category from the list.',
                         ])
@@ -278,7 +275,7 @@
                 </section>
 
                 @include('partials.listing-parcel-card', [
-                    'id' => 'lz', 'canManage' => true, 'listing' => $listing, 'catalog' => $productRow,
+                    'id' => 'lz', 'listing' => $listing, 'catalog' => $productRow,
                 ])
             </aside>
         </div>
@@ -295,7 +292,6 @@
             'saveUrl' => route('ext.lazada.products.catalog_change_save', $listing->product_id),
             'ignoreUrl' => route('ext.lazada.products.catalog_change_ignore', $listing->product_id),
             'back' => request()->boolean('compare') ? \App\Support\BackTo::safe(request('back'), request()->getRequestUri()) : request()->getRequestUri(),
-            'canManage' => (bool) (auth()->user()?->hasPermission('manage_lazada/product') ?? false),
         ])
     @endif
 </x-channel.page>

@@ -24,14 +24,14 @@ class CustomerAddressController extends Controller
 
     public function create(Request $request, string $customer): View
     {
-        $this->authorize($request);
+        $this->authorize($request, 'customers.view');
 
         return $this->page($this->customer($customer), null);
     }
 
     public function edit(Request $request, string $customer, string $address): View
     {
-        $this->authorize($request);
+        $this->authorize($request, 'customers.view');
         $found = $this->customer($customer);
 
         return $this->page($found, $this->address($found, $address));
@@ -95,9 +95,9 @@ class CustomerAddressController extends Controller
         return array_diff_key($body, array_flip(CustomerController::FORM_KEYS));
     }
 
-    protected function authorize(Request $request): void
+    protected function authorize(Request $request, string $ability = 'customers.edit'): void
     {
-        abort_unless(Gate::forUser($request->user(config('customers.guard')))->allows('customers.edit'), 403);
+        abort_unless(Gate::forUser($request->user(config('customers.guard')))->allows($ability), 403);
     }
 
     protected function customer(string $id): Customer

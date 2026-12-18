@@ -1,6 +1,4 @@
 @php
-    $canManage = auth()->user()?->hasPermission('manage_shopee/voucher') ?? false;
-
     $stateMap = [
         'upcoming' => ['Upcoming', 'info'],
         'ongoing' => ['Ongoing', 'good'],
@@ -12,11 +10,9 @@
     $at = fn ($ts) => \Illuminate\Support\Carbon::createFromTimestamp((int) $ts, config('app.timezone'))->format('M j, Y H:i');
 @endphp
 <x-channel.page title="Vouchers" :line="$line">
-    @if($canManage)
-        <x-slot:actions>
-            <x-ui.button variant="primary" icon="plus" data-open="voucher-new">New voucher</x-ui.button>
-        </x-slot:actions>
-    @endif
+    <x-slot:actions>
+        <x-ui.button variant="primary" icon="plus" data-open="voucher-new">New voucher</x-ui.button>
+    </x-slot:actions>
     @if($vouchers === null)
         <x-slot:banners>
             <x-ui.banner state="bad">@include('partials.channel-answer', ['channel' => 'Shopee', 'raw' => $liveError, 'settingsRoute' => 'ext.shopee.index', 'kit' => true])</x-ui.banner>
@@ -91,7 +87,7 @@
                     <td data-label="Window"><span class="mono">{{ $at($v['start_time'] ?? 0) }}</span> to <span class="mono">{{ $at($v['end_time'] ?? 0) }}</span></td>
                     <td data-label="Status"><x-ui.badge :state="$stateTone">{{ $stateLabel }}</x-ui.badge></td>
                     <td class="ch-promo__act">
-                        @if($canManage && in_array($v['state'], ['upcoming', 'ongoing'], true))
+                        @if(in_array($v['state'], ['upcoming', 'ongoing'], true))
                             <x-ui.row-menu :label="'Actions for voucher '.$code">
                                 @if($v['state'] === 'upcoming')
                                     <form method="POST" action="{{ route('ext.shopee.vouchers.delete', $v['voucher_id']) }}">
@@ -118,26 +114,24 @@
         </x-ui.table>
     @endif
 
-    @if($canManage)
-        <x-ui.modal id="voucher-new" title="Create a voucher" size="wide" :open="$errors->any()">
-            <form method="POST" action="{{ route('ext.shopee.vouchers.store') }}" id="voucher-new-form" class="stack">
-                @csrf
-                <div class="grid grid--2">
-                    <x-ui.input name="voucher_name" id="vc-name" label="Name (customers see this)" maxlength="20" />
-                    <x-ui.input name="voucher_code" id="vc-code" label="Code (5 letters or numbers)" maxlength="5" placeholder="CODE5" mono />
-                    <x-ui.input name="discount_amount" id="vc-amount" type="number" label="Amount off" step="0.01" min="1" placeholder="50.00" mono num />
-                    <x-ui.input name="percentage" id="vc-percent" type="number" label="Or percent off" step="1" min="1" max="99" placeholder="10" mono num />
-                    <x-ui.input name="max_price" id="vc-cap" type="number" label="Cap (max amount a percent can take off)" step="0.01" min="1" placeholder="100.00" mono num />
-                    <x-ui.input name="min_basket_price" id="vc-min" type="number" label="Minimum spend" step="0.01" min="0" placeholder="0" mono num />
-                    <x-ui.input name="usage_quantity" id="vc-qty" type="number" label="How many customers can use it" step="1" min="1" placeholder="100" mono num />
-                    <x-ui.input name="starts_at" id="vc-from" type="datetime-local" label="From" mono />
-                    <x-ui.input name="ends_at" id="vc-to" type="datetime-local" label="To" mono />
-                </div>
-            </form>
-            <x-slot:foot>
-                <x-ui.button data-close>Cancel</x-ui.button>
-                <x-ui.button type="submit" variant="primary" form="voucher-new-form">Create on Shopee</x-ui.button>
-            </x-slot:foot>
-        </x-ui.modal>
-    @endif
+    <x-ui.modal id="voucher-new" title="Create a voucher" size="wide" :open="$errors->any()">
+        <form method="POST" action="{{ route('ext.shopee.vouchers.store') }}" id="voucher-new-form" class="stack">
+            @csrf
+            <div class="grid grid--2">
+                <x-ui.input name="voucher_name" id="vc-name" label="Name (customers see this)" maxlength="20" />
+                <x-ui.input name="voucher_code" id="vc-code" label="Code (5 letters or numbers)" maxlength="5" placeholder="CODE5" mono />
+                <x-ui.input name="discount_amount" id="vc-amount" type="number" label="Amount off" step="0.01" min="1" placeholder="50.00" mono num />
+                <x-ui.input name="percentage" id="vc-percent" type="number" label="Or percent off" step="1" min="1" max="99" placeholder="10" mono num />
+                <x-ui.input name="max_price" id="vc-cap" type="number" label="Cap (max amount a percent can take off)" step="0.01" min="1" placeholder="100.00" mono num />
+                <x-ui.input name="min_basket_price" id="vc-min" type="number" label="Minimum spend" step="0.01" min="0" placeholder="0" mono num />
+                <x-ui.input name="usage_quantity" id="vc-qty" type="number" label="How many customers can use it" step="1" min="1" placeholder="100" mono num />
+                <x-ui.input name="starts_at" id="vc-from" type="datetime-local" label="From" mono />
+                <x-ui.input name="ends_at" id="vc-to" type="datetime-local" label="To" mono />
+            </div>
+        </form>
+        <x-slot:foot>
+            <x-ui.button data-close>Cancel</x-ui.button>
+            <x-ui.button type="submit" variant="primary" form="voucher-new-form">Create on Shopee</x-ui.button>
+        </x-slot:foot>
+    </x-ui.modal>
 </x-channel.page>

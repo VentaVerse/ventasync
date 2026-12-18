@@ -1,4 +1,5 @@
 import { initCategoryCombo } from './group-form';
+import { isPermissionDenied } from '../ui/permission-denied';
 
 function csrf() {
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -11,7 +12,7 @@ function postForm(url, body) {
         body,
     }).then((r) => {
         const wait = Number(r.headers.get('Retry-After')) || 0;
-        return r.json().then((data) => ({ ok: r.ok, status: r.status, wait, data }), () => ({ ok: false, status: r.status, wait, data: null }));
+        return r.json().then((data) => ({ ok: r.ok, status: r.status, denied: isPermissionDenied(r.status, data), wait, data }), () => ({ ok: false, status: r.status, wait, data: null }));
     });
 }
 
@@ -89,6 +90,10 @@ function initRun(root, form) {
     function drive(stepUrl, stopUrl) {
         const url = stopAsked ? stopUrl : stepUrl;
         postForm(url, new FormData()).then((answer) => {
+            if (answer.denied) {
+                draw('stopped', '');
+                return;
+            }
             if (answer.status === 423 && answer.data && answer.data.busy) {
                 waits += 1;
                 if (waits <= 15) {
@@ -182,6 +187,7 @@ function init(form) {
         postForm(previewUrl, body).then((answer) => {
             if (run !== seq) return;
             box.setAttribute('aria-busy', 'false');
+            if (answer.denied) return;
             if (!answer.ok || !answer.data || !answer.data.ok) {
                 box.classList.add('is-stale');
                 sayInPreview(box, firstError(answer.data));
@@ -237,6 +243,7 @@ function init(form) {
                 busy = false;
                 buttons.forEach((b) => { b.disabled = false; });
                 syncButtons();
+                if (answer.denied) return;
                 if (say) {
                     say.textContent = firstError(answer.data);
                     say.hidden = false;

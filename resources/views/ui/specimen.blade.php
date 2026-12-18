@@ -77,6 +77,7 @@
             <x-ui.button data-open="demo-modal">Open a modal</x-ui.button>
             <x-ui.button data-toast-show="good" data-toast-text="3 products were updated.">Show a toast</x-ui.button>
             <x-ui.button data-toast-show="bad" data-toast-text="The price list could not be saved.">Show an error toast</x-ui.button>
+            <x-ui.button data-toast-show="bad" data-toast-text="You don't have permission to change this.">Show a refused change</x-ui.button>
             <x-ui.button variant="ghost" href="#" data-confirm="Delete 3 products?" data-confirm-label="Delete 3 products" data-confirm-text="Their stock history is kept.">Ask to confirm</x-ui.button>
         </div>
     </section>

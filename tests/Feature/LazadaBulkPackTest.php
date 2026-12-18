@@ -47,7 +47,7 @@ class LazadaBulkPackTest extends TestCase
         $this->actingAs($viewer)
             ->post(route('ext.lazada.orders.bulk_pack_print'), ['ids' => [1, 2, 3]])
             ->assertRedirect()
-            ->assertSessionHas('error', "You don't have permission to do this action.");
+            ->assertSessionHas('error', "You don't have permission to change this.");
     }
 
     public function test_a_read_only_operator_may_still_print_waybills(): void

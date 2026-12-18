@@ -1,3 +1,5 @@
+import { isPermissionDenied } from './ui/permission-denied';
+
 const REMASK_AFTER_MS = 30000;
 
 export default function credentialField({ channel, store, field, mask }) {
@@ -65,6 +67,10 @@ export default function credentialField({ channel, store, field, mask }) {
                 });
 
                 const body = await res.json();
+
+                if (isPermissionDenied(res.status, body)) {
+                    return;
+                }
 
                 if (!res.ok || !body.ok) {
                     document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: body.message ?? 'That credential could not be shown.' } }));

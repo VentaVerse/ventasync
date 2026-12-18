@@ -731,10 +731,10 @@ class MultistoreWorkspaceTest extends TestCase
         $this->assertStringNotContainsString('href="'.e(route('orders.show', $theirsId)).'"', $chrome);
     }
 
-    public function test_only_the_manage_tier_gets_the_ventacart_write_controls(): void
+    public function test_both_tiers_see_the_ventacart_write_controls_and_only_the_manage_tier_may_use_them(): void
     {
         [$first] = $this->storeIds('ventacart');
-        $this->ventaCartOrder($first, 'Depot Buyer', 'Processing');
+        $order = $this->ventaCartOrder($first, 'Depot Buyer', 'Processing');
 
         $manager = $this->ordersManager('ventacart');
         $viewer = $this->operator('ventacart');
@@ -751,8 +751,22 @@ class MultistoreWorkspaceTest extends TestCase
 
         $viewerView = $this->actingAs($viewer)->get('/channels/ventacart/'.$first.'/orders');
         $viewerView->assertOk();
-        $viewerView->assertDontSee('id="formFetchVentaOrders"', false);
-        $viewerView->assertDontSee(e(route('ext.ventacart.orders.bulk_delete', ['store' => $first])), false);
+        $viewerView->assertSee('id="formFetchVentaOrders"', false);
+        $viewerView->assertSee(e(route('ext.ventacart.orders.bulk_delete', ['store' => $first])), false);
+
+        \Illuminate\Support\Facades\Http::fake();
+
+        $this->actingAs($viewer)
+            ->post(route('ext.ventacart.orders.fetch', ['store' => $first]))
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+        $this->actingAs($viewer)
+            ->post(route('ext.ventacart.orders.bulk_delete', ['store' => $first]), ['ids' => [$order->id]])
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+        $this->assertNotNull($order->fresh());
     }
 
     public function test_the_opencart_orders_page_has_no_command_bar_and_core_gated_row_actions(): void

@@ -1,3 +1,5 @@
+import { isPermissionDenied } from '../ui/permission-denied';
+
 // Rows are built with textContent: remote store status names are untrusted and must never run as markup.
 
 function csrfToken() {
@@ -18,6 +20,9 @@ function postJson(url, body) {
     }).then(function (response) {
         return response.json().catch(function () {
             return { error: 'The server did not answer with a result. Try again, and sign in again if this keeps happening.' };
+        }).then(function (data) {
+            if (isPermissionDenied(response.status, data)) throw Object.assign(new Error(data.message), { denied: true });
+            return data;
         });
     });
 }
@@ -127,6 +132,7 @@ function initTest(root, config) {
             })
             .catch(function (error) {
                 restore();
+                if (error.denied) return;
                 if (result) {
                     result.textContent = 'Could not reach the server: ' + error.message;
                     result.classList.add('is-fail');
@@ -266,6 +272,7 @@ function initStatusMap(root, config) {
                 })
                 .catch(function (error) {
                     restore();
+                    if (error.denied) return;
                     flashFail('Could not fetch the statuses: ' + error.message);
                 });
         });
@@ -300,6 +307,7 @@ function initStatusMap(root, config) {
                 })
                 .catch(function (error) {
                     restore();
+                    if (error.denied) return;
                     flashFail('Could not save the mapping: ' + error.message);
                 });
         });
@@ -343,6 +351,7 @@ function initRuns(root, config) {
                 })
                 .catch(function (error) {
                     restore();
+                    if (error.denied) return;
                     flashFail('That did not finish: ' + error.message);
                 });
         });
@@ -354,7 +363,7 @@ function initRuns(root, config) {
             const restore = busy(pushQty, 'Pushing');
             postJson(config.pushQtyUrl, { store_id: config.storeId })
                 .then(function (data) { restore(); reportRun(data, 'Stock pushed.'); })
-                .catch(function (error) { restore(); flashFail('That did not finish: ' + error.message); });
+                .catch(function (error) { restore(); if (!error.denied) flashFail('That did not finish: ' + error.message); });
         });
     }
 }

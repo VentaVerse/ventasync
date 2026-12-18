@@ -13,8 +13,7 @@ final class AppFulfillment
     public static function block(string $channel, int $orderId, string $step, array $writes, array $reads = [], ?string $blocked = null): array
     {
         $user = auth()->user();
-        $manages = $user !== null && $user->hasPermission('manage_' . $channel . '/order');
-        $writes = $manages && $blocked === null ? $writes : [];
+        $writes = $blocked === null ? $writes : [];
 
         $counted = array_intersect($writes, self::COUNTED) !== []
             && PackingCheck::enabled()
