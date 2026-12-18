@@ -80,7 +80,9 @@ return [
             'routes' => ['ext.reports.stock', 'ext.reports.stock.*']],
 
         'finance/petty_cash' => ['section' => 'finance', 'label' => 'Petty Cash', 'route' => 'ext.finance.petty_cash.index', 'extension' => 'finance',
-            'controllers' => ['Extensions\Finance\Controllers\PettyCashLedgerController', 'Extensions\Finance\Controllers\PettyCashSettingsController']],
+            'controllers' => ['Extensions\Finance\Controllers\PettyCashLedgerController']],
+        'finance/petty_cash_settings' => ['section' => 'finance', 'label' => 'Petty Cash Settings', 'route' => 'ext.finance.petty_cash.settings', 'extension' => 'finance',
+            'controllers' => ['Extensions\Finance\Controllers\PettyCashSettingsController']],
 
         'audit/activity_log' => ['section' => 'activity', 'label' => 'Activity Log', 'route' => 'ext.audit.activity-log.index', 'extension' => 'audit',
             'controllers' => ['Extensions\Audit\Controllers\ActivityLogController']],
@@ -140,7 +142,6 @@ return [
         'catalog/product_video' => 'catalog/product',
         'opencart/review' => 'catalog/review',
         'finance/petty_cash_ledger' => 'finance/petty_cash',
-        'finance/petty_cash_settings' => 'finance/petty_cash',
         'mcp/overview' => 'mcp/ai_tools',
         'mobileapp/settings' => 'settings/extension',
         'reports/report' => 'reports/orders',

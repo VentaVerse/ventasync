@@ -27,7 +27,7 @@ class PagePermissionTest extends TestCase
         'purchasing/purchase_order', 'purchasing/supplier', 'purchasing/reorder',
         'warehousing/warehouse_transfer', 'warehousing/warehouse_stock', 'warehousing/warehouse',
         'reports/orders', 'reports/products', 'reports/categories', 'reports/fees', 'reports/payouts', 'reports/stock',
-        'finance/petty_cash',
+        'finance/petty_cash', 'finance/petty_cash_settings',
         'audit/activity_log',
         'mcp/ai_tools',
         'settings/general', 'settings/branding', 'settings/email', 'settings/currency', 'settings/tax',
@@ -79,7 +79,7 @@ class PagePermissionTest extends TestCase
 
     public function test_the_catalog_is_exactly_the_approved_rows(): void
     {
-        $this->assertCount(49, self::APPROVED);
+        $this->assertCount(50, self::APPROVED);
         $this->assertEqualsCanonicalizing(self::APPROVED, array_keys($this->catalog()->available()));
     }
 
@@ -146,6 +146,34 @@ class PagePermissionTest extends TestCase
         $admin = User::factory()->create(['user_group_id' => UserGroup::firstOrCreate(['name' => 'Administrator'])->id]);
         $this->assertTrue($admin->hasPermission('view_' . PermissionCatalog::ADMINISTRATOR_ONLY));
         $this->assertFalse($everything->hasPermission('manage_some/key_nobody_maps'));
+    }
+
+    public function test_petty_cash_settings_is_its_own_page(): void
+    {
+        $staff = $this->userWith(['manage_finance/petty_cash']);
+
+        $this->actingAs($staff)->get(route('ext.finance.petty_cash.index'))->assertOk();
+        $this->actingAs($staff)->get(route('ext.finance.petty_cash.settings'))->assertForbidden();
+        $this->actingAs($staff)->post(route('ext.finance.petty_cash.settings.roles'), ['roles' => [$staff->id => 'admin']]);
+        $this->actingAs($staff)->post(route('ext.finance.petty_cash.settings.categories.store'), ['name' => 'Snacks']);
+
+        $this->assertDatabaseMissing('petty_cash_user_roles', ['user_id' => $staff->id]);
+        $this->assertDatabaseMissing('petty_cash_categories', ['name' => 'Snacks']);
+
+        $manager = $this->userWith(['manage_finance/petty_cash_settings']);
+
+        $this->actingAs($manager)->get(route('ext.finance.petty_cash.settings'))->assertOk();
+        $this->actingAs($manager)->post(route('ext.finance.petty_cash.settings.roles'), ['roles' => [$staff->id => 'admin', $manager->id => 'admin']])
+            ->assertRedirect(route('ext.finance.petty_cash.settings'));
+
+        $this->assertDatabaseHas('petty_cash_user_roles', ['user_id' => $staff->id, 'role' => 'admin']);
+        $this->assertDatabaseMissing('petty_cash_user_roles', ['user_id' => $manager->id]);
+
+        $reader = $this->userWith(['view_finance/petty_cash_settings']);
+
+        $this->actingAs($reader)->get(route('ext.finance.petty_cash.settings'))->assertOk();
+        $this->actingAs($reader)->post(route('ext.finance.petty_cash.settings.categories.store'), ['name' => 'Snacks']);
+        $this->assertDatabaseMissing('petty_cash_categories', ['name' => 'Snacks']);
     }
 
     public function test_one_channel_row_covers_every_one_of_its_routes(): void
