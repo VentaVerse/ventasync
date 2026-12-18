@@ -30,7 +30,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
 
 });
 
-Route::middleware(['auth'])->prefix('channels')->group(function () {
+Route::group(['middleware' => ['auth'], 'prefix' => 'channels', 'fulfillment' => true], function () {
     Route::get('/opencart/{store}/orders', [\Extensions\OpenCart\Controllers\OpenCartOrderController::class, 'index'])->name('ext.opencart.orders.index');
 });
 

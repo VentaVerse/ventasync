@@ -115,7 +115,7 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
         Route::post('/tiktok/{store}/coupons/{couponId}/deactivate', [TikTokCouponController::class, 'deactivate'])->where('couponId', '[A-Za-z0-9_-]+')->name('ext.tiktok.coupons.deactivate');
     });
 
-    Route::group([], function () {
+    Route::group(['fulfillment' => true], function () {
         Route::get('/tiktok/{store}/orders', [TikTokOrderController::class, 'index'])->name('ext.tiktok.orders.index');
         Route::get('/tiktok/{store}/orders/returns', [TikTokOrderController::class, 'returns'])->name('ext.tiktok.orders.returns');
         Route::get('/tiktok/{store}/orders/{id}/show', [TikTokOrderController::class, 'show'])->name('ext.tiktok.orders.show');
@@ -123,7 +123,7 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
         Route::get('/tiktok/{store}/orders/{id}/tracking', [TikTokOrderController::class, 'tracking'])->name('ext.tiktok.orders.tracking');
     });
 
-    Route::group([], function () {
+    Route::group(['fulfillment' => true], function () {
         Route::post('/tiktok/{store}/orders/fetch', [TikTokOrderController::class, 'fetch'])->name('ext.tiktok.orders.fetch');
         Route::post('/tiktok/{store}/orders/fetch-runs', [TikTokOrderController::class, 'fetchRunBegin'])->name('ext.tiktok.orders.fetch_run_begin');
         Route::post('/tiktok/{store}/orders/fetch-runs/{run}/step', [TikTokOrderController::class, 'fetchRunStep'])->whereNumber('run')->name('ext.tiktok.orders.fetch_run_step');

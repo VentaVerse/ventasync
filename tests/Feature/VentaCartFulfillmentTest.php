@@ -352,8 +352,8 @@ class VentaCartFulfillmentTest extends TestCase
             ->assertOk()->getContent();
 
         $this->assertStringContainsString(route('ext.ventacart.orders.awb', [$store->id, $booked->id]), $viewer);
-        $this->assertStringNotContainsString('Cancel booking', $viewer);
-        $this->assertStringNotContainsString('vtBookModal', $viewer);
+        $this->assertStringContainsString('Cancel booking', $viewer);
+        $this->assertStringContainsString('vtBookModal', $viewer);
     }
 
     public function test_a_shipment_by_hand_is_recorded_with_its_couriers_name_and_moves_the_row(): void

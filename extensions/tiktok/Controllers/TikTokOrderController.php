@@ -2,6 +2,7 @@
 
 namespace Extensions\TikTok\Controllers;
 
+use App\Support\Fulfillment\FulfillmentAccess;
 use App\Http\Controllers\Controller;
 use Extensions\TikTok\Models\TikTokApiLog;
 use Extensions\TikTok\Models\TikTokOrder;
@@ -91,7 +92,7 @@ class TikTokOrderController extends Controller
         $order = TikTokOrder::with('products')->findOrFail($id);
         $apiError = false;
 
-        $canManage = (bool) $request->user()?->hasPermission('manage_tiktok/order');
+        $canManage = FulfillmentAccess::allows($request->user(), 'tiktok', FulfillmentAccess::storeOf($request, 'tiktok'), true);
 
         if ($request->boolean('refresh') && ! $canManage) {
             return redirect()->route('ext.tiktok.orders.show', ['id' => $order->id])->with('error', "You don't have permission to change this.");

@@ -2,6 +2,7 @@
 
 namespace Extensions\Shopee\Controllers;
 
+use App\Support\Fulfillment\FulfillmentAccess;
 use App\Http\Controllers\Controller;
 
 use Extensions\Shopee\Models\ShopeeApiLog;
@@ -161,7 +162,7 @@ class ShopeeOrderController extends Controller
         $refresh = (bool) $request->boolean('refresh');
         $hasCreds = $store && $auth['complete'];
 
-        $canManage = (bool) $request->user()?->hasPermission('manage_shopee/order');
+        $canManage = FulfillmentAccess::allows($request->user(), 'shopee', FulfillmentAccess::storeOf($request, 'shopee'), true);
 
         if ($refresh && ! $canManage) {
             return redirect()->route('ext.shopee.orders.show', ['orderSn' => $orderSn])->with('error', "You don't have permission to change this.");

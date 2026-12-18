@@ -120,7 +120,7 @@ class ChannelController extends Controller
         $inPlace = $this->panelChannelIds($tabs);
 
         $cards = [];
-        foreach ($registry->cardsForAuthorisedRequest($user) as $card) {
+        foreach ($registry->cardsForAuthorisedRequest(null) as $card) {
             $cards[$card->id] = $card;
         }
 

@@ -126,7 +126,7 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::post('/shopee/{store}/products/{productId}/delete', [ShopeeProductController::class, 'deleteFromShopee'])->name('ext.shopee.products.delete');
     });
 
-    Route::group([], function () {
+    Route::group(['fulfillment' => true], function () {
         Route::get('/shopee/{store}/orders', [ShopeeOrderController::class, 'index'])->name('ext.shopee.orders.index');
         Route::get('/shopee/{store}/orders/returns', [ShopeeOrderController::class, 'returns'])->name('ext.shopee.orders.returns');
         Route::get('/shopee/{store}/orders/returns/{returnSn}', [ShopeeOrderController::class, 'returnDetail'])->where('returnSn', '[A-Za-z0-9]+')->name('ext.shopee.orders.return_detail');
@@ -140,17 +140,18 @@ Route::middleware(['auth', \Extensions\Shopee\Http\ResolveShopeeStore::class])
         Route::get('/shopee/{store}/orders/{orderSn}/awb', [ShopeeOrderController::class, 'awbPdf'])->name('ext.shopee.orders.awb');
     });
 
-    Route::group([], function () {
+    Route::group(['fulfillment' => true], function () {
         Route::post('/shopee/{store}/orders/fetch', [ShopeeOrderController::class, 'fetch'])->name('ext.shopee.orders.fetch');
         Route::post('/shopee/{store}/orders/fetch-runs', [ShopeeOrderController::class, 'fetchRunBegin'])->name('ext.shopee.orders.fetch_run_begin');
         Route::post('/shopee/{store}/orders/fetch-runs/{run}/step', [ShopeeOrderController::class, 'fetchRunStep'])->whereNumber('run')->name('ext.shopee.orders.fetch_run_step');
         Route::post('/shopee/{store}/orders/fetch-runs/{run}/stop', [ShopeeOrderController::class, 'fetchRunStop'])->whereNumber('run')->name('ext.shopee.orders.fetch_run_stop');
         Route::get('/shopee/{store}/orders/fetch-runs/{run}', [ShopeeOrderController::class, 'fetchRunState'])->whereNumber('run')->name('ext.shopee.orders.fetch_run_state');
         Route::post('/shopee/{store}/orders/update-statuses', [ShopeeOrderController::class, 'updateStatuses'])->name('ext.shopee.orders.update_statuses');
-        Route::post('/shopee/{store}/orders/reset', [ShopeeOrderController::class, 'reset'])->name('ext.shopee.orders.reset');
         Route::post('/shopee/{store}/orders/{orderSn}/ship', [ShopeeOrderController::class, 'shipOrder'])->middleware(['packing.check:shopee', 'booking.lock:shopee'])->name('ext.shopee.orders.ship');
         Route::post('/shopee/{store}/orders/fetch-returns', [ShopeeOrderController::class, 'fetchReturns'])->name('ext.shopee.orders.fetch_returns');
     });
+
+        Route::post('/shopee/{store}/orders/reset', [ShopeeOrderController::class, 'reset'])->name('ext.shopee.orders.reset');
 
 });
 

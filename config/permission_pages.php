@@ -30,6 +30,9 @@ return [
             'routes' => ['channels.fulfillment'],
             'controllers' => ['App\Http\Controllers\Fulfillment\\']],
 
+        'channels/settings' => ['section' => 'channels', 'label' => 'Channel settings', 'route' => 'channels.settings',
+            'controllers' => ['App\Http\Controllers\Channels\ChannelSettingsController']],
+
         'catalog/product' => ['section' => 'catalog', 'label' => 'Products', 'route' => 'products.index',
             'controllers' => [
                 'App\Http\Controllers\Catalog\ProductController',

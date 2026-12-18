@@ -249,14 +249,30 @@ class ChannelRegistry
     public function visibleOrderTabs(?User $user): array
     {
         $tabs = [];
+        $catalog = app(\App\Services\PermissionCatalog::class);
 
         foreach ($this->providers as $id => $provider) {
-            if (!$this->passesGates($id, $user)) {
+            if (!$this->passesGates($id, null)) {
+                continue;
+            }
+
+            $baseId = str_contains($id, ':') ? strstr($id, ':', true) : $id;
+            $isChannel = ! str_starts_with($id, 'core:') && $catalog->isChannel($baseId);
+
+            if (! $isChannel && ! $this->passesGates($id, $user)) {
                 continue;
             }
 
             foreach ($provider->orderTabs() as $tab) {
                 if (!$tab instanceof OrderTab) {
+                    continue;
+                }
+                if ($isChannel && $user) {
+                    $storeId = $this->storeIdOfTab($tab);
+                    if (! \App\Support\Fulfillment\FulfillmentAccess::allows($user, $baseId, $storeId, false)) {
+                        continue;
+                    }
+                    $tabs[] = $tab;
                     continue;
                 }
                 if ($tab->permission && (!$user || !$user->hasPermission($tab->permission))) {
@@ -267,6 +283,42 @@ class ChannelRegistry
         }
 
         return $this->sortByDisplayOrder($tabs);
+    }
+
+    public function fulfillmentStores(): array
+    {
+        $catalog = app(\App\Services\PermissionCatalog::class);
+        $out = [];
+
+        foreach ($this->providers as $id => $provider) {
+            if (str_contains($id, ':') || ! $catalog->isChannel($id) || ! $this->passesGates($id, null)) {
+                continue;
+            }
+
+            foreach ($provider->orderTabs() as $tab) {
+                $storeId = $tab instanceof OrderTab ? $this->storeIdOfTab($tab) : null;
+                if ($storeId === null) {
+                    continue;
+                }
+                $out[$id][$storeId] = [
+                    'channel' => $id,
+                    'store_id' => $storeId,
+                    'label' => $tab->label,
+                ];
+            }
+        }
+
+        $order = array_flip($catalog->channelIds());
+        uksort($out, fn ($a, $b) => [$order[$a] ?? 999, $a] <=> [$order[$b] ?? 999, $b]);
+
+        return array_map(fn (array $stores) => array_values($stores), $out);
+    }
+
+    private function storeIdOfTab(OrderTab $tab): ?int
+    {
+        $suffix = str_contains($tab->id, ':') ? substr($tab->id, strpos($tab->id, ':') + 1) : '';
+
+        return $suffix !== '' && ctype_digit($suffix) && (int) $suffix > 0 ? (int) $suffix : null;
     }
 
     public function storeOptions(): array

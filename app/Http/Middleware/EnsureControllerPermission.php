@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\PermissionCatalog;
+use App\Support\Fulfillment\FulfillmentAccess;
 use App\Support\Landing;
 use Closure;
 use Illuminate\Http\Request;
@@ -41,6 +42,10 @@ class EnsureControllerPermission extends EnsurePermission
         }
 
         if ($this->catalog->allows($user, $key, $this->catalog->tierFor($route, $request->getMethod()))) {
+            return $next($request);
+        }
+
+        if (FulfillmentAccess::routeAllows($user, $route, $route->parameters(), $request->getMethod())) {
             return $next($request);
         }
 

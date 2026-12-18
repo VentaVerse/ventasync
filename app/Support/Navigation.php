@@ -163,6 +163,8 @@ class Navigation
                  app(\App\Services\PermissionCatalog::class)->channelIds()
              )),
              'keywords' => ['integrations', 'status', 'connection', 'sync', 'marketplace', 'board']],
+            ['label' => 'Settings', 'route' => 'channels.settings',
+             'keywords' => ['fulfillment access', 'packer', 'store access', 'see orders', 'see and pack']],
         ];
 
         try {
@@ -403,7 +405,8 @@ class Navigation
             return true;
         }
 
-        return $catalog->allows($user, $key, $route->defaults['permission_tier'] ?? 'view');
+        return $catalog->allows($user, $key, $route->defaults['permission_tier'] ?? 'view')
+            || \App\Support\Fulfillment\FulfillmentAccess::routeAllows($user, $route, $params, 'GET');
     }
 
     private static function itemPermissionAllows(array $item): bool

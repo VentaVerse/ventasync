@@ -33,14 +33,17 @@ Route::middleware(['auth', ResolveMagentoStore::class])->prefix('channels')->gro
     Route::post('/magento/{store}/delete', [MagentoSettingsController::class, 'destroyStore'])->whereNumber('store')->name('ext.magento.stores.destroy');
     Route::post('/magento/{store}/setup/{step}', [MagentoSettingsController::class, 'setupStep'])->whereNumber('store')->whereIn('step', ['categories'])->name('ext.magento.setup_step');
 
-    Route::get('/magento/{store}/orders', [MagentoOrderController::class, 'index'])->whereNumber('store')->name('ext.magento.orders.index');
-    Route::post('/magento/{store}/orders/fetch', [MagentoOrderController::class, 'fetch'])->whereNumber('store')->name('ext.magento.orders.fetch');
-    Route::post('/magento/{store}/orders/fetch-runs', [MagentoOrderController::class, 'fetchRunBegin'])->name('ext.magento.orders.fetch_run_begin');
-    Route::post('/magento/{store}/orders/fetch-runs/{run}/step', [MagentoOrderController::class, 'fetchRunStep'])->whereNumber('run')->name('ext.magento.orders.fetch_run_step');
-    Route::post('/magento/{store}/orders/fetch-runs/{run}/stop', [MagentoOrderController::class, 'fetchRunStop'])->whereNumber('run')->name('ext.magento.orders.fetch_run_stop');
-    Route::get('/magento/{store}/orders/fetch-runs/{run}', [MagentoOrderController::class, 'fetchRunState'])->whereNumber('run')->name('ext.magento.orders.fetch_run_state');
-    Route::post('/magento/{store}/orders/{order}/status', [MagentoOrderController::class, 'setStatus'])->whereNumber('store')->whereNumber('order')->name('ext.magento.orders.status');
-    Route::post('/magento/{store}/orders/bulk-status', [MagentoOrderController::class, 'bulkStatus'])->whereNumber('store')->name('ext.magento.orders.bulk_status');
+    Route::group(['fulfillment' => true], function () {
+        Route::get('/magento/{store}/orders', [MagentoOrderController::class, 'index'])->whereNumber('store')->name('ext.magento.orders.index');
+        Route::post('/magento/{store}/orders/fetch', [MagentoOrderController::class, 'fetch'])->whereNumber('store')->name('ext.magento.orders.fetch');
+        Route::post('/magento/{store}/orders/fetch-runs', [MagentoOrderController::class, 'fetchRunBegin'])->name('ext.magento.orders.fetch_run_begin');
+        Route::post('/magento/{store}/orders/fetch-runs/{run}/step', [MagentoOrderController::class, 'fetchRunStep'])->whereNumber('run')->name('ext.magento.orders.fetch_run_step');
+        Route::post('/magento/{store}/orders/fetch-runs/{run}/stop', [MagentoOrderController::class, 'fetchRunStop'])->whereNumber('run')->name('ext.magento.orders.fetch_run_stop');
+        Route::get('/magento/{store}/orders/fetch-runs/{run}', [MagentoOrderController::class, 'fetchRunState'])->whereNumber('run')->name('ext.magento.orders.fetch_run_state');
+        Route::post('/magento/{store}/orders/{order}/status', [MagentoOrderController::class, 'setStatus'])->whereNumber('store')->whereNumber('order')->name('ext.magento.orders.status');
+        Route::post('/magento/{store}/orders/bulk-status', [MagentoOrderController::class, 'bulkStatus'])->whereNumber('store')->name('ext.magento.orders.bulk_status');
+    });
+
     Route::delete('/magento/{store}/orders/{order}', [MagentoOrderController::class, 'destroy'])->whereNumber('store')->whereNumber('order')->name('ext.magento.orders.destroy');
     Route::post('/magento/{store}/orders/bulk-delete', [MagentoOrderController::class, 'bulkDelete'])->whereNumber('store')->name('ext.magento.orders.bulk_delete');
 

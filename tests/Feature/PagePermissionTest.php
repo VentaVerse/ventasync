@@ -23,6 +23,7 @@ class PagePermissionTest extends TestCase
         'fulfillment',
         'channel/lazada', 'channel/shopee', 'channel/tiktok', 'channel/ventacart', 'channel/opencart',
         'channel/pedallion', 'channel/magento', 'channel/woocommerce', 'channel/shopify',
+        'channels/settings',
         'catalog/product', 'catalog/category', 'catalog/brand', 'catalog/media', 'catalog/review',
         'purchasing/purchase_order', 'purchasing/supplier', 'purchasing/reorder',
         'warehousing/warehouse_transfer', 'warehousing/warehouse_stock', 'warehousing/warehouse',
@@ -83,7 +84,7 @@ class PagePermissionTest extends TestCase
 
     public function test_the_catalog_is_exactly_the_approved_rows(): void
     {
-        $this->assertCount(51, self::APPROVED);
+        $this->assertCount(52, self::APPROVED);
         $this->assertEqualsCanonicalizing(self::APPROVED, array_keys($this->catalog()->available()));
     }
 

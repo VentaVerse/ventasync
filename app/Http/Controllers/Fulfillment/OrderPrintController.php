@@ -3,22 +3,13 @@
 namespace App\Http\Controllers\Fulfillment;
 
 use App\Http\Controllers\Controller;
+use App\Support\Fulfillment\FulfillmentAccess;
 use App\Support\Fulfillment\OrderPrintLists;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class OrderPrintController extends Controller
 {
-    private const PERMISSIONS = [
-        'shopee' => 'shopee',
-        'lazada' => 'lazada',
-        'tiktok' => 'tiktok',
-        'ventacart' => 'ventacart',
-        'woocommerce' => 'woocommerce',
-        'magento' => 'magento',
-        'pedallion' => 'pedallion',
-    ];
-
     public function pick(Request $request, string $channel)
     {
         [$orders, $ids] = $this->resolve($request, $channel);
@@ -46,13 +37,9 @@ class OrderPrintController extends Controller
     {
         abort_unless(OrderPrintLists::supports($channel), 404);
 
-        $slug = self::PERMISSIONS[$channel];
         $user = $request->user();
 
-        abort_unless(
-            $user?->hasPermission('view_'.$slug.'/order'),
-            403
-        );
+        abort_unless(FulfillmentAccess::allows($user, $channel, null, false), 403);
 
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
@@ -60,6 +47,8 @@ class OrderPrintController extends Controller
         ]);
 
         $orders = OrderPrintLists::orders($channel, $data['ids']);
+
+        abort_if($orders->contains(fn ($order) => ! FulfillmentAccess::allows($user, $channel, (int) $order->store_id, false)), 403);
 
         if ($orders->isEmpty()) {
             throw ValidationException::withMessages([

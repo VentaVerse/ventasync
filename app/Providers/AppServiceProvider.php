@@ -81,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
                     $channel .= ':' . $store;
                 }
 
-                $card = $workspace->cardForAuthorisedPage($channel, $user);
+                $card = $workspace->cardForAuthorisedPage($channel, $route && \App\Support\Fulfillment\FulfillmentAccess::marks($route) ? null : $user);
 
                 if (! $card) {
                     abort(404);

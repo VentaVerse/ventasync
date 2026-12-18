@@ -2,6 +2,7 @@
 
 namespace Extensions\Lazada\Controllers;
 
+use App\Support\Fulfillment\FulfillmentAccess;
 use App\Http\Controllers\Controller;
 
 use Extensions\Lazada\Models\LazadaStore;
@@ -200,7 +201,7 @@ class LazadaOrderController extends Controller
         $creds = LazadaStore::activeCredentials($store);
         $hasCreds = $store && $store->region && $creds['app_key'] && $creds['app_secret'] && $creds['access_token'];
 
-        $canManage = (bool) $request->user()?->hasPermission('manage_lazada/order');
+        $canManage = FulfillmentAccess::allows($request->user(), 'lazada', FulfillmentAccess::storeOf($request, 'lazada'), true);
 
         if ($refresh && ! $canManage) {
             return redirect()->route('ext.lazada.orders.show', ['orderId' => $orderId])->with('error', "You don't have permission to change this.");

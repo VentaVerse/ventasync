@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Fulfillment;
 
 use App\Http\Controllers\Controller;
+use App\Support\Fulfillment\FulfillmentAccess;
+use App\Support\Fulfillment\OrderPrintLists;
 use App\Support\Fulfillment\PackingCheck;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,7 +13,7 @@ class PackingCheckController extends Controller
 {
     public function show(Request $request, string $channel, int $order): JsonResponse
     {
-        $this->authorizeFor($request, $channel);
+        $this->authorizeFor($request, $channel, $order);
 
         $found = PackingCheck::order($channel, $order);
         abort_if($found === null || $found['lines'] === [], 404);
@@ -30,7 +32,7 @@ class PackingCheckController extends Controller
 
     public function verify(Request $request, string $channel, int $order): JsonResponse
     {
-        $this->authorizeFor($request, $channel);
+        $this->authorizeFor($request, $channel, $order);
 
         $data = $request->validate([
             'counts' => ['required', 'array', 'max:200'],
@@ -44,9 +46,15 @@ class PackingCheckController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    private function authorizeFor(Request $request, string $channel): void
+    private function authorizeFor(Request $request, string $channel, int $order): void
     {
         abort_unless(PackingCheck::enabled() && PackingCheck::supports($channel), 404);
-        abort_unless($request->user()?->hasPermission('manage_' . $channel . '/order'), 403);
+
+        $user = $request->user();
+        abort_unless(FulfillmentAccess::allows($user, $channel, null, true), 403);
+
+        $storeId = OrderPrintLists::orders($channel, [$order])->first()?->store_id;
+        abort_if($storeId === null, 404);
+        abort_unless(FulfillmentAccess::allows($user, $channel, (int) $storeId, true), 403);
     }
 }

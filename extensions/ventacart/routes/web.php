@@ -83,7 +83,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::post('/ventacart/{store}/listings/{productId}/toggle', [VentaCartListingController::class, 'toggle'])->whereNumber('productId')->name('ext.ventacart.listings.toggle');
 });
 
-Route::middleware(['auth'])->prefix('channels')->group(function () {
+Route::group(['middleware' => ['auth'], 'prefix' => 'channels', 'fulfillment' => true], function () {
     Route::get('/ventacart/{store}/orders', [VentaCartOrderController::class, 'index'])->name('ext.ventacart.orders.index');
 
     Route::get('/ventacart/{store}/orders/{order}/awb', [VentaCartOrderController::class, 'awb'])->whereNumber('order')->name('ext.ventacart.orders.awb');
@@ -94,7 +94,7 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::get('/ventacart/{store}/orders/pickup-addresses', [VentaCartOrderController::class, 'pickupAddresses'])->name('ext.ventacart.orders.pickup_addresses');
 });
 
-Route::middleware(['auth'])->prefix('channels')->group(function () {
+Route::group(['middleware' => ['auth'], 'prefix' => 'channels', 'fulfillment' => true], function () {
     Route::post('/ventacart/{store}/orders/fetch', [VentaCartOrderController::class, 'fetch'])->name('ext.ventacart.orders.fetch');
     Route::post('/ventacart/{store}/orders/fetch-runs', [VentaCartOrderController::class, 'fetchRunBegin'])->name('ext.ventacart.orders.fetch_run_begin');
     Route::post('/ventacart/{store}/orders/fetch-runs/{run}/step', [VentaCartOrderController::class, 'fetchRunStep'])->whereNumber('run')->name('ext.ventacart.orders.fetch_run_step');
@@ -106,6 +106,9 @@ Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::post('/ventacart/{store}/orders/{order}/cancel-booking', [VentaCartOrderController::class, 'cancelBooking'])->whereNumber('order')->middleware('booking.lock:ventacart')->name('ext.ventacart.orders.cancel_booking');
     Route::post('/ventacart/{store}/orders/{order}/book-manual', [VentaCartOrderController::class, 'bookManual'])->whereNumber('order')->middleware(['packing.check:ventacart', 'booking.lock:ventacart'])->name('ext.ventacart.orders.book_manual');
     Route::post('/ventacart/{store}/orders/{order}/clear-manual', [VentaCartOrderController::class, 'clearManual'])->whereNumber('order')->name('ext.ventacart.orders.clear_manual');
+});
+
+Route::middleware(['auth'])->prefix('channels')->group(function () {
     Route::delete('/ventacart/{store}/orders/{order}', [VentaCartOrderController::class, 'destroy'])->name('ext.ventacart.orders.destroy');
     Route::post('/ventacart/{store}/orders/bulk-delete', [VentaCartOrderController::class, 'bulkDelete'])->name('ext.ventacart.orders.bulk_delete');
 });
