@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Extensions\ExtensionManager;
+use App\Extensions\ExtensionNamespace;
 use App\Models\User;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
@@ -31,17 +32,25 @@ class PermissionCatalog
 
     private ?array $legacy = null;
 
+    private ?array $definitions = null;
+
+    private ?array $sectionList = null;
+
+    private ?array $aliases = null;
+
+    private array $declaredOwners = [];
+
     public function all(): array
     {
         if ($this->entries !== null) {
             return $this->entries;
         }
 
-        $sections = config('permission_pages.sections', []);
+        $sections = $this->sectionConfig();
         $manager = app(ExtensionManager::class);
         $out = [];
 
-        foreach (config('permission_pages.pages', []) as $key => $page) {
+        foreach ($this->definitions() as $key => $page) {
             $extension = $page['extension'] ?? null;
 
             if ($extension !== null && $manager->getManifest($extension) === null) {
@@ -79,7 +88,136 @@ class PermissionCatalog
             'tiers' => $page['tiers'] ?? ['view', 'manage'],
             'area' => Str::before($key, '/'),
             'name' => Str::after($key, '/'),
+            'route_prefix' => $page['route_prefix'] ?? null,
         ];
+    }
+
+    public function definitions(): array
+    {
+        if ($this->definitions !== null) {
+            return $this->definitions;
+        }
+
+        $definitions = config('permission_pages.pages', []);
+        $manifests = app(ExtensionManager::class)->getManifests();
+
+        foreach ($manifests as $id => $manifest) {
+            $block = $manifest['permissions'] ?? null;
+
+            if (! is_array($block)) {
+                continue;
+            }
+
+            foreach ($block['roots'] ?? [] as $root) {
+                if (! is_array($root) || ! is_string($root['key'] ?? null) || $root['key'] === '') {
+                    continue;
+                }
+
+                $key = $this->extensionKey($id, $root['key']);
+                $controllers = array_map(fn ($c) => $this->extensionController($id, (string) $c), (array) ($root['controllers'] ?? []));
+                $routes = array_values(array_map('strval', (array) ($root['routes'] ?? [])));
+
+                if (! isset($root['label'])) {
+                    if (isset($definitions[$key])) {
+                        $definitions[$key]['controllers'] = [...($definitions[$key]['controllers'] ?? []), ...$controllers];
+                        $definitions[$key]['routes'] = [...($definitions[$key]['routes'] ?? []), ...$routes];
+                    }
+
+                    continue;
+                }
+
+                $definitions[$key] = array_filter([
+                    'section' => (string) ($root['section'] ?? $id),
+                    'label' => (string) $root['label'],
+                    'tiers' => isset($root['levels']) ? array_values(array_intersect(['view', 'manage'], (array) $root['levels'])) : null,
+                    'route' => $root['route'] ?? null,
+                    'routes' => $routes ?: null,
+                    'controllers' => $controllers ?: null,
+                    'denial' => $root['denial'] ?? null,
+                    'extension' => $id,
+                ], fn ($v) => $v !== null);
+            }
+        }
+
+        $this->declaredOwners = array_values(array_unique(array_filter(array_column($definitions, 'extension'))));
+        $this->definitions = $definitions;
+        $channels = $this->channelIds();
+
+        foreach ($manifests as $id => $manifest) {
+            $id = (string) $id;
+
+            if (isset($manifest['permissions']) || in_array($id, $this->declaredOwners, true) || in_array($id, $channels, true)) {
+                continue;
+            }
+
+            $definitions[$id . '/all'] = [
+                'section' => $id,
+                'label' => (string) ($manifest['name'] ?? Str::headline($id)),
+                'route' => $manifest['nav'][0]['items'][0]['route'] ?? null,
+                'route_prefix' => 'ext.' . $id . '.',
+                'controllers' => [ExtensionNamespace::for($id) . '\\Controllers\\'],
+                'extension' => $id,
+            ];
+        }
+
+        return $this->definitions = $definitions;
+    }
+
+    private function sectionConfig(): array
+    {
+        if ($this->sectionList !== null) {
+            return $this->sectionList;
+        }
+
+        $sections = config('permission_pages.sections', []);
+
+        foreach (app(ExtensionManager::class)->getManifests() as $id => $manifest) {
+            $declared = $manifest['permissions']['sections'] ?? [];
+
+            foreach (is_array($declared) ? $declared : [] as $sectionId => $section) {
+                if (is_array($section) && isset($section['label']) && ! isset($sections[$sectionId])) {
+                    $sections[$sectionId] = $section;
+                }
+            }
+
+            if (! isset($manifest['permissions']) && ! isset($sections[$id])) {
+                $sections[$id] = ['label' => (string) ($manifest['name'] ?? Str::headline((string) $id))];
+            }
+        }
+
+        $order = array_flip(array_keys($sections));
+        uksort($sections, fn ($a, $b) => [(int) ($sections[$a]['priority'] ?? 500), $order[$a]] <=> [(int) ($sections[$b]['priority'] ?? 500), $order[$b]]);
+
+        return $this->sectionList = $sections;
+    }
+
+    private function aliases(): array
+    {
+        if ($this->aliases !== null) {
+            return $this->aliases;
+        }
+
+        $aliases = config('permission_pages.legacy', []);
+
+        foreach (app(ExtensionManager::class)->getManifests() as $id => $manifest) {
+            $declared = $manifest['permissions']['aliases'] ?? [];
+
+            foreach (is_array($declared) ? $declared : [] as $old => $new) {
+                $aliases[$this->extensionKey((string) $id, (string) $old)] ??= $this->extensionKey((string) $id, (string) $new);
+            }
+        }
+
+        return $this->aliases = $aliases;
+    }
+
+    private function extensionKey(string $id, string $key): string
+    {
+        return str_contains($key, '/') ? $key : $id . '/' . $key;
+    }
+
+    private function extensionController(string $id, string $class): string
+    {
+        return str_contains($class, '\\') ? ltrim($class, '\\') : ExtensionNamespace::for($id) . '\\Controllers\\' . $class;
     }
 
     public function channelIds(): array
@@ -90,7 +228,9 @@ class PermissionCatalog
             fn ($id) => $manager->getManifest($id) !== null
         ));
 
-        $owners = array_filter(array_column(config('permission_pages.pages', []), 'extension'));
+        $owners = $this->definitions === null
+            ? array_values(array_unique(array_filter(array_column($this->definitions(), 'extension'))))
+            : $this->declaredOwners;
 
         try {
             foreach (array_keys(app(\App\Channels\ChannelRegistry::class)->all()) as $id) {
@@ -117,14 +257,31 @@ class PermissionCatalog
 
     public function isAvailable(string $page): bool
     {
-        $route = $this->all()[$page]['route'] ?? null;
+        $entry = $this->all()[$page] ?? null;
+        $route = $entry['route'] ?? null;
 
-        return $route !== null && Route::has($route);
+        if ($route !== null) {
+            return Route::has($route);
+        }
+
+        $prefix = $entry['route_prefix'] ?? null;
+
+        if ($prefix === null) {
+            return false;
+        }
+
+        foreach (Route::getRoutes() as $candidate) {
+            if (str_starts_with((string) $candidate->getName(), $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function sections(bool $availableOnly = true): array
     {
-        $config = config('permission_pages.sections', []);
+        $config = $this->sectionConfig();
         $out = [];
 
         foreach ($config as $id => $section) {
@@ -155,7 +312,7 @@ class PermissionCatalog
 
     public function areaLabel(string $area): string
     {
-        $sections = config('permission_pages.sections', []);
+        $sections = $this->sectionConfig();
 
         if (isset($sections[$area])) {
             return (string) $sections[$area]['label'];
@@ -180,7 +337,7 @@ class PermissionCatalog
     public function denialFor(string $keys): ?string
     {
         foreach (explode('|', $keys) as $key) {
-            $denial = config('permission_pages.pages.' . $key . '.denial');
+            $denial = $this->definitions()[$key]['denial'] ?? null;
 
             if (is_string($denial)) {
                 return $denial;
@@ -230,7 +387,7 @@ class PermissionCatalog
             return $base;
         }
 
-        $legacy = config('permission_pages.legacy', []);
+        $legacy = $this->aliases();
 
         if (isset($legacy[$base])) {
             return isset($all[$legacy[$base]]) ? $legacy[$base] : null;
@@ -361,7 +518,7 @@ class PermissionCatalog
         $name = (string) $route->getName();
 
         if ($name !== '') {
-            foreach (config('permission_pages.pages', []) as $key => $page) {
+            foreach ($this->definitions() as $key => $page) {
                 foreach ($page['routes'] ?? [] as $pattern) {
                     if (Str::is($pattern, $name) && isset($this->all()[$key])) {
                         return $key;
@@ -383,7 +540,7 @@ class PermissionCatalog
         $best = null;
         $bestLength = -1;
 
-        foreach (config('permission_pages.pages', []) as $key => $page) {
+        foreach ($this->definitions() as $key => $page) {
             foreach ($page['controllers'] ?? [] as $prefix) {
                 $match = str_ends_with($prefix, '\\') ? str_starts_with($class, $prefix) : $class === $prefix;
 

@@ -396,7 +396,7 @@ class ExtensionManager
         }
 
         $owned = ['channel/' . $id];
-        foreach (config('permission_pages.pages', []) as $page => $meta) {
+        foreach (app(\App\Services\PermissionCatalog::class)->definitions() as $page => $meta) {
             if (($meta['extension'] ?? null) === $id) {
                 $owned[] = $page;
             }

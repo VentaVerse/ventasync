@@ -13,5 +13,21 @@
     "author": "VentaSync",
     "tier": "community",
     "license_required": true,
-    "nav": []
+    "nav": [],
+    "permissions": {
+        "roots": [
+            {
+                "key": "catalog/review",
+                "label": "Reviews",
+                "section": "catalog",
+                "route": "ext.opencart.reviews.index",
+                "controllers": [
+                    "ReviewController"
+                ]
+            }
+        ],
+        "aliases": {
+            "review": "catalog/review"
+        }
+    }
 }

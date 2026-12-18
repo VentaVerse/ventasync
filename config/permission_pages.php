@@ -3,19 +3,13 @@
 return [
 
     'sections' => [
-        'dashboard' => ['label' => 'Dashboard', 'solo' => true],
-        'sales' => ['label' => 'Sales'],
-        'fulfillment' => ['label' => 'Fulfillment', 'solo' => true],
-        'channels' => ['label' => 'Channels'],
-        'catalog' => ['label' => 'Master Catalog'],
-        'customers' => ['label' => 'Customers'],
-        'purchasing' => ['label' => 'Purchasing'],
-        'warehousing' => ['label' => 'Warehousing'],
-        'reports' => ['label' => 'Reports'],
-        'finance' => ['label' => 'Finance'],
-        'activity' => ['label' => 'Activity Log', 'solo' => true],
-        'ai' => ['label' => 'AI Tools', 'solo' => true],
-        'settings' => ['label' => 'Settings'],
+        'dashboard' => ['label' => 'Dashboard', 'solo' => true, 'priority' => 10],
+        'sales' => ['label' => 'Sales', 'priority' => 20],
+        'fulfillment' => ['label' => 'Fulfillment', 'solo' => true, 'priority' => 30],
+        'channels' => ['label' => 'Channels', 'priority' => 40],
+        'catalog' => ['label' => 'Master Catalog', 'priority' => 50],
+        'customers' => ['label' => 'Customers', 'priority' => 60],
+        'settings' => ['label' => 'Settings', 'priority' => 1000],
     ],
 
     'pages' => [
@@ -49,46 +43,6 @@ return [
             'controllers' => ['App\Http\Controllers\Catalog\BrandController']],
         'catalog/media' => ['section' => 'catalog', 'label' => 'Media library', 'route' => 'media.index',
             'controllers' => ['App\Support\Media\\']],
-        'catalog/review' => ['section' => 'catalog', 'label' => 'Reviews', 'route' => 'ext.opencart.reviews.index', 'extension' => 'opencart',
-            'controllers' => ['Extensions\OpenCart\Controllers\ReviewController']],
-
-        'purchasing/purchase_order' => ['section' => 'purchasing', 'label' => 'Purchase Orders', 'route' => 'ext.purchasing.purchase_orders.index', 'extension' => 'purchasing',
-            'controllers' => ['Extensions\Purchasing\Controllers\PurchaseOrderController', 'Extensions\Purchasing\Controllers\SupplierPurchaseOrderController']],
-        'purchasing/supplier' => ['section' => 'purchasing', 'label' => 'Suppliers', 'route' => 'ext.purchasing.suppliers.index', 'extension' => 'purchasing',
-            'controllers' => ['Extensions\Purchasing\Controllers\SupplierController', 'Extensions\Purchasing\Controllers\SupplierProductController']],
-        'purchasing/reorder' => ['section' => 'purchasing', 'label' => 'Reorder Suggestions', 'route' => 'ext.purchasing.reorder.index', 'extension' => 'purchasing',
-            'controllers' => ['Extensions\Purchasing\Controllers\ReorderController']],
-
-        'warehousing/warehouse_transfer' => ['section' => 'warehousing', 'label' => 'Transfers', 'route' => 'ext.warehousing.transfers.index', 'extension' => 'warehousing',
-            'controllers' => ['Extensions\Warehousing\Controllers\WarehouseTransferController']],
-        'warehousing/warehouse_stock' => ['section' => 'warehousing', 'label' => 'Inventory', 'route' => 'ext.warehousing.stock.index', 'extension' => 'warehousing',
-            'controllers' => ['Extensions\Warehousing\Controllers\WarehouseStockController']],
-        'warehousing/warehouse' => ['section' => 'warehousing', 'label' => 'Warehouses', 'route' => 'ext.warehousing.warehouses.index', 'extension' => 'warehousing',
-            'controllers' => ['Extensions\Warehousing\Controllers\WarehouseController']],
-
-        'reports/orders' => ['section' => 'reports', 'label' => 'Orders', 'tiers' => ['view'], 'route' => 'ext.reports.orders', 'extension' => 'reports',
-            'routes' => ['ext.reports.orders', 'ext.reports.orders.*']],
-        'reports/products' => ['section' => 'reports', 'label' => 'Products', 'tiers' => ['view'], 'route' => 'ext.reports.products', 'extension' => 'reports',
-            'routes' => ['ext.reports.products', 'ext.reports.products.*']],
-        'reports/categories' => ['section' => 'reports', 'label' => 'Categories', 'tiers' => ['view'], 'route' => 'ext.reports.categories', 'extension' => 'reports',
-            'routes' => ['ext.reports.categories', 'ext.reports.categories.*']],
-        'reports/fees' => ['section' => 'reports', 'label' => 'Fees', 'tiers' => ['view'], 'route' => 'ext.reports.fees', 'extension' => 'reports',
-            'routes' => ['ext.reports.fees', 'ext.reports.fees.*']],
-        'reports/payouts' => ['section' => 'reports', 'label' => 'Payouts', 'tiers' => ['view'], 'route' => 'ext.reports.payouts', 'extension' => 'reports',
-            'routes' => ['ext.reports.payouts', 'ext.reports.payouts.*']],
-        'reports/stock' => ['section' => 'reports', 'label' => 'Inventory', 'tiers' => ['view'], 'route' => 'ext.reports.stock', 'extension' => 'reports',
-            'routes' => ['ext.reports.stock', 'ext.reports.stock.*']],
-
-        'finance/petty_cash' => ['section' => 'finance', 'label' => 'Petty Cash', 'route' => 'ext.finance.petty_cash.index', 'extension' => 'finance',
-            'controllers' => ['Extensions\Finance\Controllers\PettyCashLedgerController']],
-        'finance/petty_cash_settings' => ['section' => 'finance', 'label' => 'Petty Cash Settings', 'route' => 'ext.finance.petty_cash.settings', 'extension' => 'finance',
-            'controllers' => ['Extensions\Finance\Controllers\PettyCashSettingsController']],
-
-        'audit/activity_log' => ['section' => 'activity', 'label' => 'Activity Log', 'route' => 'ext.audit.activity-log.index', 'extension' => 'audit',
-            'controllers' => ['Extensions\Audit\Controllers\ActivityLogController']],
-
-        'mcp/ai_tools' => ['section' => 'ai', 'label' => 'AI Tools', 'route' => 'ext.mcp.index', 'extension' => 'mcp',
-            'controllers' => ['Extensions\Mcp\Controllers\McpController']],
 
         'settings/general' => ['section' => 'settings', 'group' => 'Store', 'label' => 'General', 'route' => 'settings.general',
             'routes' => ['settings.general', 'settings.edit']],
@@ -117,7 +71,7 @@ return [
         'settings/error_log' => ['section' => 'settings', 'group' => 'System', 'label' => 'Error log', 'route' => 'error_log.index',
             'controllers' => ['App\Http\Controllers\Settings\ErrorLogController']],
         'settings/extension' => ['section' => 'settings', 'group' => 'System', 'label' => 'Extensions', 'route' => 'extensions.index',
-            'controllers' => ['App\Http\Controllers\Settings\ExtensionController', 'Extensions\MobileApp\Controllers\MobileAppSettingsController']],
+            'controllers' => ['App\Http\Controllers\Settings\ExtensionController']],
     ],
 
     'channels' => [
@@ -140,10 +94,5 @@ return [
         'catalog/product_image' => 'catalog/media',
         'catalog/product_variation' => 'catalog/product',
         'catalog/product_video' => 'catalog/product',
-        'opencart/review' => 'catalog/review',
-        'finance/petty_cash_ledger' => 'finance/petty_cash',
-        'mcp/overview' => 'mcp/ai_tools',
-        'mobileapp/settings' => 'settings/extension',
-        'reports/report' => 'reports/orders',
     ],
 ];
