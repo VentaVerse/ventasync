@@ -20,12 +20,6 @@
             $total++;
         }
     }
-
-    $levels = [
-        'none' => 'None',
-        'read' => 'Read',
-        'rw' => 'Read/Write',
-    ];
 @endphp
 <x-settings.shell active="user_groups" :heading="$title" :line="$line" :trail="[['User groups', $list]]" wide>
     <x-slot:actions>
@@ -90,75 +84,6 @@
             </div>
         </section>
 
-        <div class="ug-pages" id="ug-all">
-            <div class="ug-pages__head">
-                <div class="ug-pages__text">
-                    <h2 class="ug-pages__title">Pages</h2>
-                </div>
-                @unless ($locked)
-                    <div class="ug-pages__tools">
-                        @include('settings.user_groups.partials.set-all', ['target' => 'ug-all', 'label' => 'Set all pages', 'aria' => 'Set all pages in this group'])
-                    </div>
-                @endunless
-            </div>
-
-            <div class="ug-list">
-                @foreach ($sections as $section)
-                    @php
-                        $open = collect($section['rows'])->where('level', '!=', 'none')->count();
-                        $solo = $section['solo'] && count($section['rows']) === 1;
-                        $sectionId = 'ug-sec-' . $section['id'];
-                        $lastGroup = null;
-                    @endphp
-                    <section class="ug-block ug-sec @if ($solo) ug-sec--solo @endif" id="{{ $sectionId }}" data-ug-sec aria-label="{{ $section['label'] }}">
-                        @unless ($solo)
-                            <div class="ug-block__head">
-                                <div class="ug-block__text">
-                                    <h2 class="ug-block__title">{{ $section['label'] }} <span class="ug-sec__tally mono" data-ug-tally>{{ $open }} of {{ count($section['rows']) }}</span></h2>
-                                </div>
-                                @unless ($locked)
-                                    <div class="ug-block__tools">
-                                        @include('settings.user_groups.partials.set-all', ['target' => $sectionId, 'label' => 'Set all', 'aria' => 'Set all in ' . $section['label']])
-                                    </div>
-                                @endunless
-                            </div>
-                        @endunless
-                        <div class="ug-block__body">
-                            @foreach ($section['rows'] as $row)
-                                @if ($row['group'] !== null && $row['group'] !== $lastGroup)
-                                    <p class="ug-sub">{{ $row['group'] }}</p>
-                                    @php $lastGroup = $row['group']; @endphp
-                                @endif
-                                @php
-                                    $label = $solo ? $row['label'] : $section['label'] . ': ' . $row['label'];
-                                    $choices = $row['writable'] ? $levels : ['none' => 'None', 'read' => 'Read'];
-                                @endphp
-                                <div class="ug-row" data-ug-row data-level="{{ $row['level'] }}" data-key="{{ $row['key'] }}">
-                                    <div class="ug-row__text">
-                                        <span class="ug-row__name">{{ $row['label'] }}</span>
-                                    </div>
-                                    <div class="ug-seg @unless ($row['writable']) ug-seg--ro @endunless" role="radiogroup" aria-label="{{ $label }}">
-                                        @foreach ($choices as $value => $text)
-                                            @php
-                                                $tier = ['none' => null, 'read' => 'view', 'rw' => 'manage'][$value];
-                                                $disabled = $locked || ($tier !== null && ! in_array($tier, $row['allow'], true));
-                                            @endphp
-                                            <label class="ug-seg__opt" data-level="{{ $value }}">
-                                                <input type="radio" class="ug-seg__input" name="perm[{{ $row['key'] }}]" value="{{ $value }}"
-                                                       @checked($row['level'] === $value) @disabled($disabled)>
-                                                <span>{{ $text }}</span>
-                                            </label>
-                                        @endforeach
-                                        @unless ($row['writable'])
-                                            <span class="ug-seg__none">Nothing to change</span>
-                                        @endunless
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    </section>
-                @endforeach
-            </div>
-        </div>
+        <x-ui.permission-matrix :sections="$sections" :locked="$locked" />
     </form>
 </x-settings.shell>

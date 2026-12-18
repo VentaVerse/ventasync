@@ -64,6 +64,18 @@
     </div>
 </section>
 
+<x-ui.permission-matrix :id="'pm-'.$p" :name="'perm_'.$p" :sections="[
+    ['id' => 'catalog-'.$p, 'label' => 'Catalog', 'solo' => false, 'rows' => [
+        ['key' => 'catalog/product', 'label' => 'Products', 'group' => null, 'level' => 'rw', 'writable' => true, 'allow' => ['view', 'manage']],
+        ['key' => 'catalog/category', 'label' => 'Categories', 'group' => 'Taxonomy', 'level' => 'read', 'writable' => true, 'allow' => ['view', 'manage']],
+        ['key' => 'catalog/brand', 'label' => 'Brands', 'group' => 'Taxonomy', 'level' => 'none', 'writable' => true, 'allow' => ['view', 'manage']],
+    ]],
+    ['id' => 'reports-'.$p, 'label' => 'Reports', 'solo' => false, 'rows' => [
+        ['key' => 'report/sales', 'label' => 'Sales', 'group' => null, 'level' => 'read', 'writable' => false, 'allow' => ['view']],
+        ['key' => 'report/stock', 'label' => 'Stock', 'group' => null, 'level' => 'none', 'writable' => true, 'allow' => ['view', 'manage']],
+    ]],
+]" />
+
 <section class="sheet" aria-labelledby="sta-{{ $p }}">
     <div class="sheet__head"><h3 class="sheet__title" id="sta-{{ $p }}">Status, tabs and filters</h3></div>
     <div class="specimen__stack">

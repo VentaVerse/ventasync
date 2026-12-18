@@ -36,6 +36,10 @@ class PagePermissionTest extends TestCase
         'settings/scheduled_task', 'settings/error_log', 'settings/extension',
     ];
 
+    private const TOP_ROLE_ONLY = [
+        'extensions.install' => 'uploads a package and unpacks its code onto the server',
+    ];
+
     private const EXEMPT_CLOSURES = [
         'admin/ui' => 'the kit specimen, static markup and the viewer\'s own nav',
     ];
@@ -111,6 +115,10 @@ class PagePermissionTest extends TestCase
                 continue;
             }
 
+            if ($key === PermissionCatalog::ADMINISTRATOR_ONLY && isset(self::TOP_ROLE_ONLY[(string) $route->getName()])) {
+                continue;
+            }
+
             foreach (explode('|', $key) as $page) {
                 if (! in_array($page, self::APPROVED, true)) {
                     $problems[] = ($route->getName() ?: $route->uri()) . ' => ' . $page;
@@ -146,6 +154,20 @@ class PagePermissionTest extends TestCase
         $admin = User::factory()->create(['user_group_id' => UserGroup::firstOrCreate(['name' => 'Administrator'])->id]);
         $this->assertTrue($admin->hasPermission('view_' . PermissionCatalog::ADMINISTRATOR_ONLY));
         $this->assertFalse($everything->hasPermission('manage_some/key_nobody_maps'));
+    }
+
+    public function test_uploading_an_extension_is_for_the_top_role_only(): void
+    {
+        $route = Route::getRoutes()->getByName('extensions.install');
+        $this->assertSame(PermissionCatalog::ADMINISTRATOR_ONLY, $this->catalog()->keyForRoute($route, $this->catalog()->classOf($route)));
+
+        $manager = $this->userWith(['manage_settings/extension']);
+        $this->actingAs($manager)->from(route('extensions.index'))->post(route('extensions.install'))
+            ->assertSessionHas('error', "You don't have permission to change this.");
+
+        $admin = User::factory()->create(['user_group_id' => UserGroup::firstOrCreate(['name' => 'Administrator'])->id]);
+        $this->actingAs($admin)->from(route('extensions.index'))->post(route('extensions.install'))
+            ->assertSessionMissing('error');
     }
 
     public function test_a_refused_form_save_returns_with_the_message_and_the_typed_values(): void
