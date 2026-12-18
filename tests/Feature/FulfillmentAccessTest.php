@@ -133,6 +133,40 @@ class FulfillmentAccessTest extends TestCase
         $this->actingAs($packer)->getJson(route('fulfillment.packing_check.show', ['channel' => 'lazada', 'order' => $mine->id]))->assertForbidden();
     }
 
+    public function test_an_order_of_another_store_is_not_found_through_your_own_store_on_tiktok_and_lazada(): void
+    {
+        $manager = $this->app->make(ExtensionManager::class);
+        foreach (['tiktok' => \Extensions\TikTok\TikTokExtension::class, 'lazada' => \Extensions\Lazada\LazadaExtension::class] as $id => $provider) {
+            $manager->install($id);
+            $manager->enable($id);
+            $this->app->register($provider);
+        }
+        $this->app['router']->getRoutes()->refreshNameLookups();
+        $this->app->forgetInstance(PermissionCatalog::class);
+        $this->artisan('permissions:sync-catalog');
+
+        $packer = $this->user();
+
+        $mineT = \Extensions\TikTok\Models\TikTokStore::create(['mode' => 'live', 'store_name' => 'TikTok one']);
+        $theirsT = \Extensions\TikTok\Models\TikTokStore::create(['mode' => 'live', 'store_name' => 'TikTok two']);
+        $orderT = \Extensions\TikTok\Models\TikTokOrder::create(['store_id' => $theirsT->id, 'order_id' => 'TT-OTHER', 'status' => 'AWAITING_SHIPMENT', 'raw' => []]);
+        $mineL = \Extensions\Lazada\Models\LazadaStore::create(['mode' => 'live', 'store_name' => 'Lazada one']);
+        $theirsL = \Extensions\Lazada\Models\LazadaStore::create(['mode' => 'live', 'store_name' => 'Lazada two']);
+        $orderL = \Extensions\Lazada\Models\LazadaOrder::create(['store_id' => $theirsL->id, 'region' => 'ph', 'order_id' => '990001', 'status' => 'pending', 'raw' => []]);
+
+        foreach ([['tiktok', $mineT->id], ['lazada', $mineL->id]] as [$channel, $storeId]) {
+            DB::table('fulfillment_access')->insert(['user_id' => $packer->id, 'channel' => $channel, 'store_id' => $storeId,
+                'level' => FulfillmentAccess::PACK, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        $this->actingAs($packer)->get(route('ext.tiktok.orders.show', ['store' => $mineT->id, 'id' => $orderT->id]))->assertNotFound();
+        $this->actingAs($packer)->post(route('ext.tiktok.orders.ship', ['store' => $mineT->id, 'id' => $orderT->id]))->assertNotFound();
+        $this->actingAs($packer)->get(route('ext.tiktok.orders.show', ['store' => $theirsT->id, 'id' => $orderT->id]))->assertForbidden();
+
+        $this->actingAs($packer)->get(route('ext.lazada.orders.show', ['store' => $mineL->id, 'orderId' => $orderL->order_id]))->assertNotFound();
+        $this->actingAs($packer)->get(route('ext.lazada.orders.show', ['store' => $theirsL->id, 'orderId' => $orderL->order_id]))->assertForbidden();
+    }
+
     public function test_an_assigned_user_never_reaches_listings_settings_or_the_channel_pages(): void
     {
         $packer = $this->user();
