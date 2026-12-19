@@ -119,6 +119,19 @@ class ShopeeOrderDetailTest extends TestCase
         return $order->fresh('products');
     }
 
+    public function test_the_queue_offers_the_waybill_on_every_order_with_a_parcel(): void
+    {
+        foreach (['UNPAID', 'READY_TO_SHIP', 'PROCESSED', 'SHIPPED', 'COMPLETED', 'CANCELLED'] as $i => $status) {
+            $this->order($status, ['order_sn' => 'WB'.$i.$status]);
+        }
+
+        $html = $this->actingAs($this->viewer())->get(route('ext.shopee.orders.index', ['tab' => 'ALL', 'per_page' => 50]))->assertOk()->getContent();
+
+        foreach (['2PROCESSED' => true, '3SHIPPED' => true, '4COMPLETED' => true, '0UNPAID' => false, '1READY_TO_SHIP' => false, '5CANCELLED' => false] as $sn => $offered) {
+            $this->assertSame($offered, str_contains($html, '/orders/WB'.$sn.'/awb"'), $sn);
+        }
+    }
+
     public function test_the_detail_page_renders_inside_the_workspace_for_the_read_tier(): void
     {
         $order = $this->order();

@@ -212,14 +212,6 @@ class ShopeeOrdersPanel
             ->paginate($perPage)
             ->appends($request->query());
 
-        $savedAwbs = [];
-        foreach ($orders as $o) {
-            $sn = (string) ($o->order_sn ?? '');
-            if ($sn !== '' && file_exists(\App\Support\Fulfillment\Waybills::path('shopee', (int) $o->store_id, $sn))) {
-                $savedAwbs[$o->order_sn] = true;
-            }
-        }
-
         return [
             'setting' => $settingRaw,
             'orders' => $orders,
@@ -233,7 +225,6 @@ class ShopeeOrdersPanel
             'attention_mapping_url' => route('ext.shopee.index') . '?tab=status',
             'pending_sub_counts' => $pending_sub_counts,
             'courier_tally' => $courierTally->forStrip($courierKey),
-            'savedAwbs' => $savedAwbs,
             'sort' => $sortKey,
             'filters' => [
                 'q' => $find,

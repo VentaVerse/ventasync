@@ -1856,8 +1856,7 @@ public function reset(Request $request)
 
     private function awbError(string $message)
     {
-        return response('<html><body style="font-family:system-ui,sans-serif;padding:40px;"><h3 style="color:#dc3545;">AWB Error</h3><p>' . e($message) . '</p></body></html>', 422)
-            ->header('Content-Type', 'text/html');
+        return response()->view('ext-lazada::orders.waybill-unavailable', ['message' => $message], 422);
     }
 
     public function awbPdf(Request $request, LazadaClient $client, $orderId)
@@ -1881,15 +1880,15 @@ public function reset(Request $request)
         $items = $this->getOrderItems($client, $store, $orderId);
 
         if (!$items['ok']) {
-            return $this->awbError('Failed to fetch order items.');
+            return $this->awbError('Lazada did not return this order. Try again in a moment.');
         }
 
         if ($items['is_sof']) {
-            return $this->awbError('Lazada error: 50008 - not support operation for sof order');
+            return $this->awbError('Lazada prints no waybill for this order. It ships with your own courier.');
         }
 
         if (count($items['package_ids']) === 0) {
-            return $this->awbError('No packages support printing. Click Pack first to generate packages.');
+            return $this->awbError('Lazada has no waybill for this order.');
         }
 
         $packages = array_map(function ($pid) {
@@ -1917,13 +1916,13 @@ public function reset(Request $request)
         );
 
         if (!($awbRes['ok'] ?? false)) {
-            return $this->awbError('Failed to retrieve AWB PDF.');
+            return $this->awbError('Lazada did not return a waybill for this order. Try again in a moment.');
         }
 
         $awbBody = $awbRes['body'] ?? [];
 
         if (is_array($awbBody) && isset($awbBody['code']) && isset($awbBody['message'])) {
-            return $this->awbError('Lazada error: ' . $awbBody['code'] . ' - ' . $awbBody['message']);
+            return $this->awbError('Lazada has no waybill for this order. Lazada said: ' . $awbBody['message'] . ' (' . $awbBody['code'] . ').');
         }
         $dataNode = is_array($awbBody) ? ($awbBody['data'] ?? $awbBody) : $awbBody;
 
@@ -1937,12 +1936,12 @@ public function reset(Request $request)
                 $msg .= ' (SOF/DBS orders are not supported by this API.)';
             }
 
-            return $this->awbError('Lazada error: ' . $code . ' - ' . $msg);
+            return $this->awbError('Lazada has no waybill for this order. Lazada said: ' . $msg . ' (' . $code . ').');
         }
 
         $doc = $this->findDocument($dataNode);
         if (!$doc) {
-            return $this->awbError('AWB PDF response did not contain a document.');
+            return $this->awbError('Lazada has no waybill for this order.');
         }
 
         $storePath = \App\Support\Fulfillment\Waybills::relative('lazada', (int) $store->id, (string) $orderId);

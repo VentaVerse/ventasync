@@ -18,7 +18,6 @@
     $tab_counts = $tab_counts ?? [];
     $pending_sub_counts = $pending_sub_counts ?? [];
     $fd_sub_counts = $fd_sub_counts ?? [];
-    $savedAwbs = $savedAwbs ?? [];
     $live_statuses = $live_statuses ?? [];
     $perPage = (int) ($per_page ?? request()->query('per_page', 10));
     $findFilter = (string) ($filters['q'] ?? '');
@@ -299,7 +298,7 @@
                 $tone = \App\Support\ChannelStatusTone::toneFor('lazada.orders', $statusStr);
                 $statusLabel = \App\Support\ChannelStatusTone::labelFor('lazada.orders', $statusStr);
 
-                $hasAwb = $orderId ? (bool) ($savedAwbs[$orderId] ?? false) : false;
+                $showsWaybill = ! $isUnpaid && ! $isToPack && ! $isCanceled;
             @endphp
             @php $fqSpan = max(1, count($groupedItems)); @endphp
             <tbody class="tgroup" data-order="{{ $o->id }}">
@@ -352,7 +351,7 @@
                                             data-confirm-text="Lazada will mark it ready to ship."
                                             data-confirm-label="Arrange shipment">Arrange shipment</x-ui.button>
                                     </form>
-                                @elseif(!$isUnpaid && $isToHandover)
+                                @elseif($showsWaybill)
                                     <x-ui.button size="row" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.button>
                                 @endif
                                 <x-ui.row-menu :label="'Actions for order ' . $orderId" :id="'lz-menu-' . $o->id">
@@ -361,9 +360,7 @@
                                         <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
                                     @endif
                                     @if(!$isUnpaid)
-                                        @if($isToArrange)
-                                            <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
-                                        @elseif(!$isToPack && !$isToArrange && !$isToHandover && !$isCanceled && $hasAwb)
+                                        @if($showsWaybill)
                                             <x-ui.menu-item icon="file" :href="route('ext.lazada.orders.awb', ['orderId' => $orderId])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
                                         @endif
                                         @if(!$isCanceled && !$isToPack)

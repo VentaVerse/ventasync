@@ -60,7 +60,7 @@ class LazadaBulkPackTest extends TestCase
             ->post(route('ext.lazada.orders.bulk_awb'), ['ids' => [1, 2, 3]]);
 
         $response->assertStatus(422);
-        $this->assertStringContainsString('AWB Error', $response->getContent());
+        $this->assertStringContainsString('Waybill not available', $response->getContent());
         $response->assertSessionMissing('error');
     }
 

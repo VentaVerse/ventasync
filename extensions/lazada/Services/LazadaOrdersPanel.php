@@ -233,14 +233,6 @@ class LazadaOrdersPanel
 
         $live_statuses = [];
 
-        $savedAwbs = [];
-        foreach ($orders as $o) {
-            $oid = (string) ($o->order_id ?? '');
-            if ($oid !== '' && file_exists(\App\Support\Fulfillment\Waybills::path('lazada', (int) $o->store_id, $oid))) {
-                $savedAwbs[$o->order_id] = true;
-            }
-        }
-
         return [
             'setting' => $store,
             'orders' => $orders,
@@ -257,7 +249,6 @@ class LazadaOrdersPanel
             'fd_sub_counts' => $fd_sub_counts,
             'courier_tally' => $courierTally->forStrip($courierKey),
             'live_statuses' => $live_statuses,
-            'savedAwbs' => $savedAwbs,
             'pack_print_parcel' => $this->resolvePackedParcel($store),
             'bulk_pack' => session('lazada_bulk_pack'),
             'sort' => $sortKey,

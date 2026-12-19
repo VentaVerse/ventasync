@@ -5,6 +5,7 @@
     $status = $order->status ?? ($detail['statuses'] ?? $detail['status'] ?? $raw['statuses'] ?? $raw['status'] ?? '');
     if (is_array($status)) { $status = implode(', ', $status); }
     $status = is_string($status) ? $status : '';
+    $hasParcel = ! in_array(strtolower(trim($status)), ['', 'unpaid', 'pending', 'repacked', 'canceled', 'cancelled'], true);
 
     $created = $order->order_created_at ? $order->order_created_at->format('Y-m-d H:i') : ($detail['created_at'] ?? $raw['created_at'] ?? $raw['createdAt'] ?? $raw['created_time'] ?? null);
     $updated = $order->order_updated_at ? $order->order_updated_at->format('Y-m-d H:i') : ($detail['updated_at'] ?? $raw['updated_at'] ?? $raw['updatedAt'] ?? $raw['update_time'] ?? null);
@@ -318,7 +319,9 @@
                     <div class="kv"><span>Tracking</span><span @class(['mono' => $tracking !== ''])>{{ $tracking !== '' ? $tracking : 'Not recorded' }}</span></div>
                 </div>
                 <div class="cho-acts">
-                    <x-ui.button size="row" icon="receipt" :href="route('ext.lazada.orders.awb', ['orderId' => $order->order_id])" target="_blank" rel="noopener">Print waybill</x-ui.button>
+                    @if($hasParcel)
+                        <x-ui.button size="row" icon="receipt" :href="route('ext.lazada.orders.awb', ['orderId' => $order->order_id])" target="_blank" rel="noopener">Print waybill</x-ui.button>
+                    @endif
                     <x-ui.button size="row" icon="truck" class="btnLzLogistics" data-url="{{ route('ext.lazada.orders.logistics_trace', ['orderId' => $order->order_id]) }}">Tracking</x-ui.button>
                 </div>
             </section>

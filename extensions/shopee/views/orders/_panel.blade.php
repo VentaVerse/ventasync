@@ -179,6 +179,7 @@
                 $isToPack = ($statusNorm === 'READY_TO_SHIP');
                 $isToHandover = in_array($statusNorm, ['PROCESSED', 'RETRY_SHIP'], true);
                 $isShipped = ($statusNorm === 'SHIPPED');
+                $showsWaybill = ! $isToPack && ! $isUnpaid && $statusNorm !== 'CANCELLED';
 
                 $awaitingShip = in_array($statusNorm, ['UNPAID', 'READY_TO_SHIP', 'PROCESSED', 'RETRY_SHIP'], true);
                 $shipBy = $awaitingShip ? $o->shipBy() : 0;
@@ -282,7 +283,7 @@
                                             data-order-sn="{{ $orderSn }}"
                                             data-pc-channel="shopee" data-pc-order="{{ $o->id }}">Arrange shipment</button>
                                     <template data-parcel-for="{{ $orderSn }}"><x-fulfillment.parcel :parcel="$spParcel + ['sales_order_id' => $o->sales_order_id]" /></template>
-                                @elseif(!$isToPack && !$isUnpaid)
+                                @elseif($showsWaybill)
                                     <x-ui.button size="row" :href="route('ext.shopee.orders.awb', ['orderSn' => $orderSn])" target="_blank" rel="noopener">Print waybill</x-ui.button>
                                 @endif
                                 <x-ui.row-menu :label="'Actions for order ' . $orderSn" :id="'sp-menu-' . $o->id">
@@ -290,7 +291,7 @@
                                     @if($o->sales_order_id)
                                         <x-ui.menu-item icon="receipt" :href="url('/sales/orders/' . $o->sales_order_id)">Sales order {{ $o->sales_order_id }}</x-ui.menu-item>
                                     @endif
-                                    @if(!$isToPack && !$isUnpaid)
+                                    @if($showsWaybill)
                                         <x-ui.menu-item icon="file" :href="route('ext.shopee.orders.awb', ['orderSn' => $orderSn])" target="_blank" rel="noopener">Print waybill</x-ui.menu-item>
                                     @endif
                                     @if($isToHandover || $isShipped)

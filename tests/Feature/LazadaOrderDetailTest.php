@@ -148,6 +148,29 @@ class LazadaOrderDetailTest extends TestCase
         return $order->fresh('products');
     }
 
+    public function test_the_order_page_offers_the_waybill_only_once_there_is_a_parcel(): void
+    {
+        $viewer = $this->viewer();
+
+        foreach (['delivered' => true, 'shipped' => true, 'packed' => true, 'pending' => false, 'unpaid' => false, 'canceled' => false] as $status => $offered) {
+            $order = $this->order($status, ['order_id' => 'LZ-WB-'.strtoupper($status)]);
+            $html = $this->actingAs($viewer)->get('/channels/lazada/'.$this->lazadaStore->id.'/orders/'.$order->order_id)->assertOk()->getContent();
+
+            $this->assertSame($offered, str_contains($html, '/orders/'.$order->order_id.'/awb"'), $status);
+        }
+    }
+
+    public function test_a_waybill_lazada_cannot_give_answers_with_a_plain_page(): void
+    {
+        $order = $this->order('delivered', ['order_id' => 'LZ-WB-NONE']);
+
+        $this->actingAs($this->viewer())
+            ->get('/channels/lazada/'.$this->lazadaStore->id.'/orders/'.$order->order_id.'/awb')
+            ->assertStatus(422)
+            ->assertSee('Waybill not available')
+            ->assertDontSee('AWB Error');
+    }
+
     public function test_the_detail_page_renders_inside_the_workspace_for_the_read_tier(): void
     {
         $order = $this->order();

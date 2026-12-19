@@ -71,7 +71,7 @@ final class LazadaAppFulfillment
             return AppFulfillment::waybill($body, 'awb_' . $orderId . '.pdf');
         }
 
-        $message = preg_match('#<p>(.*?)</p>#s', $body, $m) ? html_entity_decode(strip_tags($m[1])) : '';
+        $message = preg_match('#<p[^>]*data-waybill-message[^>]*>(.*?)</p>#s', $body, $m) ? html_entity_decode(strip_tags($m[1])) : '';
         if ($message === '') {
             $message = AppFulfillment::webOutcome($answer, 'lazada_orders_last_result')['message'];
         }

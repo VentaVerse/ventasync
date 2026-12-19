@@ -342,6 +342,22 @@ class LazadaWorkspaceTest extends TestCase
         $this->assertSame($before, $order->fresh()->getAttributes());
     }
 
+    public function test_print_waybill_shows_on_every_order_with_a_parcel_and_no_saved_copy_is_needed(): void
+    {
+        $this->seedLazadaOrders();
+
+        $html = $this->actingAs($this->lazadaOrdersOnlyOperator())
+            ->get('/channels/lazada/'.$this->lazadaStore->id.'/orders?tab=ALL&per_page=50')->assertOk()->getContent();
+
+        foreach (['packed', 'ready_to_ship', 'shipped', 'delivered', 'failed_delivery'] as $status) {
+            $this->assertStringContainsString('/orders/T2-'.strtoupper($status).'/awb"', $html, $status.' offers its waybill');
+        }
+
+        foreach (['unpaid', 'pending', 'repacked', 'canceled'] as $status) {
+            $this->assertStringNotContainsString('/orders/T2-'.strtoupper($status).'/awb"', $html, $status.' has no waybill to offer');
+        }
+    }
+
     public function test_the_manage_tier_is_offered_every_action_its_statuses_allow(): void
     {
         $this->seedLazadaOrders();
