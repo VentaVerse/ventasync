@@ -60,8 +60,11 @@ class ChannelSettingsController extends Controller
 
     private function people(User $me): Collection
     {
+        $counts = FulfillmentAccess::storeCounts();
+
         return User::query()->with('userGroup')->orderBy('name')->get(['id', 'name', 'user_group_id'])
             ->reject(fn (User $user) => $user->is($me) || $user->isAdministrator())
+            ->each(fn (User $user) => $user->setAttribute('fulfillment_stores', $counts[$user->id] ?? 0))
             ->values();
     }
 
@@ -84,7 +87,7 @@ class ChannelSettingsController extends Controller
                     }
                 }
 
-                $name = str_starts_with($store['label'], $label . ': ') ? Str::after($store['label'], $label . ': ') : $store['label'];
+                $name = str_contains($store['label'], ': ') ? Str::after($store['label'], ': ') : $store['label'];
 
                 $rows[] = [
                     'key' => $channel . ':' . $store['store_id'],

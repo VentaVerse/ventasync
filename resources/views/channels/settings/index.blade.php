@@ -21,10 +21,9 @@
         @if ($people->isEmpty())
             <x-ui.empty icon="users" title="Nobody to assign" line="Administrators already see and pack every store, and nobody changes their own access." />
         @else
-            <form method="GET" action="{{ route('channels.settings') }}" data-dirty-ignore>
+            <form class="fa-pick" method="GET" action="{{ route('channels.settings') }}" data-dirty-ignore>
                 <x-ui.select name="user" label="Person" :value="$picked?->id" placeholder="Pick a person"
-                    :options="$people->mapWithKeys(fn ($person) => [$person->id => $person->name])->all()" data-autosubmit />
-                <x-ui.button type="submit">Show</x-ui.button>
+                    :options="$people->mapWithKeys(fn ($person) => [$person->id => $person->name . ($person->fulfillment_stores > 0 ? ' · ' . $person->fulfillment_stores . ' ' . \Illuminate\Support\Str::plural('store', $person->fulfillment_stores) : '')])->all()" data-autosubmit />
             </form>
         @endif
     </section>
@@ -38,7 +37,7 @@
             <x-ui.form id="fa-form" :action="route('channels.settings.update')">
                 <input type="hidden" name="user_id" value="{{ $picked->id }}">
                 <x-ui.permission-matrix :sections="$sections" name="access" :levels="$levels"
-                    title="Stores" id="fa-all" />
+                    title="Stores" id="fa-all" fit />
             </x-ui.form>
         @endif
     @endif

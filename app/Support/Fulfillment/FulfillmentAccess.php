@@ -55,6 +55,17 @@ final class FulfillmentAccess
         return false;
     }
 
+    public static function storeCounts(): array
+    {
+        if (! Schema::hasTable(self::TABLE)) {
+            return [];
+        }
+
+        return DB::table(self::TABLE)->whereIn('level', self::LEVELS)
+            ->selectRaw('user_id, count(*) as stores')->groupBy('user_id')
+            ->pluck('stores', 'user_id')->map(fn ($n) => (int) $n)->all();
+    }
+
     public static function storesFor(User $user): array
     {
         return self::rows($user);

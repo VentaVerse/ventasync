@@ -2,7 +2,8 @@
      Read/Write choice posted as name[key], a set-all for the whole grid and for each section, and
      a tally of the rows open in each section. A row that is not writable offers None and Read
      only. locked disables every choice and hides the set-alls. id names the grid for its set-all;
-     a section is named ug-sec-{its id}. --}}
+     a section is named ug-sec-{its id}. fit sizes each choice to its own label, for levels
+     with longer names. --}}
 @props([
     'sections' => [],
     'name' => 'perm',
@@ -10,13 +11,14 @@
     'levels' => ['none' => 'None', 'read' => 'Read', 'rw' => 'Read/Write'],
     'title' => 'Pages',
     'id' => 'ug-all',
+    'fit' => false,
 ])
 @php
     $titleLower = mb_strtolower($title);
     $readOnly = array_intersect_key($levels, ['none' => true, 'read' => true]);
     $tiers = ['none' => null, 'read' => 'view', 'rw' => 'manage'];
 @endphp
-<div {{ $attributes->class('ug-pages') }} id="{{ $id }}">
+<div {{ $attributes->class(['ug-pages', 'ug-pages--fit' => $fit]) }} id="{{ $id }}">
     <div class="ug-pages__head">
         <div class="ug-pages__text">
             <h2 class="ug-pages__title">{{ $title }}</h2>

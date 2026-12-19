@@ -17,7 +17,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-tUZRiGlg.css",
+    "file": "assets/app-DLWfIRkl.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -71,7 +71,7 @@
     ]
   },
   "resources/css/ui/admin.css": {
-    "file": "assets/admin-Br8e1sOJ.css",
+    "file": "assets/admin-m8ocX2vg.css",
     "src": "resources/css/ui/admin.css",
     "isEntry": true,
     "name": "admin",

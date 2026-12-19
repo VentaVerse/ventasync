@@ -369,3 +369,6 @@
 @layer components {
   .lv-price { width: 8rem; text-align: right; }
 }
+
+/* Channel settings: the person whose fulfillment access is being set. */
+.fa-pick { max-width: 360px; }
