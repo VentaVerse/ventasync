@@ -1,7 +1,7 @@
 {
     "id": "tiktok",
     "name": "TikTok Shop",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "description": "TikTok Shop channel: OAuth, product sync, API explorer",
     "logs": {
         "ch_tiktok_api_logs": {

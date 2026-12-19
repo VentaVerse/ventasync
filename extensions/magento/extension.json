@@ -1,7 +1,7 @@
 {
     "id": "magento",
     "name": "Magento",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "description": "Magento 2 store channel: multi-store orders, listings, stock and price push, categories, over Magento's own REST API",
     "shipping_paid_to_seller": true,
     "logs": {

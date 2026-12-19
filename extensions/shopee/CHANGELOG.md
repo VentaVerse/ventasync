@@ -1,5 +1,15 @@
 # Shopee changelog
 
+## 1.1.1 (2026-12-19)
+
+### Updates
+
+- Orders follow Fulfillment access, not the channel permission.
+
+### Bug fixes
+
+- Print waybill no longer shows on canceled orders.
+
 ## 1.1.0 (2026-12-19)
 
 ### Updates

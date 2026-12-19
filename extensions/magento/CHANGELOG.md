@@ -1,5 +1,11 @@
 # Magento changelog
 
+## 0.2.1 (2026-12-19)
+
+### Updates
+
+- Orders follow Fulfillment access, not the channel permission.
+
 ## 0.2.0 (2026-12-19)
 
 ### New features

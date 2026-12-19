@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.0-beta.7 (2026-12-19)
+
+### Updates
+
+- Fulfillment needs both the Fulfillment permission and a store assignment.
+- A channel permission no longer opens a store's orders, on the web or the mobile app.
+- A person with no assigned store is told to contact the administrator.
+- Current packers keep their stores on upgrade.
+
+### Bug fixes
+
+- Print waybill shows on shipped and delivered Lazada orders.
+- A channel notice no longer shows to people without that channel.
+
 ## 2.0.0-beta.6 (2026-12-19)
 
 ### New features

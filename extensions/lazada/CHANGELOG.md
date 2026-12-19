@@ -1,5 +1,16 @@
 # Lazada changelog
 
+## 1.1.1 (2026-12-19)
+
+### Updates
+
+- Orders follow Fulfillment access, not the channel permission.
+
+### Bug fixes
+
+- Print waybill shows on shipped and delivered orders.
+- A plain page when Lazada has no waybill.
+
 ## 1.1.0 (2026-12-19)
 
 ### Updates

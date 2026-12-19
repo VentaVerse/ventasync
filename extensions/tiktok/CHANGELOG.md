@@ -1,5 +1,11 @@
 # TikTok Shop changelog
 
+## 1.1.1 (2026-12-19)
+
+### Updates
+
+- Orders follow Fulfillment access, not the channel permission.
+
 ## 1.1.0 (2026-12-19)
 
 ### Updates
