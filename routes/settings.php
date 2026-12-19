@@ -16,7 +16,7 @@ use App\Http\Controllers\Settings\InvoiceController;
 Route::prefix('settings')->group(function () {
     Route::group([], function () {
         Route::get('/', [SettingsHubController::class, 'index'])->name('settings.hub')
-            ->defaults('permission_key', 'settings/general|settings/branding|settings/email|settings/currency|settings/tax|settings/order_status|settings/fulfillment|settings/invoice|settings/user|settings/user_group|settings/api_client|settings/scheduled_task|settings/error_log|settings/extension');
+            ->defaults('permission_key', 'settings/general|settings/branding|settings/email|settings/currency|settings/tax|settings/order_status|settings/invoice|settings/user|settings/user_group|settings/api_client|settings/scheduled_task|settings/error_log|settings/extension');
 
         Route::get('/general', [SettingController::class, 'edit'])->name('settings.general')->defaults('tab', 'general');
         Route::get('/website', [SettingController::class, 'edit'])->name('settings.website')->defaults('tab', 'website');
@@ -94,8 +94,6 @@ Route::prefix('settings')->group(function () {
         Route::delete('/user-groups/{id}', [UserGroupController::class, 'destroy'])->name('user_groups.destroy');
     });
 
-    Route::get('/fulfillment', [\App\Http\Controllers\Settings\FulfillmentController::class, 'edit'])->name('settings.fulfillment');
-    Route::put('/fulfillment', [\App\Http\Controllers\Settings\FulfillmentController::class, 'update'])->name('settings.fulfillment.update');
 
     Route::get('/taxes', [TaxController::class, 'index'])->name('taxes.index');
     Route::put('/taxes/registration', [TaxController::class, 'updateRegistration'])->name('taxes.registration');

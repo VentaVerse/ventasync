@@ -32,7 +32,7 @@ class PagePermissionTest extends TestCase
         'audit/activity_log',
         'mcp/ai_tools',
         'settings/general', 'settings/branding', 'settings/email', 'settings/currency', 'settings/tax',
-        'settings/order_status', 'settings/fulfillment', 'settings/invoice',
+        'settings/order_status', 'settings/invoice',
         'settings/user', 'account/password', 'settings/user_group', 'settings/api_client',
         'settings/scheduled_task', 'settings/error_log', 'settings/extension',
     ];
@@ -84,7 +84,7 @@ class PagePermissionTest extends TestCase
 
     public function test_the_catalog_is_exactly_the_approved_rows(): void
     {
-        $this->assertCount(52, self::APPROVED);
+        $this->assertCount(51, self::APPROVED);
         $this->assertEqualsCanonicalizing(self::APPROVED, array_keys($this->catalog()->available()));
     }
 

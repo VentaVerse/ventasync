@@ -246,25 +246,26 @@ class PackingCheckTest extends TestCase
             ->postJson(route('fulfillment.packing_check.verify', ['channel' => 'lazada', 'order' => $order->id]), ['counts' => ['l0' => '2', 'l1' => '4']])->assertForbidden();
     }
 
-    public function test_the_switch_lives_on_settings_fulfillment(): void
+    public function test_the_switch_lives_on_channel_settings(): void
     {
         Setting::singleton()->update(['packing_check' => false]);
-        $admin = $this->packer(['manage_settings/fulfillment', 'view_settings/general']);
+        $admin = $this->packer(['view_channels/settings', 'manage_channels/settings']);
 
-        $this->actingAs($admin)->get(route('settings.hub'))->assertOk()->assertSee(route('settings.fulfillment'), false);
-        $this->actingAs($admin)->get(route('settings.fulfillment'))->assertOk()->assertSee('Count every item before booking');
+        $this->actingAs($admin)->get('/settings/fulfillment')->assertRedirect('/channels/settings');
+        $this->actingAs($admin)->get(route('channels.settings'))->assertOk()->assertSee('Count every item before booking');
 
-        $this->actingAs($admin)->put(route('settings.fulfillment.update'), ['packing_check' => '1'])
-            ->assertRedirect(route('settings.fulfillment'))->assertSessionHas('status', 'Fulfillment settings saved.');
+        $this->actingAs($admin)->post(route('channels.settings.update'), ['packing_check' => '1'])
+            ->assertRedirect(route('channels.settings'))->assertSessionHas('status', 'Channel settings saved.');
         $this->assertTrue((bool) Setting::singleton()->fresh()->packing_check);
 
-        $this->actingAs($admin)->get(route('settings.fulfillment'))->assertSee('name="packing-check"', false);
+        $this->actingAs($admin)->post(route('channels.settings.update'), [])->assertRedirect();
+        $this->assertTrue((bool) Setting::singleton()->fresh()->packing_check, 'a save that does not carry the switch leaves it alone');
 
-        $this->actingAs($admin)->put(route('settings.fulfillment.update'), [])->assertRedirect();
+        $this->actingAs($admin)->post(route('channels.settings.update'), ['packing_check' => '0'])->assertRedirect();
         $this->assertFalse((bool) Setting::singleton()->fresh()->packing_check);
 
-        $viewer = $this->packer(['view_settings/fulfillment']);
-        $this->actingAs($viewer)->put(route('settings.fulfillment.update'), ['packing_check' => '1']);
+        $viewer = $this->packer(['view_channels/settings']);
+        $this->actingAs($viewer)->post(route('channels.settings.update'), ['packing_check' => '1']);
         $this->assertFalse((bool) Setting::singleton()->fresh()->packing_check, 'looking is not changing');
     }
 

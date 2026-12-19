@@ -59,8 +59,6 @@ return [
             'controllers' => ['App\Http\Controllers\Settings\TaxController']],
         'settings/order_status' => ['section' => 'settings', 'group' => 'Selling', 'label' => 'Order statuses', 'route' => 'order_statuses.index',
             'controllers' => ['App\Http\Controllers\Settings\OrderStatusController']],
-        'settings/fulfillment' => ['section' => 'settings', 'group' => 'Selling', 'label' => 'Fulfillment', 'route' => 'settings.fulfillment',
-            'controllers' => ['App\Http\Controllers\Settings\FulfillmentController']],
         'settings/invoice' => ['section' => 'settings', 'group' => 'Selling', 'label' => 'Invoices', 'route' => 'settings.invoices',
             'controllers' => ['App\Http\Controllers\Settings\InvoiceController']],
         'settings/user' => ['section' => 'settings', 'group' => 'Access', 'label' => 'Users', 'route' => 'users.index',

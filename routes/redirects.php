@@ -115,7 +115,8 @@ Route::get('/petty-cash/{any?}', fn (?string $any = null) => redirect($withQuery
 Route::get('/channels/fulfilment/{any?}', fn (?string $any = null) => redirect($withQuery('/channels/fulfillment'.($any ? '/'.$any : '')), 301))
     ->where('any', '.*');
 
-Route::get('/settings/fulfilment', fn () => redirect($withQuery('/settings/fulfillment'), 301));
+Route::get('/settings/fulfilment', fn () => redirect($withQuery('/channels/settings'), 301));
+Route::get('/settings/fulfillment', fn () => redirect($withQuery('/channels/settings'), 301));
 
 Route::get('/warehousing/inventory', fn () => redirect($withQuery('/warehousing/stock'), 301));
 

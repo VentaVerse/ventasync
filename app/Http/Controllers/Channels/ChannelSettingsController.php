@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Channels;
 use App\Channels\ChannelRegistry;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Channels\FulfillmentAccessRequest;
+use App\Models\Setting;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\PermissionCatalog;
 use App\Support\Fulfillment\FulfillmentAccess;
 use Illuminate\Http\Request;
@@ -30,11 +32,18 @@ class ChannelSettingsController extends Controller
             'sections' => $picked === null ? [] : $this->sections($catalog, $stores, $picked),
             'storeCount' => array_sum(array_map('count', $stores)),
             'levels' => self::LEVELS,
+            'packingCheck' => (bool) Setting::singleton()->packing_check,
         ]);
     }
 
     public function update(FulfillmentAccessRequest $request, ChannelRegistry $registry)
     {
+        $this->savePackingCheck($request);
+
+        if ($request->validated('user_id') === null) {
+            return redirect()->route('channels.settings')->with('status', 'Channel settings saved.');
+        }
+
         $target = User::query()->findOrFail((int) $request->validated('user_id'));
 
         if ($target->is($request->user())) {
@@ -56,6 +65,27 @@ class ChannelSettingsController extends Controller
 
         return redirect()->route('channels.settings', ['user' => $target->id])
             ->with('status', 'Fulfillment access saved for ' . $target->name . '.');
+    }
+
+    private function savePackingCheck(FulfillmentAccessRequest $request): void
+    {
+        if ($request->validated('packing_check') === null) {
+            return;
+        }
+
+        $setting = Setting::singleton();
+        $before = (bool) $setting->packing_check;
+        $after = (string) $request->validated('packing_check') === '1';
+
+        if ($before === $after) {
+            return;
+        }
+
+        $setting->update(['packing_check' => $after]);
+
+        ActivityLogger::log('updated', 'Setting', (int) $setting->id, 'Fulfillment', [
+            'packing_check' => [$before ? 'on' : 'off', $after ? 'on' : 'off'],
+        ]);
     }
 
     private function people(User $me): Collection

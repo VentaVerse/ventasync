@@ -27,8 +27,6 @@ return [
         'items' => [
             ['key' => 'order_statuses', 'label' => 'Order statuses', 'icon' => 'steps', 'route' => 'order_statuses.index',
                 'keywords' => ['status', 'pending', 'shipped', 'canceled', 'workflow']],
-            ['key' => 'fulfillment', 'label' => 'Fulfillment', 'icon' => 'box', 'route' => 'settings.fulfillment',
-                'keywords' => ['packing', 'pack', 'count', 'booking', 'ship', 'packer']],
             ['key' => 'invoices', 'label' => 'Invoices', 'icon' => 'receipt', 'route' => 'settings.invoices',
                 'keywords' => ['invoice', 'pdf', 'number', 'prefix', 'logo']],
         ],
