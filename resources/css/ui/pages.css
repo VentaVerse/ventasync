@@ -715,6 +715,7 @@ textarea.input[data-grow] { field-sizing: content; min-height: 64px; max-height:
 .auth__form + .auth__form { margin-top: var(--space-2); }
 .auth__submit { width: 100%; margin-top: var(--space-1); }
 .auth__links { margin: var(--space-5) 0 0; text-align: center; }
+.auth__version { margin: var(--space-5) 0 0; text-align: center; font-size: var(--text-caption); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 @media (max-width: 719px) {
   .auth__main { padding-top: var(--space-4); }
   .auth__panel { padding: var(--space-6) var(--space-4) var(--space-4); }

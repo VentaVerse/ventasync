@@ -14,4 +14,8 @@
     </form>
 
     <p class="auth__links"><a class="link" href="{{ route('password.request') }}">Forgot password?</a></p>
+
+    <x-slot:under>
+        <p class="auth__version">{{ \App\Support\AppVersion::label() }}</p>
+    </x-slot:under>
 </x-guest-layout>

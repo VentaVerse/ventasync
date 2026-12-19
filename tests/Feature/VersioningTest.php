@@ -57,6 +57,18 @@ class VersioningTest extends TestCase
         }
     }
 
+    public function test_the_sign_in_page_names_the_version_under_the_card(): void
+    {
+        $this->dashboardReader();
+
+        $html = $this->get(route('login'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<p class="auth__version">' . AppVersion::label() . '</p>', $html);
+        $this->assertGreaterThan(strpos($html, 'Forgot password?'), strpos($html, 'auth__version'));
+
+        $this->get(route('password.request'))->assertOk()->assertDontSee('auth__version', false);
+    }
+
     private function released(string $file): array
     {
         return array_values(array_filter(AppVersion::changelog($file), fn ($r) => $r['version'] !== 'Unreleased'));

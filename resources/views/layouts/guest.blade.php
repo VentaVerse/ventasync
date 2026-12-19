@@ -28,6 +28,9 @@
         <h1 class="auth__title">{{ $title }}</h1>
         {{ $slot }}
     </div>
+    @isset($under)
+        {{ $under }}
+    @endisset
 </main>
 </body>
 </html>
