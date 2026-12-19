@@ -11,10 +11,12 @@ use App\Support\ChannelWorkspace;
 use Extensions\Lazada\LazadaExtension;
 use Extensions\Lazada\Models\LazadaStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class LazadaWorkspaceTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private LazadaStore $lazadaStore;
@@ -29,7 +31,7 @@ class LazadaWorkspaceTest extends TestCase
                 ->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function lazadaOrdersOnlyOperator(): User
@@ -42,7 +44,7 @@ class LazadaWorkspaceTest extends TestCase
                 ->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     protected function setUp(): void
@@ -285,7 +287,7 @@ class LazadaWorkspaceTest extends TestCase
                 ->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function seedLazadaOrders(): array

@@ -103,7 +103,11 @@
         </div>
     </div>
 
-    @if(empty($hasOrderTabs))
+    @if(empty($hasOrderTabs) && ! empty($unassigned))
+        <section class="sheet" aria-label="Fulfillment">
+            <x-ui.empty icon="truck" title="No stores assigned yet" line="Contact your administrator." />
+        </section>
+    @elseif(empty($hasOrderTabs))
         <section class="sheet" aria-label="Fulfillment">
             <x-ui.empty icon="truck" title="No channel orders available">
                 @if(\App\Support\Navigation::allows('extensions.index'))

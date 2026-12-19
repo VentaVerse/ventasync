@@ -10,10 +10,12 @@ use Extensions\Lazada\Models\LazadaOrder;
 use Extensions\Lazada\Models\LazadaStore;
 use Extensions\Lazada\Services\Lazada\LazadaClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class LazadaOrderActionsTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     public array $sent = [];
@@ -80,7 +82,7 @@ class LazadaOrderActionsTest extends TestCase
         $group = UserGroup::create(['name' => 'Lazada orders ' . uniqid()]);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/lazada', 'view_channel/lazada'])->pluck('id')->all());
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function order(string $status = 'pending'): LazadaOrder

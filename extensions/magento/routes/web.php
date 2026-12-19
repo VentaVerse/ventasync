@@ -42,10 +42,9 @@ Route::middleware(['auth', ResolveMagentoStore::class])->prefix('channels')->gro
         Route::get('/magento/{store}/orders/fetch-runs/{run}', [MagentoOrderController::class, 'fetchRunState'])->whereNumber('run')->name('ext.magento.orders.fetch_run_state');
         Route::post('/magento/{store}/orders/{order}/status', [MagentoOrderController::class, 'setStatus'])->whereNumber('store')->whereNumber('order')->name('ext.magento.orders.status');
         Route::post('/magento/{store}/orders/bulk-status', [MagentoOrderController::class, 'bulkStatus'])->whereNumber('store')->name('ext.magento.orders.bulk_status');
+        Route::delete('/magento/{store}/orders/{order}', [MagentoOrderController::class, 'destroy'])->whereNumber('store')->whereNumber('order')->name('ext.magento.orders.destroy');
+        Route::post('/magento/{store}/orders/bulk-delete', [MagentoOrderController::class, 'bulkDelete'])->whereNumber('store')->name('ext.magento.orders.bulk_delete');
     });
-
-    Route::delete('/magento/{store}/orders/{order}', [MagentoOrderController::class, 'destroy'])->whereNumber('store')->whereNumber('order')->name('ext.magento.orders.destroy');
-    Route::post('/magento/{store}/orders/bulk-delete', [MagentoOrderController::class, 'bulkDelete'])->whereNumber('store')->name('ext.magento.orders.bulk_delete');
 
     Route::get('/magento/{store}/listings', [MagentoListingController::class, 'index'])->whereNumber('store')->name('ext.magento.listings.index');
     Route::post('/magento/{store}/listings/refresh-status', [MagentoListingController::class, 'refreshStatus'])->whereNumber('store')->name('ext.magento.listings.refresh_status');

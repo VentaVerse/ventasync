@@ -12,7 +12,11 @@
         ];
         $__workspace = app(\App\Support\ChannelWorkspace::class);
 
+        $__open = [];
+
         foreach (app(\App\Channels\ChannelRegistry::class)->visibleCards(auth()->user()) as $__card) {
+            $__open[$__card->id] = true;
+
             if ($__only !== null && $__card->id !== $__only) {
                 continue;
             }
@@ -36,7 +40,7 @@
         }
 
         foreach (app(\App\Channels\ChannelRegistry::class)->layoutBannerContributorsById() as $__id => $__c) {
-            if ($__only !== null && $__id !== $__only) {
+            if (($__only !== null && $__id !== $__only) || ! isset($__open[$__id])) {
                 continue;
             }
 

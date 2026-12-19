@@ -108,7 +108,7 @@ Route::group(['middleware' => ['auth'], 'prefix' => 'channels', 'fulfillment' =>
     Route::post('/ventacart/{store}/orders/{order}/clear-manual', [VentaCartOrderController::class, 'clearManual'])->whereNumber('order')->name('ext.ventacart.orders.clear_manual');
 });
 
-Route::middleware(['auth'])->prefix('channels')->group(function () {
+Route::group(['middleware' => ['auth'], 'prefix' => 'channels', 'fulfillment' => true], function () {
     Route::delete('/ventacart/{store}/orders/{order}', [VentaCartOrderController::class, 'destroy'])->name('ext.ventacart.orders.destroy');
     Route::post('/ventacart/{store}/orders/bulk-delete', [VentaCartOrderController::class, 'bulkDelete'])->name('ext.ventacart.orders.bulk_delete');
 });

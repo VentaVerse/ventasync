@@ -13,10 +13,12 @@ use Extensions\Lazada\Models\LazadaStore;
 use Extensions\TikTok\Models\TikTokOrder;
 use Extensions\TikTok\TikTokExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class HandoverCourierStripTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private int $groupSeq = 0;
@@ -49,7 +51,7 @@ class HandoverCourierStripTest extends TestCase
             Permission::whereIn('key', $permissionKeys)->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function lazadaHandoverOrder(string $ref, string $courier, string $placedAt): LazadaOrder

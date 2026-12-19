@@ -12,10 +12,12 @@ use Extensions\Shopee\ShopeeExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class FulfillmentPolishTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -105,7 +107,7 @@ class FulfillmentPolishTest extends TestCase
 
         $group = UserGroup::create(['name' => 'Polish operators 3']);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
-        $user = User::factory()->create(['user_group_id' => $group->id]);
+        $user = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 
@@ -129,7 +131,7 @@ class FulfillmentPolishTest extends TestCase
         }
         $group = UserGroup::create(['name' => 'Polish operators 4']);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
-        $user = User::factory()->create(['user_group_id' => $group->id]);
+        $user = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 
@@ -145,7 +147,7 @@ class FulfillmentPolishTest extends TestCase
         }
         $group = UserGroup::create(['name' => 'Polish operators 5']);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
-        $user = User::factory()->create(['user_group_id' => $group->id]);
+        $user = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
 
         $html = $this->actingAs($user)->get('/channels/fulfillment?channel=shopee:' . \Extensions\Shopee\Models\ShopeeStore::query()->value('id') . '&tab=PENDING')->assertOk()->getContent();
         $this->assertStringContainsString('Ship-by time, soonest first', $html);
@@ -163,7 +165,7 @@ class FulfillmentPolishTest extends TestCase
 
         $group = UserGroup::create(['name' => 'Polish operators']);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
-        $user = User::factory()->create(['user_group_id' => $group->id]);
+        $user = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 
@@ -180,7 +182,7 @@ class FulfillmentPolishTest extends TestCase
         }
         $group = UserGroup::create(['name' => 'Badge readers']);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
-        $user = User::factory()->create(['user_group_id' => $group->id]);
+        $user = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
 
         \App\Support\FulfillmentBadge::forget($user);
         $this->assertSame(2, \App\Support\FulfillmentBadge::pending($user), 'two to pack; the three awaiting collection are not counted');
@@ -191,7 +193,7 @@ class FulfillmentPolishTest extends TestCase
         ShopeeOrder::create(['region' => 'ph', 'order_sn' => 'STAGE-HANDOVER', 'status' => 'PROCESSED', 'raw' => ['order_status' => 'PROCESSED']]);
         $group = UserGroup::create(['name' => 'Polish operators 2']);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all());
-        $user = User::factory()->create(['user_group_id' => $group->id]);
+        $user = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
 
         $html = $this->actingAs($user)->get('/channels/fulfillment')->assertOk()->getContent();
 

@@ -12,10 +12,12 @@ use Extensions\Lazada\Models\LazadaOrderProduct;
 use Extensions\Lazada\Models\LazadaStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class LazadaOrderDetailTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private LazadaStore $lazadaStore;
@@ -42,7 +44,7 @@ class LazadaOrderDetailTest extends TestCase
             Permission::whereIn('key', ['view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada'])->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function manager(): User
@@ -52,7 +54,7 @@ class LazadaOrderDetailTest extends TestCase
             Permission::whereIn('key', ['view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'view_channel/lazada', 'manage_channel/lazada'])->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function order(string $status = 'packed', array $overrides = []): LazadaOrder

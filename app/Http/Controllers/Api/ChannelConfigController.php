@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Channels\ChannelRegistry;
 use App\Http\Controllers\Controller;
+use App\Support\Fulfillment\FulfillmentAccess;
 use App\Support\StoreKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,10 +30,11 @@ class ChannelConfigController extends Controller
     private function channels(Request $request, ChannelRegistry $registry): array
     {
         $out = [];
+        $user = $request->user();
 
-        foreach ($registry->visibleStoreOptions($request->user()) as $option) {
+        foreach ($registry->storeOptions() as $option) {
             [$channel, $storeId] = StoreKey::split((string) $option['key']);
-            if ($storeId === null) {
+            if ($storeId === null || ! FulfillmentAccess::allows($user, $channel, $storeId, false)) {
                 continue;
             }
             $name = (string) $option['channel'];

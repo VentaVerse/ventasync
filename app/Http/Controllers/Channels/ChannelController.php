@@ -486,6 +486,7 @@ class ChannelController extends Controller
         if (empty($tabs)) {
             return view('channels.fulfillment', [
                 'hasOrderTabs' => false,
+                'unassigned' => ! $user->isAdministrator() && $registry->fulfillmentStores() !== [],
                 'orderTabs' => [],
                 'selectedChannel' => null,
                 'selectedChannelLabel' => null,

@@ -550,6 +550,10 @@ class ChannelWorkspace
             }
         }
 
+        if (\App\Support\Fulfillment\FulfillmentAccess::marks($route)) {
+            return \App\Support\Fulfillment\FulfillmentAccess::routeAllows($user, $route, $item->routeParams, 'GET');
+        }
+
         if ($item->permission !== null && ! $this->holdsAny($user, $item->permission)) {
             return false;
         }

@@ -9,10 +9,12 @@ use App\Models\User;
 use Extensions\Shopee\ShopeeExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class ShopeeReturnSolutionsTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -38,7 +40,7 @@ class ShopeeReturnSolutionsTest extends TestCase
             Permission::whereIn('key', $permissionKeys)->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     public function test_a_read_only_operator_may_ask_what_can_be_offered(): void

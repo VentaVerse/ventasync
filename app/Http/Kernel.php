@@ -53,6 +53,7 @@ class Kernel extends HttpKernel
         'app.former-names' => \App\Http\Middleware\AppDoorFormerNames::class,
         'packing.check' => \App\Http\Middleware\RequirePackingCheck::class,
         'booking.lock' => \App\Http\Middleware\OneBookingAtATime::class,
+        'fulfillment.store' => \App\Http\Middleware\EnsureFulfillmentStore::class,
 
         'scope' => \App\Http\Middleware\EnsureApiScope::class,
         'api.audit' => \App\Http\Middleware\LogApiRequest::class,

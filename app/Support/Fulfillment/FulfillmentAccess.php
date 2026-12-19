@@ -17,14 +17,24 @@ final class FulfillmentAccess
 
     public const LEVELS = [self::ORDERS, self::PACK];
 
+    public const APP_STORES = 'fulfillment.stores';
+
     private const TABLE = 'fulfillment_access';
 
     public static function level(User $user, string $channel, int $storeId): ?string
     {
-        $root = self::rootLevel($user, $channel);
+        if ($user->isAdministrator()) {
+            return self::PACK;
+        }
+
+        $door = self::doorLevel($user);
         $assigned = self::assignedLevel($user, $channel, $storeId);
 
-        return in_array(self::PACK, [$root, $assigned], true) ? self::PACK : ($root ?? $assigned);
+        if ($door === null || $assigned === null) {
+            return null;
+        }
+
+        return $door === self::PACK && $assigned === self::PACK ? self::PACK : self::ORDERS;
     }
 
     public static function allows(?User $user, string $channel, ?int $storeId, bool $needPack): bool
@@ -33,13 +43,55 @@ final class FulfillmentAccess
             return false;
         }
 
-        $root = self::rootLevel($user, $channel);
-
-        if ($root !== null && self::satisfies($root, $needPack)) {
+        if ($user->isAdministrator()) {
             return true;
         }
 
+        $door = self::doorLevel($user);
+
+        if ($door === null || ! self::satisfies($door, $needPack)) {
+            return false;
+        }
+
         return self::assigned($user, $channel, $storeId, $needPack);
+    }
+
+    public static function door(?User $user, bool $needPack = false): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if ($user->isAdministrator()) {
+            return true;
+        }
+
+        $door = self::doorLevel($user);
+
+        return $door !== null && self::satisfies($door, $needPack);
+    }
+
+    public static function stores(User $user, string $channel, bool $needPack = false): ?array
+    {
+        if ($user->isAdministrator()) {
+            return null;
+        }
+
+        $door = self::doorLevel($user);
+
+        if ($door === null || ! self::satisfies($door, $needPack)) {
+            return [];
+        }
+
+        $ids = [];
+
+        foreach (self::rows($user) as $row) {
+            if ($row['channel'] === $channel && self::satisfies($row['level'], $needPack)) {
+                $ids[] = $row['store_id'];
+            }
+        }
+
+        return $ids;
     }
 
     public static function assigned(User $user, string $channel, ?int $storeId, bool $needPack): bool
@@ -70,29 +122,24 @@ final class FulfillmentAccess
         return $out;
     }
 
-    public static function hasAny(?User $user): bool
-    {
-        return $user !== null && self::rows($user) !== [];
-    }
-
     public static function routeAllows(?User $user, Route $route, array $parameters, string $method): bool
     {
         if ($user === null || ! self::marks($route)) {
             return false;
         }
 
+        $needPack = app(PermissionCatalog::class)->tierFor($route, $method) === 'manage';
         $channel = self::channelOf($route, $parameters);
 
         if ($channel === null) {
-            return self::hasAny($user);
+            return self::door($user, $needPack);
         }
 
         $store = $parameters['store'] ?? null;
         $storeId = is_object($store) && method_exists($store, 'getKey') ? (int) $store->getKey()
             : (is_scalar($store) && ctype_digit((string) $store) ? (int) $store : null);
-        $tier = app(PermissionCatalog::class)->tierFor($route, $method);
 
-        return self::assigned($user, $channel, $storeId, $tier === 'manage');
+        return self::allows($user, $channel, $storeId, $needPack);
     }
 
     public static function marks(Route $route): bool
@@ -198,6 +245,7 @@ final class FulfillmentAccess
     public static function forget(User $user): void
     {
         request()->attributes->remove(self::memoKey($user));
+        request()->attributes->remove('fulfillment_door.' . $user->getKey() . '.' . (int) $user->user_group_id);
     }
 
     private static function channelOf(Route $route, array $parameters): ?string
@@ -215,13 +263,24 @@ final class FulfillmentAccess
         return null;
     }
 
-    private static function rootLevel(User $user, string $channel): ?string
+    private static function doorLevel(User $user): ?string
     {
-        if ($user->isAdministrator() || $user->hasPermission('manage_channel/' . $channel)) {
-            return self::PACK;
+        $request = request();
+        $key = 'fulfillment_door.' . $user->getKey() . '.' . (int) $user->user_group_id;
+
+        if ($request->attributes->has($key)) {
+            return $request->attributes->get($key);
         }
 
-        return $user->hasPermission('view_channel/' . $channel) ? self::ORDERS : null;
+        $level = match (true) {
+            $user->hasPermission('manage_fulfillment') => self::PACK,
+            $user->hasPermission('view_fulfillment') => self::ORDERS,
+            default => null,
+        };
+
+        $request->attributes->set($key, $level);
+
+        return $level;
     }
 
     private static function assignedLevel(User $user, string $channel, int $storeId): ?string

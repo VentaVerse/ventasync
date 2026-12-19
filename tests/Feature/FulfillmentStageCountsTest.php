@@ -18,10 +18,12 @@ use Extensions\TikTok\Models\TikTokOrder;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\TikTokExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class FulfillmentStageCountsTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private function install(string $id, string $provider): void
@@ -55,7 +57,7 @@ class FulfillmentStageCountsTest extends TestCase
 
         $group = UserGroup::create(['name' => 'Stage readers']);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', 'view_channel/shopee'])->pluck('id')->all());
-        $user = User::factory()->create(['user_group_id' => $group->id]);
+        $user = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
         $html = $this->actingAs($user)->get('/channels/fulfillment?channel=shopee:' . $store->id)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/fqh-store__fig-l">to handover<\/span>\s*<span class="fqh-store__fig-n[^"]*">4</', $html);

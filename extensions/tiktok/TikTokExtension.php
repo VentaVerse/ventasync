@@ -532,8 +532,11 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
         }
 
         $storeId = $request->integer('store') ?: null;
-        $base = TikTokOrder::query()->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId));
-        $query = TikTokOrder::query()->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId));
+        $allowed = $request->attributes->get(\App\Support\Fulfillment\FulfillmentAccess::APP_STORES);
+        $scope = fn ($q) => $q->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId))
+            ->when($storeId === null && is_array($allowed), fn ($q) => $q->whereIn('store_id', $allowed));
+        $base = $scope(TikTokOrder::query());
+        $query = $scope(TikTokOrder::query());
         $storeNames = TikTokStore::query()->pluck('store_name', 'id');
 
         if ($tab !== 'ALL') {

@@ -14,10 +14,12 @@ use Extensions\Shopee\Models\ShopeeStore;
 use Extensions\Shopee\ShopeeExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class ShopeeOrderDetailTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -42,7 +44,7 @@ class ShopeeOrderDetailTest extends TestCase
             Permission::whereIn('key', ['view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee'])->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function manager(): User
@@ -52,7 +54,7 @@ class ShopeeOrderDetailTest extends TestCase
             Permission::whereIn('key', ['view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'view_channel/shopee', 'manage_channel/shopee'])->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function order(string $status = 'READY_TO_SHIP', array $overrides = []): ShopeeOrder

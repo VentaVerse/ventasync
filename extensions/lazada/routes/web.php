@@ -164,7 +164,7 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::post('/lazada/{store}/orders/{orderId}/ship-print', [LazadaOrderController::class, 'shipAndPrintPost'])->middleware('booking.lock:lazada')->name('ext.lazada.orders.ship_print_post');
     });
 
-    Route::group([], function () {
+    Route::group(['fulfillment' => true], function () {
         Route::get('/lazada/{store}/orders/{orderId}/cancel-reasons', [LazadaOrderController::class, 'cancelReasons'])->name('ext.lazada.orders.cancel_reasons');
         Route::post('/lazada/{store}/orders/reset', [LazadaOrderController::class, 'reset'])->name('ext.lazada.orders.reset');
         Route::post('/lazada/{store}/orders/{orderId}/cancel', [LazadaOrderController::class, 'cancel'])->name('ext.lazada.orders.cancel');

@@ -17,10 +17,12 @@ use Extensions\VentaCart\Models\VentaCartOrder;
 use Extensions\VentaCart\Models\VentaCartStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class PackingCheckTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private LazadaStore $lazada;
@@ -47,12 +49,13 @@ class PackingCheckTest extends TestCase
         Cache::flush();
     }
 
-    private function packer(array $keys = ['manage_channel/lazada', 'manage_channel/shopee', 'manage_channel/tiktok', 'manage_channel/ventacart']): User
+    private function packer(array $keys = [], bool $assigned = true): User
     {
         $group = UserGroup::create(['name' => 'Packers ' . uniqid()]);
-        $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', ...$keys])->pluck('id')->all());
+        $group->permissions()->attach(Permission::whereIn('key', ['view_fulfillment', 'manage_fulfillment', ...$keys])->pluck('id')->all());
+        $packer = User::factory()->create(['user_group_id' => $group->id]);
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $assigned ? $this->assignFulfillment($packer, 'lazada', $this->lazada->id) : $packer;
     }
 
     private function lazadaOrder(string $orderId = '1105065607396146'): LazadaOrder
@@ -205,16 +208,19 @@ class PackingCheckTest extends TestCase
         $packer = $this->packer();
 
         $shopee = ShopeeStore::query()->create(['store_name' => 'Main store', 'enabled' => true, 'partner_id' => 1, 'partner_key' => 'k', 'shop_id' => 2, 'access_token' => 't', 'refresh_token' => 'r', 'mode' => 'production']);
+        $this->assignFulfillment($packer, 'shopee', $shopee->id);
         ShopeeOrder::create(['store_id' => $shopee->id, 'region' => 'ph', 'order_sn' => 'SP-1', 'status' => 'READY_TO_SHIP', 'order_created_at' => now(), 'raw' => []]);
         $this->actingAs($packer)->postJson(route('ext.shopee.orders.ship', ['store' => $shopee->id, 'orderSn' => 'SP-1']), ['type' => 'dropoff'])
             ->assertStatus(422)->assertJsonPath('message', 'Count the items before booking this order.');
 
         $tiktok = TikTokStore::create(['store_name' => 'Gearshipper', 'enabled' => true, 'mode' => 'production', 'app_key' => 'k', 'app_secret' => 's', 'access_token' => 't', 'refresh_token' => 'r', 'shop_cipher' => 'c']);
+        $this->assignFulfillment($packer, 'tiktok', $tiktok->id);
         $tt = TikTokOrder::create(['store_id' => $tiktok->id, 'order_id' => 'TT-1', 'status' => 'AWAITING_SHIPMENT', 'order_created_at' => now(), 'raw' => []]);
         $this->actingAs($packer)->post(route('ext.tiktok.orders.ship', ['store' => $tiktok->id, 'id' => $tt->id]))
             ->assertSessionHas('error', 'Count the items before booking this order.');
 
         $ventacart = VentaCartStore::query()->create(['store_name' => 'Shop A', 'enabled' => true, 'base_url' => 'https://shop.test', 'api_token' => 'x']);
+        $this->assignFulfillment($packer, 'ventacart', $ventacart->id);
         $vo = VentaCartOrder::query()->create(['store_id' => $ventacart->id, 'ventacart_order_id' => 77, 'ventacart_order_number' => 77, 'status' => 'processing', 'raw' => []]);
         foreach (['ext.ventacart.orders.book', 'ext.ventacart.orders.book_manual'] as $name) {
             $this->actingAs($packer)->postJson(route($name, ['store' => $ventacart->id, 'order' => $vo->id]), [])
@@ -240,9 +246,12 @@ class PackingCheckTest extends TestCase
     {
         $order = $this->lazadaOrder();
 
-        $this->actingAs($this->packer(['manage_channel/shopee']))
+        $outsider = $this->packer(['manage_channel/lazada'], false);
+        $this->assignFulfillment($outsider, 'shopee', 1);
+
+        $this->actingAs($outsider)
             ->getJson(route('fulfillment.packing_check.show', ['channel' => 'lazada', 'order' => $order->id]))->assertForbidden();
-        $this->actingAs($this->packer(['manage_channel/shopee']))
+        $this->actingAs($outsider)
             ->postJson(route('fulfillment.packing_check.verify', ['channel' => 'lazada', 'order' => $order->id]), ['counts' => ['l0' => '2', 'l1' => '4']])->assertForbidden();
     }
 

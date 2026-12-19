@@ -700,9 +700,13 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
         }
 
         $storeId = $request->integer('store') ?: null;
+        $allowed = $request->attributes->get(\App\Support\Fulfillment\FulfillmentAccess::APP_STORES);
         if ($storeId !== null) {
             $base = LazadaOrder::query()->where('store_id', $storeId);
             $query = LazadaOrder::query()->where('store_id', $storeId);
+        } elseif (is_array($allowed)) {
+            $base = LazadaOrder::query()->whereIn('store_id', $allowed);
+            $query = LazadaOrder::query()->whereIn('store_id', $allowed);
         } else {
             $region = LazadaStore::defaultStore()->region ?? 'ph';
             $base = LazadaOrder::query()->where('region', $region);

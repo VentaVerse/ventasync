@@ -8,10 +8,12 @@ use App\Models\Admin\UserGroup;
 use Extensions\Shopee\Models\ShopeeOrder;
 use Extensions\Shopee\Models\ShopeeOrderProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class OrderPrintListsTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -38,7 +40,7 @@ class OrderPrintListsTest extends TestCase
         $group = UserGroup::create(['name' => 'Print '.implode('-', $keys)]);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_fulfillment', ...$keys])->pluck('id')->all());
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function seedOrders(): array
@@ -118,8 +120,13 @@ class OrderPrintListsTest extends TestCase
             ->post(route('fulfillment.print.pick', ['channel' => 'shopee']), ['ids' => $ids])
             ->assertOk();
 
-        $this->actingAs($this->userWith(['view_channel/lazada']))
+        $stranger = $this->userWith(['view_channel/lazada']);
+        $this->actingAs($stranger)
             ->post(route('fulfillment.print.pick', ['channel' => 'shopee']), ['ids' => $ids])
+            ->assertRedirect()
+            ->assertSessionHas('error', "You don't have permission to change this.");
+        $this->actingAs($stranger)
+            ->postJson(route('fulfillment.print.pick', ['channel' => 'shopee']), ['ids' => $ids])
             ->assertForbidden();
 
     }
@@ -134,9 +141,14 @@ class OrderPrintListsTest extends TestCase
 
     public function test_an_unknown_channel_is_not_a_channel(): void
     {
-        $this->actingAs($this->userWith(['view_channel/shopee']))
+        $admin = User::factory()->create(['user_group_id' => UserGroup::firstOrCreate(['name' => 'Administrator'])->id]);
+
+        $this->actingAs($admin)
             ->post(route('fulfillment.print.pick', ['channel' => 'nosuchchannel']), ['ids' => [1]])
             ->assertNotFound();
+        $this->actingAs($this->userWith(['view_channel/shopee']))
+            ->postJson(route('fulfillment.print.pick', ['channel' => 'nosuchchannel']), ['ids' => [1]])
+            ->assertForbidden();
     }
 
     public function test_a_selection_that_no_longer_exists_says_so_rather_than_printing_nothing(): void

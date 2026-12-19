@@ -12,10 +12,12 @@ use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\Services\TikTok\TikTokClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class TikTokReturnsTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private array $sentCalls = [];
@@ -61,7 +63,7 @@ class TikTokReturnsTest extends TestCase
         $group = UserGroup::create(['name' => 'TikTok returns ' . (++$this->groupSeq)]);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function sampleReturn(array $overrides = []): array
@@ -148,7 +150,7 @@ class TikTokReturnsTest extends TestCase
     {
         $group = UserGroup::create(['name' => 'TikTok settings ' . (++$this->groupSeq)]);
         $group->permissions()->attach(Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
-        $admin = User::factory()->create(['user_group_id' => $group->id]);
+        $admin = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
 
         $this->actingAs($admin)->post(route('ext.tiktok.return_status_map'), ['map' => ['RETURN_OR_REFUND_REQUEST_COMPLETE' => 11, 'REJECTED' => '']])
             ->assertRedirect();

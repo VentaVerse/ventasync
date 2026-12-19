@@ -13,10 +13,12 @@ use Extensions\TikTok\Models\TikTokOrderProduct;
 use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\TikTokExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class TikTokWorkspaceTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private TikTokStore $tiktokStore;
@@ -31,7 +33,7 @@ class TikTokWorkspaceTest extends TestCase
                 ->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function tiktokOrdersOnlyOperator(): User
@@ -44,7 +46,7 @@ class TikTokWorkspaceTest extends TestCase
                 ->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     protected function setUp(): void
@@ -114,7 +116,7 @@ class TikTokWorkspaceTest extends TestCase
         $url = route('ext.tiktok.categories.index', ['store' => $this->tiktokStore->id]);
         $reader = UserGroup::create(['name' => 'TikTok Categories Readers']);
         $reader->permissions()->attach(Permission::whereIn('key', ['view_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
-        $readerUser = User::factory()->create(['user_group_id' => $reader->id]);
+        $readerUser = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $reader->id]));
 
         $page = $this->actingAs($readerUser)->get($url)->assertOk();
         $page->assertSee(route('ext.tiktok.categories.sync', ['store' => $this->tiktokStore->id]), false);
@@ -130,11 +132,11 @@ class TikTokWorkspaceTest extends TestCase
 
         $outsider = UserGroup::create(['name' => 'TikTok Outsiders']);
         $outsider->permissions()->attach(Permission::whereIn('key', ['view_channel/shopee'])->pluck('id')->all());
-        $this->assertNotSame(200, $this->actingAs(User::factory()->create(['user_group_id' => $outsider->id]))->get($url)->getStatusCode());
+        $this->assertNotSame(200, $this->actingAs($this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $outsider->id])))->get($url)->getStatusCode());
 
         $manager = UserGroup::create(['name' => 'TikTok Categories Managers']);
         $manager->permissions()->attach(Permission::whereIn('key', ['manage_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all());
-        $this->actingAs(User::factory()->create(['user_group_id' => $manager->id]))->get($url)
+        $this->actingAs($this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $manager->id])))->get($url)
             ->assertOk()->assertSee(route('ext.tiktok.categories.sync', ['store' => $this->tiktokStore->id]), false);
     }
 
@@ -313,7 +315,7 @@ class TikTokWorkspaceTest extends TestCase
                 ->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function seedOrderPerStatus(): array

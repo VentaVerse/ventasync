@@ -625,9 +625,13 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
         }
 
         $storeId = $request->integer('store') ?: null;
+        $allowed = $request->attributes->get(\App\Support\Fulfillment\FulfillmentAccess::APP_STORES);
         if ($storeId !== null) {
             $base = ShopeeOrder::query()->where('store_id', $storeId);
             $query = ShopeeOrder::query()->where('store_id', $storeId);
+        } elseif (is_array($allowed)) {
+            $base = ShopeeOrder::query()->whereIn('store_id', $allowed);
+            $query = ShopeeOrder::query()->whereIn('store_id', $allowed);
         } else {
             $region = ShopeeStore::defaultStore()->region ?? 'ph';
             $base = ShopeeOrder::query()->where('region', $region);

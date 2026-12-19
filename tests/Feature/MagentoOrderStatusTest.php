@@ -16,10 +16,12 @@ use Extensions\Magento\Services\Magento\MagentoOrderSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakesMagento;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class MagentoOrderStatusTest extends TestCase
 {
+    use GrantsFulfillment;
     use FakesMagento;
     use RefreshDatabase;
 
@@ -49,7 +51,7 @@ class MagentoOrderStatusTest extends TestCase
         $group = UserGroup::create(['name' => 'Magento status group ' . (++$this->groupSeq)]);
         $group->permissions()->attach(Permission::whereIn('key', $keys)->pluck('id')->all());
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function manager(): User

@@ -13,10 +13,12 @@ use Extensions\VentaCart\Services\VentaCart\VentaCartOrderSync;
 use Extensions\VentaCart\VentaCartExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class VentaCartFulfillmentTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private const BASE = 'https://one.ventacart.test';
@@ -60,7 +62,7 @@ class VentaCartFulfillmentTest extends TestCase
         if (! isset($this->users[$name])) {
             $group = UserGroup::create(['name' => $name]);
             $group->permissions()->attach(Permission::whereIn('key', $keys)->pluck('id')->all());
-            $this->users[$name] = User::factory()->create(['user_group_id' => $group->id]);
+            $this->users[$name] = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
         }
 
         return $this->users[$name];

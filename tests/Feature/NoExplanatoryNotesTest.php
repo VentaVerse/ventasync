@@ -24,6 +24,7 @@ class NoExplanatoryNotesTest extends TestCase
         '/did not (answer|go through)(, so no balance is shown)?\.$/', // error
         '/^(The default currency|An Administrator account) cannot be deleted\.$/', // error
         '/^This product is missing its weight or size\.$/', // error
+        '/^Contact your administrator\.$/', // empty
     ];
 
     public function test_no_note_or_line_holds_an_explanatory_sentence(): void

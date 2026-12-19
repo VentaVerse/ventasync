@@ -12,10 +12,12 @@ use Extensions\TikTok\Models\TikTokStore;
 use Extensions\TikTok\TikTokExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class TikTokOrderDetailTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private TikTokStore $tiktokStore;
@@ -42,7 +44,7 @@ class TikTokOrderDetailTest extends TestCase
             Permission::whereIn('key', ['view_channel/tiktok', 'view_channel/tiktok', 'view_channel/tiktok'])->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function manager(): User
@@ -52,7 +54,7 @@ class TikTokOrderDetailTest extends TestCase
             Permission::whereIn('key', ['view_channel/tiktok', 'view_channel/tiktok', 'manage_channel/tiktok'])->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function order(string $status = 'AWAITING_COLLECTION', array $overrides = []): TikTokOrder

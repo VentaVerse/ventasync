@@ -20,9 +20,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class VentaCartOrderApiController extends Controller
 {
-    public function stores()
+    public function stores(Request $request)
     {
+        $allowed = \App\Support\Fulfillment\FulfillmentAccess::stores($request->user(), 'ventacart');
+
         $stores = VentaCartStore::where('enabled', true)
+            ->when($allowed !== null, fn ($q) => $q->whereIn('id', $allowed))
             ->orderBy('store_name')
             ->get(['id', 'store_name']);
 

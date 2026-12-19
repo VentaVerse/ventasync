@@ -17,10 +17,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class BookingGuardsTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -47,7 +49,7 @@ class BookingGuardsTest extends TestCase
         $group->permissions()->detach();
         $group->permissions()->attach(Permission::whereIn('key', ['view_channel/' . $channel, 'manage_channel/' . $channel])->pluck('id')->all());
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function shopeeOrder(string $status): array

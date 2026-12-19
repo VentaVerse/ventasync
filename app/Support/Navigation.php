@@ -397,6 +397,11 @@ class Navigation
         }
 
         $route = Route::getRoutes()->getByName($routeName);
+
+        if (\App\Support\Fulfillment\FulfillmentAccess::marks($route)) {
+            return \App\Support\Fulfillment\FulfillmentAccess::routeAllows($user, $route, $params, 'GET');
+        }
+
         $catalog = app(\App\Services\PermissionCatalog::class);
         $class = $catalog->classOf($route);
         $key = $class === null ? null : $catalog->keyForRoute($route, $class);
@@ -405,8 +410,7 @@ class Navigation
             return true;
         }
 
-        return $catalog->allows($user, $key, $route->defaults['permission_tier'] ?? 'view')
-            || \App\Support\Fulfillment\FulfillmentAccess::routeAllows($user, $route, $params, 'GET');
+        return $catalog->allows($user, $key, $route->defaults['permission_tier'] ?? 'view');
     }
 
     private static function itemPermissionAllows(array $item): bool

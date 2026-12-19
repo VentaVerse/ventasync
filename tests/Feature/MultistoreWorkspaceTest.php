@@ -14,10 +14,12 @@ use Extensions\OpenCart\OpenCartExtension;
 use Extensions\VentaCart\Models\VentaCartStore;
 use Extensions\VentaCart\VentaCartExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class MultistoreWorkspaceTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -115,7 +117,7 @@ class MultistoreWorkspaceTest extends TestCase
             Permission::whereIn('key', ['manage_fulfillment', ...$keys])->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function outsider(string $channel): User
@@ -126,7 +128,7 @@ class MultistoreWorkspaceTest extends TestCase
             Permission::whereIn('key', ['manage_fulfillment', 'view_dashboard'])->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     public static function channelProvider(): array
@@ -361,7 +363,7 @@ class MultistoreWorkspaceTest extends TestCase
                 ->pluck('id')
                 ->all()
         );
-        $user = User::factory()->create(['user_group_id' => $group->id]);
+        $user = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
 
         $this->assertTrue($user->hasPermission('view_catalog/review'));
 
@@ -400,7 +402,7 @@ class MultistoreWorkspaceTest extends TestCase
                 ->pluck('id')
                 ->all()
         );
-        $user = User::factory()->create(['user_group_id' => $group->id]);
+        $user = $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
 
         [$ventaCartStore] = $this->storeIds('ventacart');
         [$opencartStore] = $this->storeIds('opencart');
@@ -600,7 +602,7 @@ class MultistoreWorkspaceTest extends TestCase
                 ->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function ventaCartOrder(int $storeId, string $customer, string $status): \Extensions\VentaCart\Models\VentaCartOrder

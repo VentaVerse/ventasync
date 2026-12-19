@@ -10,10 +10,12 @@ use Extensions\VentaCart\Models\VentaCartOrder;
 use Extensions\VentaCart\Models\VentaCartStore;
 use Extensions\VentaCart\VentaCartExtension;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class VentaCartOrdersPanelTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private int $seq = 0;
@@ -38,7 +40,7 @@ class VentaCartOrdersPanelTest extends TestCase
             Permission::whereIn('key', ['view_channel/ventacart', 'view_channel/ventacart'])->pluck('id')->all()
         );
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function store(): VentaCartStore

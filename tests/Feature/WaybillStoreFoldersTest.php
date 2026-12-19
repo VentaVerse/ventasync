@@ -14,10 +14,12 @@ use Extensions\Shopee\Models\ShopeeStore;
 use Extensions\TikTok\Models\TikTokOrder;
 use Extensions\TikTok\Models\TikTokStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\GrantsFulfillment;
 use Tests\TestCase;
 
 class WaybillStoreFoldersTest extends TestCase
 {
+    use GrantsFulfillment;
     use RefreshDatabase;
 
     private const PDF = "%PDF-1.4 waybill fixture";
@@ -54,7 +56,7 @@ class WaybillStoreFoldersTest extends TestCase
         $group = UserGroup::create(['name' => 'waybills ' . $channel]);
         $group->permissions()->attach(Permission::whereIn('key', ['view_channel/' . $channel, 'manage_channel/' . $channel])->pluck('id')->all());
 
-        return User::factory()->create(['user_group_id' => $group->id]);
+        return $this->fulfillChannelRoots(User::factory()->create(['user_group_id' => $group->id]));
     }
 
     private function cache(string $channel, int $storeId, string $reference): void
