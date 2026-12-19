@@ -742,12 +742,12 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
             $pendingSubCounts[$subKey] = !empty($subStatuses) ? (clone $base)->whereIn('status', $subStatuses)->count() : 0;
         }
 
-        $orders = $query->orderByDesc('order_created_at')->orderByDesc('created_at')->paginate(20);
+        $orders = $query->with('products')->orderByDesc('order_created_at')->orderByDesc('created_at')->paginate(20);
 
         $stamped = \App\Support\OrderSnapshot::storeNames($orders->pluck('sales_order_id')->all());
-        $data = $orders->map(function ($order) use ($storeNames, $stamped) {
+        $data = \App\Support\Fulfillment\AppOrderLines::rows($orders, function ($order) use ($storeNames, $stamped) {
             $raw = $order->raw ?? [];
-            $firstProduct = $order->products()->orderBy('id')->first();
+            $firstProduct = $order->products->sortBy('id')->first();
             $productRaw = $firstProduct?->raw ?? [];
             $productImage = $firstProduct
                 ? \App\Support\LineImage::url($firstProduct->sku, $firstProduct->image
@@ -765,12 +765,13 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
                 'buyer_name'      => $raw['customer_first_name'] ?? $raw['customer_name'] ?? $raw['buyer_name'] ?? '',
                 'total_amount'    => isset($raw['price']) ? \App\Support\Money::parse($raw['price']) : null,
                 'currency'        => $raw['currency'] ?? \App\Support\Money::defaultSymbol(),
-                'items_count'     => $order->products()->count(),
+                'items_count'     => $order->products->count(),
                 'product_image'   => $productImage ?: null,
                 'payment_method'  => $raw['payment_method'] ?? null,
                 'shipping_provider' => $order->courier(),
                 'tracking_number' => $order->trackingNumber() ?: null,
                 'date'            => $order->order_created_at?->format('Y-m-d H:i'),
+                'products'        => self::mobileProducts($order),
                 'fulfillment'      => \Extensions\Lazada\Services\LazadaAppFulfillment::block($order),
             ];
         });
@@ -785,18 +786,9 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
         ];
     }
 
-    public function mobileShowResponse(int $id): ?array
+    private static function mobileProducts(LazadaOrder $order): array
     {
-        $order = LazadaOrder::with('products')->find($id);
-        if (!$order) {
-            return null;
-        }
-
-        $raw = $order->raw ?? [];
-        $detail = $raw['_detail'] ?? $raw;
-        $address = $detail['address_shipping'] ?? [];
-
-        $products = $order->products
+        return $order->products
             ->groupBy(fn ($p) => ($p->sku ?? '') . '|' . ($p->variation ?? ''))
             ->map(function ($group) use ($order) {
                 $first = $group->first();
@@ -809,7 +801,20 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
                     'price'     => isset($pRaw['item_price']) ? \App\Support\Money::parse($pRaw['item_price']) : 0,
                     'image'     => \App\Support\LineImage::url($first->sku, $first->image ?? $pRaw['product_main_image'] ?? null) ?? '',
                 ];
-            });
+            })->values()->all();
+    }
+
+    public function mobileShowResponse(int $id): ?array
+    {
+        $order = LazadaOrder::with('products')->find($id);
+        if (!$order) {
+            return null;
+        }
+
+        $raw = $order->raw ?? [];
+        $detail = $raw['_detail'] ?? $raw;
+        $address = $detail['address_shipping'] ?? [];
+
 
         return [
             'id'                => $order->id,
@@ -835,7 +840,7 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
                 $address['post_code'] ?? '',
             ]))),
             'date'              => $order->order_created_at?->format('Y-m-d H:i'),
-            'products'          => $products->values(),
+            'products'          => self::mobileProducts($order),
             'fulfillment'        => \Extensions\Lazada\Services\LazadaAppFulfillment::block($order),
         ];
     }

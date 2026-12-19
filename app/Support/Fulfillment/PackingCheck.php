@@ -21,13 +21,22 @@ final class PackingCheck
 
     private const PASS_MINUTES = 30;
 
+    private const ENABLED = 'packing_check.enabled';
+
     public static function enabled(): bool
     {
-        try {
-            return (bool) Setting::query()->value('packing_check');
-        } catch (\Throwable $e) {
-            return false;
+        $request = request();
+        if ($request->attributes->has(self::ENABLED)) {
+            return (bool) $request->attributes->get(self::ENABLED);
         }
+        try {
+            $enabled = (bool) Setting::query()->value('packing_check');
+        } catch (\Throwable $e) {
+            $enabled = false;
+        }
+        $request->attributes->set(self::ENABLED, $enabled);
+
+        return $enabled;
     }
 
     public static function supports(string $channel): bool

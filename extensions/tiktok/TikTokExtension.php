@@ -564,12 +564,12 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
             $pendingSubCounts[$subKey] = !empty($subStatuses) ? (clone $base)->whereIn('status', $subStatuses)->count() : 0;
         }
 
-        $orders = $query->orderByDesc('order_created_at')->orderByDesc('created_at')->paginate(20);
+        $orders = $query->with('products')->orderByDesc('order_created_at')->orderByDesc('created_at')->paginate(20);
 
         $stamped = \App\Support\OrderSnapshot::storeNames($orders->pluck('sales_order_id')->all());
-        $data = $orders->map(function ($order) use ($storeNames, $stamped) {
+        $data = \App\Support\Fulfillment\AppOrderLines::rows($orders, function ($order) use ($storeNames, $stamped) {
             $raw = $order->raw ?? [];
-            $firstProduct = $order->products()->orderBy('id')->first();
+            $firstProduct = $order->products->sortBy('id')->first();
             $productRaw = $firstProduct?->raw ?? [];
             $productImage = $firstProduct
                 ? \App\Support\LineImage::url($firstProduct->sku, $firstProduct->image
@@ -587,12 +587,13 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
                 'buyer_name'      => $order->customer_name ?? '',
                 'total_amount'    => isset($raw['payment']['total_amount']) ? (float) $raw['payment']['total_amount'] : null,
                 'currency'        => $raw['payment']['currency'] ?? \App\Support\Money::defaultSymbol(),
-                'items_count'     => $order->products()->count(),
+                'items_count'     => $order->products->count(),
                 'product_image'   => $productImage ?: null,
                 'payment_method'  => $raw['payment']['payment_method_name'] ?? null,
                 'shipping_provider' => self::mobileCourier($raw),
                 'tracking_number' => self::mobileTracking($raw) ?: null,
                 'date'            => $order->order_created_at?->format('Y-m-d H:i'),
+                'products'        => self::mobileProducts($order),
                 'fulfillment'      => \Extensions\TikTok\Services\TikTokAppFulfillment::block($order),
             ];
         });
@@ -621,18 +622,9 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
         return (string) (($raw['tracking_number'] ?? '') ?: ($first['tracking_number'] ?? ''));
     }
 
-    public function mobileShowResponse(int $id): ?array
+    private static function mobileProducts(TikTokOrder $order): array
     {
-        $order = TikTokOrder::with('products')->find($id);
-        if (!$order) {
-            return null;
-        }
-
-        $raw = $order->raw ?? [];
-        $payment = $raw['payment'] ?? [];
-        $addr = $raw['recipient_address'] ?? [];
-
-        $products = $order->products
+        return $order->products
             ->groupBy(fn ($p) => ($p->sku ?? '') . '|' . ($p->variation ?? ''))
             ->map(function ($group) use ($order) {
                 $first = $group->first();
@@ -644,7 +636,20 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
                     'price'     => $first->sale_price ?? $first->item_price ?? 0,
                     'image'     => \App\Support\LineImage::url($first->sku, $first->image) ?? '',
                 ];
-            });
+            })->values()->all();
+    }
+
+    public function mobileShowResponse(int $id): ?array
+    {
+        $order = TikTokOrder::with('products')->find($id);
+        if (!$order) {
+            return null;
+        }
+
+        $raw = $order->raw ?? [];
+        $payment = $raw['payment'] ?? [];
+        $addr = $raw['recipient_address'] ?? [];
+
 
         return [
             'id'                => $order->id,
@@ -671,7 +676,7 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
                     $addr['zipcode'] ?? '',
                 ]))),
             'date'              => $order->order_created_at?->format('Y-m-d H:i'),
-            'products'          => $products->values(),
+            'products'          => self::mobileProducts($order),
             'fulfillment'        => \Extensions\TikTok\Services\TikTokAppFulfillment::block($order),
         ];
     }

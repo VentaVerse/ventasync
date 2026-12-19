@@ -666,12 +666,12 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
             $pendingSubCounts[$subKey] = !empty($subStatuses) ? (clone $base)->whereIn('status', $subStatuses)->count() : 0;
         }
 
-        $orders = $query->orderByDesc('order_created_at')->orderByDesc('created_at')->paginate(20);
+        $orders = $query->with('products')->orderByDesc('order_created_at')->orderByDesc('created_at')->paginate(20);
 
         $stamped = \App\Support\OrderSnapshot::storeNames($orders->pluck('sales_order_id')->all());
-        $data = $orders->map(function ($order) use ($storeNames, $stamped) {
+        $data = \App\Support\Fulfillment\AppOrderLines::rows($orders, function ($order) use ($storeNames, $stamped) {
             $raw = $order->raw ?? [];
-            $firstProduct = $order->products()->orderBy('id')->first();
+            $firstProduct = $order->products->sortBy('id')->first();
             $productRaw = $firstProduct?->raw ?? [];
             $productImage = $firstProduct
                 ? \App\Support\LineImage::url($firstProduct->sku, $firstProduct->image
@@ -689,12 +689,13 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
                 'buyer_name'      => $raw['buyer_username'] ?? $raw['buyer_user_name'] ?? '',
                 'total_amount'    => isset($raw['total_amount']) ? (float) $raw['total_amount'] : null,
                 'currency'        => $raw['currency'] ?? \App\Support\Money::defaultSymbol(),
-                'items_count'     => $order->products()->count(),
+                'items_count'     => $order->products->count(),
                 'product_image'   => $productImage ?: null,
                 'payment_method'  => $raw['payment_method'] ?? null,
                 'shipping_provider' => (string) ($raw['shipping_carrier'] ?? $raw['checkout_shipping_carrier'] ?? ''),
                 'tracking_number' => $raw['tracking_no'] ?? $raw['tracking_number'] ?? null,
                 'date'            => $order->order_created_at?->format('Y-m-d H:i'),
+                'products'        => self::mobileProducts($order),
                 'fulfillment'      => \Extensions\Shopee\Services\ShopeeAppFulfillment::block($order),
             ];
         });
@@ -709,6 +710,21 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
         ];
     }
 
+    private static function mobileProducts(ShopeeOrder $order): array
+    {
+        return $order->products->map(function ($p) use ($order) {
+            $pRaw = $p->raw ?? [];
+            return [
+                'name'      => $p->name,
+                'sku'       => $p->sku ?? '',
+                'variation' => \App\Support\LineVariation::label($p->sku, $p->variation, $order->sales_order_id, $p->name),
+                'quantity'  => $p->quantity,
+                'price'     => $p->price ?? 0,
+                'image'     => \App\Support\LineImage::url($p->sku, $p->image ?? ($pRaw['image_info']['image_url'] ?? null)) ?? '',
+            ];
+        })->values()->all();
+    }
+
     public function mobileShowResponse(int $id): ?array
     {
         $order = ShopeeOrder::with('products')->find($id);
@@ -719,17 +735,6 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
         $raw = $order->raw ?? [];
         $addr = $raw['recipient_address'] ?? $raw['shipping_address'] ?? [];
 
-        $products = $order->products->map(function ($p) use ($order) {
-            $pRaw = $p->raw ?? [];
-            return [
-                'name'      => $p->name,
-                'sku'       => $p->sku ?? '',
-                'variation' => \App\Support\LineVariation::label($p->sku, $p->variation, $order->sales_order_id, $p->name),
-                'quantity'  => $p->quantity,
-                'price'     => $p->price ?? 0,
-                'image'     => \App\Support\LineImage::url($p->sku, $p->image ?? ($pRaw['image_info']['image_url'] ?? null)) ?? '',
-            ];
-        });
 
         return [
             'id'                => $order->id,
@@ -755,7 +760,7 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
                     $addr['zipcode'] ?? '',
                 ]))),
             'date'              => $order->order_created_at?->format('Y-m-d H:i'),
-            'products'          => $products->values(),
+            'products'          => self::mobileProducts($order),
             'fulfillment'        => \Extensions\Shopee\Services\ShopeeAppFulfillment::block($order),
         ];
     }

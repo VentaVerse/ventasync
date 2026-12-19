@@ -82,13 +82,14 @@ class VentaCartOrderApiController extends Controller
         }
 
         $orders = $query
+            ->with('products')
             ->orderByDesc('order_created_at')
             ->orderByDesc('created_at')
             ->paginate(20);
 
         $baseUrl = rtrim($store->base_url ?? '', '/');
-        $data = $orders->map(function ($order) use ($baseUrl) {
-            $firstProduct = $order->products()->orderBy('id')->first();
+        $data = \App\Support\Fulfillment\AppOrderLines::rows($orders, function ($order) use ($baseUrl) {
+            $firstProduct = $order->products->sortBy('id')->first();
             $raw = $order->raw ?? [];
 
             $storeImage = (string) ($firstProduct?->raw['image'] ?? '');
@@ -105,7 +106,7 @@ class VentaCartOrderApiController extends Controller
                 'buyer_name'      => $order->customer_name ?? '',
                 'total_amount'    => $order->total !== null ? (float) $order->total : null,
                 'currency'        => $raw['currency'] ?? Money::defaultCode(),
-                'items_count'     => $order->products()->count(),
+                'items_count'     => $order->products->count(),
                 'product_image'   => $image,
                 'payment_method'  => $order->payment_method,
                 'shipping_provider' => self::courier($order),
@@ -113,6 +114,7 @@ class VentaCartOrderApiController extends Controller
                 'date'            => $order->order_created_at
                     ? $order->order_created_at->format('Y-m-d H:i')
                     : null,
+                'products'        => self::products($order, $baseUrl),
                 'fulfillment'     => self::fulfillment($order),
             ];
         });
@@ -141,15 +143,9 @@ class VentaCartOrderApiController extends Controller
         return response()->json($this->payload($order));
     }
 
-    public function payload(VentaCartOrder $order): array
+    private static function products(VentaCartOrder $order, string $baseUrl): array
     {
-        $order->loadMissing('products');
-        $store = VentaCartStore::find($order->store_id);
-        $baseUrl = rtrim($store->base_url ?? '', '/');
-        $raw = $order->raw ?? [];
-        $shippingAddr = $order->shipping_address ?? [];
-
-        $products = $order->products->map(function ($p) use ($baseUrl, $order) {
+        return $order->products->map(function ($p) use ($baseUrl, $order) {
             $storeImage = (string) ($p->raw['image'] ?? '');
             if ($storeImage !== '' && !str_starts_with($storeImage, 'http')) {
                 $storeImage = $baseUrl . '/' . ltrim($storeImage, '/');
@@ -163,7 +159,17 @@ class VentaCartOrderApiController extends Controller
                 'price'     => (float) $p->price,
                 'image'     => $image,
             ];
-        });
+        })->values()->all();
+    }
+
+    public function payload(VentaCartOrder $order): array
+    {
+        $order->loadMissing('products');
+        $store = VentaCartStore::find($order->store_id);
+        $baseUrl = rtrim($store->base_url ?? '', '/');
+        $raw = $order->raw ?? [];
+        $shippingAddr = $order->shipping_address ?? [];
+
 
         return [
             'id'                => $order->id,
@@ -190,7 +196,7 @@ class VentaCartOrderApiController extends Controller
             'date'              => $order->order_created_at
                 ? $order->order_created_at->format('Y-m-d H:i')
                 : null,
-            'products'          => $products->values(),
+            'products'          => self::products($order, $baseUrl),
             'fulfillment'       => self::fulfillment($order),
         ];
     }

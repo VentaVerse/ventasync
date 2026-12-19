@@ -23,32 +23,47 @@ final class OrderSnapshot
 
     private static function read(?int $orderId): array
     {
-        $lines = [];
-        if ($orderId) {
-            $variations = DB::table('order_variations')->where('order_id', $orderId)
-                ->orderBy('order_variation_id')
-                ->get(['order_product_id', 'name', 'value', 'product_variation_type_id', 'product_variation_value_id', 'type'])
-                ->groupBy('order_product_id');
-            foreach (DB::table('order_products')->where('order_id', $orderId)->orderBy('order_product_id')
-                ->get(['order_product_id', 'sku', 'name', 'cost']) as $op) {
-                $key = self::key($op->sku, $op->name);
-                if ($key === '' || isset($lines[$key])) {
-                    continue;
-                }
-                $lines[$key] = [
-                    'cost' => (float) $op->cost,
-                    'variations' => ($variations->get($op->order_product_id) ?? collect())->map(fn ($v) => [
-                        'name' => (string) $v->name,
-                        'value' => (string) $v->value,
-                        'product_variation_type_id' => (int) $v->product_variation_type_id,
-                        'product_variation_value_id' => (int) $v->product_variation_value_id,
-                        'type' => (string) ($v->type ?: 'text'),
-                    ])->values()->all(),
-                ];
-            }
+        return $orderId ? (self::readMany([$orderId])[$orderId] ?? []) : [];
+    }
+
+    private static function readMany(array $orderIds): array
+    {
+        $orders = array_fill_keys($orderIds, []);
+        if ($orderIds === []) {
+            return $orders;
         }
 
-        return $lines;
+        $variations = DB::table('order_variations')->whereIn('order_id', $orderIds)
+            ->orderBy('order_variation_id')
+            ->get(['order_product_id', 'name', 'value', 'product_variation_type_id', 'product_variation_value_id', 'type'])
+            ->groupBy('order_product_id');
+        foreach (DB::table('order_products')->whereIn('order_id', $orderIds)->orderBy('order_product_id')
+            ->get(['order_id', 'order_product_id', 'sku', 'name', 'cost']) as $op) {
+            $key = self::key($op->sku, $op->name);
+            if ($key === '' || isset($orders[(int) $op->order_id][$key])) {
+                continue;
+            }
+            $orders[(int) $op->order_id][$key] = [
+                'cost' => (float) $op->cost,
+                'variations' => ($variations->get($op->order_product_id) ?? collect())->map(fn ($v) => [
+                    'name' => (string) $v->name,
+                    'value' => (string) $v->value,
+                    'product_variation_type_id' => (int) $v->product_variation_type_id,
+                    'product_variation_value_id' => (int) $v->product_variation_value_id,
+                    'type' => (string) ($v->type ?: 'text'),
+                ])->values()->all(),
+            ];
+        }
+
+        return $orders;
+    }
+
+    public static function warm(array $orderIds): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $orderIds), fn ($id) => $id > 0 && ! array_key_exists($id, self::$pairsMemo))));
+        foreach (self::readMany($ids) as $id => $lines) {
+            self::$pairsMemo[$id] = array_map(fn ($line) => $line['variations'], $lines);
+        }
     }
 
     public static function keepOnOrder(?object $existing, array $orderData): array
