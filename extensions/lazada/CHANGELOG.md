@@ -1,21 +1,23 @@
 # Lazada changelog
 
-## Unreleased
+## 1.1.0 (2026-12-19)
 
 ### Updates
 
-- Product groups and listing templates are gone. A product is on a store when it has a listing. To change many listings, filter the Products page, tick them and press Edit listings: set the markup, category, brand, couriers, watermark and description prefix and suffix, see a preview, and send in the same step.
-- Settings > New listings sets what a new listing starts with (markup, couriers, watermark, description prefix and suffix, parcel). Add to store fills it in once; the category and brand are never filled in for you.
-- The Products page has a filter rail (Not ready, Added in last 7 days, Master Catalog change, Send failed, Not on the store yet, Markup, category and brand) and Select all shown for large selections.
-- The listing page no longer has a Fill from template button or a Product group card. A listing's description prefix and suffix and its watermark are set on the listing itself.
-- Listing pictures, watermarks and description templates pick from the media library, and a picture moved or renamed there stays on every listing that uses it.
+- Listings replace product groups and listing templates.
+- Edit listings, for many listings at once.
+- Settings for new listings.
+- Products page filters by markup, category and brand.
+- Pictures come from the media library.
+- Fulfillment access per store.
+- Read access shows every button.
 - Some minor improvements.
 
 ### Bug fixes
 
-- The same product is never pushed twice at once, and a second send for a store waits for the first instead of stopping it.
-- A listing's parcel length, width and height keep two decimal places instead of being cut to whole numbers.
-- The connect steps never show or log the shop's tokens, and a failed token save says so.
+- The same product is never pushed twice at once.
+- Parcel sizes keep two decimal places.
+- Tokens are never shown or logged.
 
 ## 1.0.0 (2026-11-22)
 

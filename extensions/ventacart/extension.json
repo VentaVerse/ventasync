@@ -1,7 +1,7 @@
 {
     "id": "ventacart",
     "name": "VentaCart",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "VentaCart ecommerce channel: multi-store order sync, inventory push, listings, categories",
     "shipping_paid_to_seller": true,
     "logs": {

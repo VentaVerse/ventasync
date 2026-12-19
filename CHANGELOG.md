@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.0.0-beta.6 (2026-12-19)
+
+### New features
+
+- Fulfillment access per store.
+- Channel settings.
+- Extensions declare their own permissions.
+
+### Updates
+
+- Read access shows every button; a change without Read/Write is refused with a message.
+- Change own password is its own permission.
+- Petty Cash Settings is its own permission.
+- Packing check moves to Channel settings.
+- Order form in one column.
+- Media library: drag to move, and the picker opens at the main picture's folder.
+- Uploading an extension is for Administrators only.
+- Some minor improvements.
+
+### Bug fixes
+
+- Staff who add petty cash expenses could change Petty Cash Settings.
+
 ## 2.0.0-beta.5.1 (2026-12-06)
 
 ### Bug fixes
