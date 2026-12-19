@@ -16,55 +16,39 @@ use Illuminate\Support\Str;
 
 class ChannelSettingsController extends Controller
 {
-    public const LEVELS = ['none' => 'None', 'read' => 'See orders', 'rw' => 'See and pack'];
-
-    private const STORED = ['read' => FulfillmentAccess::ORDERS, 'rw' => FulfillmentAccess::PACK];
+    private const LEVEL_NAMES = [FulfillmentAccess::ORDERS => 'See orders', FulfillmentAccess::PACK => 'See and pack'];
 
     public function index(Request $request, ChannelRegistry $registry, PermissionCatalog $catalog)
     {
-        $people = $this->people($request->user());
-        $picked = $people->firstWhere('id', (int) $request->query('user'));
+        $me = $request->user();
+        $people = $this->people($me);
         $stores = $registry->fulfillmentStores();
 
         return view('channels.settings.index', [
-            'people' => $people,
-            'picked' => $picked,
-            'sections' => $picked === null ? [] : $this->sections($catalog, $stores, $picked),
+            'channels' => $this->channels($catalog, $stores, $people, $me),
+            'people' => $people->map(fn (User $user) => [
+                'id' => (int) $user->id,
+                'name' => (string) $user->name,
+                'group' => (string) ($user->userGroup?->name ?? ''),
+            ])->values()->all(),
             'storeCount' => array_sum(array_map('count', $stores)),
-            'levels' => self::LEVELS,
             'packingCheck' => (bool) Setting::singleton()->packing_check,
         ]);
     }
 
-    public function update(FulfillmentAccessRequest $request, ChannelRegistry $registry)
+    public function update(FulfillmentAccessRequest $request, ChannelRegistry $registry, PermissionCatalog $catalog)
     {
         $this->savePackingCheck($request);
 
-        if ($request->validated('user_id') === null) {
-            return redirect()->route('channels.settings')->with('status', 'Channel settings saved.');
+        $people = $this->people($request->user())->keyBy('id')->all();
+        $stores = $registry->fulfillmentStores();
+        $changes = FulfillmentAccess::saveStores($request->assignments(), $stores, $people);
+
+        if ($changes !== []) {
+            $this->logAccess($changes, $people, $this->storeNames($catalog, $stores));
         }
 
-        $target = User::query()->findOrFail((int) $request->validated('user_id'));
-
-        if ($target->is($request->user())) {
-            return redirect()->route('channels.settings')
-                ->with('error', 'Nobody changes their own fulfillment access. Ask another person with Channel settings.');
-        }
-
-        if ($target->isAdministrator()) {
-            return redirect()->route('channels.settings')
-                ->with('warning', 'Administrators already see and pack every store.');
-        }
-
-        $levels = array_map(
-            fn (string $level) => self::STORED[$level] ?? 'none',
-            (array) ($request->validated('access') ?? [])
-        );
-
-        FulfillmentAccess::save($target, $levels, $registry->fulfillmentStores());
-
-        return redirect()->route('channels.settings', ['user' => $target->id])
-            ->with('status', 'Fulfillment access saved for ' . $target->name . '.');
+        return redirect()->route('channels.settings')->with('status', 'Channel settings saved.');
     }
 
     private function savePackingCheck(FulfillmentAccessRequest $request): void
@@ -88,49 +72,90 @@ class ChannelSettingsController extends Controller
         ]);
     }
 
+    private function logAccess(array $changes, array $people, array $names): void
+    {
+        $lines = [];
+
+        foreach ($changes as [$userId, $key, $before, $after]) {
+            $lines[$people[$userId]->name . ', ' . ($names[$key] ?? $key)] = [
+                self::LEVEL_NAMES[$before ?? ''] ?? 'None',
+                self::LEVEL_NAMES[$after ?? ''] ?? 'None',
+            ];
+        }
+
+        ActivityLogger::log('updated', 'FulfillmentAccess', null, 'Fulfillment access', $lines);
+    }
+
     private function people(User $me): Collection
     {
-        $counts = FulfillmentAccess::storeCounts();
-
         return User::query()->with('userGroup')->orderBy('name')->get(['id', 'name', 'user_group_id'])
             ->reject(fn (User $user) => $user->is($me) || $user->isAdministrator())
-            ->each(fn (User $user) => $user->setAttribute('fulfillment_stores', $counts[$user->id] ?? 0))
             ->values();
     }
 
-    private function sections(PermissionCatalog $catalog, array $stores, User $user): array
+    private function channels(PermissionCatalog $catalog, array $stores, Collection $people, User $me): array
     {
-        $all = $catalog->all();
-        $flip = array_flip(self::STORED);
-        $sections = [];
+        $offered = $people->pluck('id')->map(fn ($id) => (int) $id)->flip();
+        $assignments = FulfillmentAccess::assignments();
+        $labels = $this->channelLabels($catalog, array_keys($stores));
+        $channels = [];
 
         foreach ($stores as $channel => $list) {
-            $label = $all['channel/' . $channel]['label'] ?? Str::headline($channel);
             $rows = [];
 
             foreach ($list as $store) {
-                $assigned = null;
+                $key = $channel . ':' . $store['store_id'];
+                $lanes = [FulfillmentAccess::PACK => [], FulfillmentAccess::ORDERS => []];
 
-                foreach (FulfillmentAccess::storesFor($user) as $row) {
-                    if ($row['channel'] === $channel && $row['store_id'] === $store['store_id']) {
-                        $assigned = $row['level'];
+                foreach ($assignments[$key] ?? [] as $userId => $level) {
+                    if ($offered->has($userId)) {
+                        $lanes[$level][] = $userId;
                     }
                 }
 
-                $name = str_contains($store['label'], ': ') ? Str::after($store['label'], ': ') : $store['label'];
-
                 $rows[] = [
-                    'key' => $channel . ':' . $store['store_id'],
-                    'label' => $name,
-                    'level' => $assigned === null ? 'none' : ($flip[$assigned] ?? 'none'),
-                    'writable' => true,
-                    'allow' => ['view', 'manage'],
+                    'key' => $key,
+                    'name' => $this->storeName($store['label']),
+                    'pack' => $lanes[FulfillmentAccess::PACK],
+                    'orders' => $lanes[FulfillmentAccess::ORDERS],
+                    'mine' => ($assignments[$key][(int) $me->id] ?? null) === FulfillmentAccess::PACK,
                 ];
             }
 
-            $sections[] = ['id' => 'fa-' . $channel, 'label' => $label, 'rows' => $rows];
+            $channels[] = ['id' => $channel, 'label' => $labels[$channel], 'stores' => $rows];
         }
 
-        return $sections;
+        return $channels;
+    }
+
+    private function storeNames(PermissionCatalog $catalog, array $stores): array
+    {
+        $labels = $this->channelLabels($catalog, array_keys($stores));
+        $names = [];
+
+        foreach ($stores as $channel => $list) {
+            foreach ($list as $store) {
+                $names[$channel . ':' . $store['store_id']] = $labels[$channel] . ': ' . $this->storeName($store['label']);
+            }
+        }
+
+        return $names;
+    }
+
+    private function channelLabels(PermissionCatalog $catalog, array $channels): array
+    {
+        $all = $catalog->all();
+        $labels = [];
+
+        foreach ($channels as $channel) {
+            $labels[$channel] = $all['channel/' . $channel]['label'] ?? Str::headline($channel);
+        }
+
+        return $labels;
+    }
+
+    private function storeName(string $label): string
+    {
+        return str_contains($label, ': ') ? Str::after($label, ': ') : $label;
     }
 }

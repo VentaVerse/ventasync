@@ -8,6 +8,7 @@ import './media-fields.js';
 import './rich-text.js';
 import './settings.js';
 import './permission-matrix.js';
+import './search-menu.js';
 import './thumb-zoom.js';
 import { mountCharts } from './chart.js';
 import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './save-state.js';
@@ -174,8 +175,9 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
             var m = menuOf(b);
             if (m) {
                 m.hidden = false;
+                m.dispatchEvent(new CustomEvent('ui:menu-open', { bubbles: true, detail: { opener: b } }));
                 placeMenu(b, m);
-                var f = m.querySelector('.menu__item:not([aria-disabled="true"]):not([disabled])') || m.querySelector('.menu__item');
+                var f = m.querySelector('[data-menu-search]') || m.querySelector('.menu__item:not([aria-disabled="true"]):not([disabled])') || m.querySelector('.menu__item');
                 if (f) f.focus({ preventScroll: true });
             }
             return;
@@ -185,10 +187,19 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
     });
 
     // A fixed menu would drift from its button, so it closes on resize and on any scroll outside it.
-    window.addEventListener('resize', function () { closeMenus(null); });
+    // A menu whose search field has focus follows its button instead: a phone's keyboard opening
+    // over the field resizes and scrolls the page.
+    function followOrClose() {
+        var b = doc.querySelector('[data-menu][aria-expanded="true"]');
+        var m = b && menuOf(b);
+        var field = doc.activeElement;
+        if (m && field && field.matches && field.matches('[data-menu-search]') && m.contains(field)) { placeMenu(b, m); return; }
+        closeMenus(null);
+    }
+    window.addEventListener('resize', followOrClose);
     window.addEventListener('scroll', function (ev) {
         if (ev.target && ev.target.nodeType === 1 && ev.target.closest && ev.target.closest('.menu')) return;
-        closeMenus(null);
+        followOrClose();
     }, true);
 
     doc.addEventListener('keydown', function (ev) {

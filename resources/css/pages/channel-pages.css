@@ -370,5 +370,46 @@
   .lv-price { width: 8rem; text-align: right; }
 }
 
-/* Channel settings: the person whose fulfillment access is being set. */
-.fa-pick { max-width: 360px; }
+
+/* Channel settings: Packing check, then each channel's stores with who sees and packs them. */
+.cs-stack > .set-sheet + .cs-part { margin-top: 32px; }
+.cs-none { color: var(--ink-3); font-size: var(--text-small); margin-right: 2px; }
+.cs-none[hidden] { display: none; }
+.cs-part__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin: 0 2px 16px; }
+.cs-part__title { margin: 0; font-size: var(--text-title-m); font-weight: var(--w-title); }
+.cs-channel + .cs-channel { margin-top: 22px; }
+.cs-channel[hidden], .cs-store[hidden] { display: none; }
+.cs-channel .set-sheet__title { display: flex; align-items: baseline; gap: 10px; }
+.cs-tally { font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); }
+
+.cs-store {
+  display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 1.35fr) minmax(0, 1.35fr);
+  gap: 8px 20px; align-items: start;
+  padding: 10px 16px; min-height: 52px;
+}
+.cs-store + .cs-store { border-top: 1px solid var(--line); }
+.cs-store--head {
+  min-height: 0; padding-top: 9px; padding-bottom: 8px;
+  font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3);
+  background: var(--sunken);
+}
+.cs-store__name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 32px; min-width: 0; }
+.cs-store__title { min-width: 0; overflow-wrap: anywhere; }
+.cs-gap[hidden] { display: none; }
+.cs-lane { min-width: 0; }
+.cs-lane__label { display: none; }
+.cs-lane__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; min-width: 0; }
+.cs-add { color: var(--ink-3); }
+.cs-add:hover, .cs-add[aria-expanded="true"] { color: var(--ink); }
+
+@media (max-width: 719px) {
+  .cs-store { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 14px; }
+  .cs-store--head { display: none; }
+  .cs-store--head + .cs-store { border-top: 0; }
+  .cs-store__name { min-height: 0; margin-bottom: 2px; }
+  .cs-store__title { font-weight: var(--w-label); }
+  .cs-lane { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; gap: 8px; }
+  .cs-lane__label { display: block; padding-top: 7px; font-size: var(--text-caption); font-weight: var(--w-label); color: var(--ink-3); }
+  .cs-filter { width: 100%; }
+  .cs-filter .seg__opt { flex: 1; }
+}

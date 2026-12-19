@@ -308,6 +308,24 @@
     </div>
 </section>
 
+<section class="sheet" aria-labelledby="chip-{{ $p }}">
+    <div class="sheet__head"><h3 class="sheet__title" id="chip-{{ $p }}">Chips and search menu</h3></div>
+    <div class="specimen__row">
+        <x-ui.chip label="Bea Santos" remove="Remove Bea Santos" strong />
+        <x-ui.chip label="Joy Mercado" remove="Remove Joy Mercado" />
+        <x-ui.chip label="Read only" />
+        <div class="menu-wrap">
+            <button type="button" class="btn btn--ghost btn--row btn--icon" aria-label="Add a person" aria-haspopup="true" aria-expanded="false"
+                aria-controls="sp-people-{{ $p }}" data-menu><x-ui.icon name="plus" /></button>
+            <x-ui.search-menu :id="'sp-people-'.$p" search="Find a person">
+                @foreach ([['Bea Santos', 'Packer'], ['Jun Reyes', 'Bookkeeper'], ['Mark Villanueva', 'Warehouse lead'], ['Nina Ocampo', 'Packer']] as [$person, $group])
+                    <button type="button" class="menu__item menu__item--two" data-search-text="{{ $person }}"><span class="menu__item-main">{{ $person }}</span><span class="menu__item-sub">{{ $group }}</span></button>
+                @endforeach
+            </x-ui.search-menu>
+        </div>
+    </div>
+</section>
+
 <section class="sheet" aria-labelledby="ovl-{{ $p }}">
     <div class="sheet__head"><h3 class="sheet__title" id="ovl-{{ $p }}">Menu, modal and drawer</h3></div>
     <div class="specimen__overlays">

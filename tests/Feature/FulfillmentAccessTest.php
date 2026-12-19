@@ -222,58 +222,183 @@ class FulfillmentAccessTest extends TestCase
         $this->actingAs($writer)->get(route('ext.shopee.products.index', ['store' => $this->beta->id]))->assertOk();
     }
 
-    public function test_the_settings_page_saves_rows_per_store(): void
+    private function key(ShopeeStore $store): string
+    {
+        return 'shopee:' . $store->id;
+    }
+
+    private function save(User $as, array $access, array $extra = [])
+    {
+        return $this->actingAs($as)->post(route('channels.settings.update'), $extra + ['access' => $access]);
+    }
+
+    private function levels(User $user): array
+    {
+        return DB::table('fulfillment_access')->where('user_id', $user->id)->orderBy('store_id')
+            ->pluck('level', 'store_id')->mapWithKeys(fn ($level, $store) => [(int) $store => $level])->all();
+    }
+
+    public function test_the_page_lists_every_store_once_and_the_people_once(): void
     {
         $boss = $this->settingsManager();
-        $packer = $this->user([], 'Packers');
-        $this->assign($packer, $this->beta, FulfillmentAccess::PACK);
+        $bea = $this->user([], 'Packers');
+        $joy = $this->user([], 'Customer service');
+        $this->assign($bea, $this->alpha, FulfillmentAccess::PACK);
+        $this->assign($joy, $this->alpha, FulfillmentAccess::ORDERS);
 
-        $page = $this->actingAs($boss)->get(route('channels.settings', ['user' => $packer->id]))->assertOk();
-        $page->assertSee('See and pack')->assertSee('See orders')->assertSee('Alpha')->assertSee('Beta');
-        $page->assertSee('name="access[shopee:' . $this->alpha->id . ']"', false);
+        $html = $this->actingAs($boss)->get(route('channels.settings'))->assertOk()
+            ->assertSee('Fulfillment access')->assertSee('See and pack')->assertSee('See orders')
+            ->assertSee('Alpha')->assertSee('Beta')->assertSee('Count every item before booking')
+            ->getContent();
 
-        $this->actingAs($boss)->post(route('channels.settings.update'), [
-            'user_id' => $packer->id,
-            'access' => ['shopee:' . $this->alpha->id => 'read', 'shopee:' . $this->beta->id => 'none', 'shopee:999' => 'rw'],
-        ])->assertRedirect(route('channels.settings', ['user' => $packer->id]))->assertSessionHas('status');
+        foreach ([$this->alpha, $this->beta] as $store) {
+            $this->assertSame(1, substr_count($html, 'data-cs-store="' . $this->key($store) . '"'));
+            $this->assertSame(1, substr_count($html, 'name="access[' . $this->key($store) . '][pack]"'));
+            $this->assertSame(1, substr_count($html, 'name="access[' . $this->key($store) . '][orders]"'));
+        }
 
-        $rows = DB::table('fulfillment_access')->where('user_id', $packer->id)->get();
-        $this->assertCount(1, $rows);
-        $this->assertSame([(int) $this->alpha->id, 'orders'], [(int) $rows[0]->store_id, $rows[0]->level]);
+        $this->assertSame(1, substr_count($html, 'id="cs-people"'));
+        $this->assertSame(1, substr_count($html, 'id="cs-people-menu"'));
+        $this->assertSame(1, substr_count($html, '"name":"' . $bea->name . '"'));
+        $this->assertStringContainsString('name="access[' . $this->key($this->alpha) . '][pack]" value="' . $bea->id . '"', $html);
+        $this->assertStringContainsString('name="access[' . $this->key($this->alpha) . '][orders]" value="' . $joy->id . '"', $html);
+        $this->assertStringContainsString('name="access[' . $this->key($this->beta) . '][pack]" value=""', $html);
+        $this->assertMatchesRegularExpression('/data-cs-gap-count>1</', $html);
+    }
 
-        $this->actingAs($boss)->post(route('channels.settings.update'), [
-            'user_id' => $packer->id,
-            'access' => ['shopee:' . $this->alpha->id => 'rw'],
-        ]);
-        $this->assertSame('pack', DB::table('fulfillment_access')->where('user_id', $packer->id)->value('level'));
+    public function test_the_page_reads_the_people_in_a_fixed_number_of_queries(): void
+    {
+        $boss = $this->settingsManager();
+        $count = function () use ($boss) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($boss)->get(route('channels.settings'))->assertOk();
+            DB::disableQueryLog();
 
-        $this->actingAs($boss)->post(route('channels.settings.update'), ['user_id' => $packer->id, 'access' => ['shopee:' . $this->alpha->id => 'all']])
-            ->assertSessionHasErrors('access.shopee:' . $this->alpha->id);
+            return count(DB::getQueryLog());
+        };
+
+        $this->assign($this->user(), $this->alpha, FulfillmentAccess::PACK);
+        $count();
+        $before = $count();
+
+        foreach (range(1, 6) as $i) {
+            $person = $this->user([], 'Group ' . $i);
+            $store = ShopeeStore::create(['mode' => 'production', 'store_name' => 'Store ' . $i, 'enabled' => true]);
+            $this->assign($person, $store, FulfillmentAccess::ORDERS);
+        }
+        Cache::flush();
+        $count();
+
+        $this->assertSame($before, $count());
+    }
+
+    public function test_a_person_is_assigned_moved_and_removed_through_the_page(): void
+    {
+        $boss = $this->settingsManager();
+        $bea = $this->user([], 'Packers');
+        $joy = $this->user([], 'Customer service');
+
+        Setting::singleton()->update(['packing_check' => false]);
+
+        $this->save($boss, [$this->key($this->alpha) => ['pack' => (string) $bea->id, 'orders' => (string) $joy->id]], ['packing_check' => '1'])
+            ->assertRedirect(route('channels.settings'))->assertSessionHas('status', 'Channel settings saved.');
+        $this->assertTrue((bool) Setting::singleton()->fresh()->packing_check, 'one Save keeps the switch and the access together');
+        $this->assertSame([$this->alpha->id => 'pack'], $this->levels($bea));
+        $this->assertSame([$this->alpha->id => 'orders'], $this->levels($joy));
+
+        $this->save($boss, [$this->key($this->alpha) => ['pack' => $bea->id . ',' . $joy->id, 'orders' => '']]);
+        $this->assertSame([$this->alpha->id => 'pack'], $this->levels($joy), 'moved to See and pack');
+        $this->assertSame(1, DB::table('fulfillment_access')->where('user_id', $joy->id)->count());
+
+        $this->save($boss, [$this->key($this->alpha) => ['pack' => (string) $joy->id, 'orders' => '']]);
+        $this->assertSame([], $this->levels($bea), 'removed');
+        $this->assertSame([$this->alpha->id => 'pack'], $this->levels($joy));
+
+        $this->assertDatabaseHas('activity_logs', ['subject_type' => 'FulfillmentAccess', 'action' => 'updated']);
+    }
+
+    public function test_a_store_left_out_of_the_post_keeps_its_people(): void
+    {
+        $boss = $this->settingsManager();
+        $bea = $this->user();
+        $this->assign($bea, $this->beta, FulfillmentAccess::PACK);
+
+        $this->save($boss, [$this->key($this->alpha) => ['pack' => (string) $bea->id, 'orders' => '']]);
+
+        $this->assertSame([$this->alpha->id => 'pack', $this->beta->id => 'pack'], $this->levels($bea));
+    }
+
+    public function test_an_unchanged_save_writes_nothing(): void
+    {
+        $boss = $this->settingsManager();
+        $bea = $this->user();
+        $this->assign($bea, $this->alpha, FulfillmentAccess::PACK);
+        $stamp = DB::table('fulfillment_access')->value('updated_at');
+
+        $this->travel(5)->minutes();
+        $this->save($boss, [$this->key($this->alpha) => ['pack' => (string) $bea->id, 'orders' => ''], $this->key($this->beta) => ['pack' => '', 'orders' => '']]);
+
+        $this->assertSame($stamp, DB::table('fulfillment_access')->value('updated_at'));
+        $this->assertDatabaseMissing('activity_logs', ['subject_type' => 'FulfillmentAccess']);
     }
 
     public function test_nobody_changes_their_own_rows_and_administrators_are_ignored(): void
     {
         $boss = $this->settingsManager();
         $admin = User::factory()->create(['user_group_id' => UserGroup::firstOrCreate(['name' => 'Administrator'])->id]);
+        $bea = $this->user();
+        $this->assign($boss, $this->alpha, FulfillmentAccess::PACK);
 
-        $page = $this->actingAs($boss)->get(route('channels.settings'))->assertOk();
-        $this->assertStringNotContainsString('<option value="' . $boss->id . '"', $page->getContent());
-        $this->assertStringNotContainsString('<option value="' . $admin->id . '"', $page->getContent());
+        $html = $this->actingAs($boss)->get(route('channels.settings'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('"id":' . $boss->id . ',', $html);
+        $this->assertStringNotContainsString('"id":' . $admin->id . ',', $html);
+        $this->assertStringContainsString('"id":' . $bea->id . ',', $html);
+        $this->assertStringContainsString('name="access[' . $this->key($this->alpha) . '][pack]" value=""', $html);
+        $this->assertStringContainsString('Administrators and you', $html);
 
-        $this->actingAs($boss)->post(route('channels.settings.update'), [
-            'user_id' => $boss->id,
-            'access' => ['shopee:' . $this->alpha->id => 'rw'],
-        ])->assertSessionHas('error');
+        $this->save($boss, [
+            $this->key($this->alpha) => ['pack' => $admin->id . ',' . $bea->id, 'orders' => ''],
+            $this->key($this->beta) => ['pack' => (string) $boss->id, 'orders' => (string) $admin->id],
+        ])->assertSessionHas('status');
 
-        $this->actingAs($boss)->post(route('channels.settings.update'), [
-            'user_id' => $admin->id,
-            'access' => ['shopee:' . $this->alpha->id => 'rw'],
-        ])->assertSessionHas('warning');
+        $this->assertSame([$this->alpha->id => 'pack'], $this->levels($boss), 'the saver keeps their own rows, and gains none');
+        $this->assertSame([], $this->levels($admin));
+        $this->assertSame([$this->alpha->id => 'pack'], $this->levels($bea));
+    }
+
+    public function test_unknown_stores_and_people_are_not_saved(): void
+    {
+        $boss = $this->settingsManager();
+        $bea = $this->user();
+
+        $this->save($boss, [
+            'shopee:999' => ['pack' => (string) $bea->id, 'orders' => ''],
+            'lazada:' . $this->alpha->id => ['pack' => (string) $bea->id, 'orders' => ''],
+            $this->key($this->alpha) => ['pack' => '987654', 'orders' => ''],
+        ])->assertSessionHas('status');
 
         $this->assertSame(0, DB::table('fulfillment_access')->count());
+    }
 
-        $this->actingAs($boss)->get(route('channels.settings', ['user' => $boss->id]))
-            ->assertOk()->assertDontSee('name="access[', false);
+    public function test_a_bad_post_saves_nothing(): void
+    {
+        $boss = $this->settingsManager();
+        $bea = $this->user();
+        Setting::singleton()->update(['packing_check' => false]);
+
+        foreach ([
+            [$this->key($this->alpha) => ['pack' => (string) $bea->id, 'orders' => (string) $bea->id]],
+            [$this->key($this->alpha) => ['pack' => $bea->id . ';drop', 'orders' => '']],
+            [$this->key($this->alpha) => ['pack' => (string) $bea->id, 'all' => '1']],
+            [$this->key($this->alpha) => 'rw'],
+            ['shopee.1' => ['pack' => (string) $bea->id]],
+        ] as $access) {
+            $this->save($boss, $access, ['packing_check' => '1'])->assertSessionHasErrors();
+        }
+
+        $this->assertSame(0, DB::table('fulfillment_access')->count());
+        $this->assertFalse((bool) Setting::singleton()->fresh()->packing_check);
     }
 
     public function test_the_settings_page_needs_the_channel_settings_root(): void
@@ -281,14 +406,15 @@ class FulfillmentAccessTest extends TestCase
         $packer = $this->user();
         $reader = $this->user(['view_channels/settings']);
         $outsider = $this->user(['manage_channel/shopee', 'manage_fulfillment']);
+        $post = [$this->key($this->alpha) => ['pack' => (string) $packer->id, 'orders' => '']];
 
         $this->actingAs($outsider)->get(route('channels.settings'))->assertForbidden();
-        $this->actingAs($outsider)->post(route('channels.settings.update'), ['user_id' => $packer->id, 'access' => ['shopee:' . $this->alpha->id => 'rw']])
-            ->assertSessionHas('error', "You don't have permission to change this.");
+        $this->save($outsider, $post)->assertSessionHas('error', "You don't have permission to change this.");
 
-        $this->actingAs($reader)->get(route('channels.settings', ['user' => $packer->id]))->assertOk();
-        $this->actingAs($reader)->post(route('channels.settings.update'), ['user_id' => $packer->id, 'access' => ['shopee:' . $this->alpha->id => 'rw']])
-            ->assertSessionHas('error', "You don't have permission to change this.");
+        $html = $this->actingAs($reader)->get(route('channels.settings'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-cs-add', $html);
+        $this->assertStringContainsString('name="access[' . $this->key($this->alpha) . '][pack]"', $html);
+        $this->save($reader, $post)->assertSessionHas('error', "You don't have permission to change this.");
 
         $this->assertSame(0, DB::table('fulfillment_access')->count());
 
@@ -310,7 +436,9 @@ class FulfillmentAccessTest extends TestCase
         $html = $this->actingAs($packer)->get(route('channels.fulfillment'))->assertOk()->getContent();
         $this->assertStringNotContainsString('channel=shopee%3A' . $gamma->id, $html);
 
-        $page = $this->actingAs($this->settingsManager())->get(route('channels.settings', ['user' => $packer->id]))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/name="access\[shopee:' . $gamma->id . '\]" value="none"\s+checked/', $page);
+        $page = $this->actingAs($this->settingsManager())->get(route('channels.settings'))->assertOk()->getContent();
+        $this->assertStringContainsString('name="access[shopee:' . $gamma->id . '][pack]" value=""', $page);
+        $this->assertStringContainsString('name="access[shopee:' . $gamma->id . '][orders]" value=""', $page);
+        $this->assertMatchesRegularExpression('/class="cs-store is-gap" data-cs-store="shopee:' . $gamma->id . '"/', $page);
     }
 }

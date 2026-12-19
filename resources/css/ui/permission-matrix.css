@@ -64,10 +64,6 @@
 .ug-seg__opt:has(.ug-seg__input:disabled:not(:checked)) { opacity: .55; }
 .ug-seg__none { align-self: center; padding-left: 10px; font-size: var(--text-caption); color: var(--ink-3); white-space: nowrap; }
 
-.ug-pages--fit .ug-row { grid-template-columns: minmax(0, 1fr) auto; }
-.ug-pages--fit .ug-seg { grid-template-columns: repeat(3, auto); }
-.ug-pages--fit .ug-seg__opt { padding: 0 14px; }
-
 .ug-sec--solo .ug-block__body > .ug-row { min-height: 56px; }
 .ug-sec--solo .ug-row__name { font-weight: var(--w-label); font-size: var(--text-title); }
 
@@ -80,9 +76,6 @@
   .ug-pages__tools { margin-left: -12px; }
   .ug-row { grid-template-columns: minmax(0, 1fr); row-gap: 6px; min-height: 0; padding: 10px 14px 12px; }
   .ug-seg { grid-template-columns: 1fr 1fr 1.6fr; width: 100%; }
-  .ug-pages--fit .ug-row { grid-template-columns: minmax(0, 1fr); }
-  .ug-pages--fit .ug-seg { grid-template-columns: 1fr 1.4fr 1.6fr; }
-  .ug-pages--fit .ug-seg__opt { padding: 0 8px; }
   .ug-seg__none { padding-left: 6px; }
   .ug-sub { padding-left: 14px; }
 }

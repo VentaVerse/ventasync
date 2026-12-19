@@ -55,20 +55,19 @@ final class FulfillmentAccess
         return false;
     }
 
-    public static function storeCounts(): array
+    public static function assignments(): array
     {
         if (! Schema::hasTable(self::TABLE)) {
             return [];
         }
 
-        return DB::table(self::TABLE)->whereIn('level', self::LEVELS)
-            ->selectRaw('user_id, count(*) as stores')->groupBy('user_id')
-            ->pluck('stores', 'user_id')->map(fn ($n) => (int) $n)->all();
-    }
+        $out = [];
 
-    public static function storesFor(User $user): array
-    {
-        return self::rows($user);
+        foreach (DB::table(self::TABLE)->whereIn('level', self::LEVELS)->get(['user_id', 'channel', 'store_id', 'level']) as $row) {
+            $out[$row->channel . ':' . $row->store_id][(int) $row->user_id] = (string) $row->level;
+        }
+
+        return $out;
     }
 
     public static function hasAny(?User $user): bool
@@ -124,38 +123,76 @@ final class FulfillmentAccess
         return is_scalar($store) && ctype_digit((string) $store) ? (int) $store : null;
     }
 
-    public static function save(User $user, array $levels, array $stores): void
+    public static function saveStores(array $wanted, array $stores, array $people): array
     {
-        $now = now();
+        $known = [];
 
-        DB::transaction(function () use ($user, $levels, $stores, $now) {
-            foreach ($stores as $channel => $list) {
-                foreach ($list as $store) {
-                    $key = $channel . ':' . $store['store_id'];
+        foreach ($stores as $channel => $list) {
+            foreach ($list as $store) {
+                $known[$channel . ':' . $store['store_id']] = true;
+            }
+        }
 
-                    if (! array_key_exists($key, $levels)) {
+        $wanted = array_intersect_key($wanted, $known);
+        $ids = array_map('intval', array_keys($people));
+
+        if ($wanted === [] || $ids === []) {
+            return [];
+        }
+
+        $channels = array_values(array_unique(array_map(fn (string $key) => explode(':', $key, 2)[0], array_keys($wanted))));
+        $changes = [];
+
+        DB::transaction(function () use ($wanted, $ids, $channels, &$changes) {
+            $held = [];
+
+            foreach (DB::table(self::TABLE)->whereIn('user_id', $ids)->whereIn('channel', $channels)->whereIn('level', self::LEVELS)
+                ->lockForUpdate()->get(['id', 'user_id', 'channel', 'store_id', 'level']) as $row) {
+                $held[$row->channel . ':' . $row->store_id][(int) $row->user_id] = ['id' => (int) $row->id, 'level' => (string) $row->level];
+            }
+
+            $drop = [];
+            $put = [];
+            $now = now();
+
+            foreach ($wanted as $key => $levels) {
+                [$channel, $storeId] = explode(':', $key, 2);
+
+                foreach ($ids as $userId) {
+                    $before = $held[$key][$userId]['level'] ?? null;
+                    $after = $levels[$userId] ?? null;
+                    $after = in_array($after, self::LEVELS, true) ? $after : null;
+
+                    if ($before === $after) {
                         continue;
                     }
 
-                    $where = ['user_id' => $user->getKey(), 'channel' => (string) $channel, 'store_id' => (int) $store['store_id']];
-                    $level = $levels[$key];
-
-                    if (! in_array($level, self::LEVELS, true)) {
-                        DB::table(self::TABLE)->where($where)->delete();
-                        continue;
+                    if ($after === null) {
+                        $drop[] = $held[$key][$userId]['id'];
+                    } else {
+                        $put[] = ['user_id' => $userId, 'channel' => $channel, 'store_id' => (int) $storeId, 'level' => $after,
+                            'created_at' => $now, 'updated_at' => $now];
                     }
 
-                    DB::table(self::TABLE)->upsert(
-                        [$where + ['level' => $level, 'created_at' => $now, 'updated_at' => $now]],
-                        ['user_id', 'channel', 'store_id'],
-                        ['level', 'updated_at'],
-                    );
+                    $changes[] = [$userId, $key, $before, $after];
                 }
+            }
+
+            foreach (array_chunk($drop, 500) as $chunk) {
+                DB::table(self::TABLE)->whereIn('id', $chunk)->delete();
+            }
+
+            foreach (array_chunk($put, 500) as $chunk) {
+                DB::table(self::TABLE)->upsert($chunk, ['user_id', 'channel', 'store_id'], ['level', 'updated_at']);
             }
         });
 
-        self::forget($user);
-        \App\Support\FulfillmentBadge::forget($user);
+        foreach (array_unique(array_column($changes, 0)) as $userId) {
+            self::forget($people[$userId]);
+            \App\Support\FulfillmentBadge::forget($people[$userId]);
+        }
+
+        return $changes;
     }
 
     public static function forget(User $user): void
