@@ -31,7 +31,11 @@ Route::middleware(['auth:sanctum', 'app.person', 'app.once'])->group(function ()
 
     Route::get('/channels', [ChannelConfigController::class, 'index']);
     Route::get('/channels/{channel}/stores', [ChannelConfigController::class, 'stores'])->where('channel', '[a-z]+');
-    Route::get('/marketplace-config', [MarketplaceConfigController::class, 'index']);
+    foreach (AppDoor::names('channels', 'marketplace-config') as $former) {
+        if ($former !== 'channels') {
+            Route::get('/' . $former, [MarketplaceConfigController::class, 'index']);
+        }
+    }
 
     Route::middleware('perm:view_sales/order')->group(function () {
         Route::get('/dashboard', [ApiDashboardController::class, 'index']);
@@ -47,7 +51,7 @@ Route::middleware(['auth:sanctum', 'app.person', 'app.once'])->group(function ()
         Route::get('/order-statuses', [ApiOrderController::class, 'statuses']);
     });
 
-    foreach (['channels', 'marketplace'] as $prefix) {
+    foreach (AppDoor::names('channels', 'marketplace') as $prefix) {
         Route::get('/' . $prefix . '/{channel}/orders', [ApiMarketplaceOrderController::class, 'index'])->where('channel', '[a-z]+');
         Route::get('/' . $prefix . '/{channel}/orders/{id}', [ApiMarketplaceOrderController::class, 'show'])->where(['channel' => '[a-z]+', 'id' => '[0-9]+']);
 
@@ -88,13 +92,13 @@ Route::middleware(['auth:sanctum', 'app.person', 'app.once'])->group(function ()
     });
     Route::get('/receivables', [\App\Http\Controllers\Api\V1\ReceivableController::class, 'index'])->middleware('perm:view_sales/order_payment');
     Route::post('/receivables/payments', [\App\Http\Controllers\Api\V1\ReceivableController::class, 'recordPayment'])->middleware('perm:manage_sales/order_payment');
-    foreach (['fulfillment', 'fulfilment'] as $prefix) {
+    foreach (AppDoor::names('fulfillment', 'fulfilment') as $prefix) {
         Route::get('/' . $prefix . '/packing-check/{channel}/{order}', [\App\Http\Controllers\Fulfillment\PackingCheckController::class, 'show'])
             ->where('channel', '[a-z]+')->whereNumber('order');
         Route::post('/' . $prefix . '/packing-check/{channel}/{order}', [\App\Http\Controllers\Fulfillment\PackingCheckController::class, 'verify'])
             ->where('channel', '[a-z]+')->whereNumber('order')->middleware('throttle:60,1');
     }
-    foreach (['stock', 'inventory'] as $prefix) {
+    foreach (AppDoor::names('stock', 'inventory') as $prefix) {
         Route::get('/' . $prefix, [\App\Http\Controllers\Api\V1\InventoryController::class, 'index'])->middleware('perm:view_catalog/product');
         Route::post('/' . $prefix . '/adjust', [\App\Http\Controllers\Api\V1\InventoryController::class, 'adjust'])->middleware('perm:manage_catalog/product');
     }

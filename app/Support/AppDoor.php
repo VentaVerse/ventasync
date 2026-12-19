@@ -71,6 +71,11 @@ final class AppDoor
         return self::$mountingFormer && $former !== null ? [$channel, $former] : [$channel];
     }
 
+    public static function names(string $name, string $former): array
+    {
+        return self::$mountingFormer ? [$name, $former] : [$name];
+    }
+
     public static function source(string $source): string
     {
         if (in_array($source, ['api', 'user'], true) && self::isApp() && ! Actor::current()->isApplication()) {

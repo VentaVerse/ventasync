@@ -432,8 +432,8 @@ class FulfillmentAccessTest extends TestCase
         $theirs = $this->order($this->beta, 'BETA020');
 
         $channelOnly = $this->appToken($this->user(['manage_channel/shopee']));
-        $this->phone($channelOnly)->getJson('/api/app/v1/marketplace/shopee/orders')->assertForbidden();
-        $this->phone($channelOnly)->getJson('/api/app/v1/marketplace/shopee/orders/' . $mine->id)->assertForbidden();
+        $this->phone($channelOnly)->getJson('/api/app/v1/channels/shopee/orders')->assertForbidden();
+        $this->phone($channelOnly)->getJson('/api/app/v1/channels/shopee/orders/' . $mine->id)->assertForbidden();
         $this->phone($channelOnly)->getJson('/api/app/v1/channels')->assertOk()->assertExactJson([]);
 
         $reader = $this->user();
@@ -441,24 +441,24 @@ class FulfillmentAccessTest extends TestCase
         $this->assignFulfillment($reader, 'shopee', $this->alpha->id, FulfillmentAccess::PACK);
         $readerToken = $this->appToken($reader);
 
-        $list = $this->phone($readerToken)->getJson('/api/app/v1/marketplace/shopee/orders')->assertOk()->json('data');
+        $list = $this->phone($readerToken)->getJson('/api/app/v1/channels/shopee/orders')->assertOk()->json('data');
         $this->assertSame(['ALPHA020'], array_column($list, 'order_id'));
-        $this->phone($readerToken)->getJson('/api/app/v1/marketplace/shopee/orders?store=' . $this->beta->id)->assertForbidden();
-        $this->phone($readerToken)->getJson('/api/app/v1/marketplace/shopee/orders/' . $mine->id)->assertOk()->assertJsonPath('order_id', 'ALPHA020');
-        $this->phone($readerToken)->getJson('/api/app/v1/marketplace/shopee/orders/' . $theirs->id)->assertForbidden();
+        $this->phone($readerToken)->getJson('/api/app/v1/channels/shopee/orders?store=' . $this->beta->id)->assertForbidden();
+        $this->phone($readerToken)->getJson('/api/app/v1/channels/shopee/orders/' . $mine->id)->assertOk()->assertJsonPath('order_id', 'ALPHA020');
+        $this->phone($readerToken)->getJson('/api/app/v1/channels/shopee/orders/' . $theirs->id)->assertForbidden();
         $this->phone($readerToken)->getJson('/api/app/v1/channels/shopee/stores')->assertOk()
             ->assertExactJson([['id' => $this->alpha->id, 'name' => 'Alpha']]);
 
         Http::fake();
-        $this->phone($readerToken)->postJson('/api/app/v1/marketplace/shopee/orders/' . $mine->id . '/ship', ['shipping_type' => 'dropoff'])
+        $this->phone($readerToken)->postJson('/api/app/v1/channels/shopee/orders/' . $mine->id . '/ship', ['shipping_type' => 'dropoff'])
             ->assertForbidden()->assertJsonPath('error', 'permission_denied');
 
         $packer = $this->user();
         $this->grantFulfillment($packer, 'shopee', $this->alpha->id, FulfillmentAccess::PACK);
         $packerToken = $this->appToken($packer);
-        $this->phone($packerToken)->postJson('/api/app/v1/marketplace/shopee/orders/' . $theirs->id . '/ship', ['shipping_type' => 'dropoff'])
+        $this->phone($packerToken)->postJson('/api/app/v1/channels/shopee/orders/' . $theirs->id . '/ship', ['shipping_type' => 'dropoff'])
             ->assertForbidden();
-        $this->phone($packerToken)->postJson('/api/app/v1/marketplace/shopee/orders/' . $mine->id . '/ship', ['shipping_type' => 'dropoff'])
+        $this->phone($packerToken)->postJson('/api/app/v1/channels/shopee/orders/' . $mine->id . '/ship', ['shipping_type' => 'dropoff'])
             ->assertStatus(422);
         Http::assertNothingSent();
     }

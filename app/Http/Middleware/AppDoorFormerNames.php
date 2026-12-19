@@ -7,7 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-// Phone apps released before VentaCart was renamed from Venta keep speaking "venta" on /api.
+// Phone apps released before the renames keep speaking "venta" and "fulfilment" on /api.
 class AppDoorFormerNames
 {
     private const PARAMETERS = ['channel'];
@@ -55,6 +55,9 @@ class AppDoorFormerNames
             $out = new \stdClass();
             foreach (get_object_vars($value) as $key => $item) {
                 $out->{$this->rename((string) $key)} = $this->formerNames($item);
+                if ($key === 'fulfillment') {
+                    $out->fulfilment = $out->fulfillment;
+                }
             }
 
             return $out;

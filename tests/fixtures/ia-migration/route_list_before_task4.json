@@ -215,26 +215,6 @@
         "name": null
     },
     {
-        "method": "GET|HEAD",
-        "uri": "api/app/v1/fulfilment/packing-check/{channel}/{order}",
-        "name": null
-    },
-    {
-        "method": "POST",
-        "uri": "api/app/v1/fulfilment/packing-check/{channel}/{order}",
-        "name": null
-    },
-    {
-        "method": "GET|HEAD",
-        "uri": "api/app/v1/inventory",
-        "name": null
-    },
-    {
-        "method": "POST",
-        "uri": "api/app/v1/inventory/adjust",
-        "name": null
-    },
-    {
         "method": "POST",
         "uri": "api/app/v1/login",
         "name": null
@@ -242,56 +222,6 @@
     {
         "method": "POST",
         "uri": "api/app/v1/logout",
-        "name": null
-    },
-    {
-        "method": "GET|HEAD",
-        "uri": "api/app/v1/marketplace-config",
-        "name": null
-    },
-    {
-        "method": "GET|HEAD",
-        "uri": "api/app/v1/marketplace/{channel}/orders",
-        "name": null
-    },
-    {
-        "method": "GET|HEAD",
-        "uri": "api/app/v1/marketplace/{channel}/orders/{id}",
-        "name": null
-    },
-    {
-        "method": "GET|HEAD",
-        "uri": "api/app/v1/marketplace/{channel}/orders/{id}/awb",
-        "name": null
-    },
-    {
-        "method": "POST",
-        "uri": "api/app/v1/marketplace/{channel}/orders/{id}/pack",
-        "name": null
-    },
-    {
-        "method": "POST",
-        "uri": "api/app/v1/marketplace/{channel}/orders/{id}/repack",
-        "name": null
-    },
-    {
-        "method": "POST",
-        "uri": "api/app/v1/marketplace/{channel}/orders/{id}/rts",
-        "name": null
-    },
-    {
-        "method": "POST",
-        "uri": "api/app/v1/marketplace/{channel}/orders/{id}/ship",
-        "name": null
-    },
-    {
-        "method": "GET|HEAD",
-        "uri": "api/app/v1/marketplace/{channel}/orders/{id}/shipping-options",
-        "name": null
-    },
-    {
-        "method": "GET|HEAD",
-        "uri": "api/app/v1/marketplace/{channel}/orders/{id}/tracking",
         "name": null
     },
     {

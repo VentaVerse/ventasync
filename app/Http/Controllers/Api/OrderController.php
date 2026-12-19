@@ -86,8 +86,7 @@ class OrderController extends Controller
                 'store_id'             => self::storeIdOf($order->channel ?? '', $order->store_id),
                 'store_name'           => (string) ($order->store_name ?? ''),
                 'product_image'        => $productImage,
-                'fulfillment'           => self::fulfillment($order),
-                'fulfilment'            => self::fulfillment($order),
+                'fulfillment'          => self::fulfillment($order),
             ];
         });
 
@@ -141,8 +140,7 @@ class OrderController extends Controller
                 'marketplace_order_id' => $order->channel_order_id ?? '',
                 'store_id'             => self::storeIdOf($order->channel ?? '', $order->store_id),
                 'store_name'           => (string) ($order->store_name ?? ''),
-                'fulfillment'           => self::fulfillment($order),
-                'fulfilment'            => self::fulfillment($order),
+                'fulfillment'          => self::fulfillment($order),
             ],
             'products' => $products->map(function ($p) use ($productImages) {
                 return [

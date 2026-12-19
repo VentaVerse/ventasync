@@ -112,8 +112,7 @@ class VentaCartOrderApiController extends Controller
                 'date'            => $order->order_created_at
                     ? $order->order_created_at->format('Y-m-d H:i')
                     : null,
-                'fulfillment'      => self::fulfillment($order),
-                'fulfilment'       => self::fulfillment($order),
+                'fulfillment'     => self::fulfillment($order),
             ];
         });
 
@@ -191,8 +190,7 @@ class VentaCartOrderApiController extends Controller
                 ? $order->order_created_at->format('Y-m-d H:i')
                 : null,
             'products'          => $products->values(),
-            'fulfillment'        => self::fulfillment($order),
-            'fulfilment'         => self::fulfillment($order),
+            'fulfillment'       => self::fulfillment($order),
         ];
     }
 
