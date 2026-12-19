@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 
 class ChannelSettingsController extends Controller
 {
-    private const LEVEL_NAMES = [FulfillmentAccess::ORDERS => 'See orders', FulfillmentAccess::PACK => 'See and pack'];
+    private const LEVEL_NAMES = [FulfillmentAccess::ORDERS => 'View orders', FulfillmentAccess::PACK => 'View and pack'];
 
     public function index(Request $request, ChannelRegistry $registry, PermissionCatalog $catalog)
     {

@@ -1,5 +1,5 @@
 /*
- * Channel settings, Fulfillment access: each store's two lanes (See and pack, See orders) hold
+ * Channel settings, Fulfillment access: each store's two lanes (View and pack, View orders) hold
  * people as chips. The lane's ids live in its hidden field, so the save pattern sees every edit.
  * One shared search menu lists the people for the lane that opened it. A store whose lanes are
  * unchanged is left out of the post, so a save never rewrites it.
@@ -21,8 +21,8 @@ if (form && menu && source) {
     }
 
     const LANES = ['pack', 'orders'];
-    const LABELS = { pack: 'See and pack', orders: 'See orders' };
-    const NOW = { pack: 'Now sees and packs', orders: 'Now sees orders' };
+    const LABELS = { pack: 'View and pack', orders: 'View orders' };
+    const NOW = { pack: 'Now views and packs', orders: 'Now views orders' };
     let openLane = null;
     let filter = 'all';
 

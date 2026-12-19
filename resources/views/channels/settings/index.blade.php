@@ -3,7 +3,7 @@
     $line = number_format($peopleCount) . ' ' . \Illuminate\Support\Str::plural('person', $peopleCount) . ', '
         . number_format($storeCount) . ' ' . \Illuminate\Support\Str::plural('store', $storeCount) . '.';
     $names = array_column($people, 'name', 'id');
-    $lanes = ['pack' => 'See and pack', 'orders' => 'See orders'];
+    $lanes = ['orders' => 'View orders', 'pack' => 'View and pack'];
     $gaps = 0;
     foreach ($channels as $channel) {
         foreach ($channel['stores'] as $store) {
@@ -58,7 +58,7 @@
                         </div>
                     </div>
                     <div class="set-sheet__body cs-stores">
-                        <div class="cs-store cs-store--head" aria-hidden="true"><span>Store</span><span>See and pack</span><span>See orders</span></div>
+                        <div class="cs-store cs-store--head" aria-hidden="true"><span>Store</span><span>View orders</span><span>View and pack</span></div>
                         @foreach ($channel['stores'] as $store)
                             @php
                                 $where = $channel['label'] . ': ' . $store['name'];

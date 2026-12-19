@@ -164,7 +164,7 @@ class Navigation
              )),
              'keywords' => ['integrations', 'status', 'connection', 'sync', 'marketplace', 'board']],
             ['label' => 'Settings', 'route' => 'channels.settings',
-             'keywords' => ['fulfillment access', 'packer', 'store access', 'see orders', 'see and pack']],
+             'keywords' => ['fulfillment access', 'packer', 'store access', 'view orders', 'view and pack']],
         ];
 
         try {

@@ -247,7 +247,7 @@ class FulfillmentAccessTest extends TestCase
         $this->assign($joy, $this->alpha, FulfillmentAccess::ORDERS);
 
         $html = $this->actingAs($boss)->get(route('channels.settings'))->assertOk()
-            ->assertSee('Fulfillment access')->assertSee('See and pack')->assertSee('See orders')
+            ->assertSee('Fulfillment access')->assertSee('View and pack')->assertSee('View orders')
             ->assertSee('Alpha')->assertSee('Beta')->assertSee('Count every item before booking')
             ->getContent();
 
@@ -308,7 +308,7 @@ class FulfillmentAccessTest extends TestCase
         $this->assertSame([$this->alpha->id => 'orders'], $this->levels($joy));
 
         $this->save($boss, [$this->key($this->alpha) => ['pack' => $bea->id . ',' . $joy->id, 'orders' => '']]);
-        $this->assertSame([$this->alpha->id => 'pack'], $this->levels($joy), 'moved to See and pack');
+        $this->assertSame([$this->alpha->id => 'pack'], $this->levels($joy), 'moved to View and pack');
         $this->assertSame(1, DB::table('fulfillment_access')->where('user_id', $joy->id)->count());
 
         $this->save($boss, [$this->key($this->alpha) => ['pack' => (string) $joy->id, 'orders' => '']]);
