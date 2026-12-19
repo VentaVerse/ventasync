@@ -692,7 +692,8 @@ class ShopeeExtension extends ExtensionProvider implements ListingStateSource, C
                 'items_count'     => $order->products()->count(),
                 'product_image'   => $productImage ?: null,
                 'payment_method'  => $raw['payment_method'] ?? null,
-                'tracking_number' => $raw['tracking_number'] ?? null,
+                'shipping_provider' => (string) ($raw['shipping_carrier'] ?? $raw['checkout_shipping_carrier'] ?? ''),
+                'tracking_number' => $raw['tracking_no'] ?? $raw['tracking_number'] ?? null,
                 'date'            => $order->order_created_at?->format('Y-m-d H:i'),
                 'fulfillment'      => \Extensions\Shopee\Services\ShopeeAppFulfillment::block($order),
             ];

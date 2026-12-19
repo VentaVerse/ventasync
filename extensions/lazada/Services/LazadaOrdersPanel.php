@@ -291,37 +291,11 @@ class LazadaOrdersPanel
             ->orderBy('id')
             ->chunk(200, function ($orders) use ($tally) {
                 foreach ($orders as $o) {
-                    $tally->add((int) $o->id, $this->extractLazadaCourier($o));
+                    $tally->add((int) $o->id, $o->courier());
                 }
             });
 
         return $tally;
     }
 
-    private function extractLazadaCourier(LazadaOrder $order): string
-    {
-        $raw = is_array($order->raw) ? $order->raw : [];
-        $detail = (isset($raw['_detail']) && is_array($raw['_detail'])) ? $raw['_detail'] : [];
-        $firstRaw = [];
-        if ($order->relationLoaded('products') && $order->products->isNotEmpty()) {
-            $first = $order->products->first();
-            if ($first && is_array($first->raw ?? null)) {
-                $firstRaw = $first->raw;
-            }
-        }
-
-        foreach ([$firstRaw, $detail, $raw] as $src) {
-            foreach (['shipment_provider', 'shipping_provider', 'shipping_provider_name'] as $k) {
-                $v = $src[$k] ?? null;
-                if (is_array($v)) {
-                    $v = implode(', ', $v);
-                }
-                if (is_string($v) && trim($v) !== '') {
-                    return trim($v);
-                }
-            }
-        }
-
-        return '';
-    }
 }

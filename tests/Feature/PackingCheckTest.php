@@ -250,7 +250,8 @@ class PackingCheckTest extends TestCase
         $this->assignFulfillment($outsider, 'shopee', 1);
 
         $this->actingAs($outsider)
-            ->getJson(route('fulfillment.packing_check.show', ['channel' => 'lazada', 'order' => $order->id]))->assertForbidden();
+            ->getJson(route('fulfillment.packing_check.show', ['channel' => 'lazada', 'order' => $order->id]))->assertForbidden()
+            ->assertExactJson(['error' => 'permission_denied', 'message' => "You don't have permission to change this."]);
         $this->actingAs($outsider)
             ->postJson(route('fulfillment.packing_check.verify', ['channel' => 'lazada', 'order' => $order->id]), ['counts' => ['l0' => '2', 'l1' => '4']])->assertForbidden();
     }

@@ -108,7 +108,8 @@ class VentaCartOrderApiController extends Controller
                 'items_count'     => $order->products()->count(),
                 'product_image'   => $image,
                 'payment_method'  => $order->payment_method,
-                'tracking_number' => $order->tracking_number,
+                'shipping_provider' => self::courier($order),
+                'tracking_number' => self::trackingNumber($order) ?: null,
                 'date'            => $order->order_created_at
                     ? $order->order_created_at->format('Y-m-d H:i')
                     : null,
@@ -173,8 +174,8 @@ class VentaCartOrderApiController extends Controller
             'total_amount'      => $order->total !== null ? (float) $order->total : null,
             'currency'          => $raw['currency'] ?? Money::defaultCode(),
             'payment_method'    => $order->payment_method ?? '',
-            'shipping_provider' => $order->shipping_method ?? '',
-            'tracking_number'   => $order->tracking_number ?? '',
+            'shipping_provider' => self::courier($order),
+            'tracking_number'   => self::trackingNumber($order),
             'shipping_name'     => $shippingAddr['name'] ?? $shippingAddr['first_name'] ?? '',
             'shipping_telephone' => $shippingAddr['phone'] ?? $shippingAddr['telephone'] ?? '',
             'shipping_phone'    => $shippingAddr['phone'] ?? $shippingAddr['telephone'] ?? '',
@@ -192,6 +193,23 @@ class VentaCartOrderApiController extends Controller
             'products'          => $products->values(),
             'fulfillment'       => self::fulfillment($order),
         ];
+    }
+
+    private static function courier(VentaCartOrder $order): string
+    {
+        if (! $order->isBooked()) {
+            return (string) ($order->shipping_method ?? '');
+        }
+        $own = trim((string) $order->courier_name);
+
+        return $order->isManualShipment() && $own !== ''
+            ? $own
+            : \Extensions\VentaCart\Services\VentaCart\VentaCartCouriers::name((string) ($order->courier_provider ?? ''));
+    }
+
+    private static function trackingNumber(VentaCartOrder $order): string
+    {
+        return trim((string) $order->courier_tracking_number) ?: (string) ($order->tracking_number ?? '');
     }
 
     public static function fulfillment(VentaCartOrder $order): array

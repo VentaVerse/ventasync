@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Fulfillment;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsurePermission;
 use App\Support\Fulfillment\FulfillmentAccess;
 use App\Support\Fulfillment\OrderPrintLists;
 use App\Support\Fulfillment\PackingCheck;
@@ -51,10 +52,21 @@ class PackingCheckController extends Controller
         abort_unless(PackingCheck::enabled() && PackingCheck::supports($channel), 404);
 
         $user = $request->user();
-        abort_unless(FulfillmentAccess::allows($user, $channel, null, true), 403);
+        $this->refuseUnless($request, FulfillmentAccess::allows($user, $channel, null, true));
 
         $storeId = OrderPrintLists::orders($channel, [$order])->first()?->store_id;
         abort_if($storeId === null, 404);
-        abort_unless(FulfillmentAccess::allows($user, $channel, (int) $storeId, true), 403);
+        $this->refuseUnless($request, FulfillmentAccess::allows($user, $channel, (int) $storeId, true));
+    }
+
+    private function refuseUnless(Request $request, bool $allowed): void
+    {
+        if ($allowed) {
+            return;
+        }
+        if ($request->expectsJson() || $request->is('api/*')) {
+            abort(response()->json(['error' => 'permission_denied', 'message' => EnsurePermission::MESSAGE], 403));
+        }
+        abort(403);
     }
 }

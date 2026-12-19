@@ -590,7 +590,8 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
                 'items_count'     => $order->products()->count(),
                 'product_image'   => $productImage ?: null,
                 'payment_method'  => $raw['payment']['payment_method_name'] ?? null,
-                'tracking_number' => $raw['tracking_number'] ?? null,
+                'shipping_provider' => self::mobileCourier($raw),
+                'tracking_number' => self::mobileTracking($raw) ?: null,
                 'date'            => $order->order_created_at?->format('Y-m-d H:i'),
                 'fulfillment'      => \Extensions\TikTok\Services\TikTokAppFulfillment::block($order),
             ];
@@ -604,6 +605,20 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
             'tab_counts'         => $tabCounts,
             'pending_sub_counts' => $pendingSubCounts,
         ];
+    }
+
+    private static function mobileCourier(array $raw): string
+    {
+        $first = is_array($raw['line_items'][0] ?? null) ? $raw['line_items'][0] : [];
+
+        return (string) (($raw['shipping_provider'] ?? '') ?: ($first['shipping_provider_name'] ?? ''));
+    }
+
+    private static function mobileTracking(array $raw): string
+    {
+        $first = is_array($raw['line_items'][0] ?? null) ? $raw['line_items'][0] : [];
+
+        return (string) (($raw['tracking_number'] ?? '') ?: ($first['tracking_number'] ?? ''));
     }
 
     public function mobileShowResponse(int $id): ?array
@@ -642,8 +657,8 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
             'total_amount'      => isset($payment['total_amount']) ? (float) $payment['total_amount'] : null,
             'currency'          => $payment['currency'] ?? \App\Support\Money::defaultSymbol(),
             'payment_method'    => $payment['payment_method_name'] ?? '',
-            'shipping_provider' => $raw['shipping_provider'] ?? $raw['shipping_provider_id'] ?? '',
-            'tracking_number'   => $raw['tracking_number'] ?? '',
+            'shipping_provider' => self::mobileCourier($raw),
+            'tracking_number'   => self::mobileTracking($raw),
             'shipping_name'     => $addr['name'] ?? $order->customer_name ?? '',
             'shipping_telephone' => $addr['phone_number'] ?? $addr['phone'] ?? '',
             'shipping_phone'    => $addr['phone_number'] ?? $addr['phone'] ?? '',

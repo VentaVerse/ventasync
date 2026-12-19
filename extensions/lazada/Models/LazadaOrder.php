@@ -38,27 +38,40 @@ class LazadaOrder extends Model
         'paid_at' => 'datetime',
     ];
 
-    public function shipBy(): int
+    public function pickRaw(array $keys): ?string
     {
         $raw = is_array($this->raw) ? $this->raw : [];
         $detail = is_array($raw['_detail'] ?? null) ? $raw['_detail'] : [];
         $first = $this->products?->first()?->raw;
-        $sources = [is_array($first) ? $first : [], $detail, $raw];
-        $pick = function (array $keys) use ($sources): ?string {
-            foreach ($sources as $src) {
-                foreach ($keys as $k) {
-                    $v = $src[$k] ?? null;
-                    if (is_array($v)) {
-                        $v = implode(', ', $v);
-                    }
-                    if (is_string($v) && trim($v) !== '') {
-                        return trim($v);
-                    }
+
+        foreach ([is_array($first) ? $first : [], $detail, $raw] as $src) {
+            foreach ($keys as $k) {
+                $v = $src[$k] ?? null;
+                if (is_array($v)) {
+                    $v = implode(', ', $v);
+                }
+                if (is_string($v) && trim($v) !== '') {
+                    return trim($v);
                 }
             }
+        }
 
-            return null;
-        };
+        return null;
+    }
+
+    public function courier(): string
+    {
+        return (string) $this->pickRaw(['shipment_provider', 'shipping_provider', 'shipping_provider_name']);
+    }
+
+    public function trackingNumber(): string
+    {
+        return (string) $this->pickRaw(['tracking_code', 'tracking_number', 'tracking_code_pre']);
+    }
+
+    public function shipBy(): int
+    {
+        $pick = fn (array $keys): ?string => $this->pickRaw($keys);
 
         $stamp = $pick(['sla_time_stamp', 'promised_shipping_time']);
         if (is_numeric($stamp) && (int) $stamp > 0) {

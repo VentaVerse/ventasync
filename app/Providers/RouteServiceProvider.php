@@ -19,7 +19,7 @@ class RouteServiceProvider extends ServiceProvider
             $key = $caller === null ? 'ip:' . $request->ip()
                 : ($caller instanceof \App\Models\ApiClient ? 'app:' : 'user:') . $caller->getKey();
 
-            return Limit::perMinute(60)->by($key);
+            return Limit::perMinute($caller instanceof \App\Models\User ? 240 : 60)->by($key);
         });
 
         RateLimiter::for('listing-bulk', function (Request $request) {
