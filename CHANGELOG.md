@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Updates
+
+- Some minor improvements.
+
 ## 2.0.0-beta.6.1 (2026-12-19)
 
 ### Updates
