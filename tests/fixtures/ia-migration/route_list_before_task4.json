@@ -255,6 +255,11 @@
         "name": null
     },
     {
+        "method": "PUT",
+        "uri": "api/app/v1/password",
+        "name": null
+    },
+    {
         "method": "GET|HEAD",
         "uri": "api/app/v1/products",
         "name": null

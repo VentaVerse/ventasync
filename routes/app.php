@@ -25,16 +25,17 @@ Route::middleware(['auth:sanctum', 'app.person', 'app.once'])->group(function ()
     });
 
     Route::post('/logout', [AuthController::class, 'logout']);
+    if (! AppDoor::mountingFormer()) {
+        Route::put('/password', [AuthController::class, 'password'])->middleware(['perm:manage_account/password', 'throttle:5,1']);
+    }
 
     Route::post('/device-token', [DeviceTokenController::class, 'store']);
     Route::delete('/device-token', [DeviceTokenController::class, 'destroy']);
 
     Route::get('/channels', [ChannelConfigController::class, 'index']);
     Route::get('/channels/{channel}/stores', [ChannelConfigController::class, 'stores'])->where('channel', '[a-z]+');
-    foreach (AppDoor::names('channels', 'marketplace-config') as $former) {
-        if ($former !== 'channels') {
-            Route::get('/' . $former, [MarketplaceConfigController::class, 'index']);
-        }
+    if (AppDoor::mountingFormer()) {
+        Route::get('/marketplace-config', [MarketplaceConfigController::class, 'index']);
     }
 
     Route::middleware('perm:view_sales/order')->group(function () {

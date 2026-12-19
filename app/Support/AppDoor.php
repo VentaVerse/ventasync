@@ -71,6 +71,11 @@ final class AppDoor
         return self::$mountingFormer && $former !== null ? [$channel, $former] : [$channel];
     }
 
+    public static function mountingFormer(): bool
+    {
+        return self::$mountingFormer;
+    }
+
     public static function names(string $name, string $former): array
     {
         return self::$mountingFormer ? [$name, $former] : [$name];

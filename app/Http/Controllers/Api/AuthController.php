@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\AppPasswordRequest;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Support\AppDoor;
 use App\Support\Auth\AccountLock;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -56,6 +59,21 @@ class AuthController extends Controller
             ],
             'permissions' => $user->getEffectivePermissions(),
         ]);
+    }
+
+    public function password(AppPasswordRequest $request)
+    {
+        $user = $request->user();
+
+        $token = DB::transaction(function () use ($user, $request) {
+            $user->update(['password' => Hash::make($request->validated('password'))]);
+
+            return $user->createToken('ventasync-mobile')->plainTextToken;
+        });
+
+        ActivityLogger::log('password_changed', 'User', $user->id, $user->name);
+
+        return response()->json(['message' => 'Password changed.', 'token' => $token]);
     }
 
     public function logout(Request $request)
