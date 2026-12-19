@@ -452,6 +452,21 @@ class PermissionCatalog
         return $class === null ? null : $this->resolve($route, $class);
     }
 
+    public function mayOpen(?User $user, string $routeName): bool
+    {
+        if (! $user || ! Route::has($routeName)) {
+            return false;
+        }
+
+        $key = $this->routeKey($routeName);
+
+        if ($key === null) {
+            return true;
+        }
+
+        return $key === self::ADMINISTRATOR_ONLY ? $user->isAdministrator() : $this->allows($user, $key, 'view');
+    }
+
     public function tierFor(RoutingRoute $route, string $method): string
     {
         return $route->defaults['permission_tier']

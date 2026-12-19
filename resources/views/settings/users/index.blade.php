@@ -5,7 +5,7 @@
     $total = $users->total();
     [, $maxUsers] = \App\Plans\Quota::standing('users');
     $planFull = \App\Plans\Quota::refusal('users') !== null;
-    $hasAudit = Route::has('ext.audit.activity-log.index');
+    $hasAudit = app(\App\Services\PermissionCatalog::class)->mayOpen(auth()->user(), 'ext.audit.activity-log.index');
     $line = $maxUsers !== null
         ? number_format($total).' of '.number_format($maxUsers).' users on your plan.'
         : ($total === 1 ? '1 person can sign in.' : number_format($total).' people can sign in.');

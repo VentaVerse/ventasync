@@ -7,7 +7,7 @@
     $isAdmin = ! $creating && ($user->userGroup->name ?? '') === 'Administrator';
     $isSelf = ! $creating && (int) auth()->id() === (int) $user->id;
     $mayDelete = ! $creating && ! $isAdmin && ! $isSelf;
-    $hasAudit = ! $creating && Route::has('ext.audit.activity-log.index');
+    $hasAudit = ! $creating && app(\App\Services\PermissionCatalog::class)->mayOpen(auth()->user(), 'ext.audit.activity-log.index');
     $line = $creating ? null : 'Last signed in '.($user->last_login_at ? $user->last_login_at->format('Y-m-d H:i') : 'never').'.';
     $groupOptions = $groups->pluck('name', 'id')->all();
 @endphp
