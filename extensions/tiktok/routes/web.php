@@ -131,6 +131,8 @@ Route::middleware(['auth', \Extensions\TikTok\Http\ResolveTikTokStore::class])
         Route::get('/tiktok/{store}/orders/fetch-runs/{run}', [TikTokOrderController::class, 'fetchRunState'])->whereNumber('run')->name('ext.tiktok.orders.fetch_run_state');
         Route::post('/tiktok/{store}/orders/returns/fetch', [TikTokOrderController::class, 'fetchReturns'])->name('ext.tiktok.orders.fetch_returns');
         Route::post('/tiktok/{store}/orders/update-statuses', [TikTokOrderController::class, 'updateStatuses'])->name('ext.tiktok.orders.updateStatuses');
+        Route::delete('/tiktok/{store}/orders/{order}', [TikTokOrderController::class, 'destroy'])->whereNumber('order')->name('ext.tiktok.orders.destroy');
+        Route::post('/tiktok/{store}/orders/bulk-delete', [TikTokOrderController::class, 'bulkDelete'])->name('ext.tiktok.orders.bulk_delete');
         Route::post('/tiktok/{store}/orders/{id}/ship', [TikTokOrderController::class, 'shipOrder'])->middleware(['packing.check:tiktok', 'booking.lock:tiktok'])->name('ext.tiktok.orders.ship');
     });
 });

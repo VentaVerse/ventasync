@@ -152,6 +152,12 @@
                     @csrf
                     <x-ui.button size="row" type="submit">Print pick list</x-ui.button>
                     <x-ui.button size="row" type="submit" formaction="{{ route('fulfillment.print.packing', ['channel' => 'shopee']) }}">Print packing lists</x-ui.button>
+                    <x-ui.button size="row" variant="danger" type="submit" formtarget="_self"
+                        formaction="{{ route('ext.shopee.orders.bulk_delete') }}"
+                        data-confirm="Delete the selected orders from this store?"
+                        data-confirm-count="Delete :n selected orders from this store?"
+                        data-confirm-text="The sales orders they created are not affected. A later fetch from Shopee brings them back."
+                        data-confirm-label="Delete">Delete selected</x-ui.button>
                 </form>
             </x-ui.bulk-bar>
         </x-slot:bulk>
@@ -297,6 +303,15 @@
                                     @if($isToHandover || $isShipped)
                                         <x-ui.menu-item icon="truck" class="btnShopeeTracking" data-url="{{ route('ext.shopee.orders.tracking_info', ['orderSn' => $orderSn]) }}">Tracking</x-ui.menu-item>
                                     @endif
+                                    <hr class="menu__sep">
+                                    <form method="POST" action="{{ route('ext.shopee.orders.destroy', ['order' => $o->id]) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.menu-item icon="trash" type="submit" danger
+                                            :data-confirm="'Delete order ' . $orderSn . ' from this store?'"
+                                            data-confirm-text="The sales order it created is not affected. A later fetch from Shopee brings it back."
+                                            data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                    </form>
                                 </x-ui.row-menu>
                             </div>
                         @endif

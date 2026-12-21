@@ -512,4 +512,38 @@ class TikTokOrderController extends Controller
             'message'          => $ok ? null : ($body['message'] ?? 'TikTok API error (code: ' . $apiCode . ')'),
         ]);
     }
+
+    public function destroy(Request $request, int $order)
+    {
+        $row = TikTokOrder::query()->where('store_id', (int) $request->attributes->get('channel.store'))->findOrFail($order);
+        $ref = (string) $row->order_id;
+
+        \DB::transaction(function () use ($row) {
+            TikTokOrderProduct::query()->where('tiktok_order_id', $row->id)->delete();
+            $row->delete();
+        });
+
+        \App\Services\ActivityLogger::log('deleted', 'TikTokOrder', (int) $row->id, 'TikTok ' . $ref);
+
+        return redirect()->back()->with('status', "TikTok order {$ref} deleted.");
+    }
+
+    public function bulkDelete(Request $request)
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('ids', [])))));
+        if ($ids === []) {
+            return redirect()->back()->with('error', 'No orders selected.');
+        }
+
+        $rows = TikTokOrder::query()->where('store_id', (int) $request->attributes->get('channel.store'))->whereIn('id', $ids)->pluck('id')->all();
+
+        \DB::transaction(function () use ($rows) {
+            TikTokOrderProduct::query()->whereIn('tiktok_order_id', $rows)->delete();
+            TikTokOrder::query()->whereIn('id', $rows)->delete();
+        });
+
+        \App\Services\ActivityLogger::log('deleted', 'TikTokOrder', null, 'Bulk deleted ' . count($rows) . ' TikTok orders');
+
+        return redirect()->back()->with('status', count($rows) . ' TikTok ' . (count($rows) === 1 ? 'order' : 'orders') . ' deleted.');
+    }
 }

@@ -161,6 +161,12 @@
                     @csrf
                     <x-ui.button size="row" type="submit">Print pick list</x-ui.button>
                     <x-ui.button size="row" type="submit" formaction="{{ route('fulfillment.print.packing', ['channel' => 'tiktok']) }}">Print packing lists</x-ui.button>
+                    <x-ui.button size="row" variant="danger" type="submit" formtarget="_self"
+                        formaction="{{ route('ext.tiktok.orders.bulk_delete') }}"
+                        data-confirm="Delete the selected orders from this store?"
+                        data-confirm-count="Delete :n selected orders from this store?"
+                        data-confirm-text="The sales orders they created are not affected. A later fetch from TikTok brings them back."
+                        data-confirm-label="Delete">Delete selected</x-ui.button>
                 </form>
             </x-ui.bulk-bar>
         </x-slot:bulk>
@@ -318,6 +324,15 @@
                                     @endif
                                     <x-ui.menu-item icon="truck" class="btnTtTracking" data-url="{{ route('ext.tiktok.orders.tracking', $o->id) }}">Tracking</x-ui.menu-item>
                                 @endif
+                                <hr class="menu__sep">
+                                <form method="POST" action="{{ route('ext.tiktok.orders.destroy', ['order' => $o->id]) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.menu-item icon="trash" type="submit" danger
+                                        :data-confirm="'Delete order ' . ($orderId !== '' ? $orderId : $o->id) . ' from this store?'"
+                                        data-confirm-text="The sales order it created is not affected. A later fetch from TikTok brings it back."
+                                        data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                </form>
                             </x-ui.row-menu>
                         </div>
                     </td>

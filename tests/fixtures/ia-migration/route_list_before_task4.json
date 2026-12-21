@@ -1756,6 +1756,11 @@
     },
     {
         "method": "POST",
+        "uri": "channels/lazada/{store}/orders/bulk-delete",
+        "name": "ext.lazada.orders.bulk_delete"
+    },
+    {
+        "method": "POST",
         "uri": "channels/lazada/{store}/orders/bulk-pack-print",
         "name": "ext.lazada.orders.bulk_pack_print"
     },
@@ -1868,6 +1873,11 @@
         "method": "POST",
         "uri": "channels/lazada/{store}/orders/{orderId}/ship-print",
         "name": "ext.lazada.orders.ship_print_post"
+    },
+    {
+        "method": "DELETE",
+        "uri": "channels/lazada/{store}/orders/{order}",
+        "name": "ext.lazada.orders.destroy"
     },
     {
         "method": "POST",
@@ -2781,6 +2791,11 @@
     },
     {
         "method": "POST",
+        "uri": "channels/shopee/{store}/orders/bulk-delete",
+        "name": "ext.shopee.orders.bulk_delete"
+    },
+    {
+        "method": "POST",
         "uri": "channels/shopee/{store}/orders/fetch",
         "name": "ext.shopee.orders.fetch"
     },
@@ -2863,6 +2878,11 @@
         "method": "GET|HEAD",
         "uri": "channels/shopee/{store}/orders/{orderSn}/tracking-info",
         "name": "ext.shopee.orders.tracking_info"
+    },
+    {
+        "method": "DELETE",
+        "uri": "channels/shopee/{store}/orders/{order}",
+        "name": "ext.shopee.orders.destroy"
     },
     {
         "method": "POST",
@@ -3451,6 +3471,11 @@
     },
     {
         "method": "POST",
+        "uri": "channels/tiktok/{store}/orders/bulk-delete",
+        "name": "ext.tiktok.orders.bulk_delete"
+    },
+    {
+        "method": "POST",
         "uri": "channels/tiktok/{store}/orders/fetch",
         "name": "ext.tiktok.orders.fetch"
     },
@@ -3508,6 +3533,11 @@
         "method": "GET|HEAD",
         "uri": "channels/tiktok/{store}/orders/{id}/tracking",
         "name": "ext.tiktok.orders.tracking"
+    },
+    {
+        "method": "DELETE",
+        "uri": "channels/tiktok/{store}/orders/{order}",
+        "name": "ext.tiktok.orders.destroy"
     },
     {
         "method": "POST",

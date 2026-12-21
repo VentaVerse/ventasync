@@ -1371,4 +1371,37 @@ class ShopeeOrderController extends Controller
         return $ts === false ? null : date('Y-m-d H:i:s', $ts);
     }
 
+    public function destroy(Request $request, int $order)
+    {
+        $row = ShopeeOrder::query()->where('store_id', (int) $request->attributes->get('channel.store'))->findOrFail($order);
+        $ref = (string) $row->order_sn;
+
+        \DB::transaction(function () use ($row) {
+            ShopeeOrderProduct::query()->where('shopee_order_id', $row->id)->delete();
+            $row->delete();
+        });
+
+        \App\Services\ActivityLogger::log('deleted', 'ShopeeOrder', (int) $row->id, 'Shopee ' . $ref);
+
+        return redirect()->back()->with('status', "Shopee order {$ref} deleted.");
+    }
+
+    public function bulkDelete(Request $request)
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $request->input('ids', [])))));
+        if ($ids === []) {
+            return redirect()->back()->with('error', 'No orders selected.');
+        }
+
+        $rows = ShopeeOrder::query()->where('store_id', (int) $request->attributes->get('channel.store'))->whereIn('id', $ids)->pluck('id')->all();
+
+        \DB::transaction(function () use ($rows) {
+            ShopeeOrderProduct::query()->whereIn('shopee_order_id', $rows)->delete();
+            ShopeeOrder::query()->whereIn('id', $rows)->delete();
+        });
+
+        \App\Services\ActivityLogger::log('deleted', 'ShopeeOrder', null, 'Bulk deleted ' . count($rows) . ' Shopee orders');
+
+        return redirect()->back()->with('status', count($rows) . ' Shopee ' . (count($rows) === 1 ? 'order' : 'orders') . ' deleted.');
+    }
 }

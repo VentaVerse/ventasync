@@ -156,6 +156,8 @@ Route::middleware(['auth', \Extensions\Lazada\Http\ResolveLazadaStore::class])
         Route::post('/lazada/{store}/orders/fetch-runs/{run}/stop', [LazadaOrderController::class, 'fetchRunStop'])->whereNumber('run')->name('ext.lazada.orders.fetch_run_stop');
         Route::get('/lazada/{store}/orders/fetch-runs/{run}', [LazadaOrderController::class, 'fetchRunState'])->whereNumber('run')->name('ext.lazada.orders.fetch_run_state');
         Route::post('/lazada/{store}/orders/update-statuses', [LazadaOrderController::class, 'updateStatuses'])->name('ext.lazada.orders.update_statuses');
+        Route::delete('/lazada/{store}/orders/{order}', [LazadaOrderController::class, 'destroy'])->whereNumber('order')->name('ext.lazada.orders.destroy');
+        Route::post('/lazada/{store}/orders/bulk-delete', [LazadaOrderController::class, 'bulkDelete'])->name('ext.lazada.orders.bulk_delete');
         Route::post('/lazada/{store}/orders/{orderId}/pack', [LazadaOrderController::class, 'pack'])->middleware(['packing.check:lazada', 'booking.lock:lazada'])->name('ext.lazada.orders.pack');
         Route::post('/lazada/{store}/orders/{orderId}/pack-print', [LazadaOrderController::class, 'packAndPrint'])->middleware(['packing.check:lazada', 'booking.lock:lazada'])->name('ext.lazada.orders.pack_print');
         Route::post('/lazada/{store}/orders/bulk-pack-print', [LazadaOrderController::class, 'bulkPackPrint'])->middleware(['packing.check:lazada', 'booking.lock:lazada'])->name('ext.lazada.orders.bulk_pack_print');

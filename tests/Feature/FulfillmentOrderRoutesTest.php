@@ -31,6 +31,7 @@ class FulfillmentOrderRoutesTest extends TestCase
         foreach ([
             'shopee' => \Extensions\Shopee\ShopeeExtension::class,
             'lazada' => \Extensions\Lazada\LazadaExtension::class,
+            'tiktok' => \Extensions\TikTok\TikTokExtension::class,
             'ventacart' => \Extensions\VentaCart\VentaCartExtension::class,
             'woocommerce' => \Extensions\WooCommerce\WooCommerceExtension::class,
             'shopify' => \Extensions\Shopify\ShopifyExtension::class,
@@ -127,6 +128,9 @@ class FulfillmentOrderRoutesTest extends TestCase
             'magento' => ['magento'],
             'shopify' => ['shopify'],
             'pedallion' => ['pedallion'],
+            'lazada' => ['lazada'],
+            'shopee' => ['shopee'],
+            'tiktok' => ['tiktok'],
         ];
     }
 
@@ -143,6 +147,12 @@ class FulfillmentOrderRoutesTest extends TestCase
                 \Extensions\Shopify\Models\ShopifyOrder::create(['store_id' => $s->id, 'shopify_order_id' => $n, 'order_number' => (string) $n])],
             'pedallion' => [$s = \Extensions\pedallion\Models\PedallionStore::create(['store_name' => $name, 'base_url' => 'https://' . $n . '.test']),
                 \Extensions\pedallion\Models\PedallionOrder::create(['store_id' => $s->id, 'order_number' => 'P' . $n, 'status' => 'processing'])],
+            'lazada' => [$s = \Extensions\Lazada\Models\LazadaStore::create(['mode' => 'production', 'store_name' => $name, 'region' => 'ph', 'enabled' => true]),
+                $this->storeAndOrderOn($channel, $s, $n)],
+            'shopee' => [$s = \Extensions\Shopee\Models\ShopeeStore::create(['mode' => 'production', 'store_name' => $name, 'enabled' => true]),
+                $this->storeAndOrderOn($channel, $s, $n)],
+            'tiktok' => [$s = \Extensions\TikTok\Models\TikTokStore::create(['mode' => 'production', 'store_name' => $name, 'enabled' => true]),
+                $this->storeAndOrderOn($channel, $s, $n)],
         };
     }
 
@@ -168,6 +178,9 @@ class FulfillmentOrderRoutesTest extends TestCase
 
         $this->actingAs($packer)->delete($destroy)->assertRedirect()->assertSessionMissing('error');
         $this->assertFalse($this->exists($mine));
+        if (method_exists($mine, 'products')) {
+            $this->assertSame(0, $mine->products()->count(), 'the order takes its lines with it');
+        }
 
         if ($channel !== 'shopify') {
             $again = $this->storeAndOrderOn($channel, $alpha, 303);
@@ -182,6 +195,25 @@ class FulfillmentOrderRoutesTest extends TestCase
         }
     }
 
+    public static function marketplaces(): array
+    {
+        return ['lazada' => ['lazada'], 'shopee' => ['shopee'], 'tiktok' => ['tiktok']];
+    }
+
+    #[DataProvider('marketplaces')]
+    public function test_a_marketplace_queue_offers_delete_on_the_row_and_for_a_selection(string $channel): void
+    {
+        [$alpha, $mine] = $this->storeAndOrder($channel, 'Alpha', 101);
+
+        $html = $this->actingAs($this->packer($channel, $alpha->id))
+            ->get(route('ext.' . $channel . '.orders.index', ['store' => $alpha->id, 'tab' => 'ALL']))
+            ->assertOk()->getContent();
+
+        $this->assertStringContainsString(route('ext.' . $channel . '.orders.destroy', ['store' => $alpha->id, 'order' => $mine->id]), $html);
+        $this->assertStringContainsString(route('ext.' . $channel . '.orders.bulk_delete', ['store' => $alpha->id]), $html);
+        $this->assertStringContainsString('Delete selected', $html);
+    }
+
     private function storeAndOrderOn(string $channel, Model $store, int $n): Model
     {
         return match ($channel) {
@@ -189,7 +221,18 @@ class FulfillmentOrderRoutesTest extends TestCase
             'ventacart' => \Extensions\VentaCart\Models\VentaCartOrder::create(['store_id' => $store->id, 'ventacart_order_id' => $n, 'ventacart_order_number' => $n, 'status' => 'processing', 'raw' => []]),
             'magento' => \Extensions\Magento\Models\MagentoOrder::query()->withoutGlobalScopes()->create(['store_id' => $store->id, 'magento_order_id' => $n, 'status' => 'processing']),
             'pedallion' => \Extensions\pedallion\Models\PedallionOrder::create(['store_id' => $store->id, 'order_number' => 'P' . $n, 'status' => 'processing']),
+            'lazada' => $this->withLine(\Extensions\Lazada\Models\LazadaOrder::create(['store_id' => $store->id, 'region' => 'ph', 'order_id' => 'L' . $n, 'status' => 'pending', 'raw' => []]), 'lazada_order_id'),
+            'shopee' => $this->withLine(\Extensions\Shopee\Models\ShopeeOrder::create(['store_id' => $store->id, 'region' => 'ph', 'order_sn' => 'S' . $n, 'status' => 'READY_TO_SHIP', 'raw' => []]), 'shopee_order_id'),
+            'tiktok' => $this->withLine(\Extensions\TikTok\Models\TikTokOrder::create(['store_id' => $store->id, 'region' => 'ph', 'order_id' => 'T' . $n, 'status' => 'AWAITING_SHIPMENT', 'raw' => []]), 'tiktok_order_id'),
         };
+    }
+
+    private function withLine(Model $order, string $key): Model
+    {
+        $order->products()->create(['sku' => 'LINE-' . $order->id, 'quantity' => 1] + ($key === 'lazada_order_id' ? ['order_item_id' => $order->id] : []));
+        $this->assertSame(1, $order->products()->count());
+
+        return $order;
     }
 
     public function test_pedallion_cancel_follows_fulfillment_access(): void

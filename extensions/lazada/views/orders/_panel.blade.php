@@ -201,6 +201,12 @@
                                      data-busy="Packing the selected orders on Lazada"
                                      data-busy-count="Packing :n orders on Lazada">Pack and print selected</x-ui.button>
                     @endif
+                    <x-ui.button size="row" variant="danger" type="submit" formtarget="_self"
+                        formaction="{{ route('ext.lazada.orders.bulk_delete') }}"
+                        data-confirm="Delete the selected orders from this store?"
+                        data-confirm-count="Delete :n selected orders from this store?"
+                        data-confirm-text="The sales orders they created are not affected. A later fetch from Lazada brings them back."
+                        data-confirm-label="Delete">Delete selected</x-ui.button>
                 </form>
             </x-ui.bulk-bar>
         </x-slot:bulk>
@@ -379,6 +385,15 @@
                                             </form>
                                         @endif
                                     @endif
+                                    <hr class="menu__sep">
+                                    <form method="POST" action="{{ route('ext.lazada.orders.destroy', ['order' => $o->id]) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-ui.menu-item icon="trash" type="submit" danger
+                                            :data-confirm="'Delete order ' . $orderId . ' from this store?'"
+                                            data-confirm-text="The sales order it created is not affected. A later fetch from Lazada brings it back."
+                                            data-confirm-label="Delete">Delete</x-ui.menu-item>
+                                    </form>
                                 </x-ui.row-menu>
                             </div>
                         @endif
