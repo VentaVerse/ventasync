@@ -70,6 +70,13 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
 
         TikTokStore::syncUrlDefault();
 
+        \App\Models\ChannelWebhookEvent::created(function (\App\Models\ChannelWebhookEvent $event) {
+            if ($event->channel === 'tiktok' && $event->signature_ok && in_array($event->event_type, self::ORDER_PUSH_TYPES, true)
+                && $this->webhookStore((array) $event->payload)?->apply_order_pushes) {
+                $this->app->terminating(fn () => $this->applyPushNow((int) $event->id));
+            }
+        });
+
         $this->commands([
             \Extensions\TikTok\Commands\TikTokPushStock::class,
             \Extensions\TikTok\Commands\TikTokPushPrice::class,
@@ -787,28 +794,61 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
     // TikTok Shop signs each push HMAC-SHA256(app_secret, app_key + body) into the Authorization header.
     public function verifyWebhook(\Illuminate\Http\Request $request): bool
     {
-        $store = TikTokStore::defaultStore()?->decrypted();
-        $appKey = (string) ($store->app_key ?? '');
-        $appSecret = (string) ($store->app_secret ?? '');
-        $received = (string) $request->header('Authorization', '');
-        if ($appKey === '' || $appSecret === '' || $received === '') {
+        $received = strtolower(trim((string) $request->header('Authorization', '')));
+        if ($received === '') {
             return false;
         }
 
-        return hash_equals(hash_hmac('sha256', $appKey . $request->getContent(), $appSecret), $received);
+        $body = (string) $request->getContent();
+        $tried = [];
+        foreach (TikTokStore::query()->orderBy('id')->get() as $store) {
+            $setting = $store->decrypted();
+            foreach ([[$setting->app_key ?? null, $setting->app_secret ?? null], [$setting->sandbox_app_key ?? null, $setting->sandbox_app_secret ?? null]] as [$key, $secret]) {
+                if (! is_string($key) || $key === '' || ! is_string($secret) || $secret === '' || isset($tried[$key . '|' . $secret])) {
+                    continue;
+                }
+                $tried[$key . '|' . $secret] = true;
+                if (hash_equals(hash_hmac('sha256', $key . $body, $secret), $received)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private const ORDER_PUSH_TYPES = ['order_status', 'order_package', 'order_cancellation', 'return_update'];
+
+    private function webhookStore(array $payload): ?TikTokStore
+    {
+        $shopId = trim((string) ($payload['shop_id'] ?? ''));
+        if ($shopId === '') {
+            return null;
+        }
+
+        return TikTokStore::query()
+            ->where('shop_id', $shopId)
+            ->orWhere('sandbox_shop_id', $shopId)
+            ->orderBy('id')->first();
     }
 
     public function webhookEventType(array $payload): ?string
     {
         $data = (array) ($payload['data'] ?? []);
+        $type = isset($payload['type']) && is_numeric($payload['type']) ? (int) $payload['type'] : null;
+
         if (isset($data['product_id']) && (isset($data['status']) || isset($data['product_status']))) {
             return 'product_status';
         }
-        if (isset($data['order_id'])) {
-            return 'order_status';
-        }
 
-        return isset($payload['type']) ? 'type_' . (int) $payload['type'] : null;
+        return match (true) {
+            $type === 4 && is_array($data['package_list'] ?? null) => 'order_package',
+            $type === 11 && isset($data['order_id']) => 'order_cancellation',
+            $type === 12 && isset($data['order_id']) => 'return_update',
+            isset($data['order_id']) => 'order_status',
+            $type !== null => 'type_' . $type,
+            default => null,
+        };
     }
 
     public function handleWebhookEvent(\App\Models\ChannelWebhookEvent $event): string
@@ -830,14 +870,104 @@ class TikTokExtension extends ExtensionProvider implements ChannelProvider, SkuS
                 : "product {$productId} is not linked here; nothing to refresh";
         }
 
-        if ($event->event_type === 'order_status') {
-            $orderId = (string) ($data['order_id'] ?? '');
-            $status = (string) ($data['order_status'] ?? $data['status'] ?? '');
-
-            return "order {$orderId} moved to {$status} on TikTok Shop; the next order sync applies it (stock rides that path)";
+        if (in_array($event->event_type, self::ORDER_PUSH_TYPES, true)) {
+            return $this->applyOrderPush($event, $data);
         }
 
         return 'stored; no handler for ' . ($event->event_type ?? 'this shape') . ' yet';
+    }
+
+    private function applyOrderPush(\App\Models\ChannelWebhookEvent $event, array $data): string
+    {
+        $orderIds = [];
+        if ($event->event_type === 'order_package') {
+            foreach ((array) ($data['package_list'] ?? []) as $package) {
+                foreach ((array) ($package['order_id_list'] ?? []) as $id) {
+                    $orderIds[] = trim((string) $id);
+                }
+            }
+        } else {
+            $orderIds[] = trim((string) ($data['order_id'] ?? ''));
+        }
+        $orderIds = array_slice(array_values(array_unique(array_filter($orderIds, fn ($id) => preg_match('/^[0-9]+$/', $id) === 1))), 0, 50);
+
+        $status = trim((string) ($data['order_status'] ?? $data['cancel_status'] ?? $data['return_status'] ?? ''));
+        $said = $event->event_type === 'order_package' ? 'a package update' : ($status !== '' ? $status : 'an update');
+        $what = count($orderIds) === 1 ? 'order ' . $orderIds[0] : count($orderIds) . ' orders';
+        $later = "{$what} moved to {$said} on TikTok Shop; the next order sync applies it (stock rides that path)";
+
+        if ($orderIds === []) {
+            return 'order push without an order number; nothing applied';
+        }
+
+        $store = $this->webhookStore((array) $event->payload);
+        if (! $store) {
+            return $later . '. No store here has shop ' . trim((string) ($event->payload['shop_id'] ?? '')) . ' yet';
+        }
+        if (! $store->apply_order_pushes) {
+            return $later;
+        }
+
+        $sandbox = $store->mode === 'sandbox';
+        $setting = $store->decrypted();
+        if (! ($sandbox ? ($setting->sandbox_app_key ?? '') : ($setting->app_key ?? ''))
+            || ! ($sandbox ? ($setting->sandbox_app_secret ?? '') : ($setting->app_secret ?? ''))
+            || ! ($sandbox ? ($setting->sandbox_access_token ?? '') : ($setting->access_token ?? ''))) {
+            return "{$what}: the store is not connected to TikTok Shop; the next sync applies it";
+        }
+        $expiresAt = $sandbox ? $store->sandbox_expires_at : $store->expires_at;
+        if ($expiresAt && $expiresAt->isPast()) {
+            return "{$what}: the store's TikTok Shop access has expired; the next sync applies it";
+        }
+
+        $lock = \Illuminate\Support\Facades\Cache::lock('tiktok_push_order:' . $store->id . ':' . md5(implode(',', $orderIds)), 120);
+        if (! $lock->get()) {
+            return "{$what} ({$said}) was being written by another push; left to it";
+        }
+
+        try {
+            $r = app(\Extensions\TikTok\Commands\TikTokSyncOrders::class)->ingestOrders($store, $orderIds);
+        } finally {
+            $lock->release();
+        }
+
+        if ($r['error'] !== null) {
+            return 'failed: ' . $r['error'];
+        }
+        if ($r['created'] + $r['updated'] === 0) {
+            return "failed: TikTok Shop did not return {$what}";
+        }
+
+        $tail = $event->event_type === 'return_update' ? '; the return itself arrives with the next return sync' : '';
+
+        return $r['created'] > 0
+            ? "{$what} ({$said}) brought in from TikTok Shop{$tail}"
+            : "{$what} ({$said}) updated from TikTok Shop{$tail}";
+    }
+
+    private function applyPushNow(int $eventId): void
+    {
+        try {
+            $event = \App\Models\ChannelWebhookEvent::query()->find($eventId);
+            if (! $event || $event->processed_at !== null) {
+                return;
+            }
+            if (! $this->webhookStore((array) $event->payload)?->apply_order_pushes) {
+                return;
+            }
+
+            $outcome = $this->handleWebhookEvent($event);
+            if (str_starts_with($outcome, 'failed:')) {
+                return;
+            }
+
+            \App\Models\ChannelWebhookEvent::query()
+                ->whereKey($eventId)
+                ->whereNull('processed_at')
+                ->update(['processed_at' => now(), 'outcome' => mb_substr($outcome . ' (on arrival)', 0, 255)]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('TikTok push could not be applied on arrival; webhooks:process will', ['event' => $eventId, 'error' => $e->getMessage()]);
+        }
     }
 
     public function productPresence(array $productIds): array

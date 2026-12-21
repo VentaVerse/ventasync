@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
-class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuResolver, SkuSyncContributor, DashboardContributor, OrderImagesContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, CredentialRevealer, ListingStateSource, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\VariationChangeListener, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Listings\ProvidesListingFields
+class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuResolver, SkuSyncContributor, DashboardContributor, OrderImagesContributor, OrderFeesContributor, \App\Channels\Contracts\ChannelFeeSource, MobileMarketplaceProvider, \App\Channels\Contracts\MobileFulfillmentProvider, LayoutBannerContributor, ChannelOptionsProvider, CredentialRevealer, ListingStateSource, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, \App\Channels\Contracts\VariationForgetter, \App\Channels\Contracts\VariationChangeListener, \App\Channels\Contracts\ChannelOrderRefRenderer, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Listings\ProvidesListingFields, \App\Channels\Contracts\WebhookReceiver
 {
     private const MOBILE_TAB_STATUS_MAP = [
         'UNPAID'              => ['unpaid'],
@@ -69,11 +69,175 @@ class LazadaExtension extends ExtensionProvider implements ChannelProvider, SkuR
         return \Extensions\Lazada\Models\LazadaStore::class;
     }
 
+    private const ORDER_PUSH_TYPES = ['order_status', 'order_package', 'return_update'];
+
+    public function webhookChannel(): string
+    {
+        return 'lazada';
+    }
+
+    // Lazada signs a push with HMAC-SHA256(app key + raw body, app secret), lower-case hex, in the Authorization header.
+    public function verifyWebhook(Request $request): bool
+    {
+        $received = strtolower(trim((string) $request->header('Authorization', '')));
+        if ($received === '') {
+            return false;
+        }
+
+        $body = (string) $request->getContent();
+        $tried = [];
+        foreach (LazadaStore::query()->orderBy('id')->get() as $store) {
+            $setting = $store->decrypted();
+            foreach ([[$setting->app_key ?? null, $setting->app_secret ?? null], [$setting->sandbox_app_key ?? null, $setting->sandbox_app_secret ?? null]] as [$key, $secret]) {
+                if (! is_string($key) || $key === '' || ! is_string($secret) || $secret === '' || isset($tried[$key . '|' . $secret])) {
+                    continue;
+                }
+                $tried[$key . '|' . $secret] = true;
+                if (hash_equals(hash_hmac('sha256', $key . $body, $secret), $received)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function webhookStore(array $payload): ?LazadaStore
+    {
+        $sellerId = trim((string) ($payload['seller_id'] ?? ''));
+        if (! preg_match('/^[0-9]+$/', $sellerId)) {
+            return null;
+        }
+
+        $stores = LazadaStore::query()->where('seller_id', $sellerId)->orderBy('id')->get();
+        $site = str_replace('-', '_', strtolower(trim((string) ($payload['site'] ?? ''))));
+        if ($stores->count() > 1 && str_starts_with($site, 'lazada_')) {
+            $region = substr($site, 7);
+
+            return $stores->first(fn ($s) => strtolower((string) $s->region) === $region) ?? $stores->first();
+        }
+
+        return $stores->first();
+    }
+
+    public function webhookEventType(array $payload): ?string
+    {
+        $type = isset($payload['message_type']) && is_numeric($payload['message_type']) ? (int) $payload['message_type'] : null;
+        $data = (array) ($payload['data'] ?? []);
+
+        return match (true) {
+            $type === 0 && isset($data['trade_order_id']) => 'order_status',
+            $type === 14 && isset($data['trade_order_id']) => 'order_package',
+            $type === 10 && isset($data['trade_order_id']) => 'return_update',
+            $type !== null => 'type_' . $type,
+            default => null,
+        };
+    }
+
+    public function handleWebhookEvent(\App\Models\ChannelWebhookEvent $event): string
+    {
+        if (! in_array($event->event_type, self::ORDER_PUSH_TYPES, true)) {
+            return 'stored; no handler for ' . ($event->event_type ?? 'this shape') . ' yet';
+        }
+
+        $payload = (array) $event->payload;
+        $data = (array) ($payload['data'] ?? []);
+        $orderId = trim((string) ($data['trade_order_id'] ?? ''));
+        $status = trim((string) ($data['order_status'] ?? $data['status'] ?? $data['reverse_status'] ?? ''));
+        $said = $status !== '' ? $status : 'an update';
+        $what = 'order ' . $orderId;
+        $later = "{$what} moved to {$said} on Lazada; the next order sync applies it (stock rides that path)";
+
+        if (! preg_match('/^[0-9]+$/', $orderId)) {
+            return 'order push without an order number; nothing applied';
+        }
+
+        $store = $this->webhookStore($payload);
+        if (! $store) {
+            return $later . '. No store here has seller ' . trim((string) ($payload['seller_id'] ?? '')) . ' yet';
+        }
+        if (! $store->apply_order_pushes) {
+            return $later;
+        }
+
+        $setting = $store->decrypted();
+        $creds = LazadaStore::activeCredentials($setting);
+        if (! $setting->region || ! $creds['app_key'] || ! $creds['app_secret'] || ! $creds['access_token']) {
+            return "{$what}: the store is not connected to Lazada; the next sync applies it";
+        }
+        if (! empty($setting->expires_at) && strtotime((string) $setting->expires_at) <= time()) {
+            return "{$what}: the store's Lazada access has expired; the next sync applies it";
+        }
+        if ($paused = \Illuminate\Support\Facades\Cache::get('lazada_sync_paused')) {
+            return "{$what}: Lazada sync is paused after an error ({$paused}); the next sync applies it";
+        }
+
+        // Lazada sends one push per order line; one read of the order covers them all.
+        $done = 'lazada_push_applied:' . $store->id . ':' . $orderId . ':' . $event->event_type . ':' . strtolower($status);
+        if (\Illuminate\Support\Facades\Cache::has($done)) {
+            return "{$what} ({$said}) was read from Lazada a moment ago for the same change";
+        }
+
+        $lock = \Illuminate\Support\Facades\Cache::lock('lazada_push_order:' . $store->id . ':' . $orderId, 120);
+        if (! $lock->get()) {
+            return "{$what} ({$said}) was being written by another push; left to it";
+        }
+
+        try {
+            $r = app(\Extensions\Lazada\Commands\LazadaSyncOrders::class)->ingestOrder($store, $orderId);
+        } finally {
+            $lock->release();
+        }
+
+        if ($r['outcome'] === 'failed' || $r['outcome'] === 'missing') {
+            return 'failed: ' . ($r['message'] !== '' ? $r['message'] : 'Lazada did not return ' . $what);
+        }
+
+        \Illuminate\Support\Facades\Cache::put($done, 1, 20);
+        $tail = $event->event_type === 'return_update' ? '; the return itself arrives with the next return sync' : '';
+
+        return $r['outcome'] === 'created'
+            ? "{$what} ({$said}) brought in from Lazada{$tail}"
+            : "{$what} ({$said}) updated from Lazada{$tail}";
+    }
+
+    private function applyPushNow(int $eventId): void
+    {
+        try {
+            $event = \App\Models\ChannelWebhookEvent::query()->find($eventId);
+            if (! $event || $event->processed_at !== null) {
+                return;
+            }
+            if (! $this->webhookStore((array) $event->payload)?->apply_order_pushes) {
+                return;
+            }
+
+            $outcome = $this->handleWebhookEvent($event);
+            if (str_starts_with($outcome, 'failed:')) {
+                return;
+            }
+
+            \App\Models\ChannelWebhookEvent::query()
+                ->whereKey($eventId)
+                ->whereNull('processed_at')
+                ->update(['processed_at' => now(), 'outcome' => mb_substr($outcome . ' (on arrival)', 0, 255)]);
+        } catch (\Throwable $e) {
+            Log::warning('Lazada push could not be applied on arrival; webhooks:process will', ['event' => $eventId, 'error' => $e->getMessage()]);
+        }
+    }
+
     public function boot(): void
     {
         parent::boot();
 
         LazadaStore::syncUrlDefault();
+
+        \App\Models\ChannelWebhookEvent::created(function (\App\Models\ChannelWebhookEvent $event) {
+            if ($event->channel === 'lazada' && $event->signature_ok && in_array($event->event_type, self::ORDER_PUSH_TYPES, true)
+                && $this->webhookStore((array) $event->payload)?->apply_order_pushes) {
+                $this->app->terminating(fn () => $this->applyPushNow((int) $event->id));
+            }
+        });
 
         $this->commands([
             \Extensions\Lazada\Commands\LazadaPushStock::class,

@@ -187,77 +187,14 @@ class TikTokSyncOrders extends Command implements \App\Channels\Contracts\Steppa
         $catalogSync = new TikTokSalesOrderSync();
         $region = $raw->region ?? 'PH';
 
+        $creds = ['app_key' => $appKey, 'app_secret' => $appSecret, 'token' => $token, 'shop_cipher' => $shopCipher];
+
         foreach ($allOrders as $o) {
-            $orderId = (string) ($o['id'] ?? '');
-            if ($orderId === '') continue;
-
-            $status = $o['status'] ?? null;
-            $createdAt = isset($o['create_time']) ? \Carbon\Carbon::createFromTimestamp((int) $o['create_time'], config('app.timezone')) : null;
-            $updatedAt = isset($o['update_time']) ? \Carbon\Carbon::createFromTimestamp((int) $o['update_time'], config('app.timezone')) : null;
-            $customer = $o['recipient_address']['name'] ?? '';
-
-            $existing = TikTokOrder::where('order_id', $orderId)->first();
-
-            $orderData = [
-                'region'           => $region,
-                'order_id'         => $orderId,
-                'status'           => $status,
-                'order_created_at' => $createdAt,
-                'order_updated_at' => $updatedAt,
-                'raw'              => $o,
-                'customer_name'       => $customer,
-            ];
-
-            if ($existing) {
-                $existing->update($orderData);
-                $dbOrder = $existing;
-                $updated++;
-            } else {
-                $dbOrder = TikTokOrder::create($orderData);
-                $saved++;
-            }
-
-            $lineItems = $o['line_items'] ?? [];
-            $existingItemIds = $dbOrder->products()->pluck('order_line_item_id')->toArray();
-
-            foreach ($lineItems as $li) {
-                $lineItemId = (string) ($li['id'] ?? '');
-                $itemData = [
-                    'tiktok_order_id'    => $dbOrder->id,
-                    'order_line_item_id' => $lineItemId,
-                    'sku'                => $li['seller_sku'] ?? $li['sku_id'] ?? '',
-                    'name'               => $li['product_name'] ?? '',
-                    'variation'          => $li['sku_name'] ?? '',
-                    'quantity'           => (int) ($li['quantity'] ?? 1),
-                    'item_price'         => (float) ($li['original_price'] ?? 0),
-                    'sale_price'         => (float) ($li['sale_price'] ?? 0),
-                    'status'             => $li['display_status'] ?? $status,
-                    'image'              => $li['sku_image'] ?? $li['product_image'] ?? '',
-                    'raw'                => $li,
-                ];
-
-                if (in_array($lineItemId, $existingItemIds)) {
-                    TikTokOrderProduct::where('tiktok_order_id', $dbOrder->id)
-                        ->where('order_line_item_id', $lineItemId)
-                        ->update($itemData);
-                } else {
-                    TikTokOrderProduct::create($itemData);
-                }
-            }
-
-            try {
-                $dbOrder->refresh();
-                $catalogSync->sync($dbOrder);
-            } catch (\Throwable $e) {
-                Log::warning('TikTok catalog sync failed for order ' . $orderId . ': ' . $e->getMessage());
-            }
-
-            $this->fetchFeesIfReady($client, [
-                'app_key'     => $appKey,
-                'app_secret'  => $appSecret,
-                'token'       => $token,
-                'shop_cipher' => $shopCipher,
-            ], $dbOrder);
+            match ($this->saveOrder($client, $creds, $catalogSync, $region, (array) $o)) {
+                'created' => $saved++,
+                'updated' => $updated++,
+                default => null,
+            };
         }
 
         $this->info('--- Backfilling missing TikTok fees ---');
@@ -272,6 +209,142 @@ class TikTokSyncOrders extends Command implements \App\Channels\Contracts\Steppa
 
         $this->info("Synced: {$saved} new, {$updated} updated (" . count($allOrders) . " total).");
         return 0;
+    }
+
+    private function saveOrder(TikTokClient $client, array $creds, TikTokSalesOrderSync $catalogSync, string $region, array $o): string
+    {
+        $orderId = (string) ($o['id'] ?? '');
+        if ($orderId === '') {
+            return 'skipped';
+        }
+
+        $status = $o['status'] ?? null;
+        $createdAt = isset($o['create_time']) ? \Carbon\Carbon::createFromTimestamp((int) $o['create_time'], config('app.timezone')) : null;
+        $updatedAt = isset($o['update_time']) ? \Carbon\Carbon::createFromTimestamp((int) $o['update_time'], config('app.timezone')) : null;
+        $customer = $o['recipient_address']['name'] ?? '';
+
+        $existing = TikTokOrder::where('order_id', $orderId)->first();
+
+        $orderData = [
+            'region'           => $region,
+            'order_id'         => $orderId,
+            'status'           => $status,
+            'order_created_at' => $createdAt,
+            'order_updated_at' => $updatedAt,
+            'raw'              => $o,
+            'customer_name'       => $customer,
+        ];
+
+        if ($existing) {
+            $existing->update($orderData);
+            $dbOrder = $existing;
+            $outcome = 'updated';
+        } else {
+            $dbOrder = TikTokOrder::create($orderData);
+            $outcome = 'created';
+        }
+
+        $lineItems = $o['line_items'] ?? [];
+        $existingItemIds = $dbOrder->products()->pluck('order_line_item_id')->toArray();
+
+        foreach ($lineItems as $li) {
+            $lineItemId = (string) ($li['id'] ?? '');
+            $itemData = [
+                'tiktok_order_id'    => $dbOrder->id,
+                'order_line_item_id' => $lineItemId,
+                'sku'                => $li['seller_sku'] ?? $li['sku_id'] ?? '',
+                'name'               => $li['product_name'] ?? '',
+                'variation'          => $li['sku_name'] ?? '',
+                'quantity'           => (int) ($li['quantity'] ?? 1),
+                'item_price'         => (float) ($li['original_price'] ?? 0),
+                'sale_price'         => (float) ($li['sale_price'] ?? 0),
+                'status'             => $li['display_status'] ?? $status,
+                'image'              => $li['sku_image'] ?? $li['product_image'] ?? '',
+                'raw'                => $li,
+            ];
+
+            if (in_array($lineItemId, $existingItemIds)) {
+                TikTokOrderProduct::where('tiktok_order_id', $dbOrder->id)
+                    ->where('order_line_item_id', $lineItemId)
+                    ->update($itemData);
+            } else {
+                TikTokOrderProduct::create($itemData);
+            }
+        }
+
+        try {
+            $dbOrder->refresh();
+            $catalogSync->sync($dbOrder);
+        } catch (\Throwable $e) {
+            Log::warning('TikTok catalog sync failed for order ' . $orderId . ': ' . $e->getMessage());
+        }
+
+        $this->fetchFeesIfReady($client, $creds, $dbOrder);
+
+        return $outcome;
+    }
+
+    public function ingestOrders(TikTokStore $raw, array $orderIds): array
+    {
+        $this->prepareForStep();
+        $out = ['created' => 0, 'updated' => 0, 'missing' => [], 'error' => null];
+        $bound = app()->bound('tiktok.route-store') ? app('tiktok.route-store') : null;
+        app()->instance('tiktok.route-store', $raw);
+
+        try {
+            $s = $raw->decrypted();
+            $sandbox = $raw->mode === 'sandbox';
+            $creds = [
+                'app_key' => (string) ($sandbox ? ($s->sandbox_app_key ?? '') : ($s->app_key ?? '')),
+                'app_secret' => (string) ($sandbox ? ($s->sandbox_app_secret ?? '') : ($s->app_secret ?? '')),
+                'token' => (string) ($sandbox ? ($s->sandbox_access_token ?? '') : ($s->access_token ?? '')),
+                'shop_cipher' => (string) ($sandbox ? ($raw->sandbox_shop_cipher ?? '') : ($raw->shop_cipher ?? '')),
+            ];
+            $orderIds = array_values(array_unique(array_filter(array_map('strval', $orderIds), fn ($id) => $id !== '')));
+
+            $client = app(TikTokClient::class);
+            $result = $client->getOrderDetail($creds['app_key'], $creds['app_secret'], $creds['token'], $orderIds, $creds['shop_cipher']);
+
+            TikTokApiLog::safeCreate([
+                'pack'            => 'order-push',
+                'method'          => 'GET',
+                'api_path'        => '/order/202507/orders',
+                'auth_required'   => true,
+                'request_params'  => ['ids' => implode(',', $orderIds)],
+                'response_status' => $result['status'] ?? 0,
+                'ok'              => $result['ok'] ?? false,
+                'response_body'   => $result['body'] ?? [],
+                'user_id'         => null,
+            ]);
+
+            if ((int) ($result['body']['code'] ?? -1) !== 0) {
+                $out['error'] = (string) ($result['body']['message'] ?? 'TikTok Shop did not answer');
+
+                return $out;
+            }
+
+            $seen = [];
+            $catalogSync = new TikTokSalesOrderSync();
+            foreach ((array) ($result['body']['data']['orders'] ?? []) as $o) {
+                if (! is_array($o)) {
+                    continue;
+                }
+                $seen[] = (string) ($o['id'] ?? '');
+                $outcome = $this->saveOrder($client, $creds, $catalogSync, (string) ($raw->region ?? 'PH'), $o);
+                if ($outcome === 'created' || $outcome === 'updated') {
+                    $out[$outcome]++;
+                }
+            }
+            $out['missing'] = array_values(array_diff($orderIds, $seen));
+
+            return $out;
+        } finally {
+            if ($bound !== null) {
+                app()->instance('tiktok.route-store', $bound);
+            } else {
+                app()->forgetInstance('tiktok.route-store');
+            }
+        }
     }
 
     private function fetchFeesIfReady(TikTokClient $client, array $creds, TikTokOrder $order): void

@@ -66,6 +66,8 @@ class LazadaSyncOrders extends Command implements \App\Channels\Contracts\Steppa
             return 1;
         }
 
+        $this->rememberSeller($client, $store, $setting);
+
         $returnsOnly = $this->option('returns');
         $skipReturns = $this->option('no-returns');
 
@@ -164,83 +166,148 @@ class LazadaSyncOrders extends Command implements \App\Channels\Contracts\Steppa
         foreach ($allOrders as $o) {
             if (!is_array($o)) continue;
 
-            $orderId = (string) ($o['order_id'] ?? $o['orderId'] ?? $o['order_number'] ?? $o['orderNumber'] ?? '');
-            if ($orderId === '') continue;
-
-            $statusVal = $o['statuses'] ?? $o['status'] ?? $o['order_status'] ?? null;
-            if (is_array($statusVal)) $statusVal = $statusVal[0] ?? null;
-
-            $existing = LazadaOrder::query()
-                ->where('region', $store->region)
-                ->where('order_id', $orderId)
-                ->first();
-
-            if ($existing) {
-                $statusMoved = (string) $existing->status !== (string) (is_string($statusVal) ? $statusVal : '');
-                $existing->fill([
-                    'status'           => is_string($statusVal) ? $statusVal : null,
-                    'order_created_at' => $this->parseApiDatetime($o['created_at'] ?? $o['createdAt'] ?? $o['created_time'] ?? null),
-                    'order_updated_at' => $this->parseApiDatetime($o['updated_at'] ?? $o['updatedAt'] ?? $o['update_time'] ?? null),
-                    'raw'              => $o,
-                ])->save();
-                $updated++;
-
-                // An item's status, courier and tracking move with the order, so a new order status re-reads the items.
-                $needsProductSync = $statusMoved || !$existing->products()->exists();
-                if (!$needsProductSync) {
-                    $firstProduct = $existing->products()->first();
-                    $fpRaw = $firstProduct ? ($firstProduct->raw ?? []) : [];
-                    $needsProductSync = trim((string)($fpRaw['shipment_provider'] ?? '')) === ''
-                        || trim((string)($fpRaw['tracking_code'] ?? '')) === '';
-                }
-                if ($needsProductSync) {
-                    try {
-                        $this->syncOrderProducts($client, $store, $existing);
-                    } catch (\Throwable $e) {
-                        Log::warning('Lazada sync: failed to fetch items for order ' . $orderId, ['error' => $e->getMessage()]);
-                    }
-                }
-
-                try {
-                    (new LazadaSalesOrderSync)->sync($existing);
-                } catch (\Throwable $e) {
-                    Log::warning('Lazada sync: catalog sync failed for order ' . $orderId, ['error' => $e->getMessage()]);
-                }
-
-                $this->fetchFeesIfReady($client, $store, $existing);
-            } else {
-                try {
-                    $newOrder = LazadaOrder::query()->create([
-                        'region'           => $store->region,
-                        'order_id'         => $orderId,
-                        'status'           => is_string($statusVal) ? $statusVal : null,
-                        'order_created_at' => $this->parseApiDatetime($o['created_at'] ?? $o['createdAt'] ?? $o['created_time'] ?? null),
-                        'order_updated_at' => $this->parseApiDatetime($o['updated_at'] ?? $o['updatedAt'] ?? $o['update_time'] ?? null),
-                        'raw'              => $o,
-                    ]);
-                    $created++;
-
-                    try {
-                        $this->syncOrderProducts($client, $store, $newOrder);
-                    } catch (\Throwable $e) {
-                        Log::warning('Lazada sync: failed to fetch items for order ' . $orderId, ['error' => $e->getMessage()]);
-                    }
-
-                    try {
-                        (new LazadaSalesOrderSync)->sync($newOrder);
-                    } catch (\Throwable $e) {
-                        Log::warning('Lazada sync: failed to sync order ' . $orderId . ' to catalog', ['error' => $e->getMessage()]);
-                    }
-
-                    $this->fetchFeesIfReady($client, $store, $newOrder);
-                } catch (\Throwable $e) {
-                    $errors++;
-                    Log::error('Lazada sync: failed to create order ' . $orderId, ['error' => $e->getMessage()]);
-                }
-            }
+            match ($this->saveOrder($client, $store, $o)) {
+                'created' => $created++,
+                'updated' => $updated++,
+                'error' => $errors++,
+                default => null,
+            };
         }
 
         $this->info("  Synced: {$created} new, {$updated} updated" . ($errors > 0 ? ", {$errors} errors" : ''));
+    }
+
+    private function saveOrder(LazadaClient $client, object $store, array $o): string
+    {
+        $orderId = (string) ($o['order_id'] ?? $o['orderId'] ?? $o['order_number'] ?? $o['orderNumber'] ?? '');
+        if ($orderId === '') {
+            return 'skipped';
+        }
+
+        $statusVal = $o['statuses'] ?? $o['status'] ?? $o['order_status'] ?? null;
+        if (is_array($statusVal)) $statusVal = $statusVal[0] ?? null;
+
+        $existing = LazadaOrder::query()
+            ->where('region', $store->region)
+            ->where('order_id', $orderId)
+            ->first();
+
+        if ($existing) {
+            $statusMoved = (string) $existing->status !== (string) (is_string($statusVal) ? $statusVal : '');
+            $existing->fill([
+                'status'           => is_string($statusVal) ? $statusVal : null,
+                'order_created_at' => $this->parseApiDatetime($o['created_at'] ?? $o['createdAt'] ?? $o['created_time'] ?? null),
+                'order_updated_at' => $this->parseApiDatetime($o['updated_at'] ?? $o['updatedAt'] ?? $o['update_time'] ?? null),
+                'raw'              => $o,
+            ])->save();
+
+            // An item's status, courier and tracking move with the order, so a new order status re-reads the items.
+            $needsProductSync = $statusMoved || !$existing->products()->exists();
+            if (!$needsProductSync) {
+                $firstProduct = $existing->products()->first();
+                $fpRaw = $firstProduct ? ($firstProduct->raw ?? []) : [];
+                $needsProductSync = trim((string)($fpRaw['shipment_provider'] ?? '')) === ''
+                    || trim((string)($fpRaw['tracking_code'] ?? '')) === '';
+            }
+            if ($needsProductSync) {
+                try {
+                    $this->syncOrderProducts($client, $store, $existing);
+                } catch (\Throwable $e) {
+                    Log::warning('Lazada sync: failed to fetch items for order ' . $orderId, ['error' => $e->getMessage()]);
+                }
+            }
+
+            try {
+                (new LazadaSalesOrderSync)->sync($existing);
+            } catch (\Throwable $e) {
+                Log::warning('Lazada sync: catalog sync failed for order ' . $orderId, ['error' => $e->getMessage()]);
+            }
+
+            $this->fetchFeesIfReady($client, $store, $existing);
+
+            return 'updated';
+        }
+
+        try {
+            $newOrder = LazadaOrder::query()->create([
+                'region'           => $store->region,
+                'order_id'         => $orderId,
+                'status'           => is_string($statusVal) ? $statusVal : null,
+                'order_created_at' => $this->parseApiDatetime($o['created_at'] ?? $o['createdAt'] ?? $o['created_time'] ?? null),
+                'order_updated_at' => $this->parseApiDatetime($o['updated_at'] ?? $o['updatedAt'] ?? $o['update_time'] ?? null),
+                'raw'              => $o,
+            ]);
+
+            try {
+                $this->syncOrderProducts($client, $store, $newOrder);
+            } catch (\Throwable $e) {
+                Log::warning('Lazada sync: failed to fetch items for order ' . $orderId, ['error' => $e->getMessage()]);
+            }
+
+            try {
+                (new LazadaSalesOrderSync)->sync($newOrder);
+            } catch (\Throwable $e) {
+                Log::warning('Lazada sync: failed to sync order ' . $orderId . ' to catalog', ['error' => $e->getMessage()]);
+            }
+
+            $this->fetchFeesIfReady($client, $store, $newOrder);
+
+            return 'created';
+        } catch (\Throwable $e) {
+            Log::error('Lazada sync: failed to create order ' . $orderId, ['error' => $e->getMessage()]);
+
+            return 'error';
+        }
+    }
+
+    public function ingestOrder(LazadaStore $store, string $orderId): array
+    {
+        $this->prepareForStep();
+        $client = app(LazadaClient::class);
+        $bound = app()->bound('lazada.route-store') ? app('lazada.route-store') : null;
+        app()->instance('lazada.route-store', $store);
+
+        try {
+            $setting = $store->decrypted();
+            $res = $this->runSignedApiCall($client, $setting, 'GET', '/order/get', ['order_id' => $orderId], 'lazada.order.get');
+            $body = $res['body'] ?? [];
+            if (! ($res['ok'] ?? false)) {
+                return ['outcome' => 'failed', 'message' => (string) (is_array($body) ? ($body['message'] ?? 'Lazada did not answer') : 'Lazada did not answer')];
+            }
+
+            $order = is_array($body) ? ($body['data'] ?? []) : [];
+            if (! is_array($order) || (string) ($order['order_id'] ?? $order['order_number'] ?? '') === '') {
+                return ['outcome' => 'missing', 'message' => 'Lazada did not return the order'];
+            }
+
+            $outcome = $this->saveOrder($client, $setting, $order);
+
+            return ['outcome' => $outcome === 'error' ? 'failed' : $outcome, 'message' => $outcome === 'error' ? 'the order could not be saved' : ''];
+        } finally {
+            if ($bound !== null) {
+                app()->instance('lazada.route-store', $bound);
+            } else {
+                app()->forgetInstance('lazada.route-store');
+            }
+        }
+    }
+
+    private function rememberSeller(LazadaClient $client, LazadaStore $store, object $setting): void
+    {
+        if (trim((string) $store->seller_id) !== '') {
+            return;
+        }
+
+        try {
+            $res = $this->runSignedApiCall($client, $setting, 'GET', '/seller/get', [], 'lazada.seller.get');
+            $data = is_array($res['body'] ?? null) ? ($res['body']['data'] ?? []) : [];
+            $sellerId = (string) (is_array($data) ? ($data['seller_id'] ?? '') : '');
+            if (($res['ok'] ?? false) && preg_match('/^[0-9]+$/', $sellerId)) {
+                $store->forceFill(['seller_id' => $sellerId])->save();
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Lazada sync: could not read the seller id', ['store' => $store->id, 'error' => $e->getMessage()]);
+        }
     }
 
     private function syncReturns(LazadaClient $client, object $store): void
@@ -701,7 +768,7 @@ class LazadaSyncOrders extends Command implements \App\Channels\Contracts\Steppa
                     return ['error' => 'Lazada sync is paused after a recent error: ' . $paused . '. It retries on its own in a few minutes.'];
                 }
                 match ($phase) {
-                    'orders' => (function () use ($client, $setting, $store) { $this->syncOrders($client, $setting); $store->forceFill(['last_order_sync_at' => now()])->save(); })(),
+                    'orders' => (function () use ($client, $setting, $store) { $this->rememberSeller($client, $store, $setting); $this->syncOrders($client, $setting); $store->forceFill(['last_order_sync_at' => now()])->save(); })(),
                     'fees' => $this->backfillMissingFees($client, $setting),
                     'returns' => (function () use ($client, $setting, $store) { $this->syncReturns($client, $setting); $store->forceFill(['last_return_sync_at' => now()])->save(); })(),
                     default => null,

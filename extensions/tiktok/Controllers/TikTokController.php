@@ -101,6 +101,7 @@ class TikTokController extends Controller
         return view('ext-tiktok::index', [
             'setting' => $store?->decrypted(),
             'defaultRedirect' => $this->computedRedirectUri(),
+            'webhookUrl' => preg_replace('/^http:/i', 'https:', route('channels.webhooks.receive', ['channel' => 'tiktok'])),
             'result' => session('tiktok_result'),
             'logs' => $logs,
             'orderStatusMap' => $orderStatusMap,
@@ -122,6 +123,7 @@ class TikTokController extends Controller
         $data = $request->validate([
             'store_name' => 'nullable|string|max:128',
             'enabled' => 'nullable|boolean',
+            'apply_order_pushes' => 'nullable|boolean',
             'env' => 'nullable|in:live,sandbox',
             'app_key' => 'nullable|string|max:64',
             'app_secret' => 'nullable|string|max:255',
@@ -136,6 +138,9 @@ class TikTokController extends Controller
         }
         if (array_key_exists('enabled', $data) && $data['enabled'] !== null) {
             $store->enabled = (bool) $data['enabled'];
+        }
+        if (array_key_exists('apply_order_pushes', $data) && $data['apply_order_pushes'] !== null) {
+            $store->apply_order_pushes = (bool) $data['apply_order_pushes'];
         }
 
         $env = $data['env'] ?? 'live';

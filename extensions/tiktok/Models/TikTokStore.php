@@ -13,6 +13,7 @@ class TikTokStore extends Model
     protected $fillable = [
         'store_name',
         'enabled',
+        'apply_order_pushes',
         'mode',
         'app_key',
         'app_secret',
@@ -50,6 +51,7 @@ class TikTokStore extends Model
     protected $casts = [
         'new_listing_defaults' => 'array',
         'enabled' => 'boolean',
+        'apply_order_pushes' => 'boolean',
         'order_tab_map' => 'array',
         'expires_at' => 'datetime',
         'refresh_expires_at' => 'datetime',

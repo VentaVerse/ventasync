@@ -25,6 +25,8 @@ class LazadaStore extends Model
         'refresh_expires_at',
         'account',
         'country',
+        'seller_id',
+        'apply_order_pushes',
         'sync_last_days',
         'sync_last_days_returns',
         'api_log_mode',
@@ -45,6 +47,7 @@ class LazadaStore extends Model
     protected $casts = [
         'new_listing_defaults' => 'array',
         'enabled' => 'boolean',
+        'apply_order_pushes' => 'boolean',
         'expires_at' => 'datetime',
         'refresh_expires_at' => 'datetime',
         'sandbox_expires_at' => 'datetime',
@@ -71,6 +74,27 @@ class LazadaStore extends Model
         }
 
         return $s;
+    }
+
+    public static function sellerIdFromToken(array $body, ?string $region): ?string
+    {
+        $region = strtolower(trim((string) $region));
+        $found = null;
+        foreach ((array) ($body['country_user_info'] ?? $body['country_user_info_list'] ?? []) as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $id = trim((string) ($row['seller_id'] ?? ''));
+            if (! preg_match('/^[0-9]+$/', $id)) {
+                continue;
+            }
+            if ($region !== '' && strtolower((string) ($row['country'] ?? '')) === $region) {
+                return $id;
+            }
+            $found ??= $id;
+        }
+
+        return $found;
     }
 
     public static function defaultStore(): ?self

@@ -160,6 +160,7 @@ class LazadaController extends Controller
         return view('ext-lazada::index', [
             'setting' => $store?->decrypted(),
             'defaultRedirect' => $this->computedRedirectUri(),
+            'webhookUrl' => preg_replace('/^http:/i', 'https:', route('channels.webhooks.receive', ['channel' => 'lazada'])),
             'result' => session('lazada_result'),
             'products' => $products,
             'logs' => $logs,
@@ -907,6 +908,7 @@ class LazadaController extends Controller
         $data = $request->validate([
             'store_name' => 'nullable|string|max:128',
             'enabled' => 'nullable|boolean',
+            'apply_order_pushes' => 'nullable|boolean',
             'env' => 'nullable|in:live,sandbox',
             'region' => 'required|in:ph,sg,my,id,th,vn',
             'app_key' => 'nullable|string|max:64',
@@ -921,6 +923,9 @@ class LazadaController extends Controller
         }
         if (array_key_exists('enabled', $data) && $data['enabled'] !== null) {
             $store->enabled = (bool) $data['enabled'];
+        }
+        if (array_key_exists('apply_order_pushes', $data) && $data['apply_order_pushes'] !== null) {
+            $store->apply_order_pushes = (bool) $data['apply_order_pushes'];
         }
 
         $store->region = $data['region'] ?? null;
@@ -1151,6 +1156,7 @@ class LazadaController extends Controller
 
                 $raw->account = $tokenResult['body']['account'] ?? $raw->account;
                 $raw->country = $tokenResult['body']['country'] ?? $raw->country;
+                $raw->seller_id = LazadaStore::sellerIdFromToken((array) $tokenResult['body'], $raw->region) ?? $raw->seller_id;
 
                 try {
                     $raw->save();
@@ -1250,6 +1256,7 @@ class LazadaController extends Controller
 
             $raw->account = $result['body']['account'] ?? $raw->account;
             $raw->country = $result['body']['country'] ?? $raw->country;
+            $raw->seller_id = LazadaStore::sellerIdFromToken((array) $result['body'], $raw->region) ?? $raw->seller_id;
 
             try {
                 $raw->save();
