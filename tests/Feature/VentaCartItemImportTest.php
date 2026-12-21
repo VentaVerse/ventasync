@@ -108,10 +108,10 @@ class VentaCartItemImportTest extends TestCase
         $setting = $this->store();
 
         Http::fake([
-            self::BASE . '/api/v1/products/IMP-1/variants' => Http::response(['data' => [
-                ['sku' => 'IMP-1-RED', 'name' => 'Red', 'price' => 260, 'quantity' => 4],
-                ['sku' => 'IMP-1-BLUE', 'name' => 'Blue', 'price' => 270, 'quantity' => 2],
-            ]]),
+            self::BASE . '/api/v1/products/IMP-1/variants' => Http::response($this->held(77, 'IMP-1', ['Color' => [1 => 'Red', 2 => 'Blue']], [
+                ['sku' => 'IMP-1-RED', 'price' => 260, 'quantity' => 4, 'values' => [1]],
+                ['sku' => 'IMP-1-BLUE', 'price' => 270, 'quantity' => 2, 'values' => [2]],
+            ])),
             self::BASE . '/api/v1/products/IMP-1' => Http::response(['data' => [
                 'id' => 77, 'sku' => 'IMP-1', 'name' => 'Importable thing',
                 'description' => '<p>Store words.</p>', 'price' => 250, 'quantity' => 6, 'weight' => 0.4,
@@ -131,9 +131,90 @@ class VentaCartItemImportTest extends TestCase
         $this->assertEqualsCanonicalizing(['IMP-1-RED', 'IMP-1-BLUE'], $variantSkus,
             'variants become a single Variation axis with their own SKUs');
 
+        $this->assertEqualsCanonicalizing([4, 2], DB::table('product_variation_values')
+            ->where('product_id', $product->product_id)->pluck('quantity')->map(fn ($q) => (int) $q)->all(),
+            'each variation keeps the stock the store holds for it');
+        $this->assertEqualsCanonicalizing(['Red', 'Blue'], \App\Support\VariationRows::forProducts([(int) $product->product_id])
+            ->get((int) $product->product_id)->pluck('variation_value_name')->all());
+
         $link = VentaCartListingLink::query()->where('product_id', $product->product_id)->first();
         $this->assertNotNull($link);
         $this->assertSame(77, (int) $link->ventacart_product_id);
+    }
+
+    public function test_a_product_the_store_sells_without_variations_arrives_without_any(): void
+    {
+        $setting = $this->store();
+
+        Http::fake([
+            self::BASE . '/api/v1/products/DEMO-008/variants' => Http::response($this->held(8, 'DEMO-008', [], [])),
+            self::BASE . '/api/v1/products/DEMO-008' => Http::response([
+                'id' => 8, 'sku' => 'DEMO-008', 'name' => 'Plain thing', 'price' => 90, 'quantity' => 12, 'images' => [],
+            ]),
+        ]);
+
+        $this->actingAs($this->manager())
+            ->post(route('ext.ventacart.products.import_one', $setting->id), ['ref' => 'DEMO-008'])
+            ->assertRedirect();
+
+        $product = DB::table('products')->where('sku', 'DEMO-008')->first();
+        $this->assertNotNull($product);
+        $this->assertSame(12, (int) $product->quantity);
+        $this->assertSame(0, DB::table('product_variation_values')->where('product_id', $product->product_id)->count());
+        $this->assertSame(0, DB::table('product_variations')->where('product_id', $product->product_id)->count());
+        $this->assertStringNotContainsString('variations', (string) session('status'));
+    }
+
+    public function test_two_variation_types_on_the_store_arrive_as_two_types(): void
+    {
+        $setting = $this->store();
+
+        Http::fake([
+            self::BASE . '/api/v1/products/TWO-1/variants' => Http::response($this->held(9, 'TWO-1',
+                ['Color' => [1 => 'Red', 2 => 'Blue'], 'Size' => [3 => 'S', 4 => 'L']], [
+                    ['sku' => 'TWO-1-RS', 'price' => 100, 'quantity' => 3, 'values' => [1, 3]],
+                    ['sku' => 'TWO-1-RL', 'price' => 110, 'quantity' => 0, 'values' => [4, 1]],
+                    ['sku' => 'TWO-1-BS', 'price' => 100, 'quantity' => 5, 'values' => [2, 3]],
+                ])),
+            self::BASE . '/api/v1/products/TWO-1' => Http::response([
+                'id' => 9, 'sku' => 'TWO-1', 'name' => 'Two type thing', 'price' => 100, 'quantity' => 8, 'images' => [],
+            ]),
+        ]);
+
+        $this->actingAs($this->manager())
+            ->post(route('ext.ventacart.products.import_one', $setting->id), ['ref' => 'TWO-1'])
+            ->assertRedirect();
+
+        $product = DB::table('products')->where('sku', 'TWO-1')->first();
+        $this->assertNotNull($product);
+        $held = DB::table('product_variations')->where('product_id', $product->product_id)->pluck('quantity', 'sku')
+            ->map(fn ($q) => (int) $q)->all();
+        ksort($held);
+        $this->assertSame(['TWO-1-BS' => 5, 'TWO-1-RL' => 0, 'TWO-1-RS' => 3], $held);
+        $this->assertSame(2, DB::table('product_variation_types')->where('product_id', $product->product_id)->count());
+    }
+
+    private function held(int $id, string $sku, array $types, array $variants): array
+    {
+        $names = [];
+        $variantTypes = [];
+        foreach (array_keys($types) as $t => $name) {
+            $names += $types[$name];
+            $variantTypes[] = ['id' => $t + 1, 'name' => $name,
+                'values' => array_map(fn ($vid, $value) => ['id' => $vid, 'value' => $value], array_keys($types[$name]), $types[$name])];
+        }
+
+        return [
+            'product_id' => $id,
+            'product_sku' => $sku,
+            'variant_types' => $variantTypes,
+            'variants' => array_map(fn ($v, $i) => [
+                'id' => $i + 1, 'sku' => $v['sku'], 'price' => $v['price'], 'cost' => null,
+                'quantity' => $v['quantity'], 'weight' => null, 'is_active' => true,
+                'option_values' => array_map(fn ($vid) => ['id' => $vid, 'value' => $names[$vid]], $v['values']),
+                'updated_at' => null,
+            ], $variants, array_keys($variants)),
+        ];
     }
 
     public function test_a_sku_the_catalog_holds_rolls_the_import_back(): void
@@ -142,9 +223,9 @@ class VentaCartItemImportTest extends TestCase
         $this->seedProduct('CLASH-V');
 
         Http::fake([
-            self::BASE . '/api/v1/products/IMP-2/variants' => Http::response(['data' => [
-                ['sku' => 'CLASH-V', 'name' => 'Red', 'price' => 260, 'quantity' => 4],
-            ]]),
+            self::BASE . '/api/v1/products/IMP-2/variants' => Http::response($this->held(78, 'IMP-2', ['Color' => [1 => 'Red']], [
+                ['sku' => 'CLASH-V', 'price' => 260, 'quantity' => 4, 'values' => [1]],
+            ])),
             self::BASE . '/api/v1/products/IMP-2' => Http::response(['data' => [
                 'id' => 78, 'sku' => 'IMP-2', 'name' => 'Clashing thing', 'price' => 250, 'quantity' => 6, 'images' => [],
             ]]),
@@ -165,13 +246,13 @@ class VentaCartItemImportTest extends TestCase
         $this->seedProduct('CLASH-V');
 
         Http::fake([
-            self::BASE . '/api/v1/products/SEL-1/variants' => Http::response(['data' => []]),
+            self::BASE . '/api/v1/products/SEL-1/variants' => Http::response($this->held(81, 'SEL-1', [], [])),
             self::BASE . '/api/v1/products/SEL-1' => Http::response(['data' => [
                 'id' => 81, 'sku' => 'SEL-1', 'name' => 'Good one', 'price' => 100, 'quantity' => 2, 'images' => [],
             ]]),
-            self::BASE . '/api/v1/products/SEL-2/variants' => Http::response(['data' => [
-                ['sku' => 'CLASH-V', 'name' => 'Red', 'price' => 110, 'quantity' => 1],
-            ]]),
+            self::BASE . '/api/v1/products/SEL-2/variants' => Http::response($this->held(82, 'SEL-2', ['Color' => [1 => 'Red']], [
+                ['sku' => 'CLASH-V', 'price' => 110, 'quantity' => 1, 'values' => [1]],
+            ])),
             self::BASE . '/api/v1/products/SEL-2' => Http::response(['data' => [
                 'id' => 82, 'sku' => 'SEL-2', 'name' => 'Clashing one', 'price' => 100, 'quantity' => 1, 'images' => [],
             ]]),

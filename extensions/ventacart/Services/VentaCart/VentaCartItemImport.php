@@ -29,10 +29,13 @@ class VentaCartItemImport
             return ['ok' => false, 'message' => 'VentaCart answered with no product for "' . $importSku . '".'];
         }
 
+        $types = [];
         $variants = [];
         $vAnswer = $client->getVariants($importSku);
         if ($vAnswer['ok'] ?? false) {
-            $variants = array_values((array) ($vAnswer['body']['data'] ?? $vAnswer['body'] ?? []));
+            $held = (array) ($vAnswer['body']['data'] ?? $vAnswer['body'] ?? []);
+            $types = array_values(array_filter((array) ($held['variant_types'] ?? []), 'is_array'));
+            $variants = array_values(array_filter((array) ($held['variants'] ?? []), 'is_array'));
         }
         $langId = (int) config('catalog.default_language_id');
 
@@ -41,7 +44,7 @@ class VentaCartItemImport
         $ventaCartId = (int) ($item['id'] ?? 0);
 
         try {
-            $productId = DB::transaction(function () use ( $langId, $item, $variants, $name, $sku, $ventaCartId, $store) {
+            $productId = DB::transaction(function () use ($langId, $item, $types, $variants, $name, $sku, $ventaCartId, $store) {
                 $productId = DB::table('products')->insertGetId([
                     'sku' => $sku,
                     'quantity' => (int) ($item['quantity'] ?? 0),
@@ -78,7 +81,7 @@ class VentaCartItemImport
                 }
 
                 if ($variants !== []) {
-                    $this->writeVariations($productId, $sku, $variants);
+                    $this->writeVariations($productId, $sku, $types, $variants);
                 }
 
                 VentaCartListingLink::updateOrCreate(
@@ -104,14 +107,33 @@ class VentaCartItemImport
         ];
     }
 
-    private function writeVariations(int $productId, string $parentSku, array $variants): void
+    private function writeVariations(int $productId, string $parentSku, array $types, array $variants): void
     {
-        $values = [];
+        $typeOf = [];
+        foreach ($types as $t => $type) {
+            foreach ((array) ($type['values'] ?? []) as $value) {
+                $typeOf[(int) ($value['id'] ?? 0)] = $t;
+            }
+        }
+
+        $rows = [];
+        $split = count($types) === 2;
         foreach ($variants as $i => $v) {
-            $values[] = [
-                'name' => trim((string) ($v['name'] ?? '')) ?: ('Variation ' . ($i + 1)),
+            $parts = [];
+            foreach ((array) ($v['option_values'] ?? []) as $value) {
+                $text = trim((string) ($value['value'] ?? ''));
+                if ($text !== '') {
+                    $parts[$typeOf[(int) ($value['id'] ?? 0)] ?? count($parts)] = $text;
+                }
+            }
+            ksort($parts);
+            $split = $split && count($parts) === 2 && isset($parts[0], $parts[1]);
+
+            $rows[] = [
+                'parts' => $parts,
+                'name' => $parts !== [] ? implode(' / ', $parts) : ('Variation ' . ($i + 1)),
                 'sku' => trim((string) ($v['sku'] ?? '')),
-                'status' => 1,
+                'status' => ($v['is_active'] ?? true) ? 1 : 0,
                 'quantity' => (int) ($v['quantity'] ?? 0),
                 'absolute_price' => (float) ($v['price'] ?? 0),
                 'cost_amount' => 0, 'cost_additional' => 0,
@@ -119,12 +141,27 @@ class VentaCartItemImport
             ];
         }
 
-        app(\App\Http\Controllers\Catalog\ProductController::class)
-            ->saveAbsoluteVariations($productId, Request::create('/', 'POST', [
+        $typeNames = array_map(fn ($type) => trim((string) ($type['name'] ?? '')), $types);
+
+        if ($split && $typeNames[0] !== '' && $typeNames[1] !== '') {
+            $input = [
                 'sku' => $parentSku,
-                'variation_type_name' => 'Variation',
-                'values' => $values,
-            ]));
+                'type1_name' => $typeNames[0],
+                'type2_name' => $typeNames[1],
+                'type1_values' => array_values(array_unique(array_map(fn ($r) => $r['parts'][0], $rows))),
+                'type2_values' => array_values(array_unique(array_map(fn ($r) => $r['parts'][1], $rows))),
+                'combinations' => array_map(fn ($r) => ['opt1' => $r['parts'][0], 'opt2' => $r['parts'][1]] + $r, $rows),
+            ];
+        } else {
+            $input = [
+                'sku' => $parentSku,
+                'variation_type_name' => implode(' / ', array_filter($typeNames, fn ($n) => $n !== '')) ?: 'Variation',
+                'values' => $rows,
+            ];
+        }
+
+        app(\App\Http\Controllers\Catalog\ProductController::class)
+            ->saveAbsoluteVariations($productId, Request::create('/', 'POST', $input));
     }
 
     private function downloadImages(array $urls, string $sku): array
