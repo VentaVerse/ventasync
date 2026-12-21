@@ -814,7 +814,9 @@ class OrderController extends Controller
             ActivityLogger::log('deleted', 'Order', $orderId, '#' . $orderId);
         }
 
-        return redirect()->route('orders.index')->with('status', 'Deleted selected orders. Stock restored.');
+        $count = $orders->count();
+
+        return redirect()->back()->with('status', $count . ' ' . ($count === 1 ? 'order' : 'orders') . ' deleted.');
     }
 
     private static function resolveProductIdMap($orderProducts): array

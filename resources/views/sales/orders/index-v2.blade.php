@@ -77,9 +77,20 @@
             </x-ui.empty>
         </section>
     @else
+        <form id="orders-bulk" method="POST" action="{{ route('orders.bulk') }}">@csrf</form>
         <x-ui.table caption="Orders" class="table-orders">
+            <x-slot:bulk>
+                <x-ui.bulk-bar>
+                    <x-ui.button size="row" variant="danger" type="submit" form="orders-bulk"
+                        data-confirm="Delete the selected orders?"
+                        data-confirm-count="Delete :n selected orders?"
+                        data-confirm-text="Stock the orders took is put back. This cannot be undone."
+                        data-confirm-label="Delete">Delete</x-ui.button>
+                </x-ui.bulk-bar>
+            </x-slot:bulk>
             <x-slot:head>
                 <tr>
+                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label></th>
                     <th @if ($sortMark('order_id')) aria-sort="{{ $sortMark('order_id') }}" @endif><a class="osort" href="{{ $sortUrl('order_id') }}">Order @if ($sortMark('order_id'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                     <th @if ($sortMark('firstname')) aria-sort="{{ $sortMark('firstname') }}" @endif><a class="osort" href="{{ $sortUrl('firstname') }}">Customer @if ($sortMark('firstname'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                     <th class="hide-phone" @if ($sortMark('date_added')) aria-sort="{{ $sortMark('date_added') }}" @endif><a class="osort" href="{{ $sortUrl('date_added') }}">Placed @if ($sortMark('date_added'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
@@ -105,6 +116,7 @@
                     $ref = trim((string) $o->channel_order_id);
                 @endphp
                 <tr data-order="{{ $id }}">
+                    <td class="col-check"><label class="checkcell"><x-ui.checkbox bare name="ids[]" :value="$id" :label="'Select order #'.$id" form="orders-bulk" data-row-check /></label></td>
                     <td>
                         <a class="rowlink mono" href="{{ route('orders.show', $id) }}">#{{ $id }}</a>
                         <span class="orow__sub">@if ($ref !== '')<span class="mono">{{ $ref }}</span>@else<span>Manual</span>@endif</span>
