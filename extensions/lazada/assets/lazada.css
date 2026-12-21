@@ -45,3 +45,6 @@
 .lz-brand__id { font-size: var(--text-small); }
 .lz-brand__acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--text-small); }
 .lz-summary { margin-bottom: var(--space-3); }
+
+/* The please-wait cover opens over the Packed window, not under it. */
+#lzLoadingOverlay { z-index: calc(var(--z-modal) + 1); }

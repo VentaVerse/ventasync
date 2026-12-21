@@ -145,6 +145,20 @@ document.addEventListener('DOMContentLoaded', function () {
         fill(formShipPrint, 'action', root.getAttribute('data-ship-print-template'));
         fill(formRecreate, 'action', root.getAttribute('data-recreate-template'));
 
+        // The pressed button spins while Lazada works; the page always reloads with the answer,
+        // and coming Back clears it.
+        [formShipPrint, formRecreate].forEach(function (form) {
+            if (!form) return;
+            form.addEventListener('submit', function (ev) {
+                if (ev.defaultPrevented) return;
+                var by = ev.submitter || form.querySelector('button[type="submit"]');
+                if (by) by.setAttribute('aria-busy', 'true');
+            });
+        });
+        window.addEventListener('pageshow', function () {
+            modal.querySelectorAll('[aria-busy="true"]').forEach(function (b) { b.removeAttribute('aria-busy'); });
+        });
+
         if (orderEl) orderEl.textContent = orderId;
         showModal(modal);
     }
