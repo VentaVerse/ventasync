@@ -16,6 +16,8 @@ class VentaCartStore extends Model
         'brand_color',
         'base_url',
         'api_token',
+        'webhook_secret',
+        'apply_order_pushes',
         'enabled',
         'api_log_mode',
         'sync_log_level',
@@ -32,6 +34,7 @@ class VentaCartStore extends Model
     protected $casts = [
         'new_listing_defaults' => 'array',
         'enabled'              => 'boolean',
+        'apply_order_pushes'   => 'boolean',
         'sync_last_days'       => 'integer',
         'sync_orders_from'     => 'date',
         'last_order_sync_at'   => 'datetime',
@@ -55,6 +58,23 @@ class VentaCartStore extends Model
 
     public function getApiTokenAttribute($value)
     {
+        try {
+            return decrypt($value);
+        } catch (\Throwable $e) {
+            return $value;
+        }
+    }
+
+    public function setWebhookSecretAttribute($value)
+    {
+        $this->attributes['webhook_secret'] = $value === null || $value === '' ? null : encrypt($value);
+    }
+
+    public function getWebhookSecretAttribute($value)
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
         try {
             return decrypt($value);
         } catch (\Throwable $e) {

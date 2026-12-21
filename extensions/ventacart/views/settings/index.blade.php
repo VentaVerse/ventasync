@@ -147,6 +147,19 @@
             <x-ui.field for="vt-enabled" label="Syncing" help="Off leaves the store configured but stops every scheduled pull and push." class="ch-switch-field">
                 <x-ui.switch name="enabled" id="vt-enabled" label="Syncing" hide-label :checked="$store->enabled" />
             </x-ui.field>
+            <x-channel.readout id="vt-webhook" label="Webhook URL" :value="preg_replace('/^http:/i', 'https:', route('channels.webhooks.receive', ['channel' => 'ventacart']))" data-select-on-click
+                help="On the store, add this address under Settings > API > Webhooks and tick Placed, Changed and Deleted." />
+            <x-channel.credential
+                name="webhook_secret"
+                id="vt-webhook-secret"
+                label="Webhook signing secret"
+                channel="ventacart"
+                :store="$store->id"
+                hint="The whsec_ secret the store shows once when you add the webhook. Stored encrypted."
+                :length="\App\Support\Credentials::length($store->webhook_secret ?? null)" />
+            <x-ui.field for="vt-apply-pushes" label="Enable webhook" help="On: new orders and order changes arrive the moment the store sends them. Off: they arrive with the next Sync Orders run. Works once the Webhook URL and signing secret are set up." class="ch-switch-field">
+                <x-ui.switch name="apply_order_pushes" id="vt-apply-pushes" label="Enable webhook" hide-label :checked="(bool) $store->apply_order_pushes" />
+            </x-ui.field>
             <div class="set-sheet__row">
                 <span class="note" data-test-result role="status" aria-live="polite"></span>
                 @if($csHasToken)

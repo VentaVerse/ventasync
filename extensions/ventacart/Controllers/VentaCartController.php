@@ -96,6 +96,8 @@ class VentaCartController extends Controller
             'base_url'       => ['required', 'string', 'max:255', new \App\Rules\StoreAddress],
             'api_token'      => [$hasStoredToken ? 'nullable' : 'required', 'string', 'max:255'],
             'enabled'        => ['nullable'],
+            'webhook_secret' => ['nullable', 'string', 'max:255'],
+            'apply_order_pushes' => ['nullable', 'boolean'],
             'warehouse_id'   => ['nullable', 'integer'],
             'sync_last_days'   => ['nullable', 'integer', 'min:1', 'max:365'],
             'sync_orders_from' => ['nullable', 'date'],
@@ -116,6 +118,12 @@ class VentaCartController extends Controller
             ]);
             if (!empty($data['api_token'])) {
                 $store->api_token = $data['api_token'];
+            }
+            if (!empty($data['webhook_secret'])) {
+                $store->webhook_secret = trim($data['webhook_secret']);
+            }
+            if ($request->has('apply_order_pushes')) {
+                $store->apply_order_pushes = $request->boolean('apply_order_pushes');
             }
             $store->save();
             ActivityLogger::log('updated', 'VentaCart', $store->id, $store->store_name ?? $store->base_url);

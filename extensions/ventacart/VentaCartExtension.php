@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Schema;
 use App\Channels\Contracts\CredentialRevealer;
 use App\Channels\Concerns\RevealsCredentials;
 
-class VentaCartExtension extends ExtensionProvider implements \App\Channels\Contracts\ChannelFeeSource, ChannelProvider, SkuSyncContributor, DashboardContributor, ChannelOptionsProvider, CredentialRevealer, ProductActionContributor, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, ListingStateSource, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Listings\ProvidesListingFields
+class VentaCartExtension extends ExtensionProvider implements \App\Channels\Contracts\ChannelFeeSource, ChannelProvider, SkuSyncContributor, DashboardContributor, ChannelOptionsProvider, CredentialRevealer, ProductActionContributor, \App\Channels\Contracts\StoreOptionsProvider, \App\Channels\Contracts\ProductRemover, ListingStateSource, \App\Channels\Contracts\SaleLinesSource, \App\Channels\Listings\ProvidesListingFields, \App\Channels\Contracts\WebhookReceiver
 {
     protected string $id = 'ventacart';
 
@@ -54,6 +54,12 @@ class VentaCartExtension extends ExtensionProvider implements \App\Channels\Cont
     public function boot(): void
     {
         parent::boot();
+
+        \App\Models\ChannelWebhookEvent::created(function (\App\Models\ChannelWebhookEvent $event) {
+            if ($event->channel === 'ventacart' && $event->signature_ok && in_array($event->event_type, ['order_placed', 'order_changed'], true)) {
+                $this->app->terminating(fn () => $this->applyOrderNow((int) $event->id));
+            }
+        });
 
         $this->commands([
             \Extensions\VentaCart\Commands\VentaCartSync::class,
@@ -511,12 +517,142 @@ class VentaCartExtension extends ExtensionProvider implements \App\Channels\Cont
             ])->all();
     }
 
+    public function webhookChannel(): string
+    {
+        return 'ventacart';
+    }
+
+    // VentaCart signs "{timestamp}.{raw body}" with the store's whsec_ secret (HMAC-SHA256, hex,
+    // "sha256=" in front). The secret that matches names the store; an old timestamp is refused.
+    public function verifyWebhook(\Illuminate\Http\Request $request): bool
+    {
+        $timestamp = trim((string) $request->header('X-Webhook-Timestamp', ''));
+        $received = strtolower(trim((string) $request->header('X-Webhook-Signature', '')));
+        if (! ctype_digit($timestamp) || abs(time() - (int) $timestamp) > 300 || ! str_starts_with($received, 'sha256=')) {
+            return false;
+        }
+
+        $body = (string) $request->getContent();
+        $messageId = trim((string) ($request->header('X-Webhook-Id') ?: (json_decode($body, true)['id'] ?? '')));
+        foreach (\Extensions\VentaCart\Models\VentaCartStore::query()->whereNotNull('webhook_secret')->orderBy('id')->get() as $store) {
+            $secret = (string) $store->webhook_secret;
+            if ($secret !== '' && hash_equals('sha256=' . hash_hmac('sha256', $timestamp . '.' . $body, $secret), $received)) {
+                if ($messageId !== '') {
+                    \Illuminate\Support\Facades\Cache::put('ventacart_webhook_store:' . $messageId, (int) $store->id, now()->addDays(2));
+                }
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function webhookEventType(array $payload): ?string
+    {
+        return match ((string) ($payload['event'] ?? '')) {
+            'order.placed' => 'order_placed',
+            'order.changed' => 'order_changed',
+            'order.deleted' => 'order_deleted',
+            'ping' => 'ping',
+            default => null,
+        };
+    }
+
+    public function handleWebhookEvent(\App\Models\ChannelWebhookEvent $event): string
+    {
+        $payload = (array) $event->payload;
+        if ($event->event_type === 'ping') {
+            return 'ping acknowledged';
+        }
+        if (! in_array($event->event_type, ['order_placed', 'order_changed', 'order_deleted'], true)) {
+            return 'stored; no handler for this shape';
+        }
+
+        $orderId = (int) ($payload['order_id'] ?? 0);
+        $messageId = trim((string) ($payload['id'] ?? ''));
+        if ($orderId <= 0) {
+            return 'order message without an order number; nothing applied';
+        }
+
+        if ($messageId !== '' && \App\Models\ChannelWebhookEvent::query()
+            ->where('channel', 'ventacart')->where('id', '<>', $event->id)
+            ->whereNotNull('processed_at')->where('outcome', 'not like', 'failed:%')
+            ->where('payload->id', $messageId)->exists()) {
+            return "message {$messageId} for order {$orderId} was already handled";
+        }
+
+        $store = $this->webhookStore($payload);
+        if (! $store) {
+            return "order {$orderId}: no store here matches the message's signing secret any more; the next order sync applies it";
+        }
+
+        if ($event->event_type === 'order_deleted') {
+            return "order {$orderId} was deleted on " . ($store->store_name ?: 'the store') . '; VentaSync keeps its copy';
+        }
+        if (! $store->apply_order_pushes) {
+            return "order {$orderId} changed on " . ($store->store_name ?: 'the store') . '; the next order sync applies it (stock rides that path)';
+        }
+        if (! $store->isConnected()) {
+            return "order {$orderId}: the store is not connected; the next order sync applies it";
+        }
+
+        $lock = \Illuminate\Support\Facades\Cache::lock('ventacart_push_order:' . $store->id . ':' . $orderId, 120);
+        if (! $lock->get()) {
+            return "order {$orderId} was being written by another message; left to it";
+        }
+
+        try {
+            $order = (new \Extensions\VentaCart\Services\VentaCart\VentaCartOrderSync(new \Extensions\VentaCart\Services\VentaCart\VentaCartClient($store), $store))->pullOne($orderId);
+        } finally {
+            $lock->release();
+        }
+
+        return $order
+            ? "order {$orderId} " . ($event->event_type === 'order_placed' ? 'brought in' : 'updated') . ' from ' . ($store->store_name ?: 'the store') . ' -> ' . $order->status
+            : "failed: order {$orderId} could not be read from " . ($store->store_name ?: 'the store');
+    }
+
+    private function webhookStore(array $payload): ?\Extensions\VentaCart\Models\VentaCartStore
+    {
+        $messageId = trim((string) ($payload['id'] ?? ''));
+        $storeId = $messageId !== '' ? \Illuminate\Support\Facades\Cache::get('ventacart_webhook_store:' . $messageId) : null;
+
+        return $storeId ? \Extensions\VentaCart\Models\VentaCartStore::query()->find((int) $storeId) : null;
+    }
+
+    private function applyOrderNow(int $eventId): void
+    {
+        try {
+            $event = \App\Models\ChannelWebhookEvent::query()->find($eventId);
+            if (! $event || $event->processed_at !== null) {
+                return;
+            }
+            if (! $this->webhookStore((array) $event->payload)?->apply_order_pushes) {
+                return;
+            }
+
+            $outcome = $this->handleWebhookEvent($event);
+            if (str_starts_with($outcome, 'failed:')) {
+                return;
+            }
+
+            \App\Models\ChannelWebhookEvent::query()
+                ->whereKey($eventId)
+                ->whereNull('processed_at')
+                ->update(['processed_at' => now(), 'outcome' => mb_substr($outcome . ' (on arrival)', 0, 255)]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('VentaCart webhook could not be applied on arrival; webhooks:process will', ['event' => $eventId, 'error' => $e->getMessage()]);
+        }
+    }
+
     use RevealsCredentials;
 
     public function revealableCredentials(): array
     {
         return [
             'api_token' => 'API token',
+            'webhook_secret' => 'Webhook signing secret',
         ];
     }
 
