@@ -94,3 +94,6 @@
 /* A listing's own subsection title (Search engines). */
 .chp-sub { margin: 0 0 var(--space-3); font-size: var(--text-small); font-weight: var(--w-label); color: var(--ink-2); }
 .chp-sub .help { margin-left: 6px; }
+
+/* The booking window keeps its buttons inside the body: space them off the fields above. */
+#vtBookModal .modal__body .modal__foot { padding: var(--space-4) 0 0; }
