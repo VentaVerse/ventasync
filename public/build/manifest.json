@@ -71,7 +71,7 @@
     ]
   },
   "resources/css/ui/admin.css": {
-    "file": "assets/admin-Cb_ScQgW.css",
+    "file": "assets/admin-Co33Iavs.css",
     "src": "resources/css/ui/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -117,7 +117,7 @@
     ]
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-CT6Qx9tC.js",
+    "file": "assets/admin-DLCts20b.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,

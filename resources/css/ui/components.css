@@ -59,10 +59,13 @@
 .help::before { content: ""; position: absolute; inset: -4px; }
 @media (pointer: coarse) { .help::before { inset: -14px; } }
 .help:hover, .help:focus-visible { color: var(--ink); border-color: var(--ink-3); }
+/* The tip floats above the page (fixed, placed by admin.js), so a section that clips its own
+   overflow never cuts it off. It opens upward, or downward when the ? sits near the top. */
 .help::after {
   content: none;
-  position: absolute; left: 50%; bottom: calc(100% + 8px);
-  transform: translate(calc(-50% + var(--tip-shift, 0px)), 4px);
+  position: fixed; left: var(--tip-x, 0px); bottom: var(--tip-bottom, 0px); top: auto;
+  --tip-rise: 4px;
+  transform: translate(calc(-50% + var(--tip-shift, 0px)), var(--tip-rise));
   width: max-content; max-width: min(240px, calc(100vw - 32px));
   padding: 7px 10px; border-radius: var(--radius-mark);
   background: var(--tip-bg); color: var(--tip-ink);
@@ -70,9 +73,10 @@
   opacity: 0; pointer-events: none; z-index: var(--z-popover);
   transition: opacity var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease);
 }
+.help.is-below::after { top: var(--tip-top, 0px); bottom: auto; --tip-rise: -4px; }
 .help:hover::after, .help:focus-visible::after { content: attr(data-tip); opacity: 1; transform: translate(calc(-50% + var(--tip-shift, 0px)), 0); }
 @starting-style {
-  .help:hover::after, .help:focus-visible::after { opacity: 0; transform: translate(calc(-50% + var(--tip-shift, 0px)), 4px); }
+  .help:hover::after, .help:focus-visible::after { opacity: 0; transform: translate(calc(-50% + var(--tip-shift, 0px)), var(--tip-rise)); }
 }
 /* Esc put it away: it stays hidden until the ? is hovered or focused again. */
 .help.is-quiet::after { content: none; }

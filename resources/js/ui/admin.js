@@ -215,15 +215,27 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
     });
 
     /* ---------------------------------------------------------------- the ? help */
-    // Its tip stays inside the screen (shifted from centered when the ? sits near an edge), and
-    // Esc puts it away until the ? is hovered or focused again.
+    // Its tip floats above the page, so no section's edge cuts it off. It stays inside the screen
+    // (shifted from centered near an edge), opens downward when there is no room above, and Esc
+    // puts it away until the ? is hovered or focused again.
     function placeTip(help) {
         var at = help.getBoundingClientRect();
         var room = doc.documentElement.clientWidth;
+        var tall = doc.documentElement.clientHeight;
         var width = Math.min(240, room - 32);
-        var left = at.left + at.width / 2 - width / 2;
+        var center = at.left + at.width / 2;
+        var left = center - width / 2;
         var shift = Math.max(16 - left, 0) - Math.max(left + width - (room - 16), 0);
+        var text = help.getAttribute('data-tip') || '';
+        var lines = Math.max(1, Math.ceil(text.length * 6.6 / Math.max(width - 20, 60)));
+        var needed = lines * 17 + 14 + 8;
+        var header = parseFloat(getComputedStyle(doc.documentElement).getPropertyValue('--header-h')) || 0;
+        var below = at.top - needed < header + 8 && tall - at.bottom > at.top;
+        help.style.setProperty('--tip-x', Math.round(center) + 'px');
         help.style.setProperty('--tip-shift', Math.round(shift) + 'px');
+        help.style.setProperty('--tip-bottom', Math.round(tall - at.top + 8) + 'px');
+        help.style.setProperty('--tip-top', Math.round(at.bottom + 8) + 'px');
+        help.classList.toggle('is-below', below);
         help.classList.remove('is-quiet');
     }
     ['mouseover', 'focusin'].forEach(function (type) {
@@ -232,6 +244,9 @@ import { fieldEntries, samePicture, retakeName, retakePart, whenDrawn } from './
             if (help && !(ev.relatedTarget && help.contains(ev.relatedTarget))) placeTip(help);
         });
     });
+    window.addEventListener('scroll', function () {
+        all('.help:hover, .help:focus-visible').forEach(placeTip);
+    }, true);
     doc.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape') return;
         all('.help:hover, .help:focus').forEach(function (help) { help.classList.add('is-quiet'); });
