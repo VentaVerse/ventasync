@@ -102,8 +102,8 @@ class ShopeeWebhookTest extends TestCase
             ->get(route('ext.shopee.settings.show', ['store' => $store->id]))
             ->assertOk()
             ->assertSee('Webhook URL')
-            ->assertSee('Push Partner Key')
-            ->assertSee('Sandbox Push Partner Key')
+            ->assertSee('Live Push Partner Key')
+            ->assertSee('Test Push Partner Key')
             ->assertSee(preg_replace('/^http:/i', 'https:', route('channels.webhooks.receive', ['channel' => 'shopee'])));
     }
 }

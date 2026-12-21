@@ -133,9 +133,6 @@
                     <x-ui.field :for="$p.'enabled'" label="Active" help="An active store syncs on the crons and shows its tabs. Switch off to pause the store without losing anything." class="ch-switch-field">
                         <x-ui.switch name="enabled" :id="$p.'enabled'" label="Active" hide-label :checked="(bool) ($setting->enabled ?? true)" />
                     </x-ui.field>
-                    <x-ui.field :for="$p.'apply-pushes'" label="Apply order pushes" help="One switch for this store in either mode. On: a new order, a status change, a package or a cancellation reaches VentaSync the moment TikTok Shop sends its push, by the same path as the order sync, stock included. Off: pushes are only recorded and the order sync applies them." class="ch-switch-field">
-                        <x-ui.switch name="apply_order_pushes" :id="$p.'apply-pushes'" label="Apply order pushes" hide-label :checked="(bool) ($setting->apply_order_pushes ?? false)" />
-                    </x-ui.field>
                 </x-ui.settings-sheet>
 
                 <x-ui.settings-sheet :title="$sb ? 'Sandbox keys' : 'Keys'" :id="'tt-creds-'.$env">
@@ -156,6 +153,9 @@
                         :help="'Register this exact URL in your TikTok Shop '.($sb ? 'sandbox app' : 'app').'. It is always https. To change it, edit APP_URL in the environment file.'" />
                     <x-channel.readout :id="$p.'webhook'" label="Webhook URL" :value="$webhookUrl" data-select-on-click
                         help="Enter this as the webhook address of your app on TikTok Shop Partner Center, for the order, package, cancellation and return events." />
+                    <x-ui.field :for="$p.'apply-pushes'" label="Enable webhook" help="On: new orders and order changes arrive the moment TikTok Shop sends them. Off: they arrive with the next Sync Orders run. Works once the Webhook URL is registered with TikTok Shop." class="ch-switch-field">
+                        <x-ui.switch name="apply_order_pushes" :id="$p.'apply-pushes'" label="Enable webhook" hide-label :checked="(bool) ($setting->apply_order_pushes ?? false)" />
+                    </x-ui.field>
                 </x-ui.settings-sheet>
             </form>
 

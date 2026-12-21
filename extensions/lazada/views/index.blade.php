@@ -136,9 +136,6 @@
                     <x-ui.select name="region" :id="$p.'region'" label="Region" :required="! $sb" placeholder="Choose a region" :options="$regionOptions"
                         :value="strtolower((string) ($setting->region ?? ''))"
                         :help="$sb ? 'Shared with production. Choosing here also changes the live form.' : 'Which Lazada country site this shop trades on. Production and sandbox share this one setting.'" />
-                    <x-ui.field :for="$p.'apply-pushes'" label="Apply order pushes" help="One switch for this store in either mode. On: a new order or a status change reaches VentaSync the moment Lazada sends its push, by the same path as the order sync, stock included. Off: pushes are only recorded and the order sync applies them." class="ch-switch-field">
-                        <x-ui.switch name="apply_order_pushes" :id="$p.'apply-pushes'" label="Apply order pushes" hide-label :checked="(bool) ($setting->apply_order_pushes ?? false)" />
-                    </x-ui.field>
                 </x-ui.settings-sheet>
 
                 <x-ui.settings-sheet :title="$sb ? 'Sandbox keys' : 'Keys'" :id="'lz-creds-'.$env">
@@ -159,6 +156,9 @@
                         :help="'Register this exact URL in your Lazada Open Platform '.($sb ? 'sandbox' : 'production').' app. It is always https. To change it, edit APP_URL in the environment file.'" />
                     <x-channel.readout :id="$p.'webhook'" label="Webhook URL" :value="$webhookUrl" data-select-on-click
                         help="Enter this as the callback address under Push Mechanism on Lazada Open Platform, then subscribe to the order messages." />
+                    <x-ui.field :for="$p.'apply-pushes'" label="Enable webhook" help="On: new orders and order changes arrive the moment Lazada sends them. Off: they arrive with the next Sync Orders run. Works once the Webhook URL is registered with Lazada." class="ch-switch-field">
+                        <x-ui.switch name="apply_order_pushes" :id="$p.'apply-pushes'" label="Enable webhook" hide-label :checked="(bool) ($setting->apply_order_pushes ?? false)" />
+                    </x-ui.field>
                 </x-ui.settings-sheet>
             </form>
 

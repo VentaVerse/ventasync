@@ -134,42 +134,42 @@
                     <x-ui.select :name="$sb ? 'sandbox_region' : 'region'" :id="$p.'region'" label="Region" placeholder="Not set" :options="$regionOptions"
                         :value="strtolower((string) ($sb ? ($setting->sandbox_region ?? '') : ($setting->region ?? '')))"
                         :help="$sb ? 'Which Shopee country site this sandbox shop trades on.' : 'Which Shopee country site this shop trades on.'" />
-                    <x-ui.field :for="$p.'apply-pushes'" label="Apply order pushes" help="One switch for this store in either mode. On: a new order, a status change, a tracking number or a return reaches VentaSync the moment Shopee sends its push, by the same path as the order sync, stock included. Off: pushes are only recorded and the order sync brings every change in." class="ch-switch-field">
-                        <x-ui.switch name="apply_order_pushes" :id="$p.'apply-pushes'" label="Apply order pushes" hide-label :checked="(bool) ($setting->apply_order_pushes ?? false)" />
-                    </x-ui.field>
                 </x-ui.settings-sheet>
 
                 <x-ui.settings-sheet :title="$sb ? 'Sandbox keys' : 'Keys'" :id="'sp-creds-'.$env">
                     @if($sb)
-                        <x-ui.input name="sandbox_partner_id" id="sp-sb-partner-id" label="Sandbox Partner ID" autocomplete="off" mono
+                        <x-ui.input name="sandbox_partner_id" id="sp-sb-partner-id" label="Test Partner ID" autocomplete="off" mono
                             :value="$setting->sandbox_partner_id ?? ''" />
-                        <x-channel.credential name="sandbox_partner_key" id="sp-sb-partner-key" label="Sandbox Partner Key" channel="shopee"
+                        <x-channel.credential name="sandbox_partner_key" id="sp-sb-partner-key" label="Test API Partner Key" channel="shopee"
                             hint="Stored encrypted. Read-only until you choose to edit it."
                             :length="\App\Support\Credentials::length($setting->sandbox_partner_key ?? null)" />
-                        <x-ui.input name="sandbox_shop_id" id="sp-sb-shop-id" label="Sandbox Shop ID" autocomplete="off" mono
+                        <x-ui.input name="sandbox_shop_id" id="sp-sb-shop-id" label="Test Shop ID" autocomplete="off" mono
                             :value="$setting->sandbox_shop_id ?? ''" help="The sandbox shop this connects to. Not a secret, so it is shown in full." />
-                        <x-channel.credential name="sandbox_access_token" id="sp-sb-access-token" label="Sandbox Access Token" channel="shopee"
+                        <x-channel.credential name="sandbox_access_token" id="sp-sb-access-token" label="Test Access Token" channel="shopee"
                             hint="Stored encrypted."
                             :length="\App\Support\Credentials::length($setting->sandbox_access_token ?? null)" />
-                        <x-channel.credential name="sandbox_push_partner_key" id="sp-sb-push-partner-key" label="Sandbox Push Partner Key" channel="shopee"
+                        <x-channel.credential name="sandbox_push_partner_key" id="sp-sb-push-partner-key" label="Test Push Partner Key" channel="shopee"
                             :length="\App\Support\Credentials::length($setting->sandbox_push_partner_key ?? null)" />
                     @else
-                        <x-ui.input name="partner_id" id="sp-partner-id" label="Partner ID" autocomplete="off" mono
+                        <x-ui.input name="partner_id" id="sp-partner-id" label="Live Partner ID" autocomplete="off" mono
                             :value="$setting->partner_id ?? ''" help="The numeric app identifier from your Shopee Open Platform app. Not a secret, so it is shown in full." />
-                        <x-channel.credential name="partner_key" id="sp-partner-key" label="Partner Key" channel="shopee"
+                        <x-channel.credential name="partner_key" id="sp-partner-key" label="Live API Partner Key" channel="shopee"
                             hint="Stored encrypted. Read-only until you choose to edit it."
                             :length="\App\Support\Credentials::length($setting->partner_key ?? null)" />
-                        <x-ui.input name="shop_id" id="sp-shop-id" label="Shop ID" autocomplete="off" mono
+                        <x-ui.input name="shop_id" id="sp-shop-id" label="Live Shop ID" autocomplete="off" mono
                             :value="$setting->shop_id ?? ''" />
-                        <x-channel.credential name="access_token" id="sp-access-token" label="Access Token" channel="shopee"
+                        <x-channel.credential name="access_token" id="sp-access-token" label="Live Access Token" channel="shopee"
                             hint="Stored encrypted. Normally filled in for you by the authorisation steps beside this."
                             :length="\App\Support\Credentials::length($setting->access_token ?? null)" />
-                        <x-channel.credential name="push_partner_key" id="sp-push-partner-key" label="Push Partner Key" channel="shopee"
+                        <x-channel.credential name="push_partner_key" id="sp-push-partner-key" label="Live Push Partner Key" channel="shopee"
                             :length="\App\Support\Credentials::length($setting->push_partner_key ?? null)" />
                     @endif
                     <x-channel.readout :id="$p.'redirect'" label="Redirect URL Domain" :value="$redirectDomain" data-select-on-click
                         :help="'Enter this as the app\'s '.($sb ? 'Test' : 'Live').' Redirect URL Domain on Shopee Open Platform. It comes from APP_URL in the environment file.'" />
                     <x-channel.readout :id="$p.'webhook'" label="Webhook URL" :value="$webhookUrl" data-select-on-click />
+                    <x-ui.field :for="$p.'apply-pushes'" label="Enable webhook" help="On: new orders and order changes arrive the moment Shopee sends them. Off: they arrive with the next Sync Orders run. Works once the Webhook URL is registered with Shopee." class="ch-switch-field">
+                        <x-ui.switch name="apply_order_pushes" :id="$p.'apply-pushes'" label="Enable webhook" hide-label :checked="(bool) ($setting->apply_order_pushes ?? false)" />
+                    </x-ui.field>
                 </x-ui.settings-sheet>
             </form>
 
