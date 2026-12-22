@@ -396,7 +396,8 @@ class TikTokOrderController extends Controller
             $detail = $client->getOrderDetail($c['app_key'], $c['app_secret'], $c['token'], [(string) $order->order_id], $c['shop_cipher']);
             $read = $detail['body']['data']['orders'][0] ?? null;
             if (($detail['ok'] ?? false) && (int) ($detail['body']['code'] ?? -1) === 0 && is_array($read) && !empty($read['status'])) {
-                $order->update(['status' => $read['status'], 'raw' => $read]);
+                $later = in_array(strtoupper((string) $read['status']), ['IN_TRANSIT', 'DELIVERED', 'COMPLETED', 'CANCELLED'], true);
+                $order->update($later ? ['status' => $read['status'], 'raw' => $read] : ['raw' => array_merge($read, ['status' => 'AWAITING_COLLECTION'])]);
             }
             (new TikTokSalesOrderSync())->sync($order->fresh());
         } catch (\Throwable $e) {

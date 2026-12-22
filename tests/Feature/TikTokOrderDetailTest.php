@@ -290,6 +290,72 @@ class TikTokOrderDetailTest extends TestCase
         $allowed->assertSessionHas('tiktok_orders_last_result.ok', false);
     }
 
+    public function test_a_shipped_order_lands_in_to_handover_even_when_tiktok_still_reads_awaiting_shipment(): void
+    {
+        TikTokStore::query()->orderBy('id')->firstOrFail()->fill([
+            'mode' => 'live',
+            'app_key' => 'test-app-key',
+            'app_secret' => 'test-app-secret',
+            'access_token' => 'test-access-token',
+            'shop_cipher' => 'test-shop-cipher',
+        ])->save();
+        $order = $this->order('AWAITING_SHIPMENT', ['order_id' => 'TT7788990011300']);
+        $order->update(['raw' => array_merge($order->raw, ['packages' => [['id' => 'PKG-1']]])]);
+
+        Http::fake([
+            '*/fulfillment/202309/packages/ship*' => Http::response(['code' => 0, 'message' => 'Success', 'data' => (object) []], 200),
+            '*/order/202507/orders*' => Http::response([
+                'code' => 0,
+                'message' => 'Success',
+                'data' => ['orders' => [[
+                    'id' => 'TT7788990011300',
+                    'status' => 'AWAITING_SHIPMENT',
+                    'tracking_number' => 'TTPH-NEW-1',
+                    'packages' => [['id' => 'PKG-1']],
+                ]]],
+            ], 200),
+            '*' => Http::response([], 200),
+        ]);
+
+        $this->actingAs($this->manager())
+            ->post('/channels/tiktok/'.$this->tiktokStore->id.'/orders/'.$order->id.'/ship')
+            ->assertSessionHas('tiktok_orders_last_result.ok', true);
+
+        $fresh = $order->fresh();
+        $this->assertSame('AWAITING_COLLECTION', $fresh->status);
+        $this->assertSame('AWAITING_COLLECTION', $fresh->raw['status']);
+        $this->assertSame('TTPH-NEW-1', $fresh->raw['tracking_number']);
+    }
+
+    public function test_a_shipped_order_follows_tiktok_forward_when_it_already_reads_in_transit(): void
+    {
+        TikTokStore::query()->orderBy('id')->firstOrFail()->fill([
+            'mode' => 'live',
+            'app_key' => 'test-app-key',
+            'app_secret' => 'test-app-secret',
+            'access_token' => 'test-access-token',
+            'shop_cipher' => 'test-shop-cipher',
+        ])->save();
+        $order = $this->order('AWAITING_SHIPMENT', ['order_id' => 'TT7788990011301']);
+        $order->update(['raw' => array_merge($order->raw, ['packages' => [['id' => 'PKG-2']]])]);
+
+        Http::fake([
+            '*/fulfillment/202309/packages/ship*' => Http::response(['code' => 0, 'message' => 'Success', 'data' => (object) []], 200),
+            '*/order/202507/orders*' => Http::response([
+                'code' => 0,
+                'message' => 'Success',
+                'data' => ['orders' => [['id' => 'TT7788990011301', 'status' => 'IN_TRANSIT', 'packages' => [['id' => 'PKG-2']]]]],
+            ], 200),
+            '*' => Http::response([], 200),
+        ]);
+
+        $this->actingAs($this->manager())
+            ->post('/channels/tiktok/'.$this->tiktokStore->id.'/orders/'.$order->id.'/ship')
+            ->assertSessionHas('tiktok_orders_last_result.ok', true);
+
+        $this->assertSame('IN_TRANSIT', $order->fresh()->status);
+    }
+
     public function test_view_tier_get_with_refresh_param_is_refused_and_pulls_nothing_and_writes_nothing(): void
     {
         TikTokStore::query()->orderBy('id')->firstOrFail()->fill([
