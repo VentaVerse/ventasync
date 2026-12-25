@@ -135,7 +135,9 @@ final class ProductWrites
 
         $photosAfter = $fields['photos'] ?? $current;
         $enabledAfter = array_key_exists('enabled', $data) ? (bool) $data['enabled'] : (bool) $product->status;
-        if ($enabledAfter && $photosAfter === []) {
+        $switchingOn = $enabledAfter && ! (bool) $product->status;
+        $losingLastPhoto = $current !== [] && $photosAfter === [];
+        if ($enabledAfter && $photosAfter === [] && ($switchingOn || $losingLastPhoto)) {
             $importer->discard($stored);
 
             return $this->json(['message' => 'A product needs at least one photo to be switched on. Nothing was changed.'], 422);
