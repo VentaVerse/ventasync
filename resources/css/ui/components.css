@@ -673,6 +673,12 @@ form.is-dirty .form-acts[data-when-dirty] { display: flex; }
 @media (prefers-reduced-motion: reduce) { .stat__value--wait, .chart.is-drawn .chart__plot { min-height: 0; }
 .chart__plot--wait { animation: none; } }
 
+/* ---------------------------------------------------------------- sortable column headers */
+th .osort { display: inline-flex; align-items: center; gap: var(--space-1); color: inherit; text-decoration: none; white-space: nowrap; border-radius: var(--radius-mark); }
+th .osort:hover, th[aria-sort] .osort { color: var(--ink); }
+th .osort:focus-visible { outline: 2px solid var(--brand-mark); outline-offset: 2px; }
+th .osort .icon { width: 12px; height: 12px; }
+
 /* ---------------------------------------------------------------- charts */
 .chart { --chart-1: var(--brand-mark); --chart-2: var(--ink-3); --chart-3: var(--ink); position: relative; margin: 0; min-width: 0; }
 .chart__title { margin: 0 0 8px; font-size: var(--text-title); font-weight: var(--w-title); }

@@ -45,6 +45,11 @@
         'status:asc' => 'Disabled first',
     ];
     $sortNow = $sort.':'.$dir;
+    $sortUrl = fn (string $col) => route('products.index', array_merge(
+        request()->except('sort', 'dir', 'sort_by', 'page'),
+        ['sort' => $col, 'dir' => ($sort === $col && $dir === 'asc') ? 'desc' : 'asc']
+    ));
+    $sortMark = fn (string $col) => $sort === $col ? ($dir === 'asc' ? 'ascending' : 'descending') : null;
     $back = urlencode(request()->fullUrl());
 @endphp
 <x-blotter.page title="Products" :header="true" :line="$line">
@@ -123,10 +128,10 @@
             <x-slot:head>
                 <tr>
                     <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select all" data-all-check /></label></th>
-                    <th>Product</th>
-                    <th class="num col-stock">Stock</th>
-                    <th class="num hide-phone">Price</th>
-                    <th class="col-status">Status</th>
+                    <th @if ($sortMark('name')) aria-sort="{{ $sortMark('name') }}" @endif><a class="osort" href="{{ $sortUrl('name') }}">Product @if ($sortMark('name'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+                    <th class="num col-stock" @if ($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if ($sortMark('quantity'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+                    <th class="num hide-phone" @if ($sortMark('price')) aria-sort="{{ $sortMark('price') }}" @endif><a class="osort" href="{{ $sortUrl('price') }}">Price @if ($sortMark('price'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
+                    <th class="col-status" @if ($sortMark('status')) aria-sort="{{ $sortMark('status') }}" @endif><a class="osort" href="{{ $sortUrl('status') }}">Status @if ($sortMark('status'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                     <th class="col-menu"><span class="sr-only">Actions</span></th>
                 </tr>
             </x-slot:head>
