@@ -6,7 +6,9 @@
      in the readout and the table (a currency symbol from the app's money helper, a unit);
      decimals is the places shown. caption names the chart; title, when given, heads the
      figure. height is the plot's height in px. loading draws the chart's shape while the data
-     is fetched; with no labels the empty line shows. --}}
+     is fetched; with no labels the empty line shows. horizontal lays one series out as a row
+     per label, its name in full beside its bar, for long names such as stores; height is then
+     the space held while loading. --}}
 @props([
     'caption',
     'labels' => [],
@@ -18,11 +20,15 @@
     'decimals' => 0,
     'height' => 240,
     'loading' => false,
+    'horizontal' => false,
     'empty' => 'No data for this period',
 ])
 @php
     if ($type !== 'bar') {
         throw new InvalidArgumentException("A chart is a bar chart, not {$type}.");
+    }
+    if ($horizontal && count((array) $series) > 1) {
+        throw new InvalidArgumentException('A horizontal chart shows one series.');
     }
     $labels = array_values(array_map('strval', (array) $labels));
     $series = array_values(array_slice(array_map(fn ($one) => [
@@ -36,7 +42,7 @@
     $heights = [120, 160, 200, 240, 280, 320, 360, 400, 480, 560, 640];
     $band = collect($heights)->first(fn ($h) => $h >= $height) ?? 640;
 @endphp
-<figure {{ $attributes->class(['chart', 'chart--'.$type, 'is-loading' => $loading])->merge(['data-chart' => $hasData ? '' : null, 'aria-busy' => $loading ? 'true' : null]) }}>
+<figure {{ $attributes->class(['chart', 'chart--'.$type, 'chart--horizontal' => $horizontal, 'is-loading' => $loading])->merge(['data-chart' => $hasData ? '' : null, 'aria-busy' => $loading ? 'true' : null]) }}>
     @if ($title !== null)
         <figcaption class="chart__title">{{ $title }}</figcaption>
     @endif
@@ -53,7 +59,7 @@
     @elseif (! $hasData)
         <div class="chart__plot chart__plot--h{{ $band }} chart__none"><x-ui.icon name="chart" /><span>{{ $empty }}</span></div>
     @else
-        <div class="chart__plot chart__plot--h{{ $band }}" data-chart-plot data-height="{{ $height }}" aria-hidden="true"></div>
+        <div @class(['chart__plot', 'chart__plot--rows' => $horizontal, 'chart__plot--h'.$band => ! $horizontal]) data-chart-plot data-height="{{ $height }}" aria-hidden="true"></div>
         <p class="chart__readout mono" data-chart-readout aria-hidden="true" hidden></p>
         <script type="application/json" data-chart-data>{!! json_encode(['labels' => $labels, 'series' => $series, 'prefix' => (string) $prefix, 'suffix' => (string) $suffix, 'decimals' => $decimals], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
         <div class="chart__table">

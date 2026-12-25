@@ -265,7 +265,7 @@
                     </div>
                     <x-ui.chart type="bar" :caption="'Orders by store, '.$rangeHeading"
                         :labels="collect($channelSlices)->pluck('name')->all()"
-                        :series="[['label' => 'Orders', 'values' => collect($channelSlices)->pluck('orders')->all()]]" :height="160" data-slices-chart />
+                        :series="[['label' => 'Orders', 'values' => collect($channelSlices)->pluck('orders')->all()]]" horizontal data-slices-chart />
                     <div class="tscroll">
                         <table class="table table--cmp">
                             <caption class="sr-only">Orders by store</caption>

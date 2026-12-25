@@ -396,6 +396,9 @@
             :labels="['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']"
             :series="[['label' => 'Revenue', 'values' => [182400, 196300, 171850, 214900, 248300, 231600]], ['label' => 'Cost', 'values' => [121900, 130400, 118200, 139700, 158100, 149300]], ['label' => 'Profit', 'values' => [60500, 65900, 53650, 75200, 90200, 82300]]]"
             :prefix="$currency" :decimals="2" :height="240" />
+        <x-ui.chart type="bar" title="Orders by store" :caption="'Orders by store, '.$p" horizontal
+            :labels="['Shopee: Main Street Official', 'Lazada: Mall Outlet', 'TikTok: Pop-up Weekend Store', 'Online: Wholesale Partners']"
+            :series="[['label' => 'Orders', 'values' => [412, 288, 197, 41]]]" />
         <x-ui.chart title="Loading" :caption="'Loading chart, '.$p" loading :height="160" />
         <x-ui.chart title="No data" :caption="'Empty chart, '.$p" :height="160" />
     </div>

@@ -699,6 +699,17 @@ form.is-dirty .form-acts[data-when-dirty] { display: flex; }
 .chart__readout { position: absolute; top: 0; right: 0; margin: 0; padding: 4px 8px; max-width: 100%; border-radius: var(--radius-mark); background: var(--tip-bg); color: var(--tip-ink); font-size: var(--text-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: var(--z-raised); }
 .chart.is-drawn .chart__table { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .chart__table { margin-top: 12px; overflow-x: auto; }
+.chart__plot--rows { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; }
+.chart__row { display: contents; }
+.chart__name { min-width: 0; overflow: hidden; color: var(--ink); font-size: var(--text-small); white-space: nowrap; text-overflow: ellipsis; }
+.chart__track { height: 14px; border-radius: var(--radius-tick); background: var(--sunken); overflow: hidden; }
+.chart__fill { display: block; width: 0; height: 100%; border-radius: var(--radius-tick); background: var(--chart-1); transition: width .5s var(--ease); }
+.chart__num { min-width: 3ch; color: var(--ink-2); font-size: var(--text-small); text-align: right; }
+@media (max-width: 719px) {
+  .chart__plot--rows { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  .chart__name { grid-column: 1 / -1; margin-top: 6px; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .chart__fill { transition: none; } }
 .chart__table caption { text-align: left; font-size: var(--text-small); color: var(--ink-2); padding-bottom: 6px; }
 .chart .uplot, .chart .uplot *, .chart .uplot *::before, .chart .uplot *::after { box-sizing: border-box; }
 .chart .uplot { width: 100%; font-family: var(--font-mono); line-height: 1.5; }

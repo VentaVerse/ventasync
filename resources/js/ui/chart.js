@@ -1,7 +1,8 @@
 /*
  * Charts: each figure[data-chart] holds its numbers as JSON in script[data-chart-data]:
  * { labels: [...], series: [{ label, values }], prefix, suffix, decimals }. Every chart is a bar
- * chart; two or three series stand side by side in each label's group.
+ * chart; two or three series stand side by side in each label's group. A horizontal chart
+ * (chart--horizontal) is one series drawn as a row per label without uPlot.
  * uPlot arrives as its own chunk, only on a page that has a chart. Colors and type are read
  * from the kit tokens, so a chart follows the theme and the app's accent. The table in the
  * figure carries the same numbers for screen readers and for a browser without this script.
@@ -141,9 +142,52 @@ function draw(uPlot, figure, data) {
     return new uPlot(options, values, host);
 }
 
+function drawRows(figure, data) {
+    var host = figure.querySelector('[data-chart-plot]');
+    if (!host) return false;
+    var format = formatter(data);
+    var values = data.labels.map(function (_, i) {
+        var v = (data.series[0] || { values: [] }).values[i];
+        return typeof v === 'number' && isFinite(v) ? v : null;
+    });
+    var top = Math.max.apply(null, [0].concat(values.map(function (v) { return v || 0; })));
+    var fills = [];
+
+    host.textContent = '';
+    data.labels.forEach(function (label, i) {
+        var row = document.createElement('div');
+        row.className = 'chart__row';
+        var name = document.createElement('span');
+        name.className = 'chart__name';
+        name.textContent = String(label);
+        var track = document.createElement('span');
+        track.className = 'chart__track';
+        var fill = document.createElement('span');
+        fill.className = 'chart__fill';
+        track.appendChild(fill);
+        var num = document.createElement('span');
+        num.className = 'chart__num mono';
+        num.textContent = format(values[i]);
+        row.append(name, track, num);
+        host.appendChild(row);
+        fills.push([fill, top > 0 && values[i] > 0 ? (values[i] / top) * 100 : 0]);
+    });
+
+    requestAnimationFrame(function () {
+        fills.forEach(function (one) { one[0].style.width = one[1].toFixed(2) + '%'; });
+    });
+    return true;
+}
+
 export function mountCharts(scope) {
     var figures = Array.prototype.slice.call((scope || document).querySelectorAll('figure[data-chart]'))
         .filter(function (figure) { return readData(figure) !== null; });
+
+    figures = figures.filter(function (figure) {
+        if (!figure.classList.contains('chart--horizontal')) return true;
+        if (drawRows(figure, readData(figure))) figure.classList.add('is-drawn');
+        return false;
+    });
     if (!figures.length) return;
 
     import('uplot').then(function (module) {
