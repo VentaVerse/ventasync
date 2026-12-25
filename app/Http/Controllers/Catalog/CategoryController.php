@@ -49,7 +49,7 @@ class CategoryController extends Controller
         $sent = $ids;
         sort($sent);
         if ($sent !== $known) {
-            return $refuse('The categories changed since this page was opened. Reload it and arrange again.');
+            return $refuse('The categories changed. Reload and try again.');
         }
 
         $planned = [];

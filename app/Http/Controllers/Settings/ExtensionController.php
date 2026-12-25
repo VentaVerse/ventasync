@@ -174,7 +174,7 @@ class ExtensionController extends Controller
 
         $manager->install($extensionId);
 
-        return back()->with('success', "Extension '{$manifest['name']}' installed successfully.");
+        return back()->with('success', "{$manifest['name']} installed.");
     }
 
     public function reinstall(ExtensionManager $manager, string $extension)

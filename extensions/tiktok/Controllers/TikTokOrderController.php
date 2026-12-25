@@ -409,7 +409,7 @@ class TikTokOrderController extends Controller
 
         return redirect()->back()->with('tiktok_orders_last_result', [
             'ok' => true,
-            'message' => "Order {$order->order_id} shipped successfully.",
+            'message' => "Order {$order->order_id} shipped.",
             'awb_url' => $awbUrl,
         ]);
     }

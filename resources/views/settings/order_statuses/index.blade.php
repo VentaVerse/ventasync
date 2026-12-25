@@ -50,7 +50,7 @@
             </x-slot:bulk>
             <x-slot:head>
                 <tr>
-                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every status on this page" data-all-check /></label></th>
+                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select all" data-all-check /></label></th>
                     <th>Status</th>
                     <th class="col-flag">Subtract stock <button type="button" class="help" data-tip="Stock comes off the product when an order reaches this status." aria-label="About Subtract stock: stock comes off the product when an order reaches this status.">?</button></th>
                     <th class="col-flag hide-phone">Counts as revenue <button type="button" class="help" data-tip="Orders at this status count in sales totals and reports." aria-label="About Counts as revenue: orders at this status count in sales totals and reports.">?</button></th>

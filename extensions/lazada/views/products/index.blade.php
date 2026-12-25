@@ -157,7 +157,7 @@
     </x-slot:bulk>
     <x-slot:head>
         <tr>
-            <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every listing on this page" data-all-check /></label></th>
+            <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select all" data-all-check /></label></th>
             <th class="chp-id hide-phone" @if($sortMark('id')) aria-sort="{{ $sortMark('id') }}" @endif><a class="osort" href="{{ $sortUrl('id') }}">ID @if($sortIcon('id'))<x-ui.icon :name="$sortIcon('id')" />@endif</a></th>
             <th class="chp-prod" @if($sortMark('product')) aria-sort="{{ $sortMark('product') }}" @endif><a class="osort" href="{{ $sortUrl('product') }}">Product @if($sortIcon('product'))<x-ui.icon :name="$sortIcon('product')" />@endif</a></th>
             <th class="num chp-qty" @if($sortMark('quantity')) aria-sort="{{ $sortMark('quantity') }}" @endif><a class="osort" href="{{ $sortUrl('quantity') }}">Stock @if($sortIcon('quantity'))<x-ui.icon :name="$sortIcon('quantity')" />@endif</a></th>

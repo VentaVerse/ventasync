@@ -301,7 +301,7 @@ class ShopeeOrderController extends Controller
             $modeLabel = $auth['mode'] === 'sandbox' ? 'Sandbox' : 'Production';
             return redirect()->route('ext.shopee.orders.index')->with('shopee_orders_last_result', [
                 'ok' => false,
-                'message' => "Missing Shopee {$modeLabel} credentials/token. Please configure Shopee settings first.",
+                'message' => 'Connect this Shopee store first.',
             ]);
         }
 
@@ -823,11 +823,11 @@ class ShopeeOrderController extends Controller
 
         ActivityLogger::log('updated', 'Shopee Order', null, 'Shipped order #' . $orderSn);
 
-        if ($json) return response()->json(['ok' => true, 'message' => "Order {$orderSn} shipped successfully."]);
+        if ($json) return response()->json(['ok' => true, 'message' => "Order {$orderSn} shipped."]);
 
         return redirect()->route('ext.shopee.orders.index')->with('shopee_orders_last_result', [
             'ok' => true,
-            'message' => "Order {$orderSn} shipped successfully.",
+            'message' => "Order {$orderSn} shipped.",
         ])->with('shopee_awb_open', $orderSn);
     }
 
@@ -1160,7 +1160,7 @@ class ShopeeOrderController extends Controller
 
             return redirect()->route('ext.shopee.orders.index')->with('shopee_orders_last_result', [
                 'ok' => true,
-                'message' => 'Shopee orders have been reset. Please click Fetch Orders to re-sync.',
+                'message' => 'Orders cleared. Fetch orders to reload them.',
             ]);
         } catch (\Throwable $e) {
             return redirect()->route('ext.shopee.orders.index')->with('shopee_orders_last_result', [
@@ -1180,7 +1180,7 @@ class ShopeeOrderController extends Controller
             $modeLabel = $auth['mode'] === 'sandbox' ? 'Sandbox' : 'Production';
             return redirect()->route('ext.shopee.orders.index', ['tab' => 'RETURN'])->with('shopee_orders_last_result', [
                 'ok' => false,
-                'message' => "Missing Shopee {$modeLabel} credentials/token. Please configure Shopee settings first.",
+                'message' => 'Connect this Shopee store first.',
             ]);
         }
 

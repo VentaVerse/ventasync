@@ -27,7 +27,7 @@
         @if ($paginator->firstItem() !== null)
             <span class="pager__range mono">Page {{ number_format($paginator->currentPage()) }} of {{ number_format($paginator->lastPage()) }}</span>
         @else
-            <span class="pager__range mono">None of {{ number_format($paginator->total()) }} on this page</span>
+            <span class="pager__range mono">None of {{ number_format($paginator->total()) }}</span>
         @endif
         <div class="pager__end">
             <form class="pager__size" method="GET" action="{{ $paginator->path() }}" data-pager-size>

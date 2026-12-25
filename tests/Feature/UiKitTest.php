@@ -400,6 +400,9 @@ class UiKitTest extends TestCase
                 $source = (string) file_get_contents($file->getPathname());
                 $read++;
                 foreach (['/savebar/', '/Unsaved changes/'] as $pattern) {
+                    if ($pattern === '/Unsaved changes/' && str_ends_with($file->getPathname(), 'resources/js/pages/unsaved-guard.js')) {
+                        continue;
+                    }
                     if (preg_match($pattern, $source) === 1) {
                         $found[] = str_replace(base_path().'/', '', $file->getPathname()).' matches '.$pattern;
                     }

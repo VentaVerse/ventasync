@@ -1,6 +1,6 @@
 {
-  "_chart-DYZ-Wi61.js": {
-    "file": "assets/chart-DYZ-Wi61.js",
+  "_chart-BXO5tiFb.js": {
+    "file": "assets/chart-BXO5tiFb.js",
     "name": "chart",
     "dynamicImports": [
       "node_modules/uplot/dist/uPlot.esm.js"
@@ -71,7 +71,7 @@
     ]
   },
   "resources/css/ui/admin.css": {
-    "file": "assets/admin-Co33Iavs.css",
+    "file": "assets/admin-Cu5LzzT0.css",
     "src": "resources/css/ui/admin.css",
     "isEntry": true,
     "name": "admin",
@@ -98,13 +98,13 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-Cqwy6gmv.js",
+    "file": "assets/app-DRnlERhb.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
       "_permission-denied-DL2KSp3I.js",
-      "_chart-DYZ-Wi61.js"
+      "_chart-BXO5tiFb.js"
     ]
   },
   "resources/js/media-library/index.js": {
@@ -117,24 +117,24 @@
     ]
   },
   "resources/js/ui/admin.js": {
-    "file": "assets/admin-DLCts20b.js",
+    "file": "assets/admin-BkvFHZvF.js",
     "name": "admin",
     "src": "resources/js/ui/admin.js",
     "isEntry": true,
     "imports": [
-      "_chart-DYZ-Wi61.js"
+      "_chart-BXO5tiFb.js"
     ],
     "dynamicImports": [
       "resources/js/ui/rich-text/editor.js"
     ]
   },
   "resources/js/ui/rich-text/editor.js": {
-    "file": "assets/editor-B_a7xaa4.js",
+    "file": "assets/editor-C0ZiSarl.js",
     "name": "editor",
     "src": "resources/js/ui/rich-text/editor.js",
     "isDynamicEntry": true,
     "imports": [
-      "_chart-DYZ-Wi61.js"
+      "_chart-BXO5tiFb.js"
     ]
   }
 }

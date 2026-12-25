@@ -53,7 +53,7 @@ class ShopeeCategoryAttributeController extends Controller
         if (!$store || !$auth['complete']) {
             $modeLabel = $auth['mode'] === 'sandbox' ? 'Sandbox' : 'Production';
             return redirect()->route('ext.shopee.categories.attributes.show', $categoryId)
-                ->with('error', "Missing Shopee {$modeLabel} settings. Please configure Partner ID, Partner Key, Access Token, and Shop ID first.");
+                ->with('error', 'Connect this Shopee store first.');
         }
 
         $path = '/api/v2/product/get_attribute_tree';

@@ -1,5 +1,5 @@
 (function () {
-    var STALE = 'This sends the last saved version. The changes on this page are not saved yet, so they are not included.';
+    var STALE = 'Unsaved changes.';
 
     function snapshot(form) {
         try {

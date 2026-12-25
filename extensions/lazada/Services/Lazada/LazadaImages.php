@@ -189,7 +189,7 @@ class LazadaImages
             $host = strtolower((string) parse_url($u, PHP_URL_HOST));
             if ($host === '' || in_array($host, ['localhost', '127.0.0.1', '0.0.0.0'], true)) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'images' => 'Your image URLs are using a local host (e.g., localhost). Lazada cannot access these. Please set APP_URL to your public domain and ensure the images are publicly reachable.'
+                    'images' => 'Lazada cannot reach pictures on localhost. Set APP_URL to your public address.'
                 ]);
             }
         }

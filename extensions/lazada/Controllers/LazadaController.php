@@ -346,7 +346,7 @@ class LazadaController extends Controller
             return $this->toSettingsTab('explorer')->with('lazada_result', [
                 'ok' => false,
                 'title' => 'Missing Access Token',
-                'data' => ['message' => 'Access Token is required for auth-required calls. Please authorize and refresh token.'],
+                'data' => ['message' => 'Connect this store first.'],
             ]);
         }
 

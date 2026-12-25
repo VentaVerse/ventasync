@@ -46,7 +46,7 @@ class LazadaOrderController extends Controller
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
             return redirect()->route('ext.lazada.orders.returns')->with('lazada_orders_last_result', [
                 'ok' => false,
-                'message' => 'Missing Lazada credentials/token. Please configure Lazada settings first.',
+                'message' => 'Connect this Lazada store first.',
             ]);
         }
 
@@ -460,7 +460,7 @@ class LazadaOrderController extends Controller
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
             return redirect()->back()->with('lazada_orders_last_result', [
                 'ok' => false,
-                'message' => 'Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.',
+                'message' => 'Connect this Lazada store first.',
             ]);
         }
 
@@ -571,7 +571,7 @@ class LazadaOrderController extends Controller
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
             return redirect()->back()->with('lazada_orders_last_result', [
                 'ok' => false,
-                'message' => 'Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.',
+                'message' => 'Connect this Lazada store first.',
             ]);
         }
 
@@ -730,7 +730,7 @@ class LazadaOrderController extends Controller
         $store = LazadaStore::defaultStore()?->decrypted();
         $creds = LazadaStore::activeCredentials($store);
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
-            return $this->awbError('Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.');
+            return $this->awbError('Connect this Lazada store first.');
         }
 
         $orders = LazadaOrder::query()
@@ -955,12 +955,12 @@ class LazadaOrderController extends Controller
         $store = LazadaStore::defaultStore()?->decrypted();
         $creds = LazadaStore::activeCredentials($store);
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
-            return ['ok' => false, 'message' => 'Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.'];
+            return ['ok' => false, 'message' => 'Connect this Lazada store first.'];
         }
 
         $order = LazadaOrder::query()->where('region', $store->region)->where('order_id', (string)$orderId)->first();
         if (!$order) {
-            return ['ok' => false, 'message' => 'Order not found in local database. Please fetch orders first.'];
+            return ['ok' => false, 'message' => 'Order not found. Fetch orders first.'];
         }
 
         $passed = $this->pastReadyToShip((string) $orderId);
@@ -987,7 +987,7 @@ class LazadaOrderController extends Controller
         }
 
         if (empty($packageIds)) {
-            return ['ok' => false, 'message' => 'No package_id found for this order. Please Pack first.'];
+            return ['ok' => false, 'message' => 'Pack this order first.'];
         }
 
         $packages = array_map(function ($pid) {
@@ -1114,7 +1114,7 @@ class LazadaOrderController extends Controller
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
             return $this->redirectBackOrIndex($request)->with('lazada_orders_last_result', [
                 'ok' => false,
-                'message' => 'Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.',
+                'message' => 'Connect this Lazada store first.',
             ]);
         }
 
@@ -1208,7 +1208,7 @@ class LazadaOrderController extends Controller
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
             return $this->redirectBackOrIndex($request)->with('lazada_orders_last_result', [
                 'ok' => false,
-                'message' => 'Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.',
+                'message' => 'Connect this Lazada store first.',
             ]);
         }
 
@@ -1250,7 +1250,7 @@ class LazadaOrderController extends Controller
         if (empty($packageIds)) {
             return $this->redirectBackOrIndex($request)->with('lazada_orders_last_result', [
                 'ok' => false,
-                'message' => 'No package_id found for this order. Please Pack first.',
+                'message' => 'Pack this order first.',
             ]);
         }
 
@@ -1465,7 +1465,7 @@ class LazadaOrderController extends Controller
 	    if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
 	        return $this->redirectBackOrIndex($request)->with('lazada_orders_last_result', [
 	            'ok' => false,
-	            'message' => 'Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.',
+	            'message' => 'Connect this Lazada store first.',
 	        ]);
 	    }
 
@@ -1626,7 +1626,7 @@ public function reset(Request $request)
 
         return $this->redirectBackOrIndex($request)->with('lazada_orders_last_result', [
             'ok' => true,
-            'message' => 'Lazada orders have been reset. Please click Fetch Orders to re-sync.',
+            'message' => 'Orders cleared. Fetch orders to reload them.',
         ]);
     } catch (\Throwable $e) {
         return $this->redirectBackOrIndex($request)->with('lazada_orders_last_result', [
@@ -1646,7 +1646,7 @@ public function reset(Request $request)
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
             return $this->redirectBackOrIndex($request)->with('lazada_orders_last_result', [
                 'ok' => false,
-                'message' => 'Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.',
+                'message' => 'Connect this Lazada store first.',
             ]);
         }
 
@@ -1747,7 +1747,7 @@ public function reset(Request $request)
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
             return $this->redirectBackOrIndex($request)->with('lazada_orders_last_result', [
                 'ok' => false,
-                'message' => 'Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.',
+                'message' => 'Connect this Lazada store first.',
             ]);
         }
 
@@ -1874,7 +1874,7 @@ public function reset(Request $request)
         $store = LazadaStore::defaultStore()?->decrypted();
         $creds = LazadaStore::activeCredentials($store);
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret'] || !$creds['access_token']) {
-            return $this->awbError('Missing Lazada credentials/token. Please configure Lazada settings and generate access token first.');
+            return $this->awbError('Connect this Lazada store first.');
         }
 
         $items = $this->getOrderItems($client, $store, $orderId);

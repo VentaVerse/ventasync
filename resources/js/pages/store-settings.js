@@ -260,7 +260,7 @@ function initStatusMap(root, config) {
                         .filter(function (row) { return row.id > 0; });
 
                     if (!rows.length) {
-                        flashFail('The store returned statuses this page could not read.');
+                        flashFail("Some statuses from the store couldn't be read.");
                         return;
                     }
 

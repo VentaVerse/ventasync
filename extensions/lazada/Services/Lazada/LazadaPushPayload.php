@@ -88,7 +88,7 @@ class LazadaPushPayload
         $imageUrls = array_values(array_filter(array_map(fn($u) => app(LazadaImages::class)->normalizeImageUrl((string)$u), $imageUrls)));
         if (empty($imageUrls)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'images' => 'At least 1 product image is required. Please upload a main image (and optional additional images) on the Master Catalog product page first.'
+                'images' => 'Add a main picture to the product.'
             ]);
         }
 
@@ -472,7 +472,7 @@ class LazadaPushPayload
             foreach ($skus as $s) {
                 if (empty($s['SellerSku'])) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
-                        'variants' => 'SellerSku is mandatory. Please set the SKU on the Master Catalog product.'
+                        'variants' => 'Add a SKU to the product in the Master Catalog.'
                     ]);
                 }
             }
@@ -481,7 +481,7 @@ class LazadaPushPayload
             foreach ($skus as $s) {
                 if (!isset($s['price']) || (float)$s['price'] <= 0) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
-                        'variants' => 'Price is mandatory. Please set product price in the Master Catalog (base price) and/or variation prices, or fill Variant Mapping overrides.'
+                        'variants' => 'Add a price to the product in the Master Catalog.'
                     ]);
                 }
             }

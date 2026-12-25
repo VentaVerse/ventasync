@@ -90,7 +90,7 @@
             </x-slot:bulk>
             <x-slot:head>
                 <tr>
-                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every order on this page" data-all-check /></label></th>
+                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select all" data-all-check /></label></th>
                     <th @if ($sortMark('order_id')) aria-sort="{{ $sortMark('order_id') }}" @endif><a class="osort" href="{{ $sortUrl('order_id') }}">Order @if ($sortMark('order_id'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                     <th @if ($sortMark('firstname')) aria-sort="{{ $sortMark('firstname') }}" @endif><a class="osort" href="{{ $sortUrl('firstname') }}">Customer @if ($sortMark('firstname'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>
                     <th class="hide-phone" @if ($sortMark('date_added')) aria-sort="{{ $sortMark('date_added') }}" @endif><a class="osort" href="{{ $sortUrl('date_added') }}">Placed @if ($sortMark('date_added'))<x-ui.icon :name="$dir === 'asc' ? 'arrow-up' : 'arrow-down'" />@endif</a></th>

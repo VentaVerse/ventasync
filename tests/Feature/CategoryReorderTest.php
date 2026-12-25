@@ -117,7 +117,7 @@ class CategoryReorderTest extends TestCase
         $b = $this->category('Bravo', 0, 2);
         $c = $this->category('Charlie', 0, 3);
 
-        $this->arrange([[$c, 0], [$a, 0]])->assertSessionHas('error', 'The categories changed since this page was opened. Reload it and arrange again.');
+        $this->arrange([[$c, 0], [$a, 0]])->assertSessionHas('error', 'The categories changed. Reload and try again.');
 
         $this->assertSame([$a, $b, $c], $this->order(0));
     }

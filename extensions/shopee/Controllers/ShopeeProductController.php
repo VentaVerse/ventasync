@@ -655,7 +655,7 @@ class ShopeeProductController extends Controller
         $imageIds = $up['ids'];
 
         if (empty($imageIds)) {
-            return ['ok' => false, 'message' => 'Push failed: No images were uploaded successfully.'];
+            return ['ok' => false, 'message' => 'Push failed: no pictures uploaded.'];
         }
 
         $sellingPrice = $listing->itemPriceFor((float) $product->price, ShopeeListing::hasVariations($productId));

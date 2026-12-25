@@ -30,7 +30,7 @@
         <x-slot:foot>
             <x-ui.button data-of-startover data-close hidden>Start over</x-ui.button>
             <x-ui.button data-of-retry hidden>Try again</x-ui.button>
-            <x-ui.button data-of-stop>Stop after this page</x-ui.button>
+            <x-ui.button data-of-stop>Stop</x-ui.button>
             <x-ui.button data-of-minimise data-close>Keep working</x-ui.button>
             <x-ui.button variant="primary" data-of-continue hidden>Continue</x-ui.button>
             <x-ui.button variant="primary" data-of-close data-close hidden>Close</x-ui.button>

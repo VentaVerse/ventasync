@@ -122,7 +122,7 @@
                 </x-slot:bulk>
                 <x-slot:head>
                     <tr>
-                        <th scope="col" class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every pushable review on this page" data-all-check /></label></th>
+                        <th scope="col" class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select all" data-all-check /></label></th>
                         <th scope="col">Reviewed</th>
                         <th scope="col">Channel</th>
                         <th scope="col">Product</th>

@@ -122,7 +122,7 @@
             </x-slot:bulk>
             <x-slot:head>
                 <tr>
-                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every product on this page" data-all-check /></label></th>
+                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select all" data-all-check /></label></th>
                     <th>Product</th>
                     <th class="num col-stock">Stock</th>
                     <th class="num hide-phone">Price</th>

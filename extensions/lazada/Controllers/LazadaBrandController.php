@@ -44,7 +44,7 @@ class LazadaBrandController extends Controller
         $store = LazadaStore::defaultStore()?->decrypted();
         $creds = LazadaStore::activeCredentials($store);
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret']) {
-            return redirect()->route('ext.lazada.brands.index')->with('error', 'Missing Lazada settings. Please configure Region, App Key, and App Secret first.');
+            return redirect()->route('ext.lazada.brands.index')->with('error', 'Connect this Lazada store first.');
         }
 
         $apiPath = '/category/brands/query';
@@ -146,7 +146,7 @@ class LazadaBrandController extends Controller
             }
         });
 
-        return redirect()->route('ext.lazada.brands.index')->with('status', 'Lazada brands fetched and saved successfully. Total: ' . count($allRows));
+        return redirect()->route('ext.lazada.brands.index')->with('status', number_format(count($allRows)) . ' brands fetched.');
     }
 
     public function autocomplete(Request $request)

@@ -45,7 +45,7 @@ class ShopeeCategoryController extends Controller
         if (!$store || !$auth['complete']) {
             $modeLabel = $auth['mode'] === 'sandbox' ? 'Sandbox' : 'Production';
             return redirect()->route('ext.shopee.categories.index')
-                ->with('error', "Missing Shopee {$modeLabel} settings. Please configure Partner ID, Partner Key, Access Token, and Shop ID first.");
+                ->with('error', 'Connect this Shopee store first.');
         }
 
         $out = app(\Extensions\Shopee\Services\Shopee\ShopeeStoreSetup::class)->categories($auth);

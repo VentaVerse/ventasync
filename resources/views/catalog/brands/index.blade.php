@@ -53,7 +53,7 @@
             </x-slot:bulk>
             <x-slot:head>
                 <tr>
-                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select every brand on this page" data-all-check /></label></th>
+                    <th class="col-check"><label class="checkcell"><x-ui.checkbox bare label="Select all" data-all-check /></label></th>
                     <th>Brand</th>
                     <th class="num col-count">Products</th>
                     <th class="col-menu"><span class="sr-only">Actions</span></th>

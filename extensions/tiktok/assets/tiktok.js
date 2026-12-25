@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (!dateFrom || !dateTo || !dateFrom.value || !dateTo.value) {
                     e.preventDefault();
-                    document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: 'Please provide both From and To dates.' } }));
+                    document.dispatchEvent(new CustomEvent('ui:toast', { detail: { state: 'bad', text: 'Pick both dates.' } }));
                     return;
                 }
             }

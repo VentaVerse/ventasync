@@ -3,5 +3,5 @@
 @props(['step' => null])
 <div class="fqt-selectbar">
     @if($step)<span class="fqt-selectbar__step">{{ $step }}</span>@endif
-    <label class="fqt-selectbar__pick"><x-ui.checkbox bare label="Select every order on this page" data-all-check /><span aria-hidden="true">Select all on this page</span></label>
+    <label class="fqt-selectbar__pick"><x-ui.checkbox bare label="Select all" data-all-check /><span aria-hidden="true">Select all</span></label>
 </div>

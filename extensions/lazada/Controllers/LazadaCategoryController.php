@@ -46,7 +46,7 @@ class LazadaCategoryController extends Controller
         $store = LazadaStore::defaultStore()?->decrypted();
         $creds = LazadaStore::activeCredentials($store);
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret']) {
-            return redirect()->route('ext.lazada.categories.index')->with('error', 'Missing Lazada settings. Please configure Region, App Key, and App Secret first.');
+            return redirect()->route('ext.lazada.categories.index')->with('error', 'Connect this Lazada store first.');
         }
 
         $timestamp = (string)round(microtime(true) * 1000);
@@ -99,7 +99,7 @@ class LazadaCategoryController extends Controller
             }
         });
 
-        return redirect()->route('ext.lazada.categories.index')->with('status', 'Lazada categories fetched and saved successfully. Total: ' . count($rows));
+        return redirect()->route('ext.lazada.categories.index')->with('status', number_format(count($rows)) . ' categories fetched.');
     }
 
     private function flattenTree(array $nodes, array &$rows, ?int $parentId, int $level): void

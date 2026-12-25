@@ -57,7 +57,7 @@ class LazadaCategoryAttributeController extends Controller
         $creds = LazadaStore::activeCredentials($store);
         if (!$store || !$store->region || !$creds['app_key'] || !$creds['app_secret']) {
             return redirect()->route('ext.lazada.categories.attributes.show', $categoryId)
-                ->with('error', 'Missing Lazada settings. Please configure Region, App Key, and App Secret first.');
+                ->with('error', 'Connect this Lazada store first.');
         }
 
         $apiPath = '/category/attributes/get';
@@ -102,7 +102,7 @@ class LazadaCategoryAttributeController extends Controller
         }
 
         return redirect()->route('ext.lazada.categories.attributes.show', $categoryId)
-            ->with('status', 'Category attributes fetched successfully for: ' . $category->name);
+            ->with('status', 'Attributes fetched for ' . $category->name . '.');
     }
 
 

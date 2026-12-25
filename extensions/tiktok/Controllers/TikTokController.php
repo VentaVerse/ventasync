@@ -566,7 +566,7 @@ class TikTokController extends Controller
             return $this->toSettingsTab('explorer')->with('tiktok_result', [
                 'ok' => false,
                 'title' => 'Missing Access Token',
-                'data' => ['message' => 'Access Token is required for auth-required calls. Please authorize first.'],
+                'data' => ['message' => 'Connect this store first.'],
             ]);
         }
 
