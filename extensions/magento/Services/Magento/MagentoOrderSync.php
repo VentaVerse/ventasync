@@ -335,13 +335,13 @@ class MagentoOrderSync
         return is_scalar($region) ? trim((string) $region) : '';
     }
 
-    private static function when($value): ?string
+    public static function when($value): ?string
     {
         if (! $value) {
             return null;
         }
         try {
-            return Carbon::parse((string) $value, 'UTC')->format('Y-m-d H:i:s');
+            return Carbon::parse((string) $value, 'UTC')->setTimezone((string) config('app.timezone'))->format('Y-m-d H:i:s');
         } catch (\Throwable $e) {
             return null;
         }

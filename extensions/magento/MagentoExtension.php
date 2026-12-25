@@ -61,6 +61,7 @@ class MagentoExtension extends ExtensionProvider implements ChannelProvider, Cre
 
         $this->commands([
             \Extensions\Magento\Commands\MagentoSync::class,
+            \Extensions\Magento\Commands\MagentoFixOrderTimes::class,
             \Extensions\Magento\Commands\MagentoPushStock::class,
             \Extensions\Magento\Commands\MagentoPushPrice::class,
             \Extensions\Magento\Commands\MagentoRefreshListingStatus::class,
